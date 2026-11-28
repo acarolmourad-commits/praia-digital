@@ -154,3 +154,15 @@ assert(bertiogaAgendaPage.includes('id="dezembro-2026"'));
 assert(bertiogaAgendaPage.includes('href="#dezembro-2026"'));
 assert(bertiogaAgendaPage.includes('<a href="/cidades/bertioga.html">Guia local de Bertioga</a>'),'Keep the existing return link');
 console.log('Bertioga city guide and agenda are connected in both directions.');
+
+assert.deepEqual(data.cities.filter(c=>c.islandVisitorAccess).map(c=>c.slug),['cananeia']);
+const cardosoPage=read('cidades/cananeia.html');
+const cardosoSection=cardosoPage.match(/<section id="visita">([\s\S]*?)<\/section>/)?.[1];
+const cardosoAdvice=cardosoSection?.match(/<article class="card" id="ilha-do-cardoso"[\s\S]*?<\/article>/)?.[0];
+assert(cardosoAdvice,'Ilha do Cardoso guidance under Referências locais');
+assert.equal((cardosoPage.match(/id="ilha-do-cardoso"/g)||[]).length,1);
+assert.match(cardosoAdvice,/aria-labelledby="ilha-do-cardoso-titulo"/);
+for(const term of ['sede administrativa','área urbana de Cananéia','Perequê e Marujá','só são acessíveis por barco','recomenda combinar a visita com antecedência','grupos, excursões','períodos de maior procura']) assert(cardosoAdvice.includes(term),term);
+assert.deepEqual([...cardosoAdvice.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['https://guiadeareasprotegidas.sp.gov.br/ap/parque-estadual-ilha-do-cardoso/']);
+assert(!/obrigat|gratu|R\$|\b\d{1,2}:\d{2}\b|tel:|mailto:/i.test(cardosoAdvice));
+console.log('Cananéia: urban headquarters, boat-only visitor sites and recommended arrangements correctly distinguished.');
