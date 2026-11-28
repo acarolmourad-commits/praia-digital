@@ -78,6 +78,33 @@ async function hostSafetyFromHome(page, width) {
   console.log(`${width}px: home → seção de segurança do checklist → voltar`);
 }
 
+async function revisitInspection(page, width) {
+  const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
+  const report = origin + '/apps/relatorio-imovel/#evidencias-da-visita';
+  await page.goto(origin + '/#jornadas-apps');
+  await page.getByRole('link', {name:'retome os itens marcados como problema', exact:true}).press('Enter');
+  await page.waitForURL(checklist);
+  await page.getByRole('link', {name:'campos de evidências do Relatório do imóvel', exact:true}).press('Enter');
+  await page.waitForURL(report);
+  const question = page.getByLabel('Pontos a confirmar', {exact:true});
+  const sample = 'A vaga vista pertence a esta unidade?';
+  await question.fill(sample);
+  const revisit = page.getByRole('link', {name:'Consultar pendências da vistoria (abre em nova aba)', exact:true});
+  assert.equal(await revisit.getAttribute('target'), '_blank');
+  assert.match(await revisit.getAttribute('rel'), /noopener/);
+  await noOverflow(page, `retorno à vistoria ${width}px`);
+  const [inspection] = await Promise.all([page.waitForEvent('popup'), revisit.press('Enter')]);
+  try {
+    await inspection.waitForURL(checklist);
+    assert(await inspection.getByRole('heading', {name:'Itens marcados como problema', exact:true}).isVisible());
+    assert(await inspection.evaluate(() => window.opener === null));
+    assert.equal(page.url(), report);
+    assert.equal(await question.inputValue(), sample);
+  } finally { await inspection.close(); }
+  assert.equal(await question.inputValue(), sample);
+  console.log(`${width}px: home → checklist → relatório → pendências em nova aba; anotação mantida`);
+}
+
 async function blackFriday(page, width) {
   const special = origin + '/compras/black-friday.html';
   await page.goto(origin + '/#especial-black-friday');
@@ -478,11 +505,12 @@ async function houseListing(page,width){
         await houseListing(page,width);
         await appCatalog(browser, page, width);
         await turnoverFromHome(page, width);
+        await revisitInspection(page, width);
         await hostSafetyFromHome(page, width);
         await blackFriday(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
-        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'host checklist safety discovery', 'Black Friday focus, disclosure, names and seven anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
+        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'inspection revisit without losing report', 'host checklist safety discovery', 'Black Friday focus, disclosure, names and seven anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
         console.log(`${width}px: homepage, search, contact and cases passed`);
       } catch (error) {
         results.push({ width, status: 'failed', message: error.message, errors });
