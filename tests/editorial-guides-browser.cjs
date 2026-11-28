@@ -192,6 +192,21 @@ async function search(page) {
           await mobileMenu(page);
           record.focus.push(await keyboardFocus(page, page.locator('main a').first(), 'main link'));
           if (file === 'anfitrioes/index.html') {
+            const clients = page.locator('#clientes');
+            assert.equal(await clients.getByRole('article').count(), 2, 'onboarding and a single email card');
+            assert.equal(await clients.getByRole('link', { name: 'Acessar onboarding →', exact: true }).getAttribute('href'), '../assets/onboarding-proprietario.html');
+            const contact = clients.getByRole('article', { name: 'Contato por e-mail', exact: true });
+            assert(await contact.getByText('comercial@praia.digital', { exact: true }).isVisible());
+            const email = contact.getByRole('link', { name: 'Escrever e-mail →', exact: true });
+            const mailto = new URL(await email.getAttribute('href'));
+            assert.equal(mailto.protocol, 'mailto:');
+            assert.equal(mailto.pathname, 'comercial@praia.digital');
+            assert.deepEqual([...mailto.searchParams], [
+              ['subject', 'Contato — Área do Anfitrião | Airbnb, Booking, PriceLabs e Stays — Praia Digital'],
+              ['body', 'Olá, quero informações sobre os serviços para anfitriões.'],
+            ]);
+            assert.doesNotMatch(await clients.innerText(), /whatsapp/i);
+            record.focus.push(await keyboardFocus(page, email, 'email contact without opening the mail client'));
             record.focus.push(await keyboardFocus(page, page.locator('.hero a').first(), 'dark hero'));
             record.focus.push(await keyboardFocus(page, page.locator('.cta a').first(), 'dark CTA'));
             const summary = page.locator('details summary').first();
