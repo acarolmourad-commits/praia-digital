@@ -25,6 +25,26 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto('https://praia.digital/');
+      const example = page.getByRole('link', {name:'Veja um exemplo de pergunta para levar à vistoria', exact:true});
+      assert.equal(await example.getAttribute('href'), '/apps/guia-de-uso.html#pedido-de-visita');
+      await example.press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
+      assert.equal(new URL(page.url()).hash, '#pedido-de-visita');
+      const visit = page.locator('#pedido-de-visita');
+      assert(await visit.getByRole('heading', {name:'Como pedir a confirmação de um detalhe antes da visita'}).isVisible());
+      await page.waitForFunction(() => {
+        const heading = document.getElementById('pedido-visita-titulo');
+        const header = document.querySelector('.pd-site-header');
+        return Boolean(heading && header && heading.getBoundingClientRect().top >= header.getBoundingClientRect().bottom
+          && heading.getBoundingClientRect().top < innerHeight);
+      });
+      assert.equal(await visit.getByRole('link', {name:'Assistente para Compradores'}).getAttribute('href'), '/ferramentas/assistente-virtual.html#buyer-visit');
+      await visit.getByRole('link', {name:'Checklist de Vistoria'}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/apps/checklist-vistoria/');
+      assert.equal(new URL(page.url()).hash, '#perguntas-da-visita');
+      assert(await page.locator('#perguntas-da-visita').getByRole('heading', {name:'Perguntas frequentes'}).isVisible());
+      console.log(`${width}px: home → exemplo pré-visita → perguntas no checklist`);
+      await page.goto('https://praia.digital/');
       const buyGuide=page.locator('article[aria-labelledby="roteiro-orcamento"]').getByRole('link',{name:'abra o roteiro de compra'});
       await buyGuide.press('Enter');
       assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
