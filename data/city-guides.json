@@ -263,6 +263,15 @@
       "local": "Cananéia integra o Complexo Estuarino-Lagunar com Iguape e Ilha Comprida. O portal municipal oferece canais de turismo e planejamento que ajudam a conferir o destino antes da visita.",
       "visit": "Planeje o deslocamento até o endereço exato e consulte os canais locais sobre travessias e passeios. Uma referência a Cananéia em um anúncio não esclarece, sozinha, como chegar ao imóvel.",
       "check": "Diferencie o uso pretendido para moradia de uma estadia turística. Verifique acesso, serviços e situação documental antes de projetar despesas ou receitas de locação.",
+      "islandVisitorAccess": {
+        "title": "Como visitar o Parque Estadual da Ilha do Cardoso",
+        "access": "A sede administrativa do parque fica na área urbana de Cananéia. Os núcleos de visitação Perequê e Marujá ficam na ilha e só são acessíveis por barco. Ir à sede não é o mesmo que chegar a um dos núcleos.",
+        "planning": "Antes de sair, confirme como chegar de barco ao núcleo escolhido. O guia estadual recomenda combinar a visita com antecedência, especialmente para grupos, excursões e períodos de maior procura.",
+        "source": [
+          "https://guiadeareasprotegidas.sp.gov.br/ap/parque-estadual-ilha-do-cardoso/",
+          "Guia oficial do Parque Estadual da Ilha do Cardoso"
+        ]
+      },
       "source": "https://cananeia.sp.gov.br/",
       "sourceLabel": "Prefeitura de Cananéia — canais municipais"
     }
