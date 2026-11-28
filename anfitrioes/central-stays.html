@@ -77,6 +77,7 @@
     .template-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .template{border:1px solid var(--line);border-radius:.8rem;padding:1rem;min-width:0}
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
+    #msg-checkin{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -145,7 +146,7 @@
         </article>
         <article class="template">
           <h3>2. Instruções de chegada</h3>
-          <p id="msg-checkin">Olá, [nome]! Para sua chegada em [data], o check-in começa às [horário]. Endereço: [endereço]. Acesso: [instruções seguras enviadas em canal apropriado]. Wi-Fi: [orientação]. Em caso de necessidade, entre em contato por [canal]. Boa estadia!</p>
+          <p id="msg-checkin">Olá, [nome]! Para sua chegada em [data], o check-in é das [início] às [fim]. Seu horário previsto é [horário previsto]; pode confirmá-lo? Se houver atraso ou previsão de chegar fora da janela, avise pelo [canal confirmado] para combinarmos a chegada. Endereço: [endereço]. Enviaremos as instruções de acesso separadamente, pelo canal combinado. Boa estadia!</p>
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-checkin">Copiar mensagem</button></div>
         </article>
         <article class="template">
