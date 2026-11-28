@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'partials/header.html']) {
+  for (const file of [...pages, 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -57,6 +57,42 @@ async function offlineContext(browser, preview, width) {
     return route.fulfill({ status: 200, contentType: mime[path.extname(filename)] || 'application/octet-stream', body: fs.readFileSync(filename) });
   });
   return { context, sideEffects };
+}
+
+async function arrivalMessage(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    // Exercise the page's real copy handler without sharing the OS clipboard.
+    await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async text => { window.testArrivalClipboard = text; } },
+    }));
+    const page = await context.newPage();
+    const response = await page.goto(origin + '/apps/guia-de-uso.html#troca-no-mesmo-dia');
+    assert.equal(response.status(), 200);
+    const next = page.locator('#troca-no-mesmo-dia').getByRole('link', { name: 'copie o modelo de mensagem de chegada' });
+    await next.press('Enter');
+    assert.equal(page.url(), origin + '/anfitrioes/central-stays.html#msg-checkin');
+    const message = page.locator('#msg-checkin');
+    const text = (await message.innerText()).trim();
+    assert.match(text, /das \[início\] às \[fim\]/);
+    assert.match(text, /\[horário previsto\].*confirmá-lo/);
+    assert.match(text, /atraso.*fora da janela.*\[canal confirmado\]/);
+    assert.match(text, /instruções de acesso separadamente/);
+    await page.waitForFunction(() => {
+      const target = document.getElementById('msg-checkin').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return target.top >= header.bottom && target.top < innerHeight;
+    });
+    const card = page.locator('.template').filter({ has: message });
+    await card.getByRole('button', { name: 'Copiar mensagem', exact: true }).press('Enter');
+    await page.waitForFunction(() => document.getElementById('copy-status').textContent.includes('Mensagem copiada'));
+    assert.equal(await page.evaluate(() => window.testArrivalClipboard), text);
+    assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
+    await noOverflow(page, 'arrival template after copying');
+    console.log(`guia → modelo de chegada copiado: ${width}px passed`);
+  } finally {
+    await context.close();
+  }
 }
 
 async function noOverflow(page, label) {
@@ -139,6 +175,7 @@ async function search(page) {
   try {
     browser = await chromium.launch({ headless: true });
     for (const width of [390, 768]) {
+      await arrivalMessage(browser, preview, width);
       for (const file of pages) {
         const { context, sideEffects } = await offlineContext(browser, preview, width);
         const page = await context.newPage();
