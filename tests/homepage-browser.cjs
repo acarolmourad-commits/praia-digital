@@ -328,6 +328,16 @@ async function homepage(page, width) {
       await example.press('Enter');
       await page.waitForURL(origin + '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
       assert(await page.getByRole('heading', {name:'Teste um anúncio antes de propor um piloto', exact:true}).isVisible());
+      const practice = page.getByRole('region', {name:'Como começamos', exact:true});
+      const fullExercisePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html';
+      const fullExercise = practice.getByRole('link', {name:'Veja como usar uma ficha para venda, aluguel mensal e temporada', exact:true});
+      assert.equal(await page.locator('a[href="' + fullExercisePath + '"]').count(), 1);
+      assert.equal(await fullExercise.getAttribute('href'), fullExercisePath);
+      await fullExercise.press('Enter');
+      await page.waitForURL(origin + fullExercisePath);
+      await page.getByRole('heading', {name:'Uma ficha, três anúncios: venda, locação mensal e temporada', exact:true, level:1}).waitFor({state:'visible'});
+      await page.goBack();
+      await page.waitForURL(origin + '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
       await page.goBack();
       await page.waitForURL(theme);
       await workshop.press('Enter');
