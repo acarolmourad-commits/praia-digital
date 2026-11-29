@@ -188,22 +188,31 @@ class HomepageAppJourneys(unittest.TestCase):
         self.html=(ROOT/'temas/aplicativos.html').read_text()
         self.tags=Tags(self.html).tags
 
-    def test_restored_home_anchors_resolve_network_backlinks(self):
+    def test_restored_home_anchors_and_current_network_backlinks_resolve(self):
         from urllib.parse import urlsplit
         ids=[a['id'] for t,a in Tags((ROOT/'index.html').read_text()).tags if 'id' in a]
+        themed_ids=[a['id'] for t,a in self.tags if 'id' in a]
         for anchor in ['apps','jornadas-apps']:
             self.assertEqual(ids.count(anchor),1,anchor)
-        checked=0
+        destination='/temas/aplicativos.html#jornadas-apps'
+        self.assertEqual(themed_ids.count('jornadas-apps'),1)
+        breadcrumbs=[]
         pages=[ROOT/'apps/index.html',*sorted((ROOT/'apps').glob('*/index.html'))]
         for page in pages:
-            for tag,attrs in Tags(page.read_text()).tags:
+            source=page.read_text()
+            for tag,attrs in Tags(source).tags:
                 if tag!='a': continue
                 url=urlsplit(attrs.get('href',''))
                 if url.netloc not in ('','praia.digital'): continue
                 if url.path in ('','/') and url.fragment in ('apps','jornadas-apps'):
                     self.assertIn(url.fragment,ids,str(page))
-                    checked+=1
-        self.assertGreater(checked,0)
+                if url.path=='/temas/aplicativos.html' and url.fragment:
+                    self.assertIn(url.fragment,themed_ids,str(page))
+            if page.parent != ROOT/'apps' and '<nav class="pd-network-nav"' in source:
+                nav=source.split('<nav class="pd-network-nav"',1)[1].split('</nav>',1)[0]
+                if f'href="{destination}"' in nav:
+                    breadcrumbs.append(page)
+        self.assertEqual(len(breadcrumbs),10)
 
     def test_journeys_link_every_public_app_with_canonical_paths(self):
         links={a.get('href') for t,a in self.tags if t=='a'}
