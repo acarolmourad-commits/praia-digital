@@ -548,7 +548,33 @@ async function houseListing(page,width){
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) launch.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   const browser = await chromium.launch(launch);
   try {
-    for (const width of [320, 390, 1280]) {
+    // Add 320px coverage specifically for the redesigned home and topic pages.
+    // The unchanged listing suite retains its original 375px minimum.
+    const narrow = await offlineContext(browser, 320);
+    try {
+      const page = await narrow.context.newPage();
+      await homepage(page, 320);
+      assert.deepEqual(narrow.sideEffects, []);
+    } finally { await narrow.context.close(); }
+    for (const width of [320,1280]) {
+      const plain = await offlineContext(browser, width, {javaScriptEnabled:false});
+      try {
+        const page = await plain.context.newPage();
+        await page.goto(origin + '/');
+        const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
+        assert.equal(routes.length,8);
+        for (const route of routes) {
+          await page.locator('.topic-card[href="' + route + '"]').press('Enter');
+          await page.waitForURL(origin + route);
+          assert.equal(await page.locator('h1').count(),1);
+          await noOverflow(page, 'topic without JavaScript ' + route + ' ' + width);
+          await page.getByRole('link',{name:'Escolher outro assunto',exact:true}).press('Enter');
+          await page.waitForURL(origin + '/#temas');
+        }
+        assert.deepEqual(plain.sideEffects,[]);
+      } finally { await plain.context.close(); }
+    }
+    for (const width of [375, 390, 1280]) {
       const { context, sideEffects } = await offlineContext(browser, width);
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
