@@ -129,5 +129,22 @@ for(const [name,url] of [['legacy-academy','/academy/cursos/airbnb-do-zero/index
  assert.equal(await page.locator('a[href*="7sY9AU3tC21h4Tl5pu4ZR1X"],a[href*="bJeeVeaW4fS7gC3bNS4ZR24"]').count(),0);
  if(name==='legacy-academy'){assert.equal(await page.locator('a[href*="buy.stripe.com"]').count(),0);assert.match(await page.locator('body').innerText(),/pausad/i);assert.doesNotMatch(await page.locator('body').innerText(),/Pagamento confirmado/);assert.ok(await page.locator('a[href^="mailto:comercial@praia.digital"]').count()>0);}
  await screenshot(page,{path:path.join(output,`${name}-${width}.png`),fullPage:true});await page.close();
-}await context.close();}
+}
+const cases=await context.newPage();
+await cases.goto('https://praia.digital/cases.html');
+const contact=cases.locator('section.servicos-section').filter({has:cases.getByRole('heading',{name:'Quer vender ou alugar seu imóvel no litoral?',exact:true})});
+const email=contact.getByRole('link',{name:'Falar com a Praia Digital por e-mail',exact:true});
+assert.equal(await email.getAttribute('href'),'mailto:comercial@praia.digital');
+await email.focus();
+assert.equal(await email.evaluate(el=>el===document.activeElement),true); // Do not open a real mail client.
+assert.doesNotMatch(await contact.innerText(), /WhatsApp|\(\d{2}\)\s*\d/);
+assert.equal(await contact.locator('a[href*="wa.me"]').count(),0);
+const practice=cases.getByRole('link',{name:/Pratique com uma ficha fictícia/});
+assert.ok(await practice.isVisible());
+assert.ok(await cases.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Cases horizontal overflow');
+await practice.press('Enter');
+await cases.waitForURL('**/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+assert.ok(await cases.getByRole('heading',{name:'Teste um anúncio antes de propor um piloto',exact:true}).isVisible());
+await cases.close();
+await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
