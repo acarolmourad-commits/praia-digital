@@ -223,6 +223,26 @@ assert.match(await lodging.locator('#texto-pedido-recebido').innerText(),/A rese
 await lodging.goBack();
 await lodging.waitForURL('https://praia.digital/ia/ia-atendimento.html#triagem-pre-reserva');
 await pendingLink.waitFor({state:'visible'});
+await lodging.goBack();
+const transferPath='/ia/ia-atendimento.html#triagem-traslado';
+const transferLink=tourism.getByRole('link',{name:'Veja um exemplo de resposta sobre traslado em três idiomas',exact:true});
+await transferLink.waitFor({state:'visible'});
+assert.equal(await transferLink.getAttribute('href'),transferPath);
+await transferLink.press('Enter');
+await lodging.waitForURL('https://praia.digital'+transferPath);
+const transfer=lodging.locator('#triagem-traslado:target');
+await transfer.getByRole('heading',{name:'Como responder a uma pergunta sobre traslado',exact:true}).waitFor({state:'visible'});
+assert.match(await transfer.innerText(),/Exemplo fictício.*revisão humana/s);
+assert.deepEqual(await transfer.locator('li').evaluateAll(nodes=>nodes.map(n=>n.lang)),['pt-BR','en','es']);
+for(const [lang,requirements] of [
+  ['pt-BR',/chegada do voo.*quantas pessoas.*consultar o prestador.*não confirma preço, disponibilidade, horário nem local de embarque/],
+  ['en',/expected arrival window.*how many guests.*check with the provider.*does not confirm a price, availability, pickup time or pickup location/],
+  ['es',/llegada del vuelo.*cuántas personas.*consultará al proveedor.*no confirma precio, disponibilidad, hora ni lugar de recogida/],
+]){
+  assert.match(await transfer.locator('li[lang="'+lang+'"]').innerText(),requirements);
+}
+assert.equal(await transfer.locator('form,input,button,textarea,select').count(),0);
+assert.ok(await transfer.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Transfer example overflow');
 await lodging.close();
 const kit=await context.newPage();
 await kit.goto('https://praia.digital/servicos-ia.html');
