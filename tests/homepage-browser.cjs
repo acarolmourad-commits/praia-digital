@@ -335,19 +335,28 @@ async function homepage(page, width) {
       await page.locator('#listing').waitFor({state:'visible'});
       await page.goBack();
       await page.waitForURL(theme);
-      const intakePath = '/ia/ia-atendimento.html#triagem-orcamentos';
+      const demoPage = '/ia/ia-atendimento.html';
       const otherBusinesses = page.getByRole('region', {name:'Para outros negócios', exact:true});
-      const intake = otherBusinesses.getByRole('link', {name:'Veja uma demonstração fictícia de triagem de orçamento', exact:true});
-      assert.equal(await page.locator('a[href="' + intakePath + '"]').count(), 1);
-      assert.equal(await intake.getAttribute('href'), intakePath);
-      await intake.press('Enter');
-      await page.waitForURL(origin + intakePath);
-      const exampleIntake = page.locator('#triagem-orcamentos:target');
-      await exampleIntake.getByRole('heading', {name:'Triagem de um pedido de orçamento', exact:true}).waitFor({state:'visible'});
-      assert.match(await exampleIntake.innerText(), /Exemplo fictício/);
-      await page.goBack();
-      await page.waitForURL(theme);
-      console.log(`${width}px: home → tema Profissionais → exemplo de anúncio, Oficina e triagem de orçamento`);
+      assert.equal(await otherBusinesses.getByRole('listitem').count(), 3);
+      const demos = [
+        ['triagem-orcamentos', 'Pedir os detalhes que faltam em um orçamento', 'Triagem de um pedido de orçamento'],
+        ['triagem-pre-reserva', 'Conferir uma dúvida de hospedagem antes da reserva', 'Triagem de uma dúvida antes da reserva'],
+        ['disponibilidade-do-kit', 'Calcular quantos kits podem ser montados com os itens', 'Quantos kits poderiam ser montados?'],
+      ];
+      for (const [anchor, label, heading] of demos) {
+        const demoPath = demoPage + '#' + anchor;
+        const link = otherBusinesses.getByRole('link', {name:label, exact:true});
+        assert.equal(await page.locator('a[href="' + demoPath + '"]').count(), 1);
+        assert.equal(await link.getAttribute('href'), demoPath);
+        await link.press('Enter');
+        await page.waitForURL(origin + demoPath);
+        const target = page.locator('#' + anchor + ':target');
+        await target.getByRole('heading', {name:heading, exact:true}).waitFor({state:'visible'});
+        assert.match(await target.innerText(), /[Ee]xemplo fictício/);
+        await page.goBack();
+        await page.waitForURL(theme);
+      }
+      console.log(`${width}px: home → tema Profissionais → Oficina, anúncio e três demonstrações fictícias`);
     }
     await page.getByRole('link', {name:'Escolher outro assunto',exact:true}).press('Enter');
     await page.waitForURL(origin + '/#temas');
