@@ -21,6 +21,20 @@ try{for(const width of [360,768,1280]){
   await page.goto(origin+'/apps/');
   assert.equal(await page.locator('.pd-site-header').count(),1);
   assert.equal(await page.locator('.pd-catalog-group .card').count(),16);
+  // The compact home only lists topics. Go straight to the published task combinations.
+  const routesPath = '/temas/aplicativos.html#jornadas-apps';
+  for (const label of ['Roteiros de análise', 'Explore os roteiros de análise por tarefa']) {
+    const shortcut = page.getByRole('link', {name:label, exact:true});
+    assert.equal(await shortcut.getAttribute('href'), routesPath);
+    await shortcut.press('Enter');
+    await page.waitForURL(origin + routesPath);
+    const routes = page.locator('#jornadas-apps:target');
+    await routes.getByRole('heading', {name:'Combine os apps e avance na sua decisão', exact:true}).waitFor({state:'visible'});
+    assert.equal(await routes.locator('.app-steps').count(),4);
+    assert.equal(await page.getByRole('link', {name:'Escolher outro assunto', exact:true}).getAttribute('href'),'/#temas');
+    await page.getByRole('link', {name:'Abrir catálogo de aplicativos', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/apps/');
+  }
   assert.equal(await page.locator('#guia-premissas').count(),1);
   const notes=page.locator('section[aria-labelledby="guia-premissas"]');
   const evidenceLink=notes.getByRole('link',{name:'Evidências e encaminhamento',exact:true});
