@@ -84,12 +84,39 @@ async function arrivalMessage(browser, preview, width) {
       return target.top >= header.bottom && target.top < innerHeight;
     });
     const card = page.locator('.template').filter({ has: message });
-    await card.getByRole('button', { name: 'Copiar mensagem', exact: true }).press('Enter');
-    await page.waitForFunction(() => document.getElementById('copy-status').textContent.includes('Mensagem copiada'));
+    const copy = card.getByRole('button', { name: 'Copiar mensagem', exact: true });
+    const faq = card.getByRole('note').getByRole('link', { name: 'Consulte as perguntas frequentes sobre a FNRH Digital', exact: true });
+    assert.match(await faq.evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
+    const status = page.getByRole('status').and(page.locator('#copy-status'));
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
+    await page.keyboard.press('Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'first Tab from the arrival anchor reaches Copy');
+    await page.keyboard.press('Enter');
+    await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
     assert.equal(await page.evaluate(() => window.testArrivalClipboard), text);
+
+    await page.keyboard.press('Tab');
+    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the official FAQ');
+    await keyboardFocus(page, faq, 'FNRH FAQ');
+    await page.keyboard.press('Shift+Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab returns to Copy');
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+    });
+    await page.keyboard.press('Space');
+    await status.filter({ hasText: 'copie o texto destacado manualmente' }).waitFor();
+    const selected = await message.evaluate(el => {
+      const selection = window.getSelection();
+      const range = selection.getRangeAt(0);
+      return {
+        text: selection.toString(),
+        insideMessage: el.contains(range.startContainer) && el.contains(range.endContainer),
+      };
+    });
+    assert.deepEqual(selected, { text, insideMessage: true });
     assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
     await noOverflow(page, 'arrival template after copying');
-    console.log(`guia → modelo de chegada copiado: ${width}px passed`);
+    console.log(`guia → chegada: cópia, nota, foco e seleção manual: ${width}px passed`);
   } finally {
     await context.close();
   }
