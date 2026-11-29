@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'partials/header.html']) {
+  for (const file of [...pages, 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -154,6 +154,42 @@ async function studyGuide(browser, preview, width) {
   } finally { await context.close(); }
 }
 
+async function seasonalOperations(browser, preview, width) {
+  const {context, sideEffects} = await offlineContext(browser, preview, width);
+  try {
+    const page = await context.newPage();
+    const canonical = origin + '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html';
+    assert.equal((await page.goto(canonical)).status(), 200);
+    const headline = 'Locação de temporada no litoral paulista: como acompanhar a operação';
+    assert.equal(await page.getByRole('heading', {name:headline, exact:true}).count(), 1);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), canonical);
+    const schema = await page.locator('script[type="application/ld+json"]').allTextContents();
+    assert.equal(schema.length, 1);
+    assert.equal(JSON.parse(schema[0]).headline, headline);
+    assert.equal(await page.locator('article .affiliate-block').count(), 1);
+    assert.equal(await page.locator('article .affiliate-cta').count(), 4);
+    assert.equal(await page.locator('article .affiliate-disclosure').count(), 1);
+    assert.equal(await page.locator('article [data-ad-id]').count(), 2);
+    await page.getByRole('link', {name:'Vá ao roteiro ilustrativo', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).hash, '#exemplo-ilustrativo');
+    const example = page.locator('[aria-labelledby="exemplo-ilustrativo"]');
+    assert.match(await example.innerText(), /hipotético.*não retrata um cliente/);
+    await example.getByRole('link', {name:'modelo da mensagem de chegada na Central Stays', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/anfitrioes/central-stays.html#msg-checkin');
+    assert(await page.locator('#msg-checkin').isVisible());
+    await page.goBack();
+    await example.getByRole('link', {name:'checklist antes da chegada', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
+    assert(await page.getByRole('heading', {name:'1. Antes da chegada', exact:true}).isVisible());
+    await page.goBack();
+    await page.getByRole('link', {name:'simulador de ROI de temporada', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/apps/simulador-roi-temporada/');
+    assert(await page.getByRole('button', {name:'Calcular rentabilidade', exact:true}).isVisible());
+    assert.deepEqual(sideEffects, []);
+    console.log(`artigo → roteiro → Central Stays, checklist e ROI: ${width}px passed`);
+  } finally { await context.close(); }
+}
+
 async function noOverflow(page, label) {
   const sizes = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
   const expectedWidth = page.viewportSize().width;
@@ -236,6 +272,7 @@ async function search(page) {
     for (const width of [390, 768]) {
       await arrivalMessage(browser, preview, width);
       await studyGuide(browser, preview, width);
+      await seasonalOperations(browser, preview, width);
       for (const file of pages) {
         const { context, sideEffects } = await offlineContext(browser, preview, width);
         const page = await context.newPage();
