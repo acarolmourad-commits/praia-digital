@@ -47,7 +47,15 @@ try{for(const width of [360,768,1280]){
     assert.equal(new URL(page.url()).pathname, inspectionPath);
   }
   await page.goto(origin + '/');
-  await page.locator('a[href="/apps/checklist-vistoria/#entrega-das-chaves"]').press('Enter');
+  const homeRoutes = page.locator('#roteiros-da-home');
+  const revealRoutes = homeRoutes.locator(':scope > summary');
+  assert.equal(await revealRoutes.innerText(), 'Explorar roteiros de compra, vistoria, anúncios e temporada');
+  assert.equal(await homeRoutes.getAttribute('open'), null);
+  await revealRoutes.press('Enter');
+  assert.equal(await homeRoutes.getAttribute('open'), '');
+  const handoverLink = homeRoutes.locator('a[href="/apps/checklist-vistoria/#entrega-das-chaves"]');
+  await handoverLink.waitFor({state: 'visible'});
+  await handoverLink.press('Enter');
   await page.waitForURL(origin + inspectionPath + '#entrega-das-chaves');
   const handover = page.getByRole('region', {name: 'Como comparar a vistoria de entrada com a de saída'});
   await handover.waitFor({state: 'visible'});

@@ -6,7 +6,13 @@ try{for(const width of [390,1280]){const context=await browser.newContext({viewp
 await context.route('**/*',async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});});
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
-await journey.getByRole('link',{name:'Ver escopo e entregas →',exact:true}).press('Enter');
+const homeRoutes=journey.locator('#roteiros-da-home');
+assert.equal(await homeRoutes.getAttribute('open'),null);
+await homeRoutes.locator(':scope > summary').press('Enter');
+assert.equal(await homeRoutes.getAttribute('open'),'');
+const announcements=homeRoutes.locator('#central-airbnb-booking').getByRole('link',{name:'Ver escopo e entregas →',exact:true});
+await announcements.waitFor({state:'visible'});
+await announcements.press('Enter');
 await journey.waitForURL('**/servicos/anuncios-airbnb-booking.html');
 assert.match(await journey.locator('#investimento').innerText(), /R\$ 499,00/);
 assert.match(await journey.locator('#investimento').innerText(), /R\$ 998,00/);

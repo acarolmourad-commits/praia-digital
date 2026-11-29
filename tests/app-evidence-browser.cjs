@@ -67,6 +67,13 @@ async function verifyValueEstimator(page, width) {
   page.off('pageerror', onError);
 }
 
+async function revealHomeRoutes(page) {
+  const routes = page.locator('#roteiros-da-home');
+  assert.equal(await routes.getAttribute('open'), null);
+  await routes.locator(':scope > summary').press('Enter');
+  assert.equal(await routes.getAttribute('open'), '');
+}
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ headless: true });
@@ -155,8 +162,10 @@ async function verifyValueEstimator(page, width) {
           phase = `${width}px js=${javaScriptEnabled} discovery ${source}`;
           console.log(phase);
           await page.goto('https://praia.digital' + source);
+          if (source === '/') await revealHomeRoutes(page);
           const link = page.locator('a[href="/ia/marketplaces/piloto/"]');
           assert.equal(await link.count(), 1);
+          await link.waitFor({state: 'visible'});
           assert.match(await link.innerText(), /Laboratório Estoque Vivo/);
           const block = source === '/' ? page.locator('aside[aria-labelledby="guia-apps-home"]') : link;
           assert.match(await block.innerText(), /produtos fictícios/);
@@ -192,8 +201,10 @@ async function verifyValueEstimator(page, width) {
           console.log(phase);
           const casePath = '/cases.html#caso-estoque-vivo';
           await page.goto('https://praia.digital/');
+          await revealHomeRoutes(page);
           const portfolioLink = page.locator('#apps a[href="' + casePath + '"]');
           assert.equal(await portfolioLink.count(), 1);
+          await portfolioLink.waitFor({state: 'visible'});
           await portfolioLink.click();
           await page.waitForURL('**' + casePath);
           const portfolioCase = page.locator('#caso-estoque-vivo');
@@ -220,7 +231,10 @@ async function verifyValueEstimator(page, width) {
           assert.equal(await page.locator('#laboratorio').count(), 1);
         }
         await page.goto('https://praia.digital/');
-        await page.locator('#apps a[href="' + guide + '"]').click();
+        await revealHomeRoutes(page);
+        const guideLink = page.locator('#apps a[href="' + guide + '"]');
+        await guideLink.waitFor({state: 'visible'});
+        await guideLink.click();
         await page.waitForURL('**' + guide);
         await page.locator('main a[href="/apps/guia-de-uso.html"]').first().click();
         await page.waitForURL('**/apps/guia-de-uso.html');
