@@ -171,8 +171,9 @@ async function revealHomeRoutes(page) {
           assert.match(await block.innerText(), /produtos fictícios/);
           assert.match((await block.innerText()).toLowerCase(), /sem conexão com lojas ou estoque real/);
           if (source === '/apps/') assert.equal(await page.locator('.pd-catalog-group .card').count(), 16);
-          await link.scrollIntoViewIfNeeded();
-          // Poll layout from Node: page animation callbacks do not run with JS disabled.
+          // Bypass Playwright's animation-frame wait; the no-JS context cannot service it.
+          await link.evaluate(node => node.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'}));
+          // Keep polling the visible layout from Node before taking the screenshot.
           phase += ' stable layout';
           let previousBox = null;
           let stableSamples = 0;
@@ -189,8 +190,9 @@ async function revealHomeRoutes(page) {
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Pilot discovery overflow ${source} ${width}`);
           const box = await link.boundingBox();
           assert.ok(box.width > 0 && box.x >= 0 && box.x + box.width <= width + 1);
+          assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height + 1, 'Discovery link must fit in the captured viewport');
           await screenshot(page, { path: path.join(output, `pilot-link-${source === '/' ? 'home' : 'catalog'}-${width}-${javaScriptEnabled ? 'js' : 'nojs'}.png`) });
-          await link.click();
+          await link.press('Enter');
           await page.waitForURL('**/ia/marketplaces/piloto/');
           assert.match(await page.locator('h1').innerText(), /Um saldo confiável/);
           await page.goBack();
@@ -205,7 +207,7 @@ async function revealHomeRoutes(page) {
           const portfolioLink = page.locator('#apps a[href="' + casePath + '"]');
           assert.equal(await portfolioLink.count(), 1);
           await portfolioLink.waitFor({state: 'visible'});
-          await portfolioLink.click();
+          await portfolioLink.press('Enter');
           await page.waitForURL('**' + casePath);
           const portfolioCase = page.locator('#caso-estoque-vivo');
           assert.match(await portfolioCase.locator('h2').innerText(), /estoque fictício/);
@@ -234,7 +236,7 @@ async function revealHomeRoutes(page) {
         await revealHomeRoutes(page);
         const guideLink = page.locator('#apps a[href="' + guide + '"]');
         await guideLink.waitFor({state: 'visible'});
-        await guideLink.click();
+        await guideLink.press('Enter');
         await page.waitForURL('**' + guide);
         await page.locator('main a[href="/apps/guia-de-uso.html"]').first().click();
         await page.waitForURL('**/apps/guia-de-uso.html');
