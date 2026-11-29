@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'partials/header.html']) {
+  for (const file of [...pages, 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -122,6 +122,38 @@ async function arrivalMessage(browser, preview, width) {
   }
 }
 
+async function studyGuide(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    const page = await context.newPage();
+    const route = origin + '/curso/index.html';
+    assert.equal((await page.goto(route)).status(), 200);
+    assert.match(await page.title(), /^Roteiro de estudo para corretores de imóveis/);
+    const study = page.getByRole('main');
+    assert(await study.getByRole('heading', {name:'Roteiro de estudo para corretores de imóveis', exact:true}).isVisible());
+    assert.equal(await study.getByRole('list', {name:'Temas de estudo'}).getByRole('listitem').count(), 7);
+    assert.match(await study.innerText(), /não oferece aulas, prova final nem certificado/);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), route);
+    await study.getByRole('link', {name:'Ler a síntese em sete temas', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/curso/apostila-completa.html');
+    assert(await page.getByRole('heading', {name:'Módulo 1 — Legislação e ética', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'simulado autoral de TTI com gabarito comentado', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/blog/simulado-tti-questoes-gabarito-comentado.html');
+    assert(await page.getByRole('heading', {name:'Simulado de TTI: 10 questões com gabarito comentado', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'Guia de Uso dos aplicativos para estudo de corretagem', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
+    assert.equal(new URL(page.url()).hash, '#estudo-corretagem');
+    assert(await page.locator('#estudo-corretagem').getByRole('heading', {name:'Apostilas de corretagem: por onde começar?', exact:true}).isVisible());
+    await page.goBack();
+    await page.locator('#pdFlNome').waitFor({state:'visible'});
+    await noOverflow(page, `roteiro de estudos ${width}px`);
+    assert.deepEqual(sideEffects, []);
+    console.log(`roteiro de corretagem, síntese, TTI e Guia de Uso: ${width}px passed`);
+  } finally { await context.close(); }
+}
+
 async function noOverflow(page, label) {
   const sizes = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
   const expectedWidth = page.viewportSize().width;
@@ -203,6 +235,7 @@ async function search(page) {
     browser = await chromium.launch({ headless: true });
     for (const width of [390, 768]) {
       await arrivalMessage(browser, preview, width);
+      await studyGuide(browser, preview, width);
       for (const file of pages) {
         const { context, sideEffects } = await offlineContext(browser, preview, width);
         const page = await context.newPage();
