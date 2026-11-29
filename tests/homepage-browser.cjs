@@ -297,6 +297,17 @@ async function homepage(page, width) {
   const topics = page.locator('.topic-card');
   assert.equal(await topics.count(), 8);
   assert.equal(await page.locator('.highlight-grid > *').count(), 3);
+  const lodgingPath = '/ia/ia-atendimento.html#triagem-pre-reserva';
+  const lodgingDemo = page.locator('#temas').getByRole('link', {name:'Veja uma triagem fictícia antes da reserva', exact:true});
+  assert.equal(await page.locator('a[href="' + lodgingPath + '"]').count(), 1);
+  assert.equal(await lodgingDemo.getAttribute('href'), lodgingPath);
+  await lodgingDemo.press('Enter');
+  await page.waitForURL(origin + lodgingPath);
+  const lodgingSection = page.locator('#triagem-pre-reserva:target');
+  await lodgingSection.getByRole('heading', {name:'Triagem de uma dúvida antes da reserva', exact:true}).waitFor({state:'visible'});
+  assert.match(await lodgingSection.innerText(), /Exemplo fictício/);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
   assert.equal(await page.locator('main article[aria-labelledby="roteiro-destino"]').count(), 0, 'long-form content moved out of home');
   const routes = await topics.evaluateAll(nodes => nodes.map(n => ({href:n.getAttribute('href'),title:n.querySelector('h3').textContent})));
   for (const route of routes) {
