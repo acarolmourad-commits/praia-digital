@@ -33,10 +33,11 @@
     .wrap { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
     .section-title { text-align: center; font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-bottom: 1.75rem; }
     .service-panel { background: var(--white); border: 1px solid #e5e7eb; border-radius: 18px; padding: 22px; box-shadow: 0 4px 18px rgba(0,0,0,.05); }
-    #triagem-orcamentos, #triagem-pre-reserva { max-width: 1100px; margin-inline: auto; scroll-margin-top: 7rem; }
+    #triagem-orcamentos, #triagem-pre-reserva, #disponibilidade-do-kit { max-width: 1100px; margin-inline: auto; scroll-margin-top: 7rem; }
     #triagem-orcamentos h3, #triagem-orcamentos > p:last-child,
-    #triagem-pre-reserva h3, #triagem-pre-reserva > p:last-child { margin-top: 1rem; }
-    #triagem-orcamentos ul, #triagem-pre-reserva ul { padding-inline-start: 1.25rem; }
+    #triagem-pre-reserva h3, #triagem-pre-reserva > p:last-child,
+    #disponibilidade-do-kit h3, #disponibilidade-do-kit > p:last-child { margin-top: 1rem; }
+    #triagem-orcamentos ul, #triagem-pre-reserva ul, #disponibilidade-do-kit ul { padding-inline-start: 1.25rem; }
     .chat-window { background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1rem; max-height: 420px; overflow-y: auto; margin-bottom: 1rem; }
     .chat-msg { margin-bottom: .75rem; }
     .chat-msg.user { text-align: right; }
@@ -150,6 +151,21 @@
       <h3>Rascunho de pergunta</h3>
       <blockquote><p>“Qual categoria de acomodação você está considerando e onde pretende desembarcar? A equipe pode conferir o trajeto específico antes de responder.”</p></blockquote>
       <p><strong>Próximo passo:</strong> a equipe verifica cada trecho do percurso e registra o que observou, a fonte e a data. Este exemplo não atesta acessibilidade, não consulta disponibilidade, não faz reservas e não envia mensagens.</p>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section class="service-panel" id="disponibilidade-do-kit" aria-labelledby="disponibilidade-do-kit-titulo">
+      <h2 class="section-title" id="disponibilidade-do-kit-titulo">Quantos kits poderiam ser montados?</h2>
+      <p><strong>Exemplo fictício.</strong> Uma loja vende um kit com 2 panos de limpeza e 1 escova. A pergunta recebida é: “Há kits disponíveis?”.</p>
+      <h3>Limite teórico pelos componentes</h3>
+      <ul>
+        <li><strong>7 panos fictícios:</strong> permitem 3 kits completos, com 1 pano restante.</li>
+        <li><strong>4 escovas fictícias:</strong> permitem 4 kits.</li>
+      </ul>
+      <p><strong>Resultado do exemplo: até 3 kits teóricos.</strong> Vale o menor limite. Isso não significa que três kits estejam disponíveis para venda.</p>
+      <h3>O que a equipe precisa conferir</h3>
+      <p>A equipe verifica o saldo físico, as reservas de componentes e kits e se os canais de venda estão sincronizados. Só então confirma o saldo no canal do pedido. Até lá, a resposta fica como “a confirmar”. O exemplo não acessa estoques, não atualiza anúncios e não envia mensagens.</p>
     </section>
   </div>
 
