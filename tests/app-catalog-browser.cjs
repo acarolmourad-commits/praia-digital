@@ -37,6 +37,18 @@ try{for(const width of [360,768,1280]){
     await page.getByRole('link', {name:'Abrir catálogo de aplicativos', exact:true}).press('Enter');
     await page.waitForURL(origin + '/apps/');
   }
+  const hostHubPath = '/temas/airbnb-e-temporada.html#central-airbnb-booking';
+  const hostHubLink = page.getByRole('link', {name:'Central Airbnb + Booking', exact:true});
+  assert.equal(await hostHubLink.count(),1);
+  assert.equal(await page.locator('a[href="' + hostHubPath + '"]').count(),1);
+  assert.equal(await hostHubLink.getAttribute('href'),hostHubPath);
+  await hostHubLink.press('Enter');
+  await page.waitForURL(origin + hostHubPath);
+  const hostHub = page.locator('section#central-airbnb-booking:target');
+  await hostHub.getByRole('heading', {name:'Anuncie seu imóvel ou organize a temporada', exact:true}).waitFor({state:'visible'});
+  assert.equal(await hostHub.getByRole('link', {name:'Guias do anfitrião', exact:true}).getAttribute('href'),'/anfitrioes/index.html');
+  await page.goBack();
+  await page.waitForURL(origin + '/apps/');
   assert.equal(await page.locator('#guia-premissas').count(),1);
   const notes=page.locator('section[aria-labelledby="guia-premissas"]');
   const evidenceLink=notes.getByRole('link',{name:'Evidências e encaminhamento',exact:true});
