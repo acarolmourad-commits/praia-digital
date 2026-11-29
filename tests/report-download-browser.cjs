@@ -96,14 +96,20 @@ const deadline = setTimeout(() => { console.error('Report download test timed ou
       await disabledPage.locator('#load-example').click();
       assert.match(await disabledPage.locator('#agenda-text').inputValue(), /^Exemplo fictício/);
       await disabledPage.goto('https://praia.digital/');
-      const homeLink = disabledPage.locator('a[href="/apps/relatorio-imovel/#guardar-relatorio"]');
-      assert.equal(await homeLink.count(),1);
-      assert.match(await homeLink.textContent(),/em texto/);
-      await homeLink.click();
+      const appTopic = disabledPage.locator('.topic-card[href="/temas/aplicativos.html"]');
+      assert.equal(await appTopic.count(),1);
+      await appTopic.press('Enter');
+      await disabledPage.waitForURL('**/temas/aplicativos.html');
+      const reportLink = disabledPage.getByRole('link', {name:'baixe o Relatório do imóvel em texto',exact:true});
+      assert.equal(await reportLink.count(),1);
+      assert.match(await reportLink.textContent(),/em texto/);
+      assert.equal(await reportLink.getAttribute('href'),'/apps/relatorio-imovel/#guardar-relatorio');
+      await reportLink.press('Enter');
       await disabledPage.waitForURL('**/apps/relatorio-imovel/#guardar-relatorio');
+      await disabledPage.waitForFunction(() => document.getElementById('download-report')?.disabled === false);
       assert.ok(await disabledPage.locator('#download-report').isEnabled());
       await context.close();
-      console.log(`TXT content, reset and homepage link passed at ${width}px`);
+      console.log(`TXT content, reset and homepage-to-topic link passed at ${width}px`);
     }
   } finally { await browser.close(); clearTimeout(deadline); }
 })().catch(error => { clearTimeout(deadline); console.error(error); process.exit(1); });
