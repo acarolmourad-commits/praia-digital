@@ -58,6 +58,16 @@ async function financingPracticeFromHome(page, width) {
     return title.top >= header.bottom && title.bottom < innerHeight;
   });
   assert(await page.getByRole('heading', {name:'8. Price', exact:true}).isVisible());
+  for (const id of ['pdFlNome', 'pdFlEmail']) {
+    const field = page.locator('#' + id);
+    await field.waitFor({state:'visible'});
+    const fit = await field.evaluate(input => {
+      const rect = input.getBoundingClientRect();
+      const column = input.parentElement.getBoundingClientRect();
+      return {box: getComputedStyle(input).boxSizing, within: rect.left >= column.left && rect.right <= column.right};
+    });
+    assert.deepEqual(fit, {box:'border-box', within:true}, `footer input ${id} fits at ${width}px`);
+  }
   await noOverflow(page, `simulado de TTI ${width}px`);
   await page.locator('#praticar-sac-price').getByRole('link', {name:'Simulador de financiamento: SAC × Price', exact:true}).press('Enter');
   await page.waitForURL(origin + '/apps/calculadora-financiamento/');
