@@ -337,6 +337,18 @@ try{for(const width of [360,768,1280]){
   await page.screenshot({path:`/tmp/praia-catalog-${width}.png`,fullPage:true});
   for (const {link, group} of links) {
     await page.goto(origin+link);
+    if (link === '/apps/planejador-entrada/') {
+      const breadcrumb = page.getByRole('navigation', {name:'Navegação dos aplicativos', exact:true});
+      const taskRoutes = breadcrumb.getByRole('link', {name:'Roteiros de análise', exact:true});
+      assert.equal(await taskRoutes.getAttribute('href'), routesPath);
+      await taskRoutes.press('Enter');
+      await page.waitForURL(origin + routesPath);
+      const routes = page.locator('#jornadas-apps:target');
+      await routes.getByRole('heading', {name:'Combine os apps e avance na sua decisão', exact:true}).waitFor({state:'visible'});
+      assert.equal(await routes.locator('.app-steps').count(),4);
+      await page.goBack();
+      await page.waitForURL(origin + link);
+    }
     const shortcut = page.getByRole('link', {name: 'Ver aplicativos relacionados', exact: true});
     assert.ok(await shortcut.isVisible(), link);
     assert.ok((await shortcut.boundingBox()).height >= 44, link);

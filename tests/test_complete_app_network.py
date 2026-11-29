@@ -118,6 +118,32 @@ class CompleteAppNetworkTests(unittest.TestCase):
                 self.assertNotIn('/#rede-apps', footer.links)
                 self.assertIn('>Roteiros por tarefa</a>', footer_block)
 
+    def test_existing_app_breadcrumbs_open_task_routes_directly(self):
+        expected = {
+            'calculadora-consorcio',
+            'custo-de-compra',
+            'planejador-entrada',
+            'renda-para-financiar',
+            'comparador-cidades',
+            'valor-imovel',
+            'calculadora-valorizacao',
+            'temporada-ou-anual',
+            'checklist-vistoria',
+            'calculadora-precificacao-shopee',
+        }
+        destination = '/temas/aplicativos.html#jornadas-apps'
+        found = set()
+        for slug in sorted(self.slugs):
+            with self.subTest(app=slug):
+                source = (ROOT / 'apps' / slug / 'index.html').read_text(encoding='utf-8')
+                self.assertNotIn('/#jornadas-apps', Links(source).links)
+                if slug in expected:
+                    nav = source.split('<nav class="pd-network-nav"', 1)[1].split('</nav>', 1)[0]
+                    self.assertEqual(Links(nav).links, ['/', '/apps/', destination])
+                    self.assertIn('>Roteiros de análise</a>', nav)
+                    found.add(slug)
+        self.assertEqual(found, expected)
+
     def test_apps_return_to_their_catalog_group(self):
         catalog = Links((ROOT / 'apps/index.html').read_text(encoding='utf-8'))
         groups = json.loads((ROOT / 'data/app-network.json').read_text(encoding='utf-8'))
