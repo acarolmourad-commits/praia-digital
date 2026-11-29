@@ -23,6 +23,8 @@ try{for(const width of [360,768,1280]){
   assert.equal(await page.locator('.pd-catalog-group .card').count(),16);
   // The compact home only lists topics. Go straight to the published task combinations.
   const routesPath = '/temas/aplicativos.html#jornadas-apps';
+  const catalogFooter = page.locator('.pd-network').getByRole('link', {name:'Roteiros por tarefa', exact:true});
+  assert.equal(await catalogFooter.getAttribute('href'), routesPath);
   for (const label of ['Roteiros de análise', 'Explore os roteiros de análise por tarefa']) {
     const shortcut = page.getByRole('link', {name:label, exact:true});
     assert.equal(await shortcut.getAttribute('href'), routesPath);
@@ -352,6 +354,15 @@ try{for(const width of [360,768,1280]){
     assert.equal(await menu.locator('li').count(),15,link);
     await overflow();
     assert.ok(await page.locator('.pd-network a[href="/apps/"]').isVisible(), link);
+    const footerRoutes = page.locator('.pd-network').getByRole('link', {name:'Roteiros por tarefa', exact:true});
+    assert.equal(await footerRoutes.getAttribute('href'), routesPath, link);
+    if (link === '/apps/oficina-ia-imobiliaria/') {
+      await footerRoutes.press('Enter');
+      await page.waitForURL(origin + routesPath);
+      await page.locator('#jornadas-apps:target .app-steps').first().waitFor({state:'visible'});
+      await page.goBack({waitUntil:'domcontentloaded'});
+      assert.equal(new URL(page.url()).pathname, link);
+    }
     const objective = group.slice('grupo-'.length);
     await page.locator(`.pd-network a[href="/apps/?objetivo=${objective}#${group}"]`).press('Enter');
     await page.waitForURL(origin + '/apps/?objetivo=' + objective + '#' + group);

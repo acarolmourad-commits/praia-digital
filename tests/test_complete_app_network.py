@@ -97,11 +97,26 @@ class CompleteAppNetworkTests(unittest.TestCase):
             page = Links((ROOT/'apps'/slug/'index.html').read_text(encoding='utf-8'))
             for other in self.slugs - {slug}:
                 self.assertIn('/apps/'+other+'/', page.links, slug+' -> '+other)
-            self.assertIn('/#rede-apps', page.links)
             self.assertIn('/apps/guia-de-uso.html', page.links)
             self.assertEqual(page.links.count('#pd-network-title'), 1, slug)
             self.assertEqual(page.ids.count('pd-network-title'),1,slug)
             self.assertEqual(len(page.ids),len(set(page.ids)),slug)
+
+
+    def test_generated_footers_open_current_task_routes_directly(self):
+        destination = '/temas/aplicativos.html#jornadas-apps'
+        theme = Links((ROOT / 'temas/aplicativos.html').read_text(encoding='utf-8'))
+        self.assertEqual(theme.ids.count('jornadas-apps'), 1)
+        self.assertIn('/apps/', theme.links)
+        self.assertIn('/#temas', theme.links)
+        for slug in [None, *sorted(self.slugs)]:
+            with self.subTest(app=slug):
+                source = (ROOT / 'apps' / (slug or '') / 'index.html').read_text(encoding='utf-8')
+                footer_block = source.split('<section class="pd-network"', 1)[1].split('</section>', 1)[0]
+                footer = Links(footer_block)
+                self.assertEqual(footer.links.count(destination), 1)
+                self.assertNotIn('/#rede-apps', footer.links)
+                self.assertIn('>Roteiros por tarefa</a>', footer_block)
 
     def test_apps_return_to_their_catalog_group(self):
         catalog = Links((ROOT / 'apps/index.html').read_text(encoding='utf-8'))
