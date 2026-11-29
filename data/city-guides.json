@@ -191,6 +191,12 @@
     },
     {
       "slug": "praia-grande",
+      "reviewed": "2026-11-29",
+      "neighborhoodMap": {
+        "summary": "A prefeitura lista 32 bairros. Tupi e Tupiry, por exemplo, têm mapas próprios.",
+        "article": ["/blog/praia-grande-bairros-imoveis-2026.html", "Veja os bairros na ordem municipal e confira a quadra no mapa de divisas"],
+        "source": ["https://www2.praiagrande.sp.gov.br/Cidade/mapa", "Prefeitura de Praia Grande — mapa do município e divisas dos bairros"]
+      },
       "name": "Praia Grande",
       "region": "Baixada Santista",
       "intro": "A escolha do bairro e da distância até os serviços ajuda a tornar a busca na orla mais concreta. Canto do Forte é uma das referências de visita.",
