@@ -21,6 +21,25 @@ class Links(HTMLParser):
 class CompleteAppNetworkTests(unittest.TestCase):
     def setUp(self):
         self.slugs = {p.parent.name for p in (ROOT/'apps').glob('*/index.html')}
+    def test_rental_route_explains_platform_fee_and_avoids_duplicate_costs(self):
+        roi = (ROOT/'apps/simulador-roi-temporada/index.html').read_text(encoding='utf-8')
+        guide = (ROOT/'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        fee_field = roi.split('<label for="plataforma">', 1)[1].split('</div>', 1)[0]
+        self.assertIn('id="plataforma" value="15.5" min="0" max="100" step="any"', fee_field)
+        self.assertIn('aria-describedby="plataforma-help plataforma-error"', fee_field)
+        help_text = fee_field.split('id="plataforma-help">', 1)[1].split('</p>', 1)[0]
+        self.assertEqual(Links(help_text).links, ['https://www.airbnb.com.br/help/article/1857'])
+        self.assertIn('Ganhos → Programados ou Pagos', help_text)
+        self.assertIn('selecione uma transação', help_text)
+        self.assertIn('taxa de serviço descontada do anfitrião', help_text)
+        self.assertIn('O valor inicial é um exemplo', help_text)
+
+        rental = guide.split('id="locar"', 1)[1].split('</section>', 1)[0]
+        compared = rental.split('<h3>Coloque as modalidades lado a lado</h3>', 1)[1].split('</li>', 1)[0]
+        self.assertEqual(Links(compared).links, ['/apps/temporada-ou-anual/'])
+        self.assertIn('a comissão do canal ou a gestão já incluída no percentual', compared)
+        self.assertIn('apenas custos separados, como limpeza e manutenção', compared)
+
     def test_pilot_and_pricing_guide_have_contextual_round_trip(self):
         guide = (ROOT/'apps/guia-de-uso.html').read_text(encoding='utf-8')
         pilot = (ROOT/'ia/marketplaces/piloto/index.html').read_text(encoding='utf-8')
