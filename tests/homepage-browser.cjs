@@ -97,6 +97,33 @@ async function turnoverFromHome(page, width) {
   console.log(`${width}px: home → estimativa de intervalo entre reservas → voltar`);
 }
 
+async function seasonalOperationsFromHome(page, width) {
+  const home = origin + '/#central-airbnb-booking';
+  const target = '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html#exemplo-ilustrativo';
+  await page.goto(home);
+  const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Acompanhe ocupação e dúvidas de chegada', exact:true});
+  assert.equal(await feature.getAttribute('href'), target);
+  assert.equal(await page.locator(`a[href="${target}"]`).count(), 1);
+  await noOverflow(page, `recursos de anfitriões ${width}px`);
+  await feature.press('Enter');
+  await page.waitForURL(origin + target);
+  const example = page.locator('[aria-labelledby="exemplo-ilustrativo"]');
+  assert(await example.getByRole('heading', {name:'Exemplo ilustrativo: como testar a rotina de temporada', exact:true}).isVisible());
+  await page.waitForFunction(() => {
+    const title = document.getElementById('exemplo-ilustrativo').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+    return title.top >= header.bottom && title.bottom < innerHeight;
+  });
+  await example.getByRole('link', {name:'modelo da mensagem de chegada na Central Stays', exact:true}).press('Enter');
+  await page.waitForURL(origin + '/anfitrioes/central-stays.html#msg-checkin');
+  assert(await page.locator('#msg-checkin').isVisible());
+  await page.goBack();
+  await page.waitForURL(origin + target);
+  await page.goBack();
+  await page.waitForURL(home);
+  console.log(`${width}px: home → roteiro ilustrativo da temporada → Central Stays → voltar`);
+}
+
 async function hostSafetyFromHome(page, width) {
   const home = origin + '/#central-airbnb-booking';
   const path = '/anfitrioes/checklists-anfitrioes.html#safety-title';
@@ -547,6 +574,7 @@ async function houseListing(page,width){
         await financingPracticeFromHome(page, width);
         await revisitInspection(page, width);
         await hostSafetyFromHome(page, width);
+        await seasonalOperationsFromHome(page, width);
         await blackFriday(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
