@@ -96,9 +96,9 @@ try{for(const width of [360,768,1280]){
   assert.ok(await related.isHidden());
   assert.equal(await visibleCards.count(),16);
   await finder.fill('Booking');
-  await related.getByRole('link',{name:'Novidades Airbnb e Booking'}).press('Enter');
+  await related.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway'}).press('Enter');
   await page.waitForURL(origin+bookingResource);
-  assert.ok(await page.getByRole('heading',{name:'Novidades Airbnb e Booking',exact:true}).isVisible());
+  assert.ok(await page.getByRole('heading',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
   await page.goto(origin+'/apps/#buscar-apps');
   const costPath = '/apps/custo-de-compra/';
   for (const term of ['ITBI', 'escritura', 'registro']) {
@@ -390,7 +390,7 @@ try{for(const width of [360,768,1280]){
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
   assert.ok(await plain.locator('#catalog-search-form').isHidden());
   assert.ok(await plain.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Calculadora de diária de temporada para Airbnb/}).isVisible());
-  assert.ok(await plain.getByRole('link',{name:'Novidades Airbnb e Booking',exact:true}).isVisible());
+  assert.ok(await plain.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
   await noJs.close();
   console.log(`Catalog, 16 return journeys and seasonal paths passed at ${width}px`);
 }assert.deepEqual(problems,[],'All app pages must fit the viewport');}
