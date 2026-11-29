@@ -210,5 +210,23 @@ assert.match(lodgingText,/não atesta acessibilidade, não consulta disponibilid
 assert.equal(await lodgingSample.locator('form,input,button,textarea,select').count(),0);
 assert.ok(await lodgingSample.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Pre-booking example overflow');
 await lodging.close();
+const kit=await context.newPage();
+await kit.goto('https://praia.digital/servicos-ia.html');
+const commerce=kit.locator('#segmentos article').filter({has:kit.getByRole('heading',{name:'Comércio e marketplaces',exact:true})});
+const kitLink=commerce.getByRole('link',{name:'Veja um exemplo fictício de disponibilidade de kit',exact:true});
+assert.equal(await kit.locator('a[href="/ia/ia-atendimento.html#disponibilidade-do-kit"]').count(),1);
+assert.equal(await kitLink.getAttribute('href'),'/ia/ia-atendimento.html#disponibilidade-do-kit');
+await kitLink.press('Enter');
+await kit.waitForURL('https://praia.digital/ia/ia-atendimento.html#disponibilidade-do-kit');
+const kitDemo=kit.locator('#disponibilidade-do-kit:target');
+await kitDemo.getByRole('heading',{name:'Quantos kits poderiam ser montados?',exact:true}).waitFor({state:'visible'});
+const kitText=await kitDemo.innerText();
+assert.match(kitText,/Exemplo fictício.*7 panos fictícios.*4 escovas fictícias.*até 3 kits teóricos/s);
+assert.match(kitText,/não significa que três kits estejam disponíveis para venda/);
+assert.match(kitText,/reservas de componentes e kits.*sincronizados.*canal do pedido/s);
+assert.match(kitText,/não acessa estoques, não atualiza anúncios e não envia mensagens/);
+assert.equal(await kitDemo.locator('form,input,button,textarea,select').count(),0);
+assert.ok(await kitDemo.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Kit example overflow');
+await kit.close();
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
