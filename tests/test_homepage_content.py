@@ -139,9 +139,10 @@ class IllustrativeCases(unittest.TestCase):
                 self.assertEqual(articles[0]['headline'],titles[0])
                 self.assertEqual(articles[0]['url'],canonical[0])
                 self.assertTrue(articles[0]['description'].startswith('Exemplo ilustrativo'))
-                self.assertTrue(any(q.get('name')=='Qual o conteúdo desta página?'
-                    and q.get('acceptedAnswer',{}).get('text')==articles[0]['description']
-                    for s in schemas if s.get('@type')=='FAQPage' for q in s.get('mainEntity',[])))
+                self.assertCountEqual([s.get('@type') for s in schemas], ['Article', 'Organization'])
+                summary=[x['content'] for tag,x in tags if tag=='meta' and x.get('name')=='description']
+                self.assertEqual(summary,[articles[0]['description']])
+                self.assertIn('não representa resultado de cliente real.', doc)
                 # Ignore legacy slugs in hrefs/canonical and JSON URL fields, not human-readable claims.
                 text=re.sub(r'https://praia\.digital/cases/[^"<\s]+','',doc)
                 self.assertNotRegex(text,invented)
