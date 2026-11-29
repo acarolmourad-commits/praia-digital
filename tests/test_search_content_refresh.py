@@ -64,6 +64,7 @@ class SearchContentRefresh(unittest.TestCase):
                 self.assertEqual(posts[0]['url'],'https://praia.digital/'+path)
                 expected_modified = {
                     'blog/modelo-contrato-aluguel-temporada-litoral.html': '2026-11-28',
+                    'blog/melhor-epoca-para-visitar-riviera-de-sao-lourenco-2026.html': '2026-11-29',
                     'blog/guia-pet-friendly-riviera-sao-lourenco-bertioga-2026.html': '2026-11-29',
                 }
                 self.assertEqual(posts[0]['dateModified'], expected_modified.get(path, '2026-11-08'))
