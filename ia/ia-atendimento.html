@@ -33,13 +33,13 @@
     .wrap { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
     .section-title { text-align: center; font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-bottom: 1.75rem; }
     .service-panel { background: var(--white); border: 1px solid #e5e7eb; border-radius: 18px; padding: 22px; box-shadow: 0 4px 18px rgba(0,0,0,.05); }
-    #triagem-orcamentos, #triagem-pre-reserva, #triagem-traslado, #disponibilidade-do-kit { max-width: 1100px; margin-inline: auto; scroll-margin-top: 7rem; }
+    #triagem-orcamentos, #triagem-pre-reserva, #triagem-traslado, #triagem-grupo-evento, #disponibilidade-do-kit { max-width: 1100px; margin-inline: auto; scroll-margin-top: 7rem; }
     #triagem-orcamentos h3, #triagem-orcamentos > p:last-child,
     #triagem-pre-reserva h3, #triagem-pre-reserva > p:last-child,
     #disponibilidade-do-kit h3, #disponibilidade-do-kit > p:last-child { margin-top: 1rem; }
-    #triagem-orcamentos ul, #triagem-pre-reserva ul, #triagem-traslado ul, #disponibilidade-do-kit ul { padding-inline-start: 1.25rem; }
-    #triagem-traslado ul { margin-top: .75rem; }
-    #triagem-traslado li + li { margin-top: .65rem; }
+    #triagem-orcamentos ul, #triagem-pre-reserva ul, #triagem-traslado ul, #triagem-grupo-evento ul, #disponibilidade-do-kit ul { padding-inline-start: 1.25rem; }
+    #triagem-traslado ul, #triagem-grupo-evento ul, #triagem-grupo-evento > p:last-child { margin-top: .75rem; }
+    #triagem-traslado li + li, #triagem-grupo-evento li + li { margin-top: .65rem; }
     .chat-window { background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1rem; max-height: 420px; overflow-y: auto; margin-bottom: 1rem; }
     .chat-msg { margin-bottom: .75rem; }
     .chat-msg.user { text-align: right; }
@@ -167,6 +167,19 @@
       </ul>
     </section>
   </div>
+  <div class="wrap">
+    <section class="service-panel" id="triagem-grupo-evento" aria-labelledby="triagem-grupo-evento-titulo">
+      <h2 class="section-title" id="triagem-grupo-evento-titulo">Pedido de hospedagem para um grupo de evento</h2>
+      <p><strong>Exemplo fictício.</strong> Uma organização pergunta sobre hospedagem para 18 participantes de uma convenção e solicita 8 quartos. Ainda não informou as noites da estadia.</p>
+      <ul>
+        <li><strong>Datas:</strong> peça a janela de chegada e saída e o número de noites.</li>
+        <li><strong>Quartos:</strong> confirme quantos são individuais, duplos ou compartilhados. O número de quartos solicitado não confirma que há lugar para todos.</li>
+        <li><strong>Logística:</strong> pergunte se o grupo precisa organizar chegada conjunta, guardar bagagem ou usar uma sala para o evento.</li>
+      </ul>
+      <p><strong>Revisão humana:</strong> a equipe confere quartos, datas e serviços com os responsáveis antes de responder. Este exemplo não confirma disponibilidade, orçamento ou reserva e não envia mensagens. Quando tiver as datas solicitadas e a reserva ainda estiver pendente, <a href="/anfitrioes/central-stays.html#msg-pedido-recebido">abra o modelo de resposta a um pedido ainda não confirmado</a> na Central Stays.</p>
+    </section>
+  </div>
+
   <div class="wrap">
     <section class="service-panel" id="disponibilidade-do-kit" aria-labelledby="disponibilidade-do-kit-titulo">
       <h2 class="section-title" id="disponibilidade-do-kit-titulo">Quantos kits poderiam ser montados?</h2>

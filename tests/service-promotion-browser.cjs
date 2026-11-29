@@ -243,6 +243,27 @@ for(const [lang,requirements] of [
 }
 assert.equal(await transfer.locator('form,input,button,textarea,select').count(),0);
 assert.ok(await transfer.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Transfer example overflow');
+await lodging.goBack();
+const groupPath='/ia/ia-atendimento.html#triagem-grupo-evento';
+const groupLink=tourism.getByRole('link',{name:'Veja como triar um pedido de hospedagem para um grupo',exact:true});
+await groupLink.waitFor({state:'visible'});
+assert.equal(await groupLink.getAttribute('href'),groupPath);
+await groupLink.press('Enter');
+await lodging.waitForURL('https://praia.digital'+groupPath);
+const group=lodging.locator('#triagem-grupo-evento:target');
+await group.getByRole('heading',{name:'Pedido de hospedagem para um grupo de evento',exact:true}).waitFor({state:'visible'});
+assert.match(await group.innerText(),/Exemplo fictício.*18 participantes.*8 quartos.*número de noites.*Revisão humana.*não confirma disponibilidade, orçamento ou reserva e não envia mensagens/s);
+assert.equal(await group.locator('form,input,button,textarea,select').count(),0);
+assert.ok(await group.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Group triage example overflow');
+const groupPending=group.getByRole('link',{name:'abra o modelo de resposta a um pedido ainda não confirmado',exact:true});
+assert.equal(await groupPending.getAttribute('href'),pendingPath);
+await groupPending.press('Enter');
+await lodging.waitForURL('https://praia.digital'+pendingPath);
+await pending.waitFor({state:'visible'});
+const groupBack=lodging.getByRole('link',{name:'Veja como organizar uma consulta fictícia de grupo',exact:true});
+assert.equal(await groupBack.getAttribute('href'),groupPath);
+await groupBack.press('Enter');
+await lodging.waitForURL('https://praia.digital'+groupPath);
 await lodging.close();
 const kit=await context.newPage();
 await kit.goto('https://praia.digital/servicos-ia.html');
