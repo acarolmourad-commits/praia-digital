@@ -60,7 +60,7 @@ class NetworkTests(unittest.TestCase):
                 text=(ROOT/path).read_text();page=Page(text)
                 self.assertEqual(page.h1,1);self.assertEqual(len(page.ids),len(set(page.ids)))
                 self.assertTrue(set(page.labels)<=set(page.ids));self.assertNotIn('//',page.links)
-                self.assertIn('/css/app-network.css',text)
+                self.assertIn('/css/home-topics.css' if path == 'index.html' else '/css/app-network.css',text)
                 if path.startswith('apps/'):
                     self.assertIn('pd-network-title',page.ids)
                     for slug in SLUGS:
@@ -98,7 +98,7 @@ class NetworkTests(unittest.TestCase):
                 self.assertEqual(page.controls, expected[path]['controls'])
 
     def test_home_has_single_journeys_section(self):
-        text=(ROOT/'index.html').read_text();page=Page(text)
+        text=(ROOT/'temas/aplicativos.html').read_text();page=Page(text)
         self.assertEqual(page.ids.count('jornadas-apps'),1)
         for slug in SLUGS:self.assertIn('/apps/'+slug+'/',page.links)
 if __name__=='__main__':unittest.main()

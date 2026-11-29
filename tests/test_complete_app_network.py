@@ -34,7 +34,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
         self.assertEqual(len(self.slugs), 16)
 
     def test_portfolio_case_keeps_lab_and_pricing_journey_discoverable(self):
-        home = (ROOT/'index.html').read_text(encoding='utf-8')
+        home = (ROOT/'temas/aplicativos.html').read_text(encoding='utf-8')
         portfolio = (ROOT/'cases.html').read_text(encoding='utf-8')
         guide = (ROOT/'apps/guia-de-uso.html').read_text(encoding='utf-8')
         pilot = (ROOT/'ia/marketplaces/piloto/index.html').read_text(encoding='utf-8')
@@ -124,7 +124,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
                 self.assertIn('Abrir roteiro:', workflow)
 
     def test_home_and_catalog_promote_every_app_and_shortcuts_resolve(self):
-        for path in ['index.html','apps/index.html']:
+        for path in ['temas/aplicativos.html','apps/index.html']:
             page=Links((ROOT/path).read_text(encoding='utf-8'))
             for slug in self.slugs:self.assertIn('/apps/'+slug+'/',page.links,path)
             for href in page.links:
@@ -146,7 +146,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
                 self.assertTrue(dest.is_file(), href)
                 if target.fragment and dest.suffix == '.html':
                     self.assertIn(target.fragment, Links(dest.read_text(encoding='utf-8')).ids, href)
-        for source in ['index.html', 'apps/index.html']:
+        for source in ['temas/aplicativos.html', 'apps/index.html']:
             self.assertIn('/apps/guia-de-uso.html', Links((ROOT/source).read_text(encoding='utf-8')).links)
 
     def test_legacy_explore_cards_link_to_contextual_praia_digital_resources(self):
