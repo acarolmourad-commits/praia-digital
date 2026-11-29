@@ -33,11 +33,13 @@
     .wrap { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
     .section-title { text-align: center; font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-bottom: 1.75rem; }
     .service-panel { background: var(--white); border: 1px solid #e5e7eb; border-radius: 18px; padding: 22px; box-shadow: 0 4px 18px rgba(0,0,0,.05); }
-    #triagem-orcamentos, #triagem-pre-reserva, #disponibilidade-do-kit { max-width: 1100px; margin-inline: auto; scroll-margin-top: 7rem; }
+    #triagem-orcamentos, #triagem-pre-reserva, #triagem-traslado, #disponibilidade-do-kit { max-width: 1100px; margin-inline: auto; scroll-margin-top: 7rem; }
     #triagem-orcamentos h3, #triagem-orcamentos > p:last-child,
     #triagem-pre-reserva h3, #triagem-pre-reserva > p:last-child,
     #disponibilidade-do-kit h3, #disponibilidade-do-kit > p:last-child { margin-top: 1rem; }
-    #triagem-orcamentos ul, #triagem-pre-reserva ul, #disponibilidade-do-kit ul { padding-inline-start: 1.25rem; }
+    #triagem-orcamentos ul, #triagem-pre-reserva ul, #triagem-traslado ul, #disponibilidade-do-kit ul { padding-inline-start: 1.25rem; }
+    #triagem-traslado ul { margin-top: .75rem; }
+    #triagem-traslado li + li { margin-top: .65rem; }
     .chat-window { background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1rem; max-height: 420px; overflow-y: auto; margin-bottom: 1rem; }
     .chat-msg { margin-bottom: .75rem; }
     .chat-msg.user { text-align: right; }
@@ -154,6 +156,17 @@
     </section>
   </div>
 
+  <div class="wrap">
+    <section class="service-panel" id="triagem-traslado" aria-labelledby="triagem-traslado-titulo">
+      <h2 class="section-title" id="triagem-traslado-titulo">Como responder a uma pergunta sobre traslado</h2>
+      <p><strong>Exemplo fictício.</strong> Uma pessoa pergunta se pode pedir um traslado na chegada. Estes são rascunhos para revisão humana, sem consulta a sistemas nem envio de mensagens.</p>
+      <ul>
+        <li lang="pt-BR"><strong>Português:</strong> Qual é a faixa de horário prevista para a chegada do voo e quantas pessoas precisam de traslado? A equipe vai consultar o prestador antes de responder. Este rascunho não confirma preço, disponibilidade, horário nem local de embarque.</li>
+        <li lang="en"><strong>English:</strong> What is your flight’s expected arrival window, and how many guests need a transfer? The team will check with the provider before replying. This draft does not confirm a price, availability, pickup time or pickup location.</li>
+        <li lang="es"><strong>Español:</strong> ¿En qué franja horaria está prevista la llegada del vuelo y cuántas personas necesitan el traslado? El equipo consultará al proveedor antes de responder. Este borrador no confirma precio, disponibilidad, hora ni lugar de recogida.</li>
+      </ul>
+    </section>
+  </div>
   <div class="wrap">
     <section class="service-panel" id="disponibilidade-do-kit" aria-labelledby="disponibilidade-do-kit-titulo">
       <h2 class="section-title" id="disponibilidade-do-kit-titulo">Quantos kits poderiam ser montados?</h2>
