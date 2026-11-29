@@ -623,6 +623,15 @@ async function houseListing(page,width){
         await page.goto(origin + '/');
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
+        const groupTopic = page.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]');
+        assert.match(await groupTopic.innerText(), /triagem de pedidos para grupos/);
+        await groupTopic.press('Enter');
+        await page.waitForURL(origin + '/temas/airbnb-e-temporada.html');
+        await page.getByRole('link',{name:'Veja como organizar um pedido fictício de hospedagem para evento',exact:true}).press('Enter');
+        await page.waitForURL(origin + '/ia/ia-atendimento.html#triagem-grupo-evento');
+        await page.locator('#triagem-grupo-evento:target').getByRole('heading').waitFor({state:'visible'});
+        await noOverflow(page, 'group triage without JavaScript ' + width);
+        await page.goto(origin + '/');
         for (const route of routes) {
           await page.locator('.topic-card[href="' + route + '"]').press('Enter');
           await page.waitForURL(origin + route);
