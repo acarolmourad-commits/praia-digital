@@ -27,6 +27,20 @@ const deadline = setTimeout(() => { console.error('Report download test timed ou
       await page.locator('#pendencias-da-vistoria a[href="/apps/relatorio-imovel/#evidencias-da-visita"]').press('Enter');
       await page.waitForURL('**/apps/relatorio-imovel/#evidencias-da-visita');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      const review = page.getByRole('link', {name:'Compare os anúncios com a ficha de referência',exact:true});
+      assert.equal(await review.getAttribute('href'), '/apps/revisor-anuncios/#input-heading');
+      await review.press('Enter');
+      await page.waitForURL('**/apps/revisor-anuncios/#input-heading');
+      const reviewHeading = page.locator('#input-heading:target');
+      assert.equal(await reviewHeading.innerText(), 'Ficha e versões do anúncio');
+      await page.waitForFunction(() => {
+        const heading = document.querySelector('#input-heading:target');
+        if (!heading) return false;
+        const bounds = heading.getBoundingClientRect();
+        return bounds.top >= 0 && bounds.bottom <= innerHeight;
+      });
+      await page.goBack();
+      await page.waitForURL('**/apps/relatorio-imovel/#evidencias-da-visita');
       await page.getByRole('link', {name:'Conferir a pauta de retorno'}).press('Enter');
       await page.waitForURL('**/#pauta-de-retorno');
       const copy = page.getByRole('button', {name:'Copiar pauta completa'});
