@@ -31,7 +31,9 @@ function neighborhoods(c) {
   const hub = `/bairros/${c.slug}/index.html`;
   if (!fs.existsSync(path.join(root, hub))) return p(`Ainda não há guia dedicado de bairros de ${c.name} nesta seção. Use as referências locais e confira o endereço do imóvel nos canais municipais.`);
   // The PR88 curated index is primary; preserve the older municipal hub as a secondary route.
-  return p(`Explore os guias já publicados para ${c.name}. Nomes de praias, regiões e bairros podem aparecer juntos; confirme o endereço exato ao comparar imóveis.`)
+  const map = c.neighborhoodMap;
+  const guide = map ? `<p>${esc(map.summary)} ${link(...map.article)}.</p>` : '';
+  return guide + p(`Explore os guias já publicados para ${c.name}. Nomes de praias, regiões e bairros podem aparecer juntos; confirme o endereço exato ao comparar imóveis.`)
     + `<div class="actions">${link('/bairros/index.html#'+c.slug,`Explorar bairros de ${c.name}`,'btn')} ${link(hub,`Bairros de ${c.name} em detalhe`,'text-link')}</div>`;
 }
 function trafficNotice(n) {
@@ -63,6 +65,7 @@ function islandVisitorAccess(visit) {
   return `<article class="card" id="ilha-do-cardoso" aria-labelledby="ilha-do-cardoso-titulo"><h3 id="ilha-do-cardoso-titulo">${esc(visit.title)}</h3><p>${esc(visit.access)}</p><p>${esc(visit.planning)}</p><p>${link(...visit.source)}</p></article>`;
 }
 function city(c) {
+  const reviewed = c.reviewed || data.reviewed;
   const url = `/cidades/${c.slug}.html`, search = '/imoveis.html?cidade='+encodeURIComponent(c.name);
   const cta = link(search, `Ver imóveis em ${c.name}`, 'btn');
   const faq = [
@@ -71,7 +74,7 @@ function city(c) {
     [`Há dados de preço e rentabilidade para ${c.name}?`, 'Este guia não publica uma média verificada de preço, ocupação ou rentabilidade. Compare anúncios semelhantes e despesas do imóvel; simulações dependem dos valores informados e não garantem resultados.']
   ];
   const schema = {'@context':'https://schema.org','@graph':[
-    {'@type':'WebPage','@id':'https://praia.digital'+url, url:'https://praia.digital'+url, name:`Guia de ${c.name}`,dateModified:data.reviewed,about:{'@type':'City',name:c.name,address:{'@type':'PostalAddress',addressLocality:c.name,addressRegion:'SP',addressCountry:'BR'}}},
+    {'@type':'WebPage','@id':'https://praia.digital'+url, url:'https://praia.digital'+url, name:`Guia de ${c.name}`,dateModified:reviewed,about:{'@type':'City',name:c.name,address:{'@type':'PostalAddress',addressLocality:c.name,addressRegion:'SP',addressCountry:'BR'}}},
     {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Início',item:'https://praia.digital/'},{'@type':'ListItem',position:2,name:'Cidades',item:'https://praia.digital/cidades/index.html'},{'@type':'ListItem',position:3,name:c.name,item:'https://praia.digital'+url}]},
     {'@type':'FAQPage',mainEntity:faq.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}
   ]};
@@ -92,7 +95,7 @@ function city(c) {
   if(c.slug==='bertioga') listings += `<div class="card city-listings"><h3>Imóveis cadastrados em Bertioga</h3><p>Ofertas publicadas na Praia Digital. Consulte as fichas para os dados de cada imóvel; imagens identificadas como renders e cenários financeiros continuam ilustrativos.</p><ul><li>${link('/casa-condominio-fechado-bertioga.html','Casa em condomínio fechado')}</li><li>${link('/imoveis/casas-lancamento-sao-lourenco.html','Lançamento de casas em São Lourenço')}</li></ul></div>`;
   body += section('imoveis',`Consultar imóveis em ${c.name}`,listings,true);
   body += section('perguntas',`Perguntas frequentes sobre ${c.name}`,faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join(''));
-  body += section('fontes','Fontes e atualização',`<p>Revisão editorial: <time datetime="${data.reviewed}">02/11/2026</time>. Fontes para localização, paisagem e referências de visita:</p><ul><li>${link(data.regionalSource,'Semil — setores do gerenciamento costeiro paulista')}</li><li>${link(c.source,c.sourceLabel)}</li></ul><p class="src">As orientações de comparação são editoriais. Fontes turísticas não comprovam preços, segurança, disponibilidade ou rendimento de imóveis. Operação de atrativos e condições de acesso devem ser consultadas antes da visita.</p>`,true);
+  body += section('fontes','Fontes e atualização',`<p>Revisão editorial: <time datetime="${reviewed}">${reviewed.split('-').reverse().join('/')}</time>. Fontes para localização, paisagem e referências de visita:</p><ul><li>${link(data.regionalSource,'Semil — setores do gerenciamento costeiro paulista')}</li><li>${link(c.source,c.sourceLabel)}</li>${c.neighborhoodMap ? `<li>${link(...c.neighborhoodMap.source)}</li>` : ''}</ul><p class="src">As orientações de comparação são editoriais. Fontes turísticas não comprovam preços, segurança, disponibilidade ou rendimento de imóveis. Operação de atrativos e condições de acesso devem ser consultadas antes da visita.</p>`,true);
   fs.writeFileSync(path.join(root,url),shell(`Imóveis em ${c.name}: bairros e guia local`,c.intro,url,body,schema));
 }
 function index() {
