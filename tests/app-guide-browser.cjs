@@ -24,6 +24,26 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
+      await page.goto('https://praia.digital/apps/guia-de-uso.html#estudo-corretagem');
+      await page.locator('#estudo-corretagem').getByRole('link', {name:'questões de SAC e Price no simulado de TTI', exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/blog/simulado-tti-questoes-gabarito-comentado.html');
+      assert.equal(new URL(page.url()).hash, '#questao-7');
+      assert(await page.getByRole('heading', {name:'7. SAC', exact:true}).isVisible());
+      assert(await page.getByRole('heading', {name:'8. Price', exact:true}).isVisible());
+      const practice = page.locator('#praticar-sac-price');
+      assert.match(await practice.innerText(), /11\.200,00.*10\.661,85/s);
+      await practice.getByRole('link', {name:'Simulador de financiamento: SAC × Price', exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/apps/calculadora-financiamento/');
+      for (const [id, value] of Object.entries({valor:'120000', entrada:'0', taxa:'12', meses:'12', seguros:'0'})) {
+        await page.locator('#' + id).fill(value);
+      }
+      await page.locator('#tipo').selectOption('nominal');
+      await page.getByRole('button', {name:'Comparar SAC e Price', exact:true}).press('Enter');
+      assert.match(await page.locator('#summary').innerText(), /Taxa mensal: 1%/);
+      const firstInstallment = page.getByRole('row', {name:/Primeira parcela com encargos/}).getByRole('cell');
+      assert.match(await firstInstallment.nth(1).innerText(), /11\.200,00/);
+      assert.match(await firstInstallment.nth(2).innerText(), /10\.661,85/);
+      console.log(`${width}px: guia de estudo → questões TTI → cálculo SAC e Price`);
       await page.goto('https://praia.digital/#central-airbnb-booking');
       await page.locator('#central-airbnb-booking').getByRole('link', {name:'Guias do anfitrião', exact:true}).press('Enter');
       assert.equal(new URL(page.url()).pathname, '/anfitrioes/index.html');
