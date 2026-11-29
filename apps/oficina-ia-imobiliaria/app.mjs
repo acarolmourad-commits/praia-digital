@@ -7,12 +7,15 @@ const resultKind=byId('result-kind');
 let resultFile='praia-digital-texto-revisado.txt';
 let resultSource=null;
 let resultSnapshot='';
+let generatedText='';
 const snapshot=form=>JSON.stringify([...new FormData(form)]);
 const isOutdated=()=>resultSource!==null && snapshot(resultSource)!==resultSnapshot;
 const outdatedMessage='Os dados usados neste resultado foram alterados. Gere o resultado novamente antes de copiar ou baixar. O texto anterior foi preservado para revisão.';
 
 function show(value,source,kind,file){
+  if(output.value.trim() && output.value!==generatedText && !window.confirm('Substituir o texto que você editou? Se quiser guardá-lo, cancele e guarde sua revisão antes de gerar outro resultado.')) return;
   output.value=value;
+  generatedText=output.value;
   if(resultKind) resultKind.textContent=kind;
   resultFile=file;
   resultSource=source;
@@ -70,7 +73,20 @@ byId('copy').addEventListener('click',async()=>{
   }
 });
 byId('download').addEventListener('click',()=>{if(!canExport('baixar'))return;const url=URL.createObjectURL(new Blob([output.value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=resultFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Arquivo preparado para download.';});
-byId('clear').addEventListener('click',()=>{listing.reset();byId('followup').reset();output.value='';if(resultKind) resultKind.textContent='Nenhum resultado gerado';resultFile='praia-digital-texto-revisado.txt';resultSource=null;resultSnapshot='';status.textContent='Campos e resultado limpos.';});
+byId('clear').addEventListener('click',()=>{
+  const hasWork=Boolean(output.value.trim()) || [...document.querySelectorAll('#listing input, #listing textarea, #followup input, #followup textarea')].some(control=>control.value.trim());
+  if(hasWork && !window.confirm('Limpar todos os campos e o resultado? Esta ação não pode ser desfeita.')) return;
+  listing.reset();
+  byId('followup').reset();
+  output.value='';
+  if(resultKind) resultKind.textContent='Nenhum resultado gerado';
+  resultFile='praia-digital-texto-revisado.txt';
+  resultSource=null;
+  resultSnapshot='';
+  generatedText='';
+  status.textContent='Campos e resultado limpos.';
+  listing.querySelector('[name="tipo"]').focus();
+});
 
 // Enable local-only controls only after every handler above has been installed.
 // method="dialog" also prevents native navigation if a handler fails to run.

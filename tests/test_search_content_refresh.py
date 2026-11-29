@@ -62,7 +62,13 @@ class SearchContentRefresh(unittest.TestCase):
                 posts=[x for x in schemas if x.get('@type')=='BlogPosting']
                 self.assertEqual(len(posts),1)
                 self.assertEqual(posts[0]['url'],'https://praia.digital/'+path)
-                self.assertEqual(posts[0]['dateModified'],'2026-11-08')
+                expected_modified = {
+                    'blog/modelo-contrato-aluguel-temporada-litoral.html': '2026-11-28',
+                    'blog/guia-pet-friendly-riviera-sao-lourenco-bertioga-2026.html': '2026-11-24',
+                }
+                self.assertEqual(posts[0]['dateModified'], expected_modified.get(path, '2026-11-08'))
+                if path == 'blog/modelo-contrato-aluguel-temporada-litoral.html':
+                    self.assertIn('<time datetime="2026-11-28">28/11/2026</time>', text)
                 self.assertEqual(sum(x.get('@type')=='BreadcrumbList' for x in schemas),1)
                 self.assertNotIn('aggregateRating',text)
     def test_table_of_contents_and_shared_assets(self):

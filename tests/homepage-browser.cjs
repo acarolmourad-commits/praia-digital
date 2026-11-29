@@ -40,6 +40,110 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function financingPracticeFromHome(page, width) {
+  const home = origin + '/#academy';
+  const path = '/blog/simulado-tti-questoes-gabarito-comentado.html#questao-7';
+  await page.goto(home);
+  const academy = page.locator('#academy');
+  assert.equal(await academy.getByRole('link').count(), 4, 'original three Academy links and one practice link');
+  const feature = academy.getByRole('link', {name:'responda às questões de SAC e Price', exact:true});
+  assert.equal(await feature.getAttribute('href'), path);
+  assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  await noOverflow(page, `home Academy ${width}px`);
+  await feature.press('Enter');
+  await page.waitForURL(origin + path);
+  await page.waitForFunction(() => {
+    const title = document.querySelector('#questao-7').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+    return title.top >= header.bottom && title.bottom < innerHeight;
+  });
+  assert(await page.getByRole('heading', {name:'8. Price', exact:true}).isVisible());
+  for (const id of ['pdFlNome', 'pdFlEmail']) {
+    const field = page.locator('#' + id);
+    await field.waitFor({state:'visible'});
+    const fit = await field.evaluate(input => {
+      const rect = input.getBoundingClientRect();
+      const column = input.parentElement.getBoundingClientRect();
+      return {box: getComputedStyle(input).boxSizing, within: rect.left >= column.left && rect.right <= column.right};
+    });
+    assert.deepEqual(fit, {box:'border-box', within:true}, `footer input ${id} fits at ${width}px`);
+  }
+  await noOverflow(page, `simulado de TTI ${width}px`);
+  await page.locator('#praticar-sac-price').getByRole('link', {name:'Simulador de financiamento: SAC × Price', exact:true}).press('Enter');
+  await page.waitForURL(origin + '/apps/calculadora-financiamento/');
+  assert(await page.getByRole('button', {name:'Comparar SAC e Price', exact:true}).isVisible());
+  await page.goBack();
+  await page.waitForURL(origin + path);
+  await page.goBack();
+  await page.waitForURL(home);
+  console.log(`${width}px: home Academy → questões de TTI → simulador SAC e Price → voltar`);
+}
+
+async function turnoverFromHome(page, width) {
+  const home = origin + '/#central-airbnb-booking';
+  const path = '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas';
+  await page.goto(home);
+  const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Calcule quanto tempo sobra entre reservas', exact:true});
+  assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  assert.equal(await feature.getAttribute('href'), path);
+  assert(await feature.isVisible());
+  await feature.press('Enter');
+  await page.waitForURL(origin + path);
+  assert(await page.getByRole('heading', {name:'Planeje o intervalo entre reservas', exact:true}).isVisible());
+  assert(await page.getByRole('button', {name:'Calcular intervalo', exact:true}).isEnabled());
+  await noOverflow(page, `intervalo entre reservas ${width}px`);
+  await page.goBack();
+  assert.equal(page.url(), home);
+  console.log(`${width}px: home → estimativa de intervalo entre reservas → voltar`);
+}
+
+async function hostSafetyFromHome(page, width) {
+  const home = origin + '/#central-airbnb-booking';
+  const path = '/anfitrioes/checklists-anfitrioes.html#safety-title';
+  await page.goto(home);
+  const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Abra a seção de segurança do checklist', exact:true});
+  assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  assert.equal(await feature.getAttribute('href'), path);
+  assert(await feature.isVisible());
+  await feature.press('Enter');
+  await page.waitForURL(origin + path);
+  const safety = page.locator('section[aria-labelledby="safety-title"]');
+  assert(await safety.getByRole('heading', {name:'3. Segurança e funcionamento', exact:true}).isVisible());
+  assert(await safety.locator('a[href="/blog/alertas-defesa-civil-cep-imovel-temporada-litoral.html#check-in"]').isVisible());
+  assert(await safety.locator('a[href="/blog/balneabilidade-litoral-paulista-como-consultar-cetesb.html#hospedes"]').isVisible());
+  await noOverflow(page, `checklist de segurança dos anfitriões ${width}px`);
+  await page.goBack();
+  assert.equal(page.url(), home);
+  console.log(`${width}px: home → seção de segurança do checklist → voltar`);
+}
+
+async function revisitInspection(page, width) {
+  const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
+  const report = origin + '/apps/relatorio-imovel/#evidencias-da-visita';
+  await page.goto(origin + '/#jornadas-apps');
+  await page.getByRole('link', {name:'retome os itens marcados como problema', exact:true}).press('Enter');
+  await page.waitForURL(checklist);
+  await page.getByRole('link', {name:'campos de evidências do Relatório do imóvel', exact:true}).press('Enter');
+  await page.waitForURL(report);
+  const question = page.getByLabel('Pontos a confirmar', {exact:true});
+  const sample = 'A vaga vista pertence a esta unidade?';
+  await question.fill(sample);
+  const revisit = page.getByRole('link', {name:'Consultar pendências da vistoria (abre em nova aba)', exact:true});
+  assert.equal(await revisit.getAttribute('target'), '_blank');
+  assert.match(await revisit.getAttribute('rel'), /noopener/);
+  await noOverflow(page, `retorno à vistoria ${width}px`);
+  const [inspection] = await Promise.all([page.waitForEvent('popup'), revisit.press('Enter')]);
+  try {
+    await inspection.waitForURL(checklist);
+    assert(await inspection.getByRole('heading', {name:'Itens marcados como problema', exact:true}).isVisible());
+    assert(await inspection.evaluate(() => window.opener === null));
+    assert.equal(page.url(), report);
+    assert.equal(await question.inputValue(), sample);
+  } finally { await inspection.close(); }
+  assert.equal(await question.inputValue(), sample);
+  console.log(`${width}px: home → checklist → relatório → pendências em nova aba; anotação mantida`);
+}
+
 async function blackFriday(page, width) {
   const special = origin + '/compras/black-friday.html';
   await page.goto(origin + '/#especial-black-friday');
@@ -193,8 +297,11 @@ async function homepage(page, width) {
   await page.locator('#academy').scrollIntoViewIfNeeded();
   await page.screenshot({path:path.join(output,`academy-${width}.png`)});
   assert.equal(await page.locator('#analise a[href="/apps/"]').count(), 1);
-  assert.match(await page.locator('#produtos-comparacao').innerText(), /39\s*\/\s*imóvel\s*\/\s*mês/);
-  assert.match(await page.locator('#produtos-comparacao').innerText(), /499\s*\/\s*anúncio\s*\/\s*plataforma/);
+  const products = page.locator('#produtos-comparacao');
+  assert.doesNotMatch(await products.innerText(), /R\$\s*\d/);
+  for (const href of ['/entrega-kit-temporada.html', '/entrega-descricoes-ia.html', '/servicos/anuncios-airbnb-booking.html', '/planos.html']) {
+    assert(await products.locator(`a[href="${href}"]`).isVisible(), href);
+  }
   await noOverflow(page, `home ${width}px`);
   await page.locator('footer').scrollIntoViewIfNeeded();
   await noOverflow(page, `footer ${width}px`);
@@ -275,11 +382,12 @@ async function searchJourney(page, width) {
   await page.goto(origin+'/imoveis.html?q='+encodeURIComponent('apartamento de 2 quartos até R$ 700 mil em Bertioga'));
   assert.equal(await page.locator('.property-card').count(),0);
   await page.locator('#tipo-filtro').selectOption('Venda');
-  // Both authorized apartments match 2 bedrooms in Bertioga below R$ 700k.
-  assert.equal(await page.locator('.property-card').count(),2);
-  const matchingApartments = await page.locator('.property-card .btn-secondary').evaluateAll(links => links.map(link => link.getAttribute('href')).sort());
+  // The three authorized apartments match 2 bedrooms in Bertioga below R$ 700k.
+  assert.equal(await page.locator('.property-card').count(),3);
+  const matchingApartments = await page.locator('.property-card a[href^="imoveis/"]').evaluateAll(links => links.map(link => link.getAttribute('href')).sort());
   assert.deepEqual(matchingApartments, [
     'imoveis/apartamento-bertioga-70m2.html',
+    'imoveis/apartamento-vicente-carvalho-ii-saoc-45m2.html',
     'imoveis/apartamento-vista-linda-65m2.html'
   ]);
   await page.locator('#tipo-filtro').selectOption('Aluguel');
@@ -408,7 +516,11 @@ async function houseListing(page,width){
   assert(wa.startsWith('https://wa.me/5511954346288?text='));
   await page.screenshot({path:path.join(output,`house-${width}.png`)});
   await page.locator('a.back').click();
-  const card=page.locator('.property-card').filter({has:page.locator('a[href="imoveis/casa-terrea-bertioga-675m2.html"]')});
+  await page.waitForURL(url => url.pathname === '/imoveis.html');
+  const card = page.locator('#lista-imoveis .property-card').filter({
+    has: page.locator('a[href="imoveis/casa-terrea-bertioga-675m2.html"]')
+  });
+  await card.first().waitFor({ state: 'visible' });
   assert.equal(await card.count(),1);assert.match(await card.innerText(),/1\.800\.000/);
 }
 
@@ -431,10 +543,14 @@ async function houseListing(page,width){
         await contactAndCases(page, width);
         await houseListing(page,width);
         await appCatalog(browser, page, width);
+        await turnoverFromHome(page, width);
+        await financingPracticeFromHome(page, width);
+        await revisitInspection(page, width);
+        await hostSafetyFromHome(page, width);
         await blackFriday(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
-        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'Black Friday focus, disclosure, names and seven anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
+        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'inspection revisit without losing report', 'host checklist safety discovery', 'Black Friday focus, disclosure, names and seven anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
         console.log(`${width}px: homepage, search, contact and cases passed`);
       } catch (error) {
         results.push({ width, status: 'failed', message: error.message, errors });
@@ -447,3 +563,4 @@ async function houseListing(page,width){
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
+

@@ -1,14 +1,145 @@
 {
   "version": 1,
-  "reviewed_on": "2026-11-11",
+  "reviewed_on": "2026-11-28",
   "articles": [
+    {
+      "file": "novidades-booking-mensagens-e-telefone-na-integracao.html",
+      "platform": "Booking.com",
+      "title": "Booking.com corrige mensagens da API de reservas e esclarece a ausência do telefone",
+      "category": "Integração de reservas",
+      "source_published": "2026-11-24",
+      "reviewed_on": "2026-11-28",
+      "featured": true,
+      "summary": "Se o gestor de canais recebe uma reserva sem telefone, ela ainda pode estar confirmada. A Booking.com documentou separadamente uma falha na entrega de mensagens técnicas de reserva.",
+      "details": [
+        "Desde 28 de setembro de 2026, a API de reservas omite o telefone do hóspede em todo o mundo. Em OTA, o elemento de telefone desaparece. Em BXML, o elemento pode vir sem o número. Os demais campos e o processamento da reserva seguem como antes.",
+        "Em 24 de novembro, a Booking.com informou que a API voltou a devolver corretamente as mensagens de reserva. O comunicado não confirma o reenvio de todos os registros anteriores.",
+        "Na mesma edição, a Booking.com corrigiu a resposta HTTP 400 indevida ao atualizar o tipo de preço Standard pela API de configurações da propriedade."
+      ],
+      "brazil": "A retirada do telefone é global e alcança integrações brasileiras que usam essa API. O comunicado trata dos dados enviados ao sistema de gestão. Para falar com o hóspede, use as mensagens disponíveis na reserva.",
+      "actions": [
+        "Localize a reserva pelo identificador e compare as datas e o status no sistema de gestão e na extranet antes de recriar registros ou repetir uma ação.",
+        "Revise a automação de chegada com o fornecedor. Teste se ela segue funcionando quando o número está ausente, sem pedir que o hóspede preencha um cadastro paralelo."
+      ],
+      "sources": [
+        {
+          "label": "Booking.com Connectivity — correções de novembro",
+          "url": "https://developers.booking.com/connectivity/docs/changelog/changelog",
+          "date": "2026-11-24"
+        },
+        {
+          "label": "Booking.com Connectivity — alteração de setembro e diferenças entre OTA e BXML",
+          "url": "https://developers.booking.com/connectivity/docs/changelog/changelog#29-september-2026",
+          "date": "2026-09-29"
+        }
+      ]
+    },
+    {
+      "file": "novidades-hostaway-portal-hospede-por-canal.html",
+      "platform": "Hostaway",
+      "title": "Hostaway ensina a configurar o portal do hóspede por canal",
+      "category": "Configuração do portal",
+      "source_published": "2026-11-19",
+      "reviewed_on": "2026-11-28",
+      "featured": true,
+      "summary": "Quem recebe reservas de vários canais pode mostrar formulários e contratos a públicos diferentes. O guia da Hostaway explica como preservar o acesso ao imóvel para quem reservou pelo Airbnb.",
+      "details": [
+        "Em Listings, abra o anúncio e a aba Guest Portal. Em Applies to, escolha os canais para cada recurso. A opção All channels except Airbnb exclui o Airbnb e mantém a configuração dos demais canais.",
+        "Revise separadamente o formulário de check-in, o contrato, os dados de faturamento e o pedido de avaliação externa. Para reservas do Airbnb, o guia orienta retirar exigências incompatíveis com a política do canal.",
+        "O código da porta, o endereço e o Wi-Fi seguem as condições de visibilidade. Se o Airbnb for excluído do contrato, o portal ignora a condição de assinatura para esse canal. A Hostaway orienta também conferir se a pré-autorização não bloqueia o acesso."
+      ],
+      "brazil": "O procedimento serve para anúncios brasileiros que usam o portal Hostaway. Uma exigência legal específica deve ser examinada para o estabelecimento e informada conforme a política do canal.",
+      "actions": [
+        "Confira cada anúncio e a seleção de canais de cada recurso. Uma orientação publicada pela Hostaway não altera automaticamente a conta.",
+        "Abra a prévia de uma reserva de cada canal. Confira se as instruções chegam no horário previsto e se o hóspede do Airbnb consegue obter o código sem preencher um formulário indevido."
+      ],
+      "sources": [
+        {
+          "label": "Hostaway — configuração do Guest Portal para reservas do Airbnb",
+          "url": "https://support.hostaway.com/hc/en-us/articles/58891841645979-Guest-Portal-Set-Up-an-Airbnb-Compliant-Guest-Portal",
+          "date": "2026-11-19"
+        },
+        {
+          "label": "Airbnb — vigência da política de contratos, dados e cadastros externos",
+          "url": "https://www.airbnb.com.br/help/article/4169",
+          "date": "2026-11-20"
+        }
+      ]
+    },
+    {
+      "file": "novidades-stays-cancelamento-airbnb-por-periodo.html",
+      "platform": "Stays",
+      "title": "Stays permite aplicar uma política de cancelamento do Airbnb por período",
+      "category": "Cancelamento por temporada",
+      "source_published": "2026-11-13",
+      "reviewed_on": "2026-11-28",
+      "featured": true,
+      "summary": "A Stays permite escolher uma política de cancelamento para datas específicas. A configuração alcança todos os anúncios da conexão Airbnb, inclusive quando o objetivo é ajustar apenas um feriado.",
+      "details": [
+        "Primeiro, associe as políticas da Stays às equivalentes no Airbnb. Somente as opções associadas ficam disponíveis para seleção.",
+        "No Dashboard de Channel Managers, abra o cartão Airbnb, entre em Detalhes e depois em Configurações e Políticas de cancelamento. Adicione um período, escolha Dia, Evento ou Temporada, preencha as datas e selecione a política.",
+        "Nas datas escolhidas, a regra substitui a política padrão. A repetição anual é opcional. Depois de salvar, a sincronização pode levar alguns minutos. A Stays informa que ainda não oferece seleção por anúncio."
+      ],
+      "brazil": "Para uma operação no litoral com imóveis de perfis diferentes, confira se a mesma política serve para todos os anúncios dessa conexão durante o período pretendido.",
+      "actions": [
+        "Antes de configurar um feriado, confira o primeiro e o último dia e avalie se a repetição anual faz sentido. O Carnaval muda de data a cada ano.",
+        "Após a sincronização, confira no Airbnb a política exibida para uma data dentro e outra fora do período."
+      ],
+      "sources": [
+        {
+          "label": "Stays Academy — manual atualizado da política dinâmica por período",
+          "url": "https://academy.stays.net/pt-BR/support/solutions/articles/stays_doc_1793909511370-como-configurar-politicas-de-cancelamento-em-periodos-especificos-para-airbnb/",
+          "date": "2026-11-13"
+        }
+      ],
+      "source_date_label": "Manual atualizado pela Stays"
+    },
+    {
+      "file": "novidades-airbnb-regras-da-casa-e-checkout.html",
+      "platform": "Airbnb",
+      "title": "Airbnb atualiza regras da casa, tarefas de checkout e limites para contratos",
+      "category": "Regras de hospedagem",
+      "source_published": "2026-10-20",
+      "reviewed_on": "2026-11-28",
+      "featured": true,
+      "summary": "Para reservas feitas a partir de 20 de novembro de 2026, revise o que aparece no anúncio antes da confirmação e o que o hóspede encontra na chegada e na saída.",
+      "details": [
+        "Escreva as regras na seção indicada do anúncio antes da reserva. Use a mensagem de chegada para lembrar o combinado. Uma regra adicional deve ter justificativa e ser razoável.",
+        "Na saída, pode-se pedir que a louça fique na pia e indicar lixeiras dentro da acomodação. Em geral, retire pedidos para lavar e guardar a louça, despir as camas ou levar resíduos para fora da propriedade. Há exceções conforme as condições locais. Multas impostas pelo anfitrião geralmente não são aceitas.",
+        "O Airbnb prevê a primeira rodada de análises até março de 2027. Quando a plataforma notificar o anúncio, o anfitrião terá pelo menos 20 dias para ajustar as regras ou recorrer.",
+        "Um contrato separado só pode ser exigido nas hipóteses previstas pelo Airbnb, como exigência legal, condominial ou da seguradora, comodidade opcional, estadia de 28 noites ou mais ou acomodação Luxe. Disponibilize previamente os termos permitidos no local indicado do anúncio.",
+        "CPF, foto do documento e cadastro externo não são requisitos gerais. Pedidos de dados devem se limitar ao necessário para cumprir lei, norma condominial documentada ou formalizar contrato permitido. Informe antes da reserva quais dados e por quê. A conferência presencial de identidade exige aviso prévio e, em regra, dispensa guardar cópia."
+      ],
+      "brazil": "Essas políticas se aplicam a reservas feitas pelo Airbnb. Ao revisar uma estadia no litoral brasileiro, confira a data em que a reserva foi feita e a exigência específica do imóvel ou condomínio.",
+      "actions": [
+        "Compare o campo de regras do anúncio com o texto automático, o manual impresso e as tarefas de saída. Remova exigências que apareçam pela primeira vez depois da reserva.",
+        "Teste como hóspede o acesso à porta e ao Wi-Fi. Se oferecer um aplicativo de fechadura que exige cadastro, disponibilize outra forma de entrar quando solicitada."
+      ],
+      "sources": [
+        {
+          "label": "Airbnb — comunicado de 20 de outubro, atualizado em 3 de novembro",
+          "url": "https://www.airbnb.com.br/resources/hosting-homes/a/important-changes-to-house-rules-21",
+          "date": "2026-11-03"
+        },
+        {
+          "label": "Airbnb — vigência da política de regras razoáveis",
+          "url": "https://www.airbnb.com.br/help/article/4168",
+          "date": "2026-11-20"
+        },
+        {
+          "label": "Airbnb — vigência das restrições a contratos e pedidos de dados",
+          "url": "https://www.airbnb.com.br/help/article/4169",
+          "date": "2026-11-20"
+        }
+      ]
+    },
     {
       "file": "novidades-booking-parcelamento-brasil-2026.html",
       "platform": "Booking.com",
       "title": "Parcelamento na Booking.com no Brasil: o que conferir",
       "category": "Pagamentos",
       "source_published": "2026-10-28",
-      "reviewed_on": "2026-11-20",
+      "reviewed_on": "2026-11-28",
       "featured": true,
       "summary": "A Booking.com anunciou até seis parcelas sem juros para reservas nacionais elegíveis. Veja as condições divulgadas e o que conferir antes de mencionar o parcelamento no anúncio.",
       "details": [
@@ -61,7 +192,8 @@
           "url": "https://news.airbnb.com/br/airbnb-2026-novidades-de-setembro",
           "date": "2026-09-30"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-20261105-212816-airbnb-news.html",
@@ -88,7 +220,8 @@
           "url": "https://news.airbnb.com/airbnb-q3-2026-financial-results",
           "date": "2026-11-05"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-booking-tendencias-2027.html",
@@ -120,7 +253,8 @@
           "url": "https://news.booking.com/bookingcom-2027-travel-predictions-reveal-the-ultimate-travel-flex/",
           "date": "2026-10-14"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-booking-comodidades-filtros-2026.html",
@@ -147,7 +281,8 @@
           "url": "https://news.booking.com/the-great-hot-tub-hunt-bookingcom-reveals-travelers-most-wanted-amenity/",
           "date": "2026-11-04"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-20261110-211738-airbnb-news.html",
@@ -170,7 +305,8 @@
           "url": "https://news.airbnb.com/gen-z-travelers-drive-nearly-half-of-searches-for-miami-during-art-basel-miami-beach",
           "date": "2026-11-10"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-20261110-111146-airbnb-news.html",
@@ -193,7 +329,8 @@
           "url": "https://news.airbnb.com/co-founder-and-ceo-brian-chesky-donates-historic-100m-gift-to-sf-parks",
           "date": "2026-11-09"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-20261028-201644-airbnb-resources.html",
@@ -218,7 +355,8 @@
           "date": "2026-10-28"
         }
       ],
-      "related_file": "novidades-20261028-201644-airbnb-news.html"
+      "related_file": "novidades-20261028-201644-airbnb-news.html",
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-20261028-201644-airbnb-news.html",
@@ -242,7 +380,8 @@
           "url": "https://news.airbnb.com/every-home-booked-on-airbnb-helps-house-people-in-crisis",
           "date": "2026-10-28"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-20261026-160739-airbnb-news.html",
@@ -266,7 +405,8 @@
           "url": "https://news.airbnb.com/cracking-down-on-parties-this-halloween-weekend",
           "date": "2026-10-26"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     },
     {
       "file": "novidades-20261022-143108-airbnb-news.html",
@@ -290,7 +430,8 @@
           "url": "https://news.airbnb.com/introducing-a-new-way-to-book-stays-through-american-express-travel",
           "date": "2026-10-22"
         }
-      ]
+      ],
+      "reviewed_on": "2026-11-11"
     }
   ]
 }

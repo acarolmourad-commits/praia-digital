@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'partials/header.html']) {
+  for (const file of [...pages, 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -57,6 +57,101 @@ async function offlineContext(browser, preview, width) {
     return route.fulfill({ status: 200, contentType: mime[path.extname(filename)] || 'application/octet-stream', body: fs.readFileSync(filename) });
   });
   return { context, sideEffects };
+}
+
+async function arrivalMessage(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    // Exercise the page's real copy handler without sharing the OS clipboard.
+    await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async text => { window.testArrivalClipboard = text; } },
+    }));
+    const page = await context.newPage();
+    const response = await page.goto(origin + '/apps/guia-de-uso.html#troca-no-mesmo-dia');
+    assert.equal(response.status(), 200);
+    const next = page.locator('#troca-no-mesmo-dia').getByRole('link', { name: 'copie o modelo de mensagem de chegada' });
+    await next.press('Enter');
+    assert.equal(page.url(), origin + '/anfitrioes/central-stays.html#msg-checkin');
+    const message = page.locator('#msg-checkin');
+    const text = (await message.innerText()).trim();
+    assert.match(text, /das \[início\] às \[fim\]/);
+    assert.match(text, /\[horário previsto\].*confirmá-lo/);
+    assert.match(text, /atraso.*fora da janela.*\[canal confirmado\]/);
+    assert.match(text, /instruções de acesso separadamente/);
+    await page.waitForFunction(() => {
+      const target = document.getElementById('msg-checkin').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return target.top >= header.bottom && target.top < innerHeight;
+    });
+    const card = page.locator('.template').filter({ has: message });
+    const copy = card.getByRole('button', { name: 'Copiar mensagem', exact: true });
+    const faq = card.getByRole('note').getByRole('link', { name: 'Consulte as perguntas frequentes sobre a FNRH Digital', exact: true });
+    assert.match(await faq.evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
+    const status = page.getByRole('status').and(page.locator('#copy-status'));
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
+    await page.keyboard.press('Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'first Tab from the arrival anchor reaches Copy');
+    await page.keyboard.press('Enter');
+    await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
+    assert.equal(await page.evaluate(() => window.testArrivalClipboard), text);
+
+    await page.keyboard.press('Tab');
+    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the official FAQ');
+    await keyboardFocus(page, faq, 'FNRH FAQ');
+    await page.keyboard.press('Shift+Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab returns to Copy');
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+    });
+    await page.keyboard.press('Space');
+    await status.filter({ hasText: 'copie o texto destacado manualmente' }).waitFor();
+    const selected = await message.evaluate(el => {
+      const selection = window.getSelection();
+      const range = selection.getRangeAt(0);
+      return {
+        text: selection.toString(),
+        insideMessage: el.contains(range.startContainer) && el.contains(range.endContainer),
+      };
+    });
+    assert.deepEqual(selected, { text, insideMessage: true });
+    assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
+    await noOverflow(page, 'arrival template after copying');
+    console.log(`guia → chegada: cópia, nota, foco e seleção manual: ${width}px passed`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function studyGuide(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    const page = await context.newPage();
+    const route = origin + '/curso/index.html';
+    assert.equal((await page.goto(route)).status(), 200);
+    assert.match(await page.title(), /^Roteiro de estudo para corretores de imóveis/);
+    const study = page.getByRole('main');
+    assert(await study.getByRole('heading', {name:'Roteiro de estudo para corretores de imóveis', exact:true}).isVisible());
+    assert.equal(await study.getByRole('list', {name:'Temas de estudo'}).getByRole('listitem').count(), 7);
+    assert.match(await study.innerText(), /não oferece aulas, prova final nem certificado/);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), route);
+    await study.getByRole('link', {name:'Ler a síntese em sete temas', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/curso/apostila-completa.html');
+    assert(await page.getByRole('heading', {name:'Módulo 1 — Legislação e ética', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'simulado autoral de TTI com gabarito comentado', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/blog/simulado-tti-questoes-gabarito-comentado.html');
+    assert(await page.getByRole('heading', {name:'Simulado de TTI: 10 questões com gabarito comentado', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'Guia de Uso dos aplicativos para estudo de corretagem', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
+    assert.equal(new URL(page.url()).hash, '#estudo-corretagem');
+    assert(await page.locator('#estudo-corretagem').getByRole('heading', {name:'Apostilas de corretagem: por onde começar?', exact:true}).isVisible());
+    await page.goBack();
+    await page.locator('#pdFlNome').waitFor({state:'visible'});
+    await noOverflow(page, `roteiro de estudos ${width}px`);
+    assert.deepEqual(sideEffects, []);
+    console.log(`roteiro de corretagem, síntese, TTI e Guia de Uso: ${width}px passed`);
+  } finally { await context.close(); }
 }
 
 async function noOverflow(page, label) {
@@ -139,6 +234,8 @@ async function search(page) {
   try {
     browser = await chromium.launch({ headless: true });
     for (const width of [390, 768]) {
+      await arrivalMessage(browser, preview, width);
+      await studyGuide(browser, preview, width);
       for (const file of pages) {
         const { context, sideEffects } = await offlineContext(browser, preview, width);
         const page = await context.newPage();
@@ -155,6 +252,21 @@ async function search(page) {
           await mobileMenu(page);
           record.focus.push(await keyboardFocus(page, page.locator('main a').first(), 'main link'));
           if (file === 'anfitrioes/index.html') {
+            const clients = page.locator('#clientes');
+            assert.equal(await clients.getByRole('article').count(), 2, 'onboarding and a single email card');
+            assert.equal(await clients.getByRole('link', { name: 'Acessar onboarding →', exact: true }).getAttribute('href'), '../assets/onboarding-proprietario.html');
+            const contact = clients.getByRole('article', { name: 'Contato por e-mail', exact: true });
+            assert(await contact.getByText('comercial@praia.digital', { exact: true }).isVisible());
+            const email = contact.getByRole('link', { name: 'Escrever e-mail →', exact: true });
+            const mailto = new URL(await email.getAttribute('href'));
+            assert.equal(mailto.protocol, 'mailto:');
+            assert.equal(mailto.pathname, 'comercial@praia.digital');
+            assert.deepEqual([...mailto.searchParams], [
+              ['subject', 'Contato — Área do Anfitrião | Airbnb, Booking, PriceLabs e Stays — Praia Digital'],
+              ['body', 'Olá, quero informações sobre os serviços para anfitriões.'],
+            ]);
+            assert.doesNotMatch(await clients.innerText(), /whatsapp/i);
+            record.focus.push(await keyboardFocus(page, email, 'email contact without opening the mail client'));
             record.focus.push(await keyboardFocus(page, page.locator('.hero a').first(), 'dark hero'));
             record.focus.push(await keyboardFocus(page, page.locator('.cta a').first(), 'dark CTA'));
             const summary = page.locator('details summary').first();
