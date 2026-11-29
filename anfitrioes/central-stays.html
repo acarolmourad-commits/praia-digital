@@ -77,6 +77,9 @@
     .template-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .template{border:1px solid var(--line);border-radius:.8rem;padding:1rem;min-width:0}
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
+    .template [role="note"] a{text-decoration:underline}
+    .template [role="note"] a:focus-visible{outline-color:currentColor}
+    #msg-checkin{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -145,9 +148,9 @@
         </article>
         <article class="template">
           <h3>2. Instruções de chegada</h3>
-          <p id="msg-checkin">Olá, [nome]! Para sua chegada em [data], o check-in começa às [horário]. Endereço: [endereço]. Acesso: [instruções seguras enviadas em canal apropriado]. Wi-Fi: [orientação]. Em caso de necessidade, entre em contato por [canal]. Boa estadia!</p>
+          <p id="msg-checkin">Olá, [nome]! Para sua chegada em [data], o check-in é das [início] às [fim]. Seu horário previsto é [horário previsto]; pode confirmá-lo? Se houver atraso ou previsão de chegar fora da janela, avise pelo [canal confirmado] para combinarmos a chegada. Endereço: [endereço]. Enviaremos as instruções de acesso separadamente, pelo canal combinado. Boa estadia!</p>
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-checkin">Copiar mensagem</button></div>
-          <p class="hint"><strong>Para hotéis e pousadas que usam a FNRH Digital:</strong> confirme com a recepção como orientar o pré-check-in. O Ministério do Turismo oferece um portal gratuito, inclusive para quem não usa software de gestão de hospedagem. <a href="https://www.gov.br/turismo/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/ficha-nacional-de-registro-de-hospedes/faq">Consulte as perguntas frequentes do Ministério do Turismo</a>.</p>
+          <p class="hint" role="note">Se o hotel ou a pousada usa a <strong>FNRH Digital</strong>, a recepção pode oferecer o link ou o QR Code do estabelecimento para que o hóspede preencha a ficha antes da chegada ou no balcão. O portal do Ministério do Turismo é gratuito e pode ser usado sem software de gestão hoteleira. <a href="https://www.gov.br/turismo/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/ficha-nacional-de-registro-de-hospedes/faq">Consulte as perguntas frequentes sobre a FNRH Digital</a>.</p>
         </article>
         <article class="template">
           <h3>3. Regras e cuidados com o imóvel</h3>
@@ -230,7 +233,8 @@
 
     <section id="guias" aria-labelledby="guides-title">
       <h2 id="guides-title">Guias, outras centrais e próximos passos</h2>
-      <p class="lead">Aprofunde os assuntos ou conheça os serviços profissionais da Praia Digital.</p>
+      <p class="lead">Quantas noites você consegue oferecer no ano depois de descontar o uso próprio e a manutenção? Use esse número no <a href="/apps/simulador-roi-temporada/">simulador de retorno da temporada</a>. Se quiser comparar as duas formas de locação, escolha um mês, estime as noites ocupadas nesse período e <a href="/apps/temporada-ou-anual/">compare temporada e aluguel anual</a>.</p>
+      <p>Se a limpeza apareceu entre as prioridades, consulte o <a href="#checklist">checklist de preparação do imóvel</a>. Veja também <a href="/cases/rede-aplicativos-praia-digital.html#diagnostico-hospedagem">como reproduzir o diagnóstico e preparar a vistoria</a>.</p>
       <div class="grid">
         <article class="card"><span class="icon" aria-hidden="true">📖</span><h3>Guias de anfitriões</h3><p>Consulte conteúdos de apoio para organizar a operação e a experiência do hóspede.</p><a href="tutoriais-anfitrioes.html">Acessar tutoriais →</a></article>
         <article class="card"><span class="icon" aria-hidden="true">🏡</span><h3>Central Airbnb</h3><p>Recursos e orientações para anfitriões que usam Airbnb.</p><a href="central-airbnb.html">Abrir Central Airbnb →</a></article>

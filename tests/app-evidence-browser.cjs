@@ -16,6 +16,57 @@ const deadline = setTimeout(() => {
   process.exit(1);
 }, 300000);
 
+async function verifyValueEstimator(page, width) {
+  const errors = [];
+  const onError = error => errors.push(error.message);
+  page.on('pageerror', onError);
+  await page.goto('https://praia.digital/apps/?objetivo=comparar#grupo-comparar');
+  await page.locator('[aria-labelledby=grupo-comparar] a.card[href="/apps/valor-imovel/"]').press('Enter');
+  await page.waitForURL('**/apps/valor-imovel/');
+  const area = page.getByRole('spinbutton', { name: 'Área construída (m²)' });
+  const city = page.getByLabel('Cidade', { exact: true });
+  const result = page.locator('#res');
+  const error = page.locator('#area-erro[role="alert"]');
+  assert.match(await city.locator('option:checked').innerText(), /Bertioga/);
+  assert.equal(await city.getByRole('option', { name: /Caraguatatuba/ }).count(), 0);
+  assert.match(await page.locator('#tabela-nota').innerText(), /Caraguatatuba aparece só nesta tabela/);
+  assert.equal(await result.isVisible(), false);
+
+  await area.press('Enter');
+  assert.equal(await page.locator('#valor').innerText(), 'R$ 352.800');
+  assert.equal(await page.locator('#range').innerText(), 'Faixa ilustrativa (±7%): R$ 328.104 — R$ 377.496');
+  assert.equal(await result.evaluate(node => node === document.activeElement), true);
+
+  for (const [input, message] of [
+    ['', /maior que zero/], ['0', /maior que zero/], ['-1', /maior que zero/],
+    ['1e308', /não permite calcular/], ['3e12', /não permite calcular/], ['1e-20', /não permite calcular/],
+  ]) {
+    // Recalculate successfully before each error to expose stale output.
+    await area.fill('105');
+    await area.press('Enter');
+    assert.ok(await result.isVisible());
+    await area.fill(input);
+    await area.press('Enter');
+    assert.equal(await result.isVisible(), false);
+    assert.equal(await result.locator('#valor, #range, #bd').allTextContents().then(text => text.join('')), '');
+    assert.match(await error.innerText(), message);
+    assert.equal(await area.getAttribute('aria-invalid'), 'true');
+    assert.equal(await area.evaluate(node => node === document.activeElement), true);
+  }
+
+  await area.fill('105.5');
+  await page.getByRole('checkbox', { name: /Frente para o mar/ }).check();
+  await page.getByRole('checkbox', { name: /A até 200m da praia/ }).check();
+  await page.getByRole('button', {name: /Estimar valor/}).press('Enter');
+  assert.equal(await area.getAttribute('aria-invalid'), null);
+  assert.equal(await error.textContent(), '');
+  assert.equal(await page.locator('#valor').innerText(), 'R$ 535.974');
+  assert.match(await page.locator('#bd').innerText(), /Frente mar \+35%/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Estimator overflow at ${width}px`);
+  assert.deepEqual(errors, []);
+  page.off('pageerror', onError);
+}
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ headless: true });
@@ -93,7 +144,9 @@ const deadline = setTimeout(() => {
         assert.equal(stablePilotSamples, 3, 'Pilot link must stabilize before click');
         await pilotLink.click();
         await page.waitForURL('**/ia/marketplaces/piloto/');
-        await page.locator('a[href="/apps/guia-de-uso.html#vender"]').click();
+        const returnToPricing = page.getByRole('link', { name: 'Voltar ao roteiro de precificação', exact: true });
+        assert.equal(await returnToPricing.getAttribute('href'), '/apps/guia-de-uso.html#vender');
+        await returnToPricing.click();
         await page.waitForURL('**/apps/guia-de-uso.html#vender');
         assert.equal(await page.locator('input[type=checkbox]').count(), 12);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -134,6 +187,38 @@ const deadline = setTimeout(() => {
           await page.goBack();
           assert.equal(new URL(page.url()).pathname, source);
         }
+        if (width === 390) {
+          phase = `${width}px js=${javaScriptEnabled} homepage/portfolio discovery`;
+          console.log(phase);
+          const casePath = '/cases.html#caso-estoque-vivo';
+          await page.goto('https://praia.digital/');
+          const portfolioLink = page.locator('#apps a[href="' + casePath + '"]');
+          assert.equal(await portfolioLink.count(), 1);
+          await portfolioLink.click();
+          await page.waitForURL('**' + casePath);
+          const portfolioCase = page.locator('#caso-estoque-vivo');
+          assert.match(await portfolioCase.locator('h2').innerText(), /estoque fictício/);
+          assert.match(await portfolioCase.innerText(), /não comprova integração nem resultado comercial/);
+          assert.equal(await portfolioCase.getByRole('link', { name: 'roteiro de precificação' }).getAttribute('href'), '/apps/guia-de-uso.html#vender');
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Portfolio overflow at 390 px');
+          const laboratoryLink = portfolioCase.getByRole('link', { name: 'Experimentar o laboratório com estoque fictício' });
+          // The incoming fragment can still be scrolling when the assertions above pass.
+          // Use Node-side geometry checks, which also run when page JS is disabled.
+          let lastLaboratoryBox = null;
+          let stableLaboratorySamples = 0;
+          const laboratoryDeadline = Date.now() + 5000;
+          while (stableLaboratorySamples < 3 && Date.now() < laboratoryDeadline) {
+            const current = await laboratoryLink.boundingBox();
+            assert.ok(current, 'Portfolio laboratory link must have a layout box');
+            stableLaboratorySamples = lastLaboratoryBox && ['x', 'y', 'width', 'height'].every(key => Math.abs(current[key] - lastLaboratoryBox[key]) < 0.5) ? stableLaboratorySamples + 1 : 0;
+            lastLaboratoryBox = current;
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          assert.equal(stableLaboratorySamples, 3, 'Portfolio laboratory link must stabilize before click');
+          await laboratoryLink.click();
+          await page.waitForURL('**/ia/marketplaces/piloto/#laboratorio');
+          assert.equal(await page.locator('#laboratorio').count(), 1);
+        }
         await page.goto('https://praia.digital/');
         await page.locator('#apps a[href="' + guide + '"]').click();
         await page.waitForURL('**' + guide);
@@ -143,6 +228,26 @@ const deadline = setTimeout(() => {
         await page.waitForURL('**' + guide);
         await page.locator('main a[href="' + study + '"]').click();
         await page.waitForURL('**' + study);
+        phase = `${width}px js=${javaScriptEnabled} pauta de retorno`;
+        await page.getByRole('region', { name: 'Da visita às perguntas para o proprietário' })
+          .getByRole('link', { name: 'Relatório do imóvel', exact: true }).click();
+        await page.waitForURL('**/apps/relatorio-imovel/#pauta-de-retorno');
+        const panel = page.locator('#pauta-de-retorno');
+        if (javaScriptEnabled) {
+          assert.ok(await page.locator('#agenda-text').isVisible());
+          await page.locator('#pending').fill('A vaga é privativa?');
+          await page.locator('#contact').fill('Contato privado fictício');
+          assert.equal(await page.locator('#agenda-text').inputValue(), 'Pauta de retorno\n\nPontos a confirmar\nA vaga é privativa?');
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        } else {
+          if (!await panel.evaluate(node => node.open)) await panel.locator('summary').press('Enter');
+          assert.match(await panel.innerText(), /montar a pauta manualmente/);
+        }
+        if (javaScriptEnabled && [390, 1280].includes(width)) {
+          phase = `${width}px Estimador de Valor – catalog, calculation, validation and recovery`;
+          console.log(phase);
+          await verifyValueEstimator(page, width);
+        }
         await context.close();
       }
     }
