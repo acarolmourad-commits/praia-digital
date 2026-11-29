@@ -145,6 +145,30 @@ assert.ok(await cases.evaluate(()=>document.documentElement.scrollWidth<=innerWi
 await practice.press('Enter');
 await cases.waitForURL('**/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
 assert.ok(await cases.getByRole('heading',{name:'Teste um anúncio antes de propor um piloto',exact:true}).isVisible());
+await cases.goBack();
+await cases.waitForURL('https://praia.digital/cases.html');
+const editorial=cases.getByRole('region',{name:'Como retiramos recomendações duplicadas em três guias',exact:true});
+assert.match(await editorial.innerText(),/Melhoria editorial da própria Praia Digital/);
+assert.equal(await editorial.getByRole('link').count(),3);
+for(const [label,href] of [["Guia de contrato de locação por temporada","/blog/contrato-locacao-temporada-litoral-paulista-2026.html"],["Guia de acompanhamento da locação por temporada","/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html"],["Guia sobre quando procurar um advogado imobiliário","/blog/quando-procurar-advogado-imobiliario-litoral-2026.html"]]){
+ const guide=editorial.getByRole('link',{name:label,exact:true});
+ assert.equal(await guide.getAttribute('href'),href);
+ await guide.press('Enter');
+ await cases.waitForURL('https://praia.digital'+href);
+ assert.equal(await cases.locator('.affiliate-block').count(),1);
+ const recommended=await cases.locator('.affiliate-block .affiliate-cta').evaluateAll(elements=>elements.map(el=>el.getAttribute('href')));
+ assert.equal(recommended.length,4);
+ assert.equal(new Set(recommended).size,4);
+ const disclosure=cases.locator('.affiliate-block .affiliate-disclosure');
+ assert.equal(await disclosure.count(),1);
+ assert.ok(await disclosure.isVisible());
+ assert.match(await disclosure.innerText(),/compras qualificadas/);
+ assert.equal(await cases.locator('.adsense-block').count(),2);
+ assert.equal(await cases.locator('.adsense-block #pd-ads-top').count(),1);
+ assert.equal(await cases.locator('.adsense-block #pd-ads-inarticle').count(),1);
+ await cases.goBack();
+ await cases.waitForURL('https://praia.digital/cases.html');
+}
 await cases.close();
 const intake=await context.newPage();
 await intake.goto('https://praia.digital/servicos-ia.html');
