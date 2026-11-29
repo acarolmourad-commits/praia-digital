@@ -117,6 +117,30 @@ async function arrivalMessage(browser, preview, width) {
     assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
     await noOverflow(page, 'arrival template after copying');
     console.log(`guia → chegada: cópia, nota, foco e seleção manual: ${width}px passed`);
+
+    const home = await page.goto(origin + '/#central-airbnb-booking');
+    assert.equal(home.status(), 200);
+    const requestLink = page.locator('#central-airbnb-booking').getByRole('link', { name: 'modelo de resposta a um pedido recebido', exact: true });
+    await requestLink.press('Enter');
+    await page.waitForURL(origin + '/anfitrioes/central-stays.html#msg-pedido-recebido');
+    const received = page.locator('#msg-pedido-recebido');
+    const receivedText = (await received.innerText()).trim();
+    assert.match(receivedText, /A reserva ainda não está confirmada/);
+    assert.match(receivedText, /retorno por este canal até \[data e horário\]\?/);
+    await page.waitForFunction(() => {
+      const target = document.getElementById('msg-pedido-recebido').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return target.top >= header.bottom && target.top < innerHeight;
+    });
+    const receivedCopy = page.getByRole('button', { name: 'Copiar mensagem de pedido recebido', exact: true });
+    await page.keyboard.press('Tab');
+    assert(await receivedCopy.evaluate(el => el === document.activeElement), 'Tab from received message reaches its copy control');
+    await page.keyboard.press('Enter');
+    await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
+    assert.equal(await page.evaluate(() => window.testArrivalClipboard), receivedText);
+    assert.deepEqual(sideEffects, [], 'no submitting a request or sending a message');
+    await noOverflow(page, 'received request message');
+    console.log(`home → pedido recebido: âncora, teclado e cópia local: ${width}px passed`);
   } finally {
     await context.close();
   }

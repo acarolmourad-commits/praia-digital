@@ -79,7 +79,7 @@
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
     .template [role="note"] a{text-decoration:underline}
     .template [role="note"] a:focus-visible{outline-color:currentColor}
-    #msg-checkin{scroll-margin-top:6rem}
+    #msg-checkin,#msg-pedido-recebido{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -141,6 +141,11 @@
       <h2 id="messages-title">Biblioteca de mensagens prontas</h2>
       <p class="lead">Os modelos são exemplos editáveis. Confirme horários, regras, endereço e instruções antes de enviar ao hóspede.</p>
       <div class="template-list">
+        <article class="template">
+          <h3>Pedido recebido (não é reserva confirmada)</h3>
+          <p id="msg-pedido-recebido">Olá, [nome]! Recebemos seu pedido para [datas solicitadas]. A reserva ainda não está confirmada. Vamos verificar a disponibilidade e as condições. Podemos combinar um retorno por este canal até [data e horário]?</p>
+          <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-pedido-recebido" aria-label="Copiar mensagem de pedido recebido">Copiar mensagem</button></div>
+        </article>
         <article class="template">
           <h3>1. Confirmação da reserva</h3>
           <p id="msg-confirm">Olá, [nome]! Agradecemos por escolher nosso imóvel. Sua reserva está confirmada para [data de entrada] a [data de saída], para [número] hóspedes. Em breve enviaremos as orientações de chegada. Se tiver alguma dúvida, estamos à disposição!</p>
