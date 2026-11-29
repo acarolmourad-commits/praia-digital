@@ -41,7 +41,7 @@ async function noOverflow(page, label) {
 }
 
 async function financingPracticeFromHome(page, width) {
-  const home = origin + '/#academy';
+  const home = origin + '/temas/academy.html';
   const path = '/blog/simulado-tti-questoes-gabarito-comentado.html#questao-7';
   await page.goto(home);
   const academy = page.locator('#academy');
@@ -80,7 +80,7 @@ async function financingPracticeFromHome(page, width) {
 }
 
 async function turnoverFromHome(page, width) {
-  const home = origin + '/#central-airbnb-booking';
+  const home = origin + '/temas/airbnb-e-temporada.html';
   const path = '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas';
   await page.goto(home);
   const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Calcule quanto tempo sobra entre reservas', exact:true});
@@ -98,7 +98,7 @@ async function turnoverFromHome(page, width) {
 }
 
 async function seasonalOperationsFromHome(page, width) {
-  const home = origin + '/#central-airbnb-booking';
+  const home = origin + '/temas/airbnb-e-temporada.html';
   const target = '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html#exemplo-ilustrativo';
   await page.goto(home);
   const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Acompanhe ocupação e dúvidas de chegada', exact:true});
@@ -125,7 +125,7 @@ async function seasonalOperationsFromHome(page, width) {
 }
 
 async function hostSafetyFromHome(page, width) {
-  const home = origin + '/#central-airbnb-booking';
+  const home = origin + '/temas/airbnb-e-temporada.html';
   const path = '/anfitrioes/checklists-anfitrioes.html#safety-title';
   await page.goto(home);
   const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Abra a seção de segurança do checklist', exact:true});
@@ -147,7 +147,7 @@ async function hostSafetyFromHome(page, width) {
 async function revisitInspection(page, width) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const report = origin + '/apps/relatorio-imovel/#evidencias-da-visita';
-  await page.goto(origin + '/#jornadas-apps');
+  await page.goto(origin + '/temas/aplicativos.html#jornadas-apps');
   await page.getByRole('link', {name:'retome os itens marcados como problema', exact:true}).press('Enter');
   await page.waitForURL(checklist);
   await page.getByRole('link', {name:'campos de evidências do Relatório do imóvel', exact:true}).press('Enter');
@@ -174,14 +174,14 @@ async function revisitInspection(page, width) {
 async function blackFriday(page, width) {
   const special = origin + '/compras/black-friday.html';
   await page.goto(origin + '/#especial-black-friday');
-  const feature = page.locator('#especial-black-friday').getByRole('link', { name: 'Explorar o especial Black Friday' });
+  const feature = page.locator('#especial-black-friday').getByRole('link', { name: 'Explorar especial Black Friday' });
   assert.equal(await feature.getAttribute('href'), '/compras/black-friday.html');
   await page.keyboard.press('Tab');
   await feature.focus();
   assert.deepEqual(await feature.evaluate(el => {
     const style = getComputedStyle(el);
     return [document.activeElement === el, style.outlineStyle, style.outlineColor];
-  }), [true, 'solid', 'rgb(148, 91, 0)'], 'homepage spotlight has the scoped high-contrast focus color');
+  }), [true, 'solid', 'rgb(172, 101, 0)'], 'homepage spotlight has the scoped high-contrast focus color');
   await page.screenshot({ path: path.join(output, `black-friday-focus-${width}.png`) });
   await page.keyboard.press('Enter');
   await page.waitForURL(special);
@@ -294,41 +294,32 @@ async function homepage(page, width) {
   assert.equal(await page.locator('h1').count(), 1);
   assert.equal(await page.locator('#produtos-comparacao').count(), 1);
   assert.equal(await page.locator('#planos-praia-digital').count(), 0, 'legacy plan injection must not duplicate comparison');
-  assert.equal(await page.locator('section#apps').count(), 1, 'one curated app journey section');
-  assert.equal(await page.locator('[id=apps]').count(), 1, 'no duplicated app anchor');
-  const journeys = page.locator('#jornadas-apps');
-  assert.equal(await journeys.locator('article').count(), 4);
-  const cards = await journeys.locator('article').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
-  assert.equal(cards[0] === cards[1], width <= 640, 'journeys stack on mobile');
-  const firstApp = journeys.locator('.app-steps a').first();
-  await firstApp.focus();
-  assert.equal(await firstApp.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
-  assert((await firstApp.boundingBox()).height >= 44, 'touch target');
-  await page.locator('section#apps').screenshot({path:path.join(output,`app-journeys-${width}.png`)});
-  await page.keyboard.press('Enter');
-  await page.waitForURL(origin + '/apps/comparador-cidades/');
-  for (const anchor of ['apps', 'jornadas-apps']) {
+  const topics = page.locator('.topic-card');
+  assert.equal(await topics.count(), 8);
+  assert.equal(await page.locator('.highlight-grid > *').count(), 3);
+  assert.equal(await page.locator('main article[aria-labelledby="roteiro-destino"]').count(), 0, 'long-form content moved out of home');
+  const routes = await topics.evaluateAll(nodes => nodes.map(n => ({href:n.getAttribute('href'),title:n.querySelector('h3').textContent})));
+  for (const route of routes) {
+    const card = page.locator('.topic-card[href="' + route.href + '"]');
+    await card.focus();
+    assert.equal(await card.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+    assert((await card.boundingBox()).height >= 44);
+    await card.press('Enter');
+    await page.waitForURL(origin + route.href);
+    assert.equal(await page.locator('h1').innerText(), route.title);
+    await noOverflow(page, route.href + ' ' + width);
+    await page.getByRole('link', {name:'Escolher outro assunto',exact:true}).press('Enter');
+    await page.waitForURL(origin + '/#temas');
+  }
+  // Older fragment links still land on the corresponding native topic link.
+  for (const anchor of ['apps','jornadas-apps','rede-apps','central-airbnb-booking']) {
     await page.goto(origin + '/#' + anchor);
-    await journeys.waitFor();
-    await page.waitForFunction(() => {
-      const title = document.querySelector('#apps-titulo').getBoundingClientRect();
-      return title.top >= document.querySelector('.pd-site-header').getBoundingClientRect().bottom && title.bottom < innerHeight;
-    });
-    await page.screenshot({path:path.join(output,`app-anchor-${anchor}-${width}.png`)});
+    const target = page.locator('#' + anchor);
+    assert.equal(await target.count(), 1);
+    await page.waitForFunction(id => document.getElementById(id).getBoundingClientRect().top >= document.querySelector('.pd-site-header').getBoundingClientRect().bottom - 1, anchor);
   }
-  await page.locator('#produtos-comparacao summary').focus();
-  await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#produtos-comparacao details').evaluate(el=>el.open),true);
-  assert.match(await page.locator('#academy').innerText(), /62 kits e 8 trilhas/);
-  assert.match(await page.locator('#academy').innerText(), /compra assistida/);
-  await page.locator('#academy').scrollIntoViewIfNeeded();
-  await page.screenshot({path:path.join(output,`academy-${width}.png`)});
-  assert.equal(await page.locator('#analise a[href="/apps/"]').count(), 1);
-  const products = page.locator('#produtos-comparacao');
-  assert.doesNotMatch(await products.innerText(), /R\$\s*\d/);
-  for (const href of ['/entrega-kit-temporada.html', '/entrega-descricoes-ia.html', '/servicos/anuncios-airbnb-booking.html', '/planos.html']) {
-    assert(await products.locator(`a[href="${href}"]`).isVisible(), href);
-  }
+  await page.goto(origin + '/');
+  await page.screenshot({path:path.join(output,`home-topics-${width}.png`),fullPage:true});
   await noOverflow(page, `home ${width}px`);
   await page.locator('footer').scrollIntoViewIfNeeded();
   await noOverflow(page, `footer ${width}px`);
@@ -431,7 +422,7 @@ async function searchJourney(page, width) {
   assert.equal(await page.locator('#preco-filtro').inputValue(),'9000');
   await page.locator('#busca').fill('apartamento em Bertioga');
   assert.equal(await page.locator('#tipo-filtro').inputValue(),'Aluguel');
-  await page.goto(origin+'/');
+  await page.goto(origin+'/temas/comprar-e-investir.html');
   const questions=await page.locator('.ai-q').evaluateAll(links=>links.map(a=>({url:a.href,question:a.textContent.split('"')[1]})));
   assert.equal(new Set(questions.map(q=>q.url)).size,4);
   for(const q of questions){
@@ -557,7 +548,7 @@ async function houseListing(page,width){
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) launch.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   const browser = await chromium.launch(launch);
   try {
-    for (const width of [375, 390, 1280]) {
+    for (const width of [320, 390, 1280]) {
       const { context, sideEffects } = await offlineContext(browser, width);
       const page = await context.newPage();
       page.setDefaultTimeout(15000);

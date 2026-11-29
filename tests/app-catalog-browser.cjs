@@ -47,6 +47,8 @@ try{for(const width of [360,768,1280]){
     assert.equal(new URL(page.url()).pathname, inspectionPath);
   }
   await page.goto(origin + '/');
+  await page.locator('.topic-card[href="/temas/aplicativos.html"]').press('Enter');
+  await page.waitForURL(origin + '/temas/aplicativos.html');
   await page.locator('a[href="/apps/checklist-vistoria/#entrega-das-chaves"]').press('Enter');
   await page.waitForURL(origin + inspectionPath + '#entrega-das-chaves');
   const handover = page.getByRole('region', {name: 'Como comparar a vistoria de entrada com a de saída'});
