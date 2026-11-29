@@ -79,7 +79,7 @@
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
     .template [role="note"] a{text-decoration:underline}
     .template [role="note"] a:focus-visible{outline-color:currentColor}
-    #msg-checkin{scroll-margin-top:6rem}
+    #msg-checkin,#msg-pedido-recebido{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -128,7 +128,7 @@
       <h2 id="tools-title">Ferramentas para usar agora</h2>
       <p class="lead">Recursos rápidos para reduzir esquecimentos, padronizar a comunicação e acompanhar o desempenho da operação.</p>
       <div class="grid">
-        <article class="card"><span class="icon" aria-hidden="true">💬</span><h3>Mensagens prontas</h3><p>Textos editáveis para confirmação, chegada, regras da casa e pós-estadia. Copie e adapte à sua propriedade.</p><a href="#mensagens">Abrir biblioteca de mensagens ↓</a></article>
+        <article class="card"><span class="icon" aria-hidden="true">💬</span><h3>Mensagens prontas</h3><p>Textos editáveis para pedidos recebidos, confirmação da reserva, chegada, regras da casa e pós-estadia. Copie e adapte à sua propriedade.</p><a href="#mensagens">Abrir biblioteca de mensagens ↓</a></article>
         <article class="card"><span class="icon" aria-hidden="true">🧹</span><h3>Checklist operacional</h3><p>Revise limpeza, manutenção, acesso e preparação do imóvel antes de cada entrada.</p><a href="#checklist">Abrir checklist ↓</a></article>
         <article class="card"><span class="icon" aria-hidden="true">📈</span><h3>Calculadora de receita</h3><p>Estime receita bruta, custos informados e resultado operacional mensal.</p><a href="#calculadora">Calcular cenário ↓</a></article>
         <article class="card"><span class="icon" aria-hidden="true">🧭</span><h3>Diagnóstico guiado</h3><p>Faça uma autoavaliação dos processos e receba próximos passos sugeridos.</p><a href="#diagnostico">Avaliar minha operação ↓</a></article>
@@ -141,6 +141,11 @@
       <h2 id="messages-title">Biblioteca de mensagens prontas</h2>
       <p class="lead">Os modelos são exemplos editáveis. Confirme horários, regras, endereço e instruções antes de enviar ao hóspede.</p>
       <div class="template-list">
+        <article class="template">
+          <h3 id="msg-pedido-recebido" tabindex="-1">Pedido recebido (reserva ainda não confirmada)</h3>
+          <p id="texto-pedido-recebido">Olá, [nome]! Recebemos seu pedido para [datas solicitadas]. A reserva ainda não está confirmada. Vamos verificar a disponibilidade e as condições. Podemos combinar um retorno por este canal até [data e horário]?</p>
+          <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="texto-pedido-recebido" aria-label="Copiar mensagem de pedido recebido">Copiar mensagem</button></div>
+        </article>
         <article class="template">
           <h3>1. Confirmação da reserva</h3>
           <p id="msg-confirm">Olá, [nome]! Agradecemos por escolher nosso imóvel. Sua reserva está confirmada para [data de entrada] a [data de saída], para [número] hóspedes. Em breve enviaremos as orientações de chegada. Se tiver alguma dúvida, estamos à disposição!</p>
