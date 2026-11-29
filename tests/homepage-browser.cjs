@@ -324,7 +324,19 @@ async function homepage(page, width) {
       await page.locator('#listing').waitFor({state:'visible'});
       await page.goBack();
       await page.waitForURL(theme);
-      console.log(`${width}px: home → tema Profissionais → exemplo de anúncio e Oficina`);
+      const intakePath = '/ia/ia-atendimento.html#triagem-orcamentos';
+      const otherBusinesses = page.getByRole('region', {name:'Para outros negócios', exact:true});
+      const intake = otherBusinesses.getByRole('link', {name:'Veja uma demonstração fictícia de triagem de orçamento', exact:true});
+      assert.equal(await page.locator('a[href="' + intakePath + '"]').count(), 1);
+      assert.equal(await intake.getAttribute('href'), intakePath);
+      await intake.press('Enter');
+      await page.waitForURL(origin + intakePath);
+      const exampleIntake = page.locator('#triagem-orcamentos:target');
+      await exampleIntake.getByRole('heading', {name:'Triagem de um pedido de orçamento', exact:true}).waitFor({state:'visible'});
+      assert.match(await exampleIntake.innerText(), /Exemplo fictício/);
+      await page.goBack();
+      await page.waitForURL(theme);
+      console.log(`${width}px: home → tema Profissionais → exemplo de anúncio, Oficina e triagem de orçamento`);
     }
     await page.getByRole('link', {name:'Escolher outro assunto',exact:true}).press('Enter');
     await page.waitForURL(origin + '/#temas');
