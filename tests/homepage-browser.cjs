@@ -285,6 +285,39 @@ async function appCatalog(browser, page, width) {
   } finally { await offline.context.close(); }
 }
 
+async function compactTopics(browser, page, width) {
+  const compact = origin + '/';
+  const expected = [["Catálogo de imóveis","/imoveis.html"],["Ferramentas","/ferramentas/index.html"],["Meu Imóvel","/meu-imovel.html"],["Área do Anfitrião","/anfitrioes/index.html"],["Apps gratuitos","/apps/"],["Academy","/education/kits-2026.html"],["Serviços","/servicos.html"],["Blog","/blog/index.html"]];
+  await page.goto(compact);
+  const nav = page.getByRole('navigation', {name:'O que você quer fazer?', exact:true});
+  assert.equal(await nav.getByRole('listitem').count(), 8);
+  assert.equal(await page.locator('details.home-extra[open]').count(), 0);
+  assert.equal(await page.locator('details.home-extra details').count(), 0);
+  for (const [name, path] of expected) {
+    const link = nav.getByRole('link', {name, exact:true});
+    assert.equal(await link.getAttribute('href'), path);
+    assert((await link.boundingBox()).height >= 44, 'whole card meets touch target');
+    await link.press('Enter');
+    await page.waitForURL(origin + path);
+    await page.goto(compact);
+  }
+  await noOverflow(page, `compact topic cards ${width}px`);
+  const noJS = await offlineContext(browser, width, {javaScriptEnabled:false});
+  try {
+    const entry = await noJS.context.newPage();
+    await entry.goto(compact);
+    const summary = entry.locator('#roteiros-da-home > summary');
+    await summary.press('Enter');
+    assert.equal(await entry.locator('#roteiros-da-home').getAttribute('open'), '');
+    await summary.press('Enter');
+    for (const id of ['imoveis','analise','apps','jornadas-apps','central-airbnb-booking','academy','inteligencia']) {
+      await entry.goto(origin + '/#' + id);
+      assert(await entry.locator('#' + id).isVisible(), 'legacy fragment is visible without JS: ' + id);
+    }
+    assert.deepEqual(noJS.sideEffects, []);
+  } finally { await noJS.context.close(); }
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -296,6 +329,7 @@ async function homepage(page, width) {
   assert.equal(await page.locator('#planos-praia-digital').count(), 0, 'legacy plan injection must not duplicate comparison');
   assert.equal(await page.locator('section#apps').count(), 1, 'one curated app journey section');
   assert.equal(await page.locator('[id=apps]').count(), 1, 'no duplicated app anchor');
+  await page.locator('#roteiros-da-home > summary').press('Enter');
   const journeys = page.locator('#jornadas-apps');
   assert.equal(await journeys.locator('article').count(), 4);
   const cards = await journeys.locator('article').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
@@ -557,13 +591,14 @@ async function houseListing(page,width){
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) launch.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   const browser = await chromium.launch(launch);
   try {
-    for (const width of [375, 390, 1280]) {
+    for (const width of [375, 390, 768, 1280]) {
       const { context, sideEffects } = await offlineContext(browser, width);
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       try {
+        await compactTopics(browser, page, width);
         await homepage(page, width);
         await searchJourney(page, width);
         await purposeTransitions(page);

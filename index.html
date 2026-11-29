@@ -390,6 +390,19 @@ footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-
 
 </style>
 <link rel="stylesheet" href="/css/app-network.css">
+<style>
+.home-topics{padding-block:1.5rem}
+.home-topics h2{margin:0 0 .8rem}
+.home-topics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;list-style:none;margin:0;padding:0}
+.home-topic{display:flex;height:100%;flex-direction:column;gap:.25rem;border:1px solid #ccd8da;border-radius:12px;padding:.8rem;background:#fff;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.home-topic strong{font-size:1.05rem}
+.home-topic-cta{margin-top:auto;font-weight:700;text-decoration:underline}
+.home-topic:hover{border-color:var(--ink)}
+.home-topic:focus-visible,.home-extra>summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.home-extra>summary{cursor:pointer;padding:.65rem 1rem;min-height:44px;line-height:1.5;color:var(--ink);font-weight:700;border:1px solid #ccd8da;border-radius:12px;background:#fff;max-width:min(1120px,calc(100% - 2rem));margin:.5rem auto 1.25rem}
+@media(max-width:900px){.home-topics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.home-topics-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -474,13 +487,19 @@ footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-
 </div>
 </div>
 
-<div class="wrap">
-<div class="aud aud-primary">
-  <a href="#imoveis"><span class="arrow">→</span><div class="t">Encontrar um imóvel</div><div class="d">Explore anúncios, cidades e bairros para encontrar opções alinhadas ao seu objetivo.</div></a>
-  <a href="#analise"><span class="arrow">→</span><div class="t">Analisar um investimento</div><div class="d">Compare localidades, simule custos e estime cenários antes de tomar uma decisão.</div></a>
-  <a href="#central-airbnb-booking"><span class="arrow">→</span><div class="t">Anunciar ou valorizar meu imóvel</div><div class="d">Conheça os serviços para venda, locação e temporada, com escopos separados.</div></a>
-</div>
-</div>
+<nav class="wrap home-topics" aria-labelledby="home-topics-title">
+  <h2 id="home-topics-title">O que você quer fazer?</h2>
+  <ul class="home-topics-grid" role="list">
+    <li><a class="home-topic" href="/imoveis.html" aria-labelledby="home-topic-1" aria-describedby="home-topic-desc-1"><strong id="home-topic-1">Catálogo de imóveis</strong><span id="home-topic-desc-1">Encontre imóveis para comprar ou alugar no litoral.</span><span class="home-topic-cta">Explorar catálogo <span aria-hidden="true">→</span></span></a></li>
+    <li><a class="home-topic" href="/ferramentas/index.html" aria-labelledby="home-topic-2" aria-describedby="home-topic-desc-2"><strong id="home-topic-2">Ferramentas</strong><span id="home-topic-desc-2">Faça contas de diária, ocupação e investimentos antes de decidir.</span><span class="home-topic-cta">Ver ferramentas <span aria-hidden="true">→</span></span></a></li>
+    <li><a class="home-topic" href="/meu-imovel.html" aria-labelledby="home-topic-3" aria-describedby="home-topic-desc-3"><strong id="home-topic-3">Meu Imóvel</strong><span id="home-topic-desc-3">Encontre orientações para anunciar, avaliar ou alugar seu imóvel.</span><span class="home-topic-cta">Abrir central do proprietário <span aria-hidden="true">→</span></span></a></li>
+    <li><a class="home-topic" href="/anfitrioes/index.html" aria-labelledby="home-topic-4" aria-describedby="home-topic-desc-4"><strong id="home-topic-4">Área do Anfitrião</strong><span id="home-topic-desc-4">Prepare seu anúncio e organize a rotina das reservas de temporada.</span><span class="home-topic-cta">Abrir área do anfitrião <span aria-hidden="true">→</span></span></a></li>
+    <li><a class="home-topic" href="/apps/" aria-labelledby="home-topic-5" aria-describedby="home-topic-desc-5"><strong id="home-topic-5">Apps gratuitos</strong><span id="home-topic-desc-5">Combine simuladores, checklists e revisores do anúncio à vistoria.</span><span class="home-topic-cta">Explorar aplicativos <span aria-hidden="true">→</span></span></a></li>
+    <li><a class="home-topic" href="/education/kits-2026.html" aria-labelledby="home-topic-6" aria-describedby="home-topic-desc-6"><strong id="home-topic-6">Academy</strong><span id="home-topic-desc-6">Escolha materiais de estudo sobre captação, visitas e documentação.</span><span class="home-topic-cta">Ver kits e trilhas <span aria-hidden="true">→</span></span></a></li>
+    <li><a class="home-topic" href="/servicos.html" aria-labelledby="home-topic-7" aria-describedby="home-topic-desc-7"><strong id="home-topic-7">Serviços</strong><span id="home-topic-desc-7">Compare o que está incluído em cada serviço para seu imóvel ou negócio.</span><span class="home-topic-cta">Conhecer serviços <span aria-hidden="true">→</span></span></a></li>
+    <li><a class="home-topic" href="/blog/index.html" aria-labelledby="home-topic-8" aria-describedby="home-topic-desc-8"><strong id="home-topic-8">Blog</strong><span id="home-topic-desc-8">Leia análises do mercado, guias de bairros e orientações de temporada.</span><span class="home-topic-cta">Ler o blog <span aria-hidden="true">→</span></span></a></li>
+  </ul>
+</nav>
 
 
 
@@ -498,6 +517,15 @@ footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-
 </div>
 </section>
 
+<details class="home-extra" id="roteiros-da-home">
+  <summary>Explorar roteiros, ferramentas e detalhes na página inicial</summary>
+<div class="wrap">
+<div class="aud aud-primary">
+  <a href="#imoveis"><span class="arrow">→</span><div class="t">Encontrar um imóvel</div><div class="d">Explore anúncios, cidades e bairros para encontrar opções alinhadas ao seu objetivo.</div></a>
+  <a href="#analise"><span class="arrow">→</span><div class="t">Analisar um investimento</div><div class="d">Compare localidades, simule custos e estime cenários antes de tomar uma decisão.</div></a>
+  <a href="#central-airbnb-booking"><span class="arrow">→</span><div class="t">Anunciar ou valorizar meu imóvel</div><div class="d">Conheça os serviços para venda, locação e temporada, com escopos separados.</div></a>
+</div>
+</div>
 <section id="imoveis">
 <div class="wrap">
   <p class="kicker">Busca</p>
@@ -687,6 +715,8 @@ footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-
   <p><strong>Prática gratuita:</strong> <a href="/blog/simulado-tti-questoes-gabarito-comentado.html#questao-7">responda às questões de SAC e Price</a> e confira as parcelas no simulador com um cenário fictício.</p></article>
 </div></section>
 
+</details>
+
 <section id="produtos-comparacao">
 <div class="wrap">
 <p class="kicker">Entenda antes de contratar</p><h2>Qual produto atende ao que você precisa?</h2>
@@ -711,6 +741,8 @@ footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-
 </div>
 </section>
 
+<details class="home-extra" id="leituras-da-home">
+  <summary>Explorar leituras e guias em destaque</summary>
 <section id="inteligencia">
 <div class="wrap">
   <p class="kicker">Conteúdo</p>
@@ -729,6 +761,7 @@ footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-
 </section>
 
 <section aria-labelledby="conteudos-relacionados" style="max-width:1120px;margin:1.5rem auto;padding:1.25rem;border:1px solid #ccd8da;border-radius:12px;background:#fff;color:#123047"><h2 id="conteudos-relacionados">Encontre o próximo passo</h2><p><a href="/sitemap.html" style="display:inline-block;padding:10px 0;text-decoration:underline">Buscar todos os conteúdos</a> · <a href="/guias/ficha-comparacao-bairros-litoral.html" style="display:inline-block;padding:10px 0;text-decoration:underline">Comparar bairros com uma ficha de visita</a></p></section>
+</details>
 </main>
 <footer>
 <div class="wrap">
