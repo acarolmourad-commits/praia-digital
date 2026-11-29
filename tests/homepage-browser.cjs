@@ -40,6 +40,45 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function financingPracticeFromHome(page, width) {
+  const home = origin + '/#academy';
+  const path = '/blog/simulado-tti-questoes-gabarito-comentado.html#questao-7';
+  await page.goto(home);
+  const academy = page.locator('#academy');
+  assert.equal(await academy.getByRole('link').count(), 4, 'original three Academy links and one practice link');
+  const feature = academy.getByRole('link', {name:'responda às questões de SAC e Price', exact:true});
+  assert.equal(await feature.getAttribute('href'), path);
+  assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  await noOverflow(page, `home Academy ${width}px`);
+  await feature.press('Enter');
+  await page.waitForURL(origin + path);
+  await page.waitForFunction(() => {
+    const title = document.querySelector('#questao-7').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+    return title.top >= header.bottom && title.bottom < innerHeight;
+  });
+  assert(await page.getByRole('heading', {name:'8. Price', exact:true}).isVisible());
+  for (const id of ['pdFlNome', 'pdFlEmail']) {
+    const field = page.locator('#' + id);
+    await field.waitFor({state:'visible'});
+    const fit = await field.evaluate(input => {
+      const rect = input.getBoundingClientRect();
+      const column = input.parentElement.getBoundingClientRect();
+      return {box: getComputedStyle(input).boxSizing, within: rect.left >= column.left && rect.right <= column.right};
+    });
+    assert.deepEqual(fit, {box:'border-box', within:true}, `footer input ${id} fits at ${width}px`);
+  }
+  await noOverflow(page, `simulado de TTI ${width}px`);
+  await page.locator('#praticar-sac-price').getByRole('link', {name:'Simulador de financiamento: SAC × Price', exact:true}).press('Enter');
+  await page.waitForURL(origin + '/apps/calculadora-financiamento/');
+  assert(await page.getByRole('button', {name:'Comparar SAC e Price', exact:true}).isVisible());
+  await page.goBack();
+  await page.waitForURL(origin + path);
+  await page.goBack();
+  await page.waitForURL(home);
+  console.log(`${width}px: home Academy → questões de TTI → simulador SAC e Price → voltar`);
+}
+
 async function turnoverFromHome(page, width) {
   const home = origin + '/#central-airbnb-booking';
   const path = '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas';
@@ -505,6 +544,7 @@ async function houseListing(page,width){
         await houseListing(page,width);
         await appCatalog(browser, page, width);
         await turnoverFromHome(page, width);
+        await financingPracticeFromHome(page, width);
         await revisitInspection(page, width);
         await hostSafetyFromHome(page, width);
         await blackFriday(page, width);
