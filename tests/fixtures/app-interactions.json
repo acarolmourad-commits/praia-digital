@@ -2,18 +2,19 @@
   "index.html": {
     "heading_id": null,
     "scripts": [
+      "<script defer src=\"/js/pd-navigation.js?v=4\">",
       "<script src=\"/js/property-search.js\" defer>",
-      "<script src=\"/js/home-search.js\" defer>",
-      "<script src=\"https://praia.digital/js/shared.js?v=2.0\" defer>"
+      "<script src=\"/js/home-search.js\" defer>"
     ],
     "controls": [
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
+      "<button aria-controls=\"pd-site-menu\" aria-expanded=\"false\" aria-label=\"Abrir menu de navegação\" class=\"pd-site-toggle\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-0\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-1\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-2\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-3\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-4\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
       "<select id=\"finalidade\" name=\"finalidade\" required>",
-      "<input type=\"search\" name=\"q\" id=\"q\" aria-label=\"Busca inteligente de imóveis\" placeholder=\"Ex.: apartamento de 2 quartos em Bertioga, perto da praia, com potencial para temporada\">",
+      "<input type=\"search\" name=\"q\" id=\"q\" placeholder=\"Ex.: apartamento de 2 quartos em Bertioga\">",
       "<button class=\"btn\" type=\"submit\">"
     ]
   },

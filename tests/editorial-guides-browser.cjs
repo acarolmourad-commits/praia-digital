@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'partials/header.html']) {
+  for (const file of [...pages, 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -59,13 +59,34 @@ async function offlineContext(browser, preview, width) {
   return { context, sideEffects };
 }
 
+function installTestClipboard(context) {
+  // Exercise the page's real copy handler without sharing the OS clipboard.
+  return context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.testClipboard = text; } },
+  }));
+}
+
+async function checkManualCopy(page, message, text, status) {
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+  });
+  await page.keyboard.press('Space');
+  await status.filter({ hasText: 'copie o texto destacado manualmente' }).waitFor();
+  const selected = await message.evaluate(el => {
+    const selection = window.getSelection();
+    const range = selection.getRangeAt(0);
+    return {
+      text: selection.toString(),
+      insideMessage: el.contains(range.startContainer) && el.contains(range.endContainer),
+    };
+  });
+  assert.deepEqual(selected, { text, insideMessage: true });
+}
+
 async function arrivalMessage(browser, preview, width) {
   const { context, sideEffects } = await offlineContext(browser, preview, width);
   try {
-    // Exercise the page's real copy handler without sharing the OS clipboard.
-    await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: async text => { window.testArrivalClipboard = text; } },
-    }));
+    await installTestClipboard(context);
     const page = await context.newPage();
     const response = await page.goto(origin + '/apps/guia-de-uso.html#troca-no-mesmo-dia');
     assert.equal(response.status(), 200);
@@ -93,54 +114,68 @@ async function arrivalMessage(browser, preview, width) {
     assert(await copy.evaluate(el => el === document.activeElement), 'first Tab from the arrival anchor reaches Copy');
     await page.keyboard.press('Enter');
     await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
-    assert.equal(await page.evaluate(() => window.testArrivalClipboard), text);
+    assert.equal(await page.evaluate(() => window.testClipboard), text);
 
     await page.keyboard.press('Tab');
     assert(await faq.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the official FAQ');
     await keyboardFocus(page, faq, 'FNRH FAQ');
     await page.keyboard.press('Shift+Tab');
     assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab returns to Copy');
-    await page.evaluate(() => {
-      navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
-    });
-    await page.keyboard.press('Space');
-    await status.filter({ hasText: 'copie o texto destacado manualmente' }).waitFor();
-    const selected = await message.evaluate(el => {
-      const selection = window.getSelection();
-      const range = selection.getRangeAt(0);
-      return {
-        text: selection.toString(),
-        insideMessage: el.contains(range.startContainer) && el.contains(range.endContainer),
-      };
-    });
-    assert.deepEqual(selected, { text, insideMessage: true });
+    await checkManualCopy(page, message, text, status);
     assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
     await noOverflow(page, 'arrival template after copying');
     console.log(`guia → chegada: cópia, nota, foco e seleção manual: ${width}px passed`);
+  } finally {
+    await context.close();
+  }
+}
 
-    const home = await page.goto(origin + '/#central-airbnb-booking');
-    assert.equal(home.status(), 200);
-    const requestLink = page.locator('#central-airbnb-booking').getByRole('link', { name: 'modelo de resposta a um pedido recebido', exact: true });
-    await requestLink.press('Enter');
-    await page.waitForURL(origin + '/anfitrioes/central-stays.html#msg-pedido-recebido');
-    const received = page.locator('#msg-pedido-recebido');
-    const receivedText = (await received.innerText()).trim();
-    assert.match(receivedText, /A reserva ainda não está confirmada/);
-    assert.match(receivedText, /retorno por este canal até \[data e horário\]\?/);
+async function pendingRequest(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    await installTestClipboard(context);
+    const page = await context.newPage();
+    const themeUrl = origin + '/temas/airbnb-e-temporada.html';
+    const pendingPath = '/anfitrioes/central-stays.html#msg-pedido-recebido';
+    assert.equal((await page.goto(origin + '/')).status(), 200);
+    const main = page.getByRole('main');
+    assert.equal(await main.locator(`a[href="${pendingPath}"]`).count(), 0, 'detail belongs on the topic page');
+    const topic = main.getByRole('link', { name: /^Airbnb e temporada/ });
+    await keyboardFocus(page, topic, 'tema Airbnb e temporada');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(themeUrl);
+    assert(await main.getByRole('heading', { name: 'Airbnb e temporada', level: 1 }).isVisible());
+    const link = main.getByRole('link', { name: 'modelo de resposta a um pedido de reserva ainda não confirmado', exact: true });
+    await keyboardFocus(page, link, 'link para o pedido recebido');
+    await noOverflow(page, 'tema Airbnb e temporada');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(origin + pendingPath);
+    const heading = page.getByRole('heading', { name: 'Pedido recebido (reserva ainda não confirmada)', exact: true });
+    assert.equal(await page.locator('#msg-pedido-recebido').count(), 1);
+    assert(await heading.evaluate(el => el === document.activeElement));
     await page.waitForFunction(() => {
-      const target = document.getElementById('msg-pedido-recebido').getBoundingClientRect();
+      const target = document.activeElement.getBoundingClientRect();
       const header = document.querySelector('.pd-site-header').getBoundingClientRect();
-      return target.top >= header.bottom && target.top < innerHeight;
+      return target.top >= header.bottom && target.bottom <= innerHeight;
     });
-    const receivedCopy = page.getByRole('button', { name: 'Copiar mensagem de pedido recebido', exact: true });
+    const card = page.locator('.template').filter({ has: heading });
+    const message = card.locator('#texto-pedido-recebido');
+    const text = (await message.innerText()).trim();
+    assert.match(text, /A reserva ainda não está confirmada/);
+    assert.match(text, /retorno por este canal até \[data e horário\]\?/);
+    const copy = card.getByRole('button', { name: 'Copiar mensagem de pedido recebido', exact: true });
     await page.keyboard.press('Tab');
-    assert(await receivedCopy.evaluate(el => el === document.activeElement), 'Tab from received message reaches its copy control');
+    assert(await copy.evaluate(el => el === document.activeElement), 'first Tab reaches Copy');
+    await keyboardFocus(page, copy, 'copiar mensagem de pedido recebido');
+    const status = page.getByRole('status').and(page.locator('#copy-status'));
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
     await page.keyboard.press('Enter');
     await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
-    assert.equal(await page.evaluate(() => window.testArrivalClipboard), receivedText);
-    assert.deepEqual(sideEffects, [], 'no submitting a request or sending a message');
-    await noOverflow(page, 'received request message');
-    console.log(`home → pedido recebido: âncora, teclado e cópia local: ${width}px passed`);
+    assert.equal(await page.evaluate(() => window.testClipboard), text);
+    await checkManualCopy(page, message, text, status);
+    assert.deepEqual(sideEffects, [], 'no sending a reservation request or a message');
+    await noOverflow(page, 'pedido recebido');
+    console.log(`home → Airbnb e temporada → pedido recebido: navegação, foco, cópia e seleção manual: ${width}px passed`);
   } finally {
     await context.close();
   }
@@ -293,6 +328,7 @@ async function search(page) {
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
+    for (const width of [320, 390, 768]) await pendingRequest(browser, preview, width);
     for (const width of [390, 768]) {
       await arrivalMessage(browser, preview, width);
       await studyGuide(browser, preview, width);

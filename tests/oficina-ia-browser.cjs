@@ -203,6 +203,30 @@ async function assertCurrentExports(browser, width) {
   } finally { await context.close(); }
 }
 
+async function assertResultHandoff(browser, width) {
+  const { context, page } = await fixture(browser, { width });
+  try {
+    const handoff = page.locator('#result-handoff');
+    assert.match(await handoff.innerText(), /transcreva modalidade, área, quartos, vagas e preço/);
+    assert.match(await handoff.innerText(), /descrição e fotos.*leitura manual/);
+    assert.match(await handoff.innerText(), /Nenhum dado passa de um aplicativo para o outro/);
+    for (const [name, fragment, target] of [
+      ['ficha do Revisor de anúncios', '/apps/revisor-anuncios/#input-heading', '#input-heading'],
+      ['campos de evidências do Relatório do imóvel', '/apps/relatorio-imovel/#evidencias-da-visita', '#evidencias-da-visita'],
+    ]) {
+      const link = handoff.getByRole('link', { name, exact: true });
+      assert.equal(await link.getAttribute('href'), fragment);
+      await link.focus();
+      await link.press('Enter');
+      await page.waitForURL(origin + fragment);
+      await page.locator(target).waitFor({ state: 'visible' });
+      await page.goBack({ waitUntil: 'domcontentloaded' });
+      assert.equal(page.url(), appUrl);
+    }
+    console.log(`PASS: ${width}px — Oficina instructions lead by keyboard to the correct review or evidence fields`);
+  } finally { await context.close(); }
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {}) });
   try {
@@ -266,6 +290,7 @@ async function assertCurrentExports(browser, width) {
       console.log('PASS: initialized app — briefing, literal rendering, missing fields, follow-up draft, focus and reset stay local');
     } finally { await context.close(); }
     for (const width of [320, 390, 1280]) await assertCurrentExports(browser, width);
+    for (const width of [320, 1280]) await assertResultHandoff(browser, width);
     const legacy = await fixture(browser, { legacyMarkup: true });
     try {
       await legacy.page.getByLabel('Tipo do imóvel', { exact: true }).fill('Apartamento fictício');

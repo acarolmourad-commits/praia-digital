@@ -6,7 +6,9 @@ try{for(const width of [390,1280]){const context=await browser.newContext({viewp
 await context.route('**/*',async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});});
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
-await journey.getByRole('link',{name:'Ver escopo e entregas →',exact:true}).press('Enter');
+await journey.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]').press('Enter');
+await journey.waitForURL('**/temas/airbnb-e-temporada.html');
+await journey.getByRole('link',{name:'Ver escopo e entregas',exact:true}).press('Enter');
 await journey.waitForURL('**/servicos/anuncios-airbnb-booking.html');
 assert.match(await journey.locator('#investimento').innerText(), /R\$ 499,00/);
 assert.match(await journey.locator('#investimento').innerText(), /R\$ 998,00/);
@@ -127,5 +129,46 @@ for(const [name,url] of [['legacy-academy','/academy/cursos/airbnb-do-zero/index
  assert.equal(await page.locator('a[href*="7sY9AU3tC21h4Tl5pu4ZR1X"],a[href*="bJeeVeaW4fS7gC3bNS4ZR24"]').count(),0);
  if(name==='legacy-academy'){assert.equal(await page.locator('a[href*="buy.stripe.com"]').count(),0);assert.match(await page.locator('body').innerText(),/pausad/i);assert.doesNotMatch(await page.locator('body').innerText(),/Pagamento confirmado/);assert.ok(await page.locator('a[href^="mailto:comercial@praia.digital"]').count()>0);}
  await screenshot(page,{path:path.join(output,`${name}-${width}.png`),fullPage:true});await page.close();
-}await context.close();}
+}
+const cases=await context.newPage();
+await cases.goto('https://praia.digital/cases.html');
+const contact=cases.locator('section.servicos-section').filter({has:cases.getByRole('heading',{name:'Quer vender ou alugar seu imóvel no litoral?',exact:true})});
+const email=contact.getByRole('link',{name:'Falar com a Praia Digital por e-mail',exact:true});
+assert.equal(await email.getAttribute('href'),'mailto:comercial@praia.digital');
+await email.focus();
+assert.equal(await email.evaluate(el=>el===document.activeElement),true); // Do not open a real mail client.
+assert.doesNotMatch(await contact.innerText(), /WhatsApp|\(\d{2}\)\s*\d/);
+assert.equal(await contact.locator('a[href*="wa.me"]').count(),0);
+const practice=cases.getByRole('link',{name:/Pratique com uma ficha fictícia/});
+assert.ok(await practice.isVisible());
+assert.ok(await cases.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Cases horizontal overflow');
+await practice.press('Enter');
+await cases.waitForURL('**/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+assert.ok(await cases.getByRole('heading',{name:'Teste um anúncio antes de propor um piloto',exact:true}).isVisible());
+await cases.close();
+const intake=await context.newPage();
+await intake.goto('https://praia.digital/servicos-ia.html');
+const localServices=intake.locator('#segmentos article').filter({has:intake.getByRole('heading',{name:'Serviços e negócios locais',exact:true})});
+const intakeLink=localServices.getByRole('link',{name:'Veja um exemplo de triagem de orçamento',exact:true});
+assert.equal(await intakeLink.getAttribute('href'),'/ia/ia-atendimento.html#triagem-orcamentos');
+await intakeLink.press('Enter');
+await intake.waitForURL('https://praia.digital/ia/ia-atendimento.html#triagem-orcamentos');
+const sample=intake.locator('#triagem-orcamentos:target');
+await sample.getByRole('heading',{name:'Triagem de um pedido de orçamento',exact:true}).waitFor({state:'visible'});
+const sampleText=await sample.innerText();
+assert.match(sampleText,/Exemplo fictício.*40 cadernos personalizados/s);
+assert.match(sampleText,/formato ou versão, material e data/);
+assert.match(sampleText,/não consulta estoque, não confirma preço ou prazo e não envia mensagens/);
+assert.equal(await sample.locator('form,input,button,textarea,select').count(),0);
+assert.ok(await sample.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Intake example overflow');
+const consult=intake.getByRole('button',{name:'Como falo com um consultor?',exact:true});
+const intakeReply=intake.locator('#chatWindow .bot .bubble').filter({hasText:'Para falar com a equipe, escreva para comercial@praia.digital.'});
+await consult.press('Enter');
+await intakeReply.waitFor({state:'attached'});
+await intake.locator('#chatInput').fill('Mensagem local fictícia para teste.');
+await intake.locator('#chatInput').press('Enter');
+await intake.waitForFunction(text=>[...document.querySelectorAll('#chatWindow .bot .bubble')].filter(el=>el.textContent.trim()===text).length===2,'Para falar com a equipe, escreva para comercial@praia.digital.');
+assert.doesNotMatch(await intake.locator('#chatWindow').innerText(),/WhatsApp/i);
+await intake.close();
+await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

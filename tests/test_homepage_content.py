@@ -29,10 +29,11 @@ class HomepageContent(unittest.TestCase):
     def test_navigation_paths_and_products(self):
         ids={a['id'] for t,a in self.tags if 'id' in a}
         for ident in ['imoveis','analise','central-airbnb-booking','produtos-comparacao']: self.assertIn(ident,ids)
-        for slug in ['airbnb-booking','pricelabs']: self.assertIn('/interesse.html?produto='+slug,self.html)
+        details=(ROOT/'temas/airbnb-e-temporada.html').read_text()
+        for slug in ['airbnb-booking','pricelabs']: self.assertIn('/interesse.html?produto='+slug,details)
         self.assertNotRegex(self.html, r'R\$\s*\d')
         for path in ['/entrega-kit-temporada.html', '/entrega-descricoes-ia.html', '/servicos/anuncios-airbnb-booking.html', '/planos.html']:
-            self.assertIn(f'href="{path}"', self.html)
+            self.assertIn(f'href="{path}"', details)
         self.assertNotIn('Resultados de quem já usa',self.html)
         catalog=(ROOT/'imoveis.html').read_text()
         self.assertNotIn('<h3>Case real</h3>',catalog)
@@ -59,9 +60,10 @@ class HomepageContent(unittest.TestCase):
         self.assertIn('Ele não representa o preço de gestão contínua',pl)
         self.assertIn('/interesse.html?produto=pricelabs',pl)
     def test_academy_purpose_and_evidence(self):
-        self.assertIn('62 kits e 8 trilhas',self.html)
-        self.assertIn('compra assistida por contato',self.html)
-        self.assertIn('PDF/DOCX',self.html)
+        academy=(ROOT/'temas/academy.html').read_text()
+        self.assertIn('62 kits e 8 trilhas',academy)
+        self.assertIn('compra assistida por contato',academy)
+        self.assertIn('PDF/DOCX',academy)
         self.assertIn('href="/education/kits-2026.html"',self.html)
         self.assertIn('href="/cidades/index.html">Cidades',self.html)
         self.assertNotIn('href="/cidades/bertioga.html">Cidades',self.html)
@@ -75,6 +77,36 @@ class HomepageContent(unittest.TestCase):
             self.assertEqual(sum(t=='h1' for t,a in tags),1,file)
             self.assertEqual(sum(t=='link' and a.get('rel')=='canonical' for t,a in tags),1,file)
             self.assertTrue(any(t=='meta' and a.get('name')=='viewport' for t,a in tags),file)
+
+class TopicNavigation(unittest.TestCase):
+    def test_home_topics_are_unique_indexable_and_reachable(self):
+        from urllib.parse import urlsplit, unquote
+        home=Tags((ROOT/'index.html').read_text()).tags
+        routes=[a['href'] for t,a in home if t=='a' and a.get('class')=='topic-card']
+        self.assertEqual(len(routes),8)
+        self.assertEqual(len(set(routes)),8)
+        sitemap=(ROOT/'sitemap.xml').read_text()
+        for route in routes:
+            text=(ROOT/route.lstrip('/')).read_text()
+            tags=Tags(text).tags
+            ids=[a['id'] for t,a in tags if 'id' in a]
+            self.assertEqual(len(ids),len(set(ids)),route)
+            self.assertEqual(sum(t=='h1' for t,a in tags),1,route)
+            canonical=[a['href'] for t,a in tags if t=='link' and a.get('rel')=='canonical']
+            self.assertEqual(canonical,['https://praia.digital'+route])
+            self.assertIn('<loc>'+canonical[0]+'</loc>',sitemap)
+            self.assertNotRegex(text,r'noindex|github\.com/')
+            for blob in re.findall(r'<script type="application/ld\+json">(.*?)</script>',text,re.S): json.loads(blob)
+            self.assertTrue(any(t=='a' and a.get('href')=='/#temas' for t,a in tags))
+            for t,a in tags:
+                if t!='a': continue
+                url=urlsplit(a.get('href',''))
+                if url.scheme or url.netloc: continue
+                dest=ROOT/url.path.lstrip('/') if url.path else ROOT/route.lstrip('/')
+                if dest.is_dir(): dest=dest/'index.html'
+                self.assertTrue(dest.is_file(),a.get('href'))
+                if url.fragment and dest.suffix=='.html':
+                    self.assertIn(unquote(url.fragment),{x.get('id') for _,x in Tags(dest.read_text()).tags},a.get('href'))
 
 class IllustrativeCases(unittest.TestCase):
     def test_examples_are_methods_not_outcomes(self):
@@ -153,12 +185,12 @@ class HomepageSocialPreview(unittest.TestCase):
 
 class HomepageAppJourneys(unittest.TestCase):
     def setUp(self):
-        self.html=(ROOT/'index.html').read_text()
+        self.html=(ROOT/'temas/aplicativos.html').read_text()
         self.tags=Tags(self.html).tags
 
     def test_restored_home_anchors_resolve_network_backlinks(self):
         from urllib.parse import urlsplit
-        ids=[a['id'] for t,a in self.tags if 'id' in a]
+        ids=[a['id'] for t,a in Tags((ROOT/'index.html').read_text()).tags if 'id' in a]
         for anchor in ['apps','jornadas-apps']:
             self.assertEqual(ids.count(anchor),1,anchor)
         checked=0
@@ -234,7 +266,7 @@ class AppCatalogKeyboard(unittest.TestCase):
 class HomepageSeasonalSpotlight(unittest.TestCase):
     def test_black_friday_is_editorial_and_points_to_existing_page(self):
         html=(ROOT/'index.html').read_text()
-        block=re.search(r'<section id="especial-black-friday".*?</section>',html,re.S).group(0)
+        block=re.search(r'<section[^>]*id="especial-black-friday".*?</section>',html,re.S).group(0)
         self.assertEqual(html.count('id="especial-black-friday"'),1)
         self.assertIn('aria-labelledby="black-friday-title"',block)
         self.assertIn('id="black-friday-title"',block)
@@ -247,7 +279,7 @@ class HomepageSeasonalSpotlight(unittest.TestCase):
 
 class PilotDiscovery(unittest.TestCase):
     def test_pilot_links_are_explicit_simulation_not_an_extra_app(self):
-        home=(ROOT/'index.html').read_text()
+        home=(ROOT/'temas/aplicativos.html').read_text()
         catalog=(ROOT/'apps/index.html').read_text()
         home_block=re.search(r'<aside class="pd-practice".*?</aside>',home,re.S).group()
         catalog_block=re.search(r'<nav class="pd-catalog-cards" aria-label="Outros recursos">.*?</nav>',catalog,re.S).group()
