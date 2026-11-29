@@ -82,7 +82,8 @@ class NetworkTests(unittest.TestCase):
                 self.assertEqual(page.ids.count('pd-network-title'), 1)
                 self.assertEqual(page.links.count('#pd-network-title'), 1)
                 self.assertIn('/apps/guia-de-uso.html#' + route, page.links)
-                self.assertEqual(page.links.count('/temas/aplicativos.html#jornadas-apps'), 1, slug)
+                footer = source.split('<section class="pd-network"', 1)[1].split('</section>', 1)[0]
+                self.assertEqual(Page(footer).links.count('/temas/aplicativos.html#jornadas-apps'), 1, slug)
                 self.assertIn(search, page.links)
 
     def test_interactions_match_reviewed_pages(self):
