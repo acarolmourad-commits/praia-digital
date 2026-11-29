@@ -48,13 +48,25 @@ class CompleteAppNetworkTests(unittest.TestCase):
             self.assertIn(claim, case)
         self.assertEqual(Links(case).links, [
             '/apps/guia-de-uso.html#vender', '/ia/marketplaces/piloto/#laboratorio',
-            'https://github.com/acarolmourad-commits/praia-digital/pull/241',
         ])
         self.assertEqual(Links(guide).ids.count('vender'), 1)
         self.assertEqual(Links(pilot).ids.count('laboratorio'), 1)
         home_discovery = home.split('aria-labelledby="guia-apps-home"', 1)[1].split('</aside>', 1)[0]
         self.assertEqual(Links(home_discovery).links.count('/ia/marketplaces/piloto/'), 1)
         self.assertEqual(Links(home_discovery).links.count('/cases.html#' + case_id), 1)
+
+    def test_public_portfolio_does_not_link_to_internal_controls(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        for href in Links(portfolio).links:
+            link = urlsplit(href)
+            host = link.hostname or ''
+            segments = link.path.lower().strip('/').split('/')
+            with self.subTest(href=href):
+                self.assertFalse(host == 'github.com' and len(segments) >= 3
+                                 and segments[2] in {'pull', 'pulls', 'actions'})
+                self.assertFalse((host == 'google.com' or host.endswith('.google.com'))
+                                 and (host == 'searchconsole.google.com'
+                                      or link.path.lower().startswith(('/search-console', '/webmasters/tools'))))
 
     def test_public_access_editorial_case_distinguishes_source_from_inspection(self):
         case_id = 'praia-acessivel-fonte-e-pendencias'
