@@ -105,9 +105,10 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       });
       assert.equal(await visit.getByRole('link', {name:'Assistente para Compradores'}).getAttribute('href'), '/ferramentas/assistente-virtual.html#buyer-visit');
       await visit.getByRole('link', {name:'Checklist de Vistoria'}).press('Enter');
-      assert.equal(new URL(page.url()).pathname, '/apps/checklist-vistoria/');
-      assert.equal(new URL(page.url()).hash, '#perguntas-da-visita');
-      assert(await page.locator('#perguntas-da-visita').getByRole('heading', {name:'Perguntas frequentes'}).isVisible());
+      await page.waitForURL('https://praia.digital/apps/checklist-vistoria/#perguntas-da-visita');
+      await page.locator('#perguntas-da-visita:target').getByRole('heading', {
+        name:'Perguntas frequentes',exact:true,
+      }).waitFor({state:'visible'});
       console.log(`${width}px: home → exemplo pré-visita → perguntas no checklist`);
       await page.goto('https://praia.digital/temas/aplicativos.html');
       const buyGuide=page.locator('article[aria-labelledby="roteiro-orcamento"]').getByRole('link',{name:'abra o roteiro de compra'});
