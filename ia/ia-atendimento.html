@@ -33,6 +33,11 @@
     .wrap { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
     .section-title { text-align: center; font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-bottom: 1.75rem; }
     .service-panel { background: var(--white); border: 1px solid #e5e7eb; border-radius: 18px; padding: 22px; box-shadow: 0 4px 18px rgba(0,0,0,.05); }
+    #triagem-orcamentos, #triagem-pre-reserva, #disponibilidade-do-kit { max-width: 1100px; margin-inline: auto; scroll-margin-top: 7rem; }
+    #triagem-orcamentos h3, #triagem-orcamentos > p:last-child,
+    #triagem-pre-reserva h3, #triagem-pre-reserva > p:last-child,
+    #disponibilidade-do-kit h3, #disponibilidade-do-kit > p:last-child { margin-top: 1rem; }
+    #triagem-orcamentos ul, #triagem-pre-reserva ul, #disponibilidade-do-kit ul { padding-inline-start: 1.25rem; }
     .chat-window { background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1rem; max-height: 420px; overflow-y: auto; margin-bottom: 1rem; }
     .chat-msg { margin-bottom: .75rem; }
     .chat-msg.user { text-align: right; }
@@ -115,6 +120,55 @@
   </div>
 
 <aside class="ia-service-notice" style="max-width:1100px;margin:24px auto;padding:20px;background:#fff;border:2px solid #6B21A8;border-radius:14px" aria-label="Funcionamento e contratação"><h2>O que funciona aqui e como contratar</h2><p>Demonstração de respostas pré-definidas, sem IA conectada ou envio ao atendimento. Para um projeto real, definimos a base de conhecimento, os canais e a transferência para a equipe humana.</p><p><a href="mailto:comercial@praia.digital?subject=Proposta%20personalizada%20%E2%80%94%20atendimento">Solicitar proposta personalizada →</a></p><p>O link abre seu aplicativo de e-mail. Você revisa e envia. Não há contratação automática, preço ou prazo confirmado sem proposta.</p></aside>
+
+  <div class="wrap">
+    <section class="service-panel" id="triagem-orcamentos" aria-labelledby="triagem-orcamentos-titulo">
+      <h2 class="section-title" id="triagem-orcamentos-titulo">Triagem de um pedido de orçamento</h2>
+      <p><strong>Exemplo fictício.</strong> Veja como separar o que foi informado do que a equipe ainda precisa perguntar.</p>
+      <h3>Mensagem recebida</h3>
+      <blockquote><p>“Olá! Gostaria de um orçamento para 40 cadernos personalizados para um evento.”</p></blockquote>
+      <h3>Ficha para a equipe</h3>
+      <ul>
+        <li><strong>Informado:</strong> 40 cadernos personalizados para um evento.</li>
+        <li><strong>A confirmar:</strong> formato ou versão, material e data em que o pedido será necessário.</li>
+      </ul>
+      <h3>Rascunho de resposta</h3>
+      <blockquote><p>“Qual formato e material você prefere? Para que data você precisa dos cadernos?”</p></blockquote>
+      <p><strong>Próximo passo:</strong> depois da resposta, a equipe confere as condições antes de elaborar uma proposta. Este exemplo não consulta estoque, não confirma preço ou prazo e não envia mensagens.</p>
+    </section>
+  </div>
+  <div class="wrap">
+    <section class="service-panel" id="triagem-pre-reserva" aria-labelledby="triagem-pre-reserva-titulo">
+      <h2 class="section-title" id="triagem-pre-reserva-titulo">Triagem de uma dúvida antes da reserva</h2>
+      <p><strong>Exemplo fictício.</strong> A triagem organiza a pergunta para a equipe conferir, sem responder com suposições.</p>
+      <h3>Mensagem recebida</h3>
+      <blockquote><p>“Antes de reservar, queria saber se há um caminho sem degraus do desembarque até a acomodação.”</p></blockquote>
+      <h3>Ficha para a equipe</h3>
+      <ul>
+        <li><strong>Informado:</strong> a dúvida é sobre um percurso sem degraus do desembarque até a acomodação.</li>
+        <li><strong>A confirmar:</strong> a categoria da acomodação e o ponto de desembarque.</li>
+      </ul>
+      <h3>Rascunho de pergunta</h3>
+      <blockquote><p>“Qual categoria de acomodação você está considerando e onde pretende desembarcar? A equipe pode conferir o trajeto específico antes de responder.”</p></blockquote>
+      <p><strong>Próximo passo:</strong> a equipe verifica cada trecho do percurso e registra o que observou, a fonte e a data. Este exemplo não atesta acessibilidade, não consulta disponibilidade, não faz reservas e não envia mensagens.</p>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <section class="service-panel" id="disponibilidade-do-kit" aria-labelledby="disponibilidade-do-kit-titulo">
+      <h2 class="section-title" id="disponibilidade-do-kit-titulo">Quantos kits poderiam ser montados?</h2>
+      <p><strong>Exemplo fictício.</strong> Uma loja vende um kit com 2 panos de limpeza e 1 escova. A pergunta recebida é: “Há kits disponíveis?”.</p>
+      <h3>Limite teórico pelos componentes</h3>
+      <ul>
+        <li><strong>7 panos fictícios:</strong> permitem 3 kits completos, com 1 pano restante.</li>
+        <li><strong>4 escovas fictícias:</strong> permitem 4 kits.</li>
+      </ul>
+      <p><strong>Resultado do exemplo: até 3 kits teóricos.</strong> Vale o menor limite. Isso não significa que três kits estejam disponíveis para venda.</p>
+      <h3>O que a equipe precisa conferir</h3>
+      <p>A equipe verifica o saldo físico, as reservas de componentes e kits e se os canais de venda estão sincronizados. Só então confirma o saldo no canal do pedido. Até lá, a resposta fica como “a confirmar”. O exemplo não acessa estoques, não atualiza anúncios e não envia mensagens.</p>
+    </section>
+  </div>
+
   <div class="wrap" id="chatbot">
     <div class="service-panel">
       <h2 class="section-title">Assistente de atendimento</h2>
@@ -145,7 +199,7 @@
     const knowledge = {
       'quais cidades atendemos?': 'Atendemos o litoral paulista: Santos, Guarujá, Praia Grande, São Vicente, Itanhaém, Mongaguá, Peruíbe, Bertioga, Ubatuba, Caraguatatuba, São Sebastião e Ilhabela.',
       'horário de funcionamento': 'Para consultar os horários de atendimento, escreva para comercial@praia.digital.',
-      'como falo com um consultor?': 'Você pode falar diretamente pelo WhatsApp: (11) 95434-6288 ou pelo e-mail comercial@praia.digital.',
+      'como falo com um consultor?': 'Para falar com a equipe, escreva para comercial@praia.digital.',
       'ver oportunidades': 'Consulte os anúncios publicados em https://praia.digital/imoveis.html. Esta demonstração não consulta disponibilidade.'
     };
     function addMsg(text, sender){
@@ -173,7 +227,7 @@
       addMsg(text,'user');
       input.value = '';
       const key = text.toLowerCase();
-      const answer = knowledge[key] || 'Entendi. Para atendimento personalizado, fale com um consultor pelo WhatsApp: (11) 95434-6288.';
+      const answer = knowledge[key] || 'Para falar com a equipe, escreva para comercial@praia.digital.';
       reply(answer);
     }
   </script>

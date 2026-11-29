@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 const origin = 'https://oficina.test';
 const appUrl = `${origin}/apps/oficina-ia-imobiliaria/`;
 const moduleVersion = '?v=' + createHash('sha256').update(fs.readFileSync(path.join(root, 'apps/oficina-ia-imobiliaria/app.mjs'))).digest('hex').slice(0, 12);
+const networkStyleVersion = '?v=' + createHash('sha256').update(fs.readFileSync(path.join(root, 'css/app-network.css'))).digest('hex').slice(0, 12);
 
 async function fixture(browser, { javaScriptEnabled = true, failModule = false, width = 390, legacyMarkup = false } = {}) {
   const context = await browser.newContext({ javaScriptEnabled, viewport: { width, height: 844 } });
@@ -20,7 +21,8 @@ async function fixture(browser, { javaScriptEnabled = true, failModule = false, 
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     const versionedModule = url.pathname === '/apps/oficina-ia-imobiliaria/app.mjs' && url.search === moduleVersion;
-    if (url.origin !== origin || (url.search && !versionedModule) || route.request().method() !== 'GET') {
+    const versionedStyle = url.pathname === '/css/app-network.css' && url.search === networkStyleVersion;
+    if (url.origin !== origin || (url.search && !versionedModule && !versionedStyle) || route.request().method() !== 'GET') {
       unexpected.push({ url: url.href, method: route.request().method() });
       return route.abort();
     }
@@ -41,6 +43,7 @@ async function fixture(browser, { javaScriptEnabled = true, failModule = false, 
     return route.fulfill({ contentType, body });
   });
   await page.goto(appUrl, { waitUntil: 'networkidle' });
+  assert.equal(await page.locator('.pd-route-link a').evaluate(el => getComputedStyle(el).minHeight), '44px', 'The current shared style must load for the route link.');
   return { context, page, documents, unexpected };
 }
 
@@ -97,6 +100,11 @@ async function assertCurrentExports(browser, width) {
     await output.fill('Revisão manual fictícia');
     await copy.click();
     assert.deepEqual(await page.evaluate(() => window.testCopies), []);
+    page.once('dialog', dialog => dialog.dismiss());
+    await generate.click();
+    assert.equal(await output.inputValue(), 'Revisão manual fictícia');
+    assert.match(await status.textContent(), /foram alterados/);
+    page.once('dialog', dialog => dialog.accept());
     await generate.click();
     assert.match(await output.inputValue(), /R\$ 700\.000/);
     assert.doesNotMatch(await output.inputValue(), /R\$ 600\.000/);
@@ -132,7 +140,13 @@ async function assertCurrentExports(browser, width) {
     await price.fill('R$ 700.000 — teste');
     await copy.click();
     assert.equal(await page.evaluate(() => window.testCopies.at(-1)), edited);
-    await page.getByRole('button', { name: 'Conferir campos faltantes', exact: true }).click();
+    const checklist = page.getByRole('button', { name: 'Conferir campos faltantes', exact: true });
+    page.once('dialog', dialog => dialog.dismiss());
+    await checklist.click();
+    assert.equal(await output.inputValue(), edited);
+    assert.equal(await page.locator('#result-kind').textContent(), 'Briefing e prompt');
+    page.once('dialog', dialog => dialog.accept());
+    await checklist.click();
     const checklistEvent = page.waitForEvent('download');
     await download.click();
     const checklistFile = await checklistEvent;
@@ -144,9 +158,16 @@ async function assertCurrentExports(browser, width) {
 
     // Each valid email stage still generates a draft; switching stages invalidates it.
     const stages = ['primeiro', 'retorno', 'interesse', 'encerrar'];
+    const email = page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true });
+    await output.fill('Conferência manual fictícia.');
+    page.once('dialog', dialog => dialog.dismiss());
+    await email.click();
+    assert.equal(await output.inputValue(), 'Conferência manual fictícia.');
+    assert.equal(await page.locator('#result-kind').textContent(), 'Checklist de completude');
+    page.once('dialog', dialog => dialog.accept());
     for (const stage of stages) {
       await page.locator('#followup select').selectOption(stage);
-      await page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true }).click();
+      await email.click();
       assert.match(await output.inputValue(), /MODELO PARA REVISAR — NÃO ENVIADO/);
       assert.match(await page.locator('#result-kind').textContent(), /^Modelo de e-mail:/);
       const emailEvent = page.waitForEvent('download');
@@ -163,16 +184,46 @@ async function assertCurrentExports(browser, width) {
       assert.equal(await page.evaluate(() => window.testCopies.length), count);
       assert.match(await status.textContent(), /foram alterados/);
     }
+    const generatedEmail = await output.inputValue();
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.getByRole('button', { name: 'Limpar tudo', exact: true }).click();
+    assert.equal(await output.inputValue(), generatedEmail);
+    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Limpar tudo', exact: true }).click();
     assert.equal(await output.inputValue(), '');
     assert.equal(await page.locator('#result-kind').textContent(), 'Nenhum resultado gerado');
+    assert(await page.getByLabel('Tipo do imóvel', { exact: true }).evaluate(element => element === document.activeElement));
     await output.fill('   ');
     await download.click();
     assert.match(await status.textContent(), /Gere um resultado antes de baixar/);
     assert.equal(downloads.length, 6);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `no horizontal overflow at ${width}px`);
     await assertNoNavigation(page, documents, unexpected);
-    console.log(`PASS: ${width}px — stale drafts blocked, fresh/edited TXT and copy work, source isolation, clipboard fallback, four stages and reset`);
+    console.log(`PASS: ${width}px — stale drafts blocked, manual edits protected, TXT and copy work, source isolation, clipboard fallback, four stages and reset`);
+  } finally { await context.close(); }
+}
+
+async function assertResultHandoff(browser, width) {
+  const { context, page } = await fixture(browser, { width });
+  try {
+    const handoff = page.locator('#result-handoff');
+    assert.match(await handoff.innerText(), /transcreva modalidade, área, quartos, vagas e preço/);
+    assert.match(await handoff.innerText(), /descrição e fotos.*leitura manual/);
+    assert.match(await handoff.innerText(), /Nenhum dado passa de um aplicativo para o outro/);
+    for (const [name, fragment, target] of [
+      ['ficha do Revisor de anúncios', '/apps/revisor-anuncios/#input-heading', '#input-heading'],
+      ['campos de evidências do Relatório do imóvel', '/apps/relatorio-imovel/#evidencias-da-visita', '#evidencias-da-visita'],
+    ]) {
+      const link = handoff.getByRole('link', { name, exact: true });
+      assert.equal(await link.getAttribute('href'), fragment);
+      await link.focus();
+      await link.press('Enter');
+      await page.waitForURL(origin + fragment);
+      await page.locator(target).waitFor({ state: 'visible' });
+      await page.goBack({ waitUntil: 'domcontentloaded' });
+      assert.equal(page.url(), appUrl);
+    }
+    console.log(`PASS: ${width}px — Oficina instructions lead by keyboard to the correct review or evidence fields`);
   } finally { await context.close(); }
 }
 
@@ -228,15 +279,18 @@ async function assertCurrentExports(browser, width) {
       await page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true }).click();
       assert.match(await page.locator('#output').inputValue(), /NÃO ENVIADO/);
       assert.match(await page.locator('#output').inputValue(), /não enviar novas mensagens/);
+      page.once('dialog', dialog => dialog.accept());
       await page.getByRole('button', { name: 'Limpar tudo', exact: true }).click();
       assert.equal(await page.locator('#output').inputValue(), '');
       assert.equal(await page.getByLabel('Cidade', { exact: true }).inputValue(), '');
       assert.equal(await page.getByLabel('Contexto confirmado', { exact: true }).inputValue(), '');
+      assert(await page.getByLabel('Tipo do imóvel', { exact: true }).evaluate(element => element === document.activeElement));
       assert.equal(await page.locator('[data-oficina-control]:disabled').count(), 0);
       await assertNoNavigation(page, documents, unexpected);
       console.log('PASS: initialized app — briefing, literal rendering, missing fields, follow-up draft, focus and reset stay local');
     } finally { await context.close(); }
     for (const width of [320, 390, 1280]) await assertCurrentExports(browser, width);
+    for (const width of [320, 1280]) await assertResultHandoff(browser, width);
     const legacy = await fixture(browser, { legacyMarkup: true });
     try {
       await legacy.page.getByLabel('Tipo do imóvel', { exact: true }).fill('Apartamento fictício');
@@ -244,6 +298,7 @@ async function assertCurrentExports(browser, width) {
       await legacy.page.getByLabel('Finalidade', { exact: true }).fill('Venda fictícia');
       await legacy.page.getByRole('button', { name: 'Montar briefing e prompt', exact: true }).click();
       assert.match(await legacy.page.locator('#status').textContent(), /Resultado pronto/);
+      legacy.page.once('dialog', dialog => dialog.accept());
       await legacy.page.getByRole('button', { name: 'Limpar tudo', exact: true }).click();
       assert.equal(await legacy.page.locator('#output').inputValue(), '');
       await assertNoNavigation(legacy.page, legacy.documents, legacy.unexpected);

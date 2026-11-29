@@ -64,7 +64,7 @@
   "logo": "https://praia.digital/img/logo.png",
   "contactPoint": {
     "@type": "ContactPoint",
-    "telephone": "+55-11-95434-6288",
+    "email": "comercial@praia.digital",
     "contactType": "sales",
     "areaServed": "BR",
     "availableLanguage": ["pt-BR", "en"]
@@ -73,13 +73,11 @@
 </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="preconnect" href="https://wa.me">
   <link rel="preconnect" href="https://api.qrserver.com">
 
   <link rel="dns-prefetch" href="https://fonts.googleapis.com">
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="dns-prefetch" href="https://images.unsplash.com">
-  <link rel="dns-prefetch" href="https://wa.me">
   <link rel="dns-prefetch" href="https://api.qrserver.com">
 
   <!-- Google tag (gtag.js) -->
@@ -126,10 +124,34 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
       </div>
       <p class="small">Os links não transferem dados automaticamente entre aplicativos. Este é um caso de evolução do produto, não um depoimento de cliente nem evidência de aumento de vendas.</p>
       <details>
-        <summary>Consultar a evidência técnica da melhoria</summary>
-        <p>O <a href="https://github.com/acarolmourad-commits/praia-digital/pull/191">registro público da correção</a> descreve o problema, a implementação e os testes automatizados de exportação. Integração realizada em 17/11/2026. O alcance da verificação é técnico; não mede resultados comerciais.</p>
+        <summary>Como conferir a proteção ao revisar o briefing</summary>
+        <p>Na Oficina, gere um resultado e depois altere um campo do formulário. Copiar e baixar ficam bloqueados até você gerar novamente ou restaurar os campos originais. Confira os fatos antes de usar o material.</p>
       </details>
       <p><a href="/apps/">Explorar a rede de aplicativos gratuitos</a> · <a href="/#apps">Voltar aos roteiros da página inicial</a></p>
+    </section>
+
+    <section id="caso-estoque-vivo" aria-labelledby="caso-estoque-vivo-titulo" class="card" style="margin-bottom:1.5rem;scroll-margin-top:7rem">
+      <p class="small">Caso técnico da própria Praia Digital</p>
+      <h2 id="caso-estoque-vivo-titulo">Da precificação ao laboratório de estoque fictício</h2>
+      <p><strong>Pergunta:</strong> como revisar a precificação e experimentar regras de estoque antes de conectar uma loja?</p>
+      <p><strong>O que fizemos:</strong> ligamos o roteiro de precificação ao Laboratório Estoque Vivo e colocamos no laboratório uma volta para o mesmo roteiro. As páginas são independentes e não transferem dados entre si.</p>
+      <p><strong>Como conferir:</strong> abra o <a href="/apps/guia-de-uso.html#vender">roteiro de precificação</a> e siga para o laboratório. Execute o roteiro de verificações para observar uma reserva, a repetição de um evento, um cancelamento e uma saída física simulada. Use o link do laboratório para voltar ao ponto de partida.</p>
+      <p><a class="cta" href="/ia/marketplaces/piloto/#laboratorio">Experimentar o laboratório com estoque fictício</a></p>
+      <p class="small">A simulação usa dados fictícios em memória. Não acessa contas, lojas, APIs ou estoque real e não comprova integração nem resultado comercial.</p>
+    </section>
+
+    <section id="galeria-bertioga" class="card" aria-labelledby="galeria-bertioga-titulo" style="margin-bottom:1.5rem">
+      <h2 id="galeria-bertioga-titulo">Como conferimos a galeria de um apartamento em Bertioga</h2>
+      <p>Em 23 de novembro de 2026, a Praia Digital publicou uma ficha com cinco fotografias. Na revisão seguinte, acrescentou a imagem do dormitório com janela na terceira posição. O visitante passou a poder abrir seis fotos, cada uma com uma descrição do ambiente.</p>
+      <p>A equipe conferiu a ordem da galeria e a lista de imagens nos dados estruturados da página. Você pode <a href="/imoveis/apartamento-vicente-carvalho-ii-saoc-45m2.html">abrir a ficha e localizar a terceira foto</a>.</p>
+      <p><a href="/apps/guia-de-uso.html#conferir-galeria">Aplicar o roteiro de conferência ao seu anúncio</a></p>
+    </section>
+
+    <section id="caso-perguntas-vistoria" class="card" aria-labelledby="perguntas-vistoria-titulo" style="margin-bottom:1.5rem">
+      <h2 id="perguntas-vistoria-titulo">Como revisamos as orientações de vistoria</h2>
+      <p>Uma versão anterior do Checklist de vistoria sugeria um desconto na negociação a partir de problemas observados na visita. O aplicativo não coletava os dados de negociação necessários para sustentar essa estimativa. Em 24 de novembro de 2026, a Praia Digital revisou as quatro respostas do checklist e conferiu a correspondência com os dados estruturados da página.</p>
+      <p>O visitante agora encontra uma pergunta que pode levar ao responsável pelo imóvel. Por exemplo, se a janela do quarto não abriu, a ficha pode registrar a observação, a data e quem poderá acompanhar uma nova tentativa. O resultado da visita pode ser copiado manualmente para o <a href="/apps/relatorio-imovel/">Relatório do imóvel</a>.</p>
+      <p><a class="cta" href="/apps/checklist-vistoria/#perguntas-da-visita">Consultar as perguntas da visita</a></p>
     </section>
 
     <section id="guia-checklist-acessivel" aria-labelledby="guia-checklist-titulo" class="card" style="margin-bottom:1.5rem">
@@ -138,7 +160,19 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
       <p>Ao voltar ao guia, o navegador podia restaurar as caixas marcadas sem atualizar a contagem. O guia passou a recalcular o contador ao voltar à página. Também ajustamos a rolagem dos atalhos para que o cabeçalho fixo não cubra o início do conteúdo.</p>
       <p>Em um teste com 320 px de largura, o início do conteúdo passou a aparecer abaixo do cabeçalho. No site publicado, marcar e desmarcar um item fez o contador passar de 0 a 1 e voltar a 0.</p>
       <p><a class="cta" href="/apps/guia-de-uso.html">Abrir o guia prático dos aplicativos</a></p>
-      <p class="small"><a href="https://github.com/acarolmourad-commits/praia-digital/pull/239">Ver a correção e as evidências no PR #239</a> · <a href="https://github.com/acarolmourad-commits/praia-digital/actions/runs/44454721539">Consultar os testes em navegador</a>. O relato verifica a navegação e o checklist, não resultados de clientes ou impacto comercial.</p>
+      <p class="small">O relato verifica a navegação e o checklist, não resultados de clientes ou impacto comercial.</p>
+    </section>
+
+    <section id="recomendacoes-sem-duplicacao" aria-labelledby="recomendacoes-sem-duplicacao-titulo" class="card" style="margin-bottom:1.5rem;scroll-margin-top:7rem">
+      <p class="small">Melhoria editorial da própria Praia Digital</p>
+      <h2 id="recomendacoes-sem-duplicacao-titulo">Como retiramos recomendações duplicadas em três guias</h2>
+      <p>Três guias repetiam blocos de recomendações. Reunimos as sugestões em um único bloco por guia, sem retirar nenhum destino original: cada bloco conserva quatro links distintos e um aviso de afiliação visível. Os dois espaços reservados para publicidade continuam em cada página.</p>
+      <ul style="padding-inline-start:1.25rem">
+        <li><a href="/blog/contrato-locacao-temporada-litoral-paulista-2026.html">Guia de contrato de locação por temporada</a></li>
+        <li><a href="/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html">Guia de acompanhamento da locação por temporada</a></li>
+        <li><a href="/blog/quando-procurar-advogado-imobiliario-litoral-2026.html">Guia sobre quando procurar um advogado imobiliário</a></li>
+      </ul>
+      <p class="small">A conferência verifica os links, o aviso e os espaços na página. Ela não mede audiência, vendas ou receita.</p>
     </section>
 
     <h2>Cenários hipotéticos de aplicação</h2>
@@ -192,6 +226,7 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
         <a class="servico-card" href="blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html"><h3>SEO local</h3><p>Passo a passo para imobiliárias.</p></a>
         <a class="servico-card" href="blog/captacao-imoveis-sem-anuncios-pagos-corretores-litoral-2026.html"><h3>Captação orgânica</h3><p>Sem depender só de anúncios.</p></a>
         <a class="servico-card" href="https://praia.digital/servicos.html"><h3>Serviços</h3><p>Compra, venda, aluguel e avaliação.</p></a>
+        <a class="servico-card" href="/servicos/ia-para-imobiliarias.html#teste-um-anuncio"><h3>Pratique com uma ficha fictícia</h3><p>Prepare um anúncio com a Oficina de IA e confira os fatos antes de publicar.</p></a>
         <a class="servico-card" href="https://praia.digital/imoveis.html"><h3>Imóveis</h3><p>Oportunidades no litoral.</p></a>
         <a class="servico-card" href="blog/aluguel-por-temporada-dicas-proprietarios-2026.html"><h3>Temporada</h3><p>Dicas para proprietários.</p></a>
         <a class="servico-card" href="https://praia.digital/cidades/santos.html"><h3>Santos</h3><p>Conteúdo e imóveis.</p></a>
@@ -221,8 +256,7 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
         <section class="servicos-section" style="background: linear-gradient(135deg, #0ea5e9, #0a3a6b); padding: 2.5rem 1rem; text-align: center; color: #fff; border-radius: 12px; margin: 1.5rem auto; max-width: 900px;">
       <h2 style="color: #fff; margin-bottom: 0.5rem;">Quer vender ou alugar seu imóvel no litoral?</h2>
       <p style="margin-bottom: 1rem; font-size: 1.05rem; color: #e2e8f0;">Fale agora com um consultor especializado e receba uma avaliação sem compromisso.</p>
-      <a href="https://wa.me/5511954346288?utm_source=site&utm_medium=whatsapp&utm_campaign=geral" target="_blank" rel="noopener" style="display: inline-block; background: linear-gradient(90deg, #25D366, #128C7E); color: #fff; font-weight: 800; padding: 0.9rem 1.6rem; border-radius: 50px; text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,0.25);">Falar no WhatsApp agora</a>
-      <p style="margin-top: 0.75rem; font-size: 0.9rem; color: #cbd5e1;">Atendimento rápido e humanizado • (11) 95434-6288</p>
+      <a class="cta" href="mailto:comercial@praia.digital">Falar com a Praia Digital por e-mail</a>
     </section>
 <meta name="pd-shared-footer">
   </main>
