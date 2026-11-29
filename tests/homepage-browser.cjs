@@ -308,6 +308,24 @@ async function homepage(page, width) {
     await page.waitForURL(origin + route.href);
     assert.equal(await page.locator('h1').innerText(), route.title);
     await noOverflow(page, route.href + ' ' + width);
+    if (route.href === '/temas/profissionais-e-empresas.html') {
+      const theme = origin + route.href;
+      const example = page.getByRole('link', {name:'Veja um exemplo com uma ficha fictícia', exact:true});
+      const workshop = page.getByRole('link', {name:'monte o briefing na Oficina gratuita', exact:true});
+      assert.equal(await example.getAttribute('href'), '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+      assert.equal(await workshop.getAttribute('href'), '/apps/oficina-ia-imobiliaria/#listing');
+      await example.press('Enter');
+      await page.waitForURL(origin + '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+      assert(await page.getByRole('heading', {name:'Teste um anúncio antes de propor um piloto', exact:true}).isVisible());
+      await page.goBack();
+      await page.waitForURL(theme);
+      await workshop.press('Enter');
+      await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
+      await page.locator('#listing').waitFor({state:'visible'});
+      await page.goBack();
+      await page.waitForURL(theme);
+      console.log(`${width}px: home → tema Profissionais → exemplo de anúncio e Oficina`);
+    }
     await page.getByRole('link', {name:'Escolher outro assunto',exact:true}).press('Enter');
     await page.waitForURL(origin + '/#temas');
   }
