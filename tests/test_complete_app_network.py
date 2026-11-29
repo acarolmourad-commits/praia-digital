@@ -21,6 +21,33 @@ class Links(HTMLParser):
 class CompleteAppNetworkTests(unittest.TestCase):
     def setUp(self):
         self.slugs = {p.parent.name for p in (ROOT/'apps').glob('*/index.html')}
+    def test_legacy_automation_case_is_a_hypothetical_evaluation(self):
+        path = 'cases/case-automacao-imobiliarias-litoral-sp-2026.html'
+        doc = (ROOT/path).read_text(encoding='utf-8')
+        public_url = 'https://praia.digital/' + path
+        self.assertIn(f'<link rel="canonical" href="{public_url}">', doc)
+        self.assertIn('<meta name="robots" content="index, follow">', doc)
+        title = 'Exemplo ilustrativo: automação para imobiliárias | Praia Digital'
+        self.assertIn(f'<title>{title}</title>', doc)
+        self.assertIn(f'<meta property="og:title" content="{title}">', doc)
+        self.assertIn(f'<meta name="twitter:title" content="{title}">', doc)
+        blocks = doc.split('<script type="application/ld+json">')[1:]
+        schemas = [json.loads(block.split('</script>', 1)[0]) for block in blocks]
+        self.assertEqual([s['@type'] for s in schemas], ['Article', 'Organization'])
+        article = schemas[0]
+        self.assertEqual(article['headline'], title)
+        self.assertEqual(article['url'], public_url)
+        for tag in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
+            self.assertIn(f'<meta {tag} content="{article["description"]}">', doc)
+        self.assertIn('Não apresenta resultados de clientes', article['description'])
+        self.assertIn('Cenário hipotético.', doc)
+        self.assertIn('O que medir no teste', doc)
+        self.assertEqual(Links(doc).ids.count('main'), 1)
+        self.assertIn('https://praia.digital/automacao-imobiliarias.html', Links(doc).links)
+        for misleading in ('Resultados mensuráveis', '-38%', '+27%', '+42%', 'Depoimento simulado',
+                           'Redução do tempo de resposta', 'WhatsApp', 'github.com', 'search.google.com'):
+            self.assertNotIn(misleading, doc)
+
     def test_rental_route_explains_platform_fee_and_avoids_duplicate_costs(self):
         roi = (ROOT/'apps/simulador-roi-temporada/index.html').read_text(encoding='utf-8')
         guide = (ROOT/'apps/guia-de-uso.html').read_text(encoding='utf-8')
