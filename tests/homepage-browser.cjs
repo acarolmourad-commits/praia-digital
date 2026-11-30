@@ -116,6 +116,24 @@ async function turnoverFromHome(page, width) {
   await page.goBack();
   assert.equal(page.url(), home);
   console.log(`${width}px: home → estimativa de intervalo entre reservas → voltar`);
+
+  const checkoutPath = '/anfitrioes/checklists-anfitrioes.html#checkout-title';
+  const checkoutLink = page.locator('#central-airbnb-booking').getByRole('link', {name:'abra as tarefas de check-out e próxima reserva', exact:true});
+  await followTopicWithKeyboard(page, checkoutLink, checkoutPath, `atalho check-out ${width}px`);
+  const checkout = page.getByRole('region', {name:'4. Check-out e próxima reserva', exact:true});
+  const heading = checkout.locator('#checkout-title:target');
+  await heading.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const target = document.getElementById('checkout-title').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return target.top >= (header?.bottom ?? 0) && target.bottom <= innerHeight;
+  });
+  assert(await checkout.getByRole('checkbox',{name:'Confirmar devolução de chaves ou encerramento do acesso digital.'}).isVisible());
+  assert(await checkout.getByRole('checkbox',{name:'Inspecionar ambientes e comparar o inventário com o registro anterior.'}).isVisible());
+  await noOverflow(page, `tarefas de check-out ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  assert.equal(page.url(), home);
+  console.log(`${width}px: tema Airbnb → tarefas de check-out → voltar`);
 }
 
 async function seasonalOperationsFromHome(page, width) {
