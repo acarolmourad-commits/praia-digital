@@ -109,6 +109,17 @@ class TopicNavigation(unittest.TestCase):
                     self.assertIn(unquote(url.fragment),{x.get('id') for _,x in Tags(dest.read_text()).tags},a.get('href'))
 
 class IllustrativeCases(unittest.TestCase):
+    def test_estimate_to_inspection_case_uses_public_tool(self):
+        cases = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        section = cases.split('id="caso-perguntas-vistoria"', 1)[1].split('</section>', 1)[0]
+        links = [a.get('href') for tag, a in Tags(section).tags if tag == 'a']
+        self.assertEqual(links.count('/apps/valor-imovel/'), 1)
+        self.assertIn('/apps/checklist-vistoria/#perguntas-da-visita', links)
+        self.assertIn('simulação com os dados de exemplo', section)
+        estimator = (ROOT / 'apps/valor-imovel/index.html').read_text(encoding='utf-8')
+        result = estimator.split('id="res"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/apps/checklist-vistoria/#groups"', result)
+
     def test_examples_are_methods_not_outcomes(self):
         index=(ROOT/'cases.html').read_text(encoding='utf-8')
         cards=index.split('<h2>Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
