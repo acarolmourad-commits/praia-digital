@@ -19,7 +19,7 @@ main_posts = [
 ]
 
 links = [
-    ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+    ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ('../servicos.html', 'Serviços', 'Compra, venda, aluguel e avaliação.'),
     ('../imoveis.html', 'Imóveis', 'Oportunidades no litoral.'),
     ('blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html', 'SEO local', 'Passo a passo para imobiliárias.'),
