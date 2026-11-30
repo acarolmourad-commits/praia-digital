@@ -166,3 +166,20 @@ for(const term of ['sede administrativa','área urbana de Cananéia','Perequê e
 assert.deepEqual([...cardosoAdvice.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['https://guiadeareasprotegidas.sp.gov.br/ap/parque-estadual-ilha-do-cardoso/']);
 assert(!/obrigat|gratu|R\$|\b\d{1,2}:\d{2}\b|tel:|mailto:/i.test(cardosoAdvice));
 console.log('Cananéia: urban headquarters, boat-only visitor sites and recommended arrangements correctly distinguished.');
+
+const accessExpected=['guaruja','praia-grande','santos'];
+assert.deepEqual([...data.accessNotice.citySlugs].sort(),accessExpected);
+for(const c of data.cities){
+ const doc=read(`cidades/${c.slug}.html`);
+ const visitor=doc.match(/<section id="visita">([\s\S]*?)<\/section>/)?.[1];
+ assert(visitor,'missing Ref. locais: '+c.slug);
+ const notice=visitor.match(/<div id="pedagio-anchieta-imigrantes">([\s\S]*?)<\/div>/)?.[1];
+ assert.equal((doc.match(/id="pedagio-anchieta-imigrantes"/g)||[]).length,accessExpected.includes(c.slug)?1:0,c.slug);
+ if(!accessExpected.includes(c.slug)){assert(!notice,c.slug);continue;}
+ assert(notice,c.slug);
+ for(const term of ['1º de dezembro de 2026','cobrança nos dois sentidos','sem tag','30 dias após a passagem','15 e 30 de novembro de 2026','tarifa integral','pelo mesmo sistema','com o mesmo veículo','compensada automaticamente','registros da placa ou da tag'])
+   assert(notice.includes(term),`${c.slug}: ${term}`);
+ assert.deepEqual([...notice.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),[data.accessNotice.paymentSource[0],data.accessNotice.transitionSource[0]]);
+ assert(!notice.includes('R$')&&!/266401|266802/.test(notice),c.slug);
+}
+console.log('Siga Fácil: launch and conditional transition inside Referências locais, on three cities only.');

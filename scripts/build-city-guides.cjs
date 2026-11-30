@@ -64,6 +64,10 @@ function islandVisitorAccess(visit) {
   if (!visit) return '';
   return `<article class="card" id="ilha-do-cardoso" aria-labelledby="ilha-do-cardoso-titulo"><h3 id="ilha-do-cardoso-titulo">${esc(visit.title)}</h3><p>${esc(visit.access)}</p><p>${esc(visit.planning)}</p><p>${link(...visit.source)}</p></article>`;
 }
+function highwayAccessNotice(notice, slug) {
+  if (!notice?.citySlugs.includes(slug)) return '';
+  return `<div id="pedagio-anchieta-imigrantes"><p class="src"><strong>Acesso rodoviário:</strong> ${esc(notice.start)} ${link(...notice.paymentSource)}.</p><p class="src"><strong>Regra de transição:</strong> ${esc(notice.transition)} ${link(...notice.transitionSource)}.</p></div>`;
+}
 function city(c) {
   const reviewed = c.reviewed || data.reviewed;
   const url = `/cidades/${c.slug}.html`, search = '/imoveis.html?cidade='+encodeURIComponent(c.name);
@@ -84,7 +88,7 @@ function city(c) {
   body += section('bairros',`Bairros e regiões de ${c.name}`,neighborhoods(c),true);
   const related={bertioga:['/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html','Riviera de São Lourenço: infraestrutura e critérios de análise'],'praia-grande':['/blog/estudo-rental-yield-apartamentos-1-2-dormitorios-praia-grande-2026.html','Praia Grande: cenários de locação para apartamentos de 1 e 2 dormitórios']}[c.slug];
   if(related) body += section('leitura','Aprofunde a pesquisa',`<article class="card"><h3>${link(...related)}</h3><p>Conteúdo já publicado e revisado na Praia Digital. Consulte suas fontes e limitações antes de aplicar qualquer cenário ao seu imóvel.</p></article>`);
-  body += section('visita',c.slug==='cubatao'?'Paisagem e patrimônio de Cubatão':`Praias e referências locais de ${c.name}`,p(c.visit)+(c.visitAgenda?`<p class="src">Para conhecer a programação local, consulte a ${link(...c.visitAgenda)} e confira os comunicados oficiais.</p>`:'')+accessibleBeachService(c.accessibleBeachService)+historicCenterTour(c.historicCenterTour)+ilhaDianaVisit(c.ilhaDianaVisit)+localEntrepreneursCatalog(c.localEntrepreneursCatalog)+itaguareTrail(c.itaguareTrail)+islandVisitorAccess(c.islandVisitorAccess));
+  body += section('visita',c.slug==='cubatao'?'Paisagem e patrimônio de Cubatão':`Praias e referências locais de ${c.name}`,p(c.visit)+(c.visitAgenda?`<p class="src">Para conhecer a programação local, consulte a ${link(...c.visitAgenda)} e confira os comunicados oficiais.</p>`:'')+accessibleBeachService(c.accessibleBeachService)+historicCenterTour(c.historicCenterTour)+ilhaDianaVisit(c.ilhaDianaVisit)+localEntrepreneursCatalog(c.localEntrepreneursCatalog)+itaguareTrail(c.itaguareTrail)+islandVisitorAccess(c.islandVisitorAccess)+highwayAccessNotice(data.accessNotice,c.slug));
   body += section('analise','Acesso, rotina e pontos de atenção',`<div class="proscons"><div class="pc pos"><h3>Na visita</h3><p>${esc(c.check)}</p></div><div class="pc att"><h3>Na comparação</h3><p>Peça documentos, despesas e informações de conservação do imóvel. Confirme serviços e deslocamentos no endereço, em vez de presumir condições iguais em toda a cidade.</p></div></div>${trafficNotice(c.trafficNotice)}`,true);
   body += section('ferramentas',`Ferramentas para pesquisar em ${c.name}`,`<div class="grid g3">${[
     ['/apps/custo-de-compra/','Custos da compra','Organize despesas e confira as alíquotas aplicáveis ao seu caso.'],
