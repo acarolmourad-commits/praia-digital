@@ -48,7 +48,7 @@ def render(groups, current=None, guidance=None):
             '<h2 id="pd-network-title" tabindex="-1">Continue com o próximo aplicativo</h2>'
             '<p class="pd-network-intro">Use uma ficha conferida, anote suas premissas e escolha o recurso da próxima etapa. Você pode voltar ao catálogo a qualquer momento.</p>'
             + practical + '<details><summary>Explorar a rede completa de aplicativos</summary>' + ''.join(sections) + '</details>'
-            '<p><a href="/apps/guia-de-uso.html">Guia prático e checklists</a> · ' + catalog_link + ' · <a href="/#rede-apps">Roteiros na página inicial</a> · <a href="/servicos.html">Apoio profissional</a></p>'
+            '<p><a href="/apps/guia-de-uso.html">Guia prático e checklists</a> · ' + catalog_link + ' · <a href="/temas/aplicativos.html#jornadas-apps">Roteiros por tarefa</a> · <a href="/servicos.html">Apoio profissional</a></p>'
             '<p class="pd-network-note">Os links não transferem dados automaticamente. Confira fontes, datas, custos e limitações antes de decidir. Simulações não são laudos, aprovação de crédito nem garantia de retorno.</p></section>')
 
 def build(root=ROOT, check=False):

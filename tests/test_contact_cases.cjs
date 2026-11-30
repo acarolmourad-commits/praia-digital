@@ -23,7 +23,7 @@ for (const value of ['', 'avaliacao', 'comprar', 'investir', 'outro']) {
   assert.equal(elements['pagamento-opcional'].hidden, true);
   assert.equal(elements.pagto.disabled, true);
 }
-for (const value of ['airbnb-booking', 'pricelabs', 'anunciar', 'temporada', 'planos', 'automacao']) {
+for (const value of ['airbnb-booking', 'implantacao-airbnb', 'pricelabs', 'anunciar', 'temporada', 'planos', 'automacao']) {
   const { elements } = setup('?produto=' + value);
   assert.equal(elements.produto.value, value);
   assert.equal(elements['pagamento-opcional'].hidden, false);
@@ -56,4 +56,11 @@ assert(!/métricas verificáveis|Ver como|Quero um resultado assim|Piloto sem cu
 assert.equal((cases.match(/<div class="metric">Métrica a observar:/g) || []).length, 5);
 assert(cases.includes('<main class="container" id="main">'));
 assert(!cases.includes('SearchAction'));
+assert.doesNotMatch(cases, /https?:\/\/github\.com\/[^\s"<>]+\/(?:pulls?|issues|actions)(?:\/|["?#])/i, 'Internal work references must stay out of the public examples page');
+assert.doesNotMatch(cases, /https?:\/\/search\.google\.com\/search-console/i, 'Search Console is an internal control');
+assert.doesNotMatch(cases, /https?:\/\/(?:wa\.me|api\.whatsapp\.com)/i, 'The public contact channel is email');
+const schemas = [...cases.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+const organization = schemas.find(schema => schema['@type'] === 'Organization');
+assert.equal(organization.contactPoint.email, 'comercial@praia.digital');
+assert.equal(organization.contactPoint.telephone, undefined);
 console.log('Contact/cases: contextual choices, optional payment, reset/history, labels and illustrative copy passed. No submissions.');

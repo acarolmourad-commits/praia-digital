@@ -19,11 +19,11 @@ const pages = [
   'blog/mensuracao-attribution-marketing-imobiliario-local-litoral-2026.html',
   'blog/como-gerar-avaliacoes-google-imobiliarias-litoral-2026.html',
 ];
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'partials/header.html']) {
+  for (const file of [...pages, 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -57,6 +57,248 @@ async function offlineContext(browser, preview, width) {
     return route.fulfill({ status: 200, contentType: mime[path.extname(filename)] || 'application/octet-stream', body: fs.readFileSync(filename) });
   });
   return { context, sideEffects };
+}
+
+function installTestClipboard(context) {
+  // Exercise the page's real copy handler without sharing the OS clipboard.
+  return context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.testClipboard = text; } },
+  }));
+}
+
+async function checkManualCopy(page, message, text, status) {
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+  });
+  await page.keyboard.press('Space');
+  await status.filter({ hasText: 'copie o texto destacado manualmente' }).waitFor();
+  const selected = await message.evaluate(el => {
+    const selection = window.getSelection();
+    const range = selection.getRangeAt(0);
+    return {
+      text: selection.toString(),
+      insideMessage: el.contains(range.startContainer) && el.contains(range.endContainer),
+    };
+  });
+  assert.deepEqual(selected, { text, insideMessage: true });
+}
+
+async function arrivalMessage(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    await installTestClipboard(context);
+    const page = await context.newPage();
+    const guidePath = '/apps/guia-de-uso.html#troca-no-mesmo-dia';
+    const response = await page.goto(origin + '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas');
+    assert.equal(response.status(), 200);
+    const turnover = page.locator('#intervalo-entre-reservas');
+    const guide = turnover.getByRole('link', { name: 'Veja como repassar uma reposição pendente ou ajustar as noites disponíveis', exact: true });
+    assert.equal(await turnover.locator('a[href="' + guidePath + '"]').count(), 1);
+    assert.equal(await guide.getAttribute('href'), guidePath);
+    await guide.press('Enter');
+    await page.waitForURL(origin + guidePath);
+    const example = page.locator('#troca-no-mesmo-dia:target');
+    assert.match(await example.innerText(), /O segundo jogo foi reposto\?/);
+    const next = example.getByRole('link', { name: 'copie o modelo de mensagem de chegada' });
+    await next.press('Enter');
+    assert.equal(page.url(), origin + '/anfitrioes/central-stays.html#msg-checkin');
+    const message = page.locator('#msg-checkin');
+    const text = (await message.innerText()).trim();
+    assert.match(text, /das \[início\] às \[fim\]/);
+    assert.match(text, /\[horário previsto\].*confirmá-lo/);
+    assert.match(text, /atraso.*fora da janela.*\[canal confirmado\]/);
+    assert.match(text, /instruções de acesso separadamente/);
+    await page.waitForFunction(() => {
+      const target = document.getElementById('msg-checkin').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return target.top >= header.bottom && target.top < innerHeight;
+    });
+    const card = page.locator('.template').filter({ has: message });
+    const copy = card.getByRole('button', { name: 'Copiar mensagem', exact: true });
+    const faq = card.getByRole('note').getByRole('link', { name: 'Consulte as perguntas frequentes sobre a FNRH Digital', exact: true });
+    assert.match(await faq.evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
+    const status = page.getByRole('status').and(page.locator('#copy-status'));
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
+    await page.keyboard.press('Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'first Tab from the arrival anchor reaches Copy');
+    await page.keyboard.press('Enter');
+    await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
+    assert.equal(await page.evaluate(() => window.testClipboard), text);
+
+    await page.keyboard.press('Tab');
+    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the official FAQ');
+    await keyboardFocus(page, faq, 'FNRH FAQ');
+    await page.keyboard.press('Shift+Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab returns to Copy');
+    await checkManualCopy(page, message, text, status);
+    assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
+    await noOverflow(page, 'arrival template after copying');
+    await page.goto(origin + '/anfitrioes/central-stays.html#guias');
+    const accommodationPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
+    const nextStep = page.locator('#guias').getByRole('link', { name: 'Registre a conferência por acomodação no Revisor', exact: true });
+    assert.equal(await page.locator('a[href="' + accommodationPath + '"]').count(), 1);
+    assert.equal(await nextStep.getAttribute('href'), accommodationPath);
+    await nextStep.press('Enter');
+    await page.waitForURL(origin + accommodationPath);
+    const accommodation = page.locator('#conferencia-hospedagem:target');
+    await accommodation.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
+    assert.match(await accommodation.locator('#conferencia-hospedagem-ajuda').innerText(), /conferência manual, sem acessar os canais/);
+    assert.deepEqual(sideEffects, [], 'no messages, platform or other off-site access');
+    console.log(`guia → chegada: cópia, nota, foco e seleção manual: ${width}px passed`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function pendingRequest(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    await installTestClipboard(context);
+    const page = await context.newPage();
+    const themeUrl = origin + '/temas/airbnb-e-temporada.html';
+    const pendingPath = '/anfitrioes/central-stays.html#msg-pedido-recebido';
+    assert.equal((await page.goto(origin + '/')).status(), 200);
+    const main = page.getByRole('main');
+    assert.equal(await main.locator(`a[href="${pendingPath}"]`).count(), 0, 'detail belongs on the topic page');
+    const topic = main.getByRole('link', { name: /^Airbnb e temporada/ });
+    await keyboardFocus(page, topic, 'tema Airbnb e temporada');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(themeUrl);
+    assert(await main.getByRole('heading', { name: 'Airbnb e temporada', level: 1 }).isVisible());
+    const link = main.getByRole('link', { name: 'modelo de resposta a um pedido de reserva ainda não confirmado', exact: true });
+    await keyboardFocus(page, link, 'link para o pedido recebido');
+    await noOverflow(page, 'tema Airbnb e temporada');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(origin + pendingPath);
+    const heading = page.getByRole('heading', { name: 'Pedido recebido (reserva ainda não confirmada)', exact: true });
+    assert.equal(await page.locator('#msg-pedido-recebido').count(), 1);
+    assert(await heading.evaluate(el => el === document.activeElement));
+    await page.waitForFunction(() => {
+      const target = document.activeElement.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return target.top >= header.bottom && target.bottom <= innerHeight;
+    });
+    const card = page.locator('.template').filter({ has: heading });
+    const message = card.locator('#texto-pedido-recebido');
+    const text = (await message.innerText()).trim();
+    assert.match(text, /A reserva ainda não está confirmada/);
+    assert.match(text, /retorno por este canal até \[data e horário\]\?/);
+    const copy = card.getByRole('button', { name: 'Copiar mensagem de pedido recebido', exact: true });
+    await page.keyboard.press('Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'first Tab reaches Copy');
+    await keyboardFocus(page, copy, 'copiar mensagem de pedido recebido');
+    const status = page.getByRole('status').and(page.locator('#copy-status'));
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
+    await page.keyboard.press('Enter');
+    await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
+    assert.equal(await page.evaluate(() => window.testClipboard), text);
+    await checkManualCopy(page, message, text, status);
+    assert.deepEqual(sideEffects, [], 'no sending a reservation request or a message');
+    await noOverflow(page, 'pedido recebido');
+    console.log(`home → Airbnb e temporada → pedido recebido: navegação, foco, cópia e seleção manual: ${width}px passed`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function studyGuide(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    const page = await context.newPage();
+    const route = origin + '/curso/index.html';
+    assert.equal((await page.goto(route)).status(), 200);
+    assert.match(await page.title(), /^Roteiro de estudo para corretores de imóveis/);
+    const study = page.getByRole('main');
+    assert(await study.getByRole('heading', {name:'Roteiro de estudo para corretores de imóveis', exact:true}).isVisible());
+    assert.equal(await study.getByRole('list', {name:'Temas de estudo'}).getByRole('listitem').count(), 7);
+    assert.match(await study.innerText(), /não oferece aulas, prova final nem certificado/);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), route);
+    await study.getByRole('link', {name:'Ler a síntese em sete temas', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/curso/apostila-completa.html');
+    assert(await page.getByRole('heading', {name:'Módulo 1 — Legislação e ética', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'simulado autoral de TTI com gabarito comentado', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/blog/simulado-tti-questoes-gabarito-comentado.html');
+    assert(await page.getByRole('heading', {name:'Simulado de TTI: 10 questões com gabarito comentado', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'Guia de Uso dos aplicativos para estudo de corretagem', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
+    assert.equal(new URL(page.url()).hash, '#estudo-corretagem');
+    assert(await page.locator('#estudo-corretagem').getByRole('heading', {name:'Apostilas de corretagem: por onde começar?', exact:true}).isVisible());
+    await page.goBack();
+    await page.locator('#pdFlNome').waitFor({state:'visible'});
+    await noOverflow(page, `roteiro de estudos ${width}px`);
+    assert.deepEqual(sideEffects, []);
+    const practicePath = '/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-rascunho-anuncio';
+    await page.goto(origin + '/blog/simulados-gratis-creci-2026.html');
+    const practiceLink = page.getByRole('link', {name:'Prática de 5 minutos: prepare um rascunho sem publicar', exact:true});
+    assert.equal(await practiceLink.getAttribute('href'), practicePath);
+    await practiceLink.press('Enter');
+    await page.waitForURL(origin + practicePath);
+    const exercise = page.locator('#praticar-rascunho-anuncio:target');
+    await exercise.getByRole('heading', {name:'Prática opcional de 5 minutos: da ficha ao rascunho', exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(() => {
+      const destination = document.querySelector('#praticar-rascunho-anuncio:target h4');
+      const header = document.querySelector('.pd-site-header');
+      if (!destination || !header) return false;
+      const position = destination.getBoundingClientRect();
+      return position.top >= header.getBoundingClientRect().bottom && position.bottom <= innerHeight;
+    });
+    assert.match(await exercise.innerText(), /não verifica documentos, não valida autorizações e não publica anúncios/);
+    await exercise.getByText('Ver a resolução da prática', {exact:true}).press('Enter');
+    assert.match(await exercise.locator('details[open]').innerText(), /confirmar separadamente/);
+    await noOverflow(page, 'prática de rascunho TTI');
+    await exercise.getByRole('link', {name:'Oficina de IA para montar o briefing', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
+    const briefing = page.locator('#listing:target');
+    await briefing.getByLabel('Tipo do imóvel', {exact:true}).fill('Apartamento');
+    await briefing.getByLabel('Cidade', {exact:true}).fill('Bertioga');
+    await briefing.getByLabel('Finalidade', {exact:true}).fill('Venda');
+    await briefing.getByLabel('Área e tipo de área', {exact:true}).fill('62 m² de área privativa');
+    await briefing.getByLabel('Dormitórios', {exact:true}).fill('2');
+    await briefing.getByLabel('Fonte e autorização', {exact:true}).fill('Ficha fictícia; autorização do anúncio e uso das fotos pendentes');
+    await briefing.getByRole('button', {name:'Montar briefing e prompt', exact:true}).press('Enter');
+    assert.match(await page.locator('#output').inputValue(), /62 m² de área privativa/);
+    assert.match(await page.locator('#output').inputValue(), /autorização do anúncio e uso das fotos pendentes/);
+    assert.deepEqual(sideEffects, [], 'nothing is sent or published');
+    console.log(`roteiro de corretagem, síntese, TTI, Oficina e Guia de Uso: ${width}px passed`);
+  } finally { await context.close(); }
+}
+
+async function seasonalOperations(browser, preview, width) {
+  const {context, sideEffects} = await offlineContext(browser, preview, width);
+  try {
+    const page = await context.newPage();
+    const canonical = origin + '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html';
+    assert.equal((await page.goto(canonical)).status(), 200);
+    const headline = 'Locação de temporada no litoral paulista: como acompanhar a operação';
+    assert.equal(await page.getByRole('heading', {name:headline, exact:true}).count(), 1);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), canonical);
+    const schema = await page.locator('script[type="application/ld+json"]').allTextContents();
+    assert.equal(schema.length, 1);
+    assert.equal(JSON.parse(schema[0]).headline, headline);
+    assert.equal(await page.locator('article .affiliate-block').count(), 1);
+    assert.equal(await page.locator('article .affiliate-cta').count(), 4);
+    assert.equal(await page.locator('article .affiliate-disclosure').count(), 1);
+    assert.equal(await page.locator('article [data-ad-id]').count(), 2);
+    await page.getByRole('link', {name:'Vá ao roteiro ilustrativo', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).hash, '#exemplo-ilustrativo');
+    const example = page.locator('[aria-labelledby="exemplo-ilustrativo"]');
+    assert.match(await example.innerText(), /hipotético.*não retrata um cliente/);
+    await example.getByRole('link', {name:'modelo da mensagem de chegada na Central Stays', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/anfitrioes/central-stays.html#msg-checkin');
+    assert(await page.locator('#msg-checkin').isVisible());
+    await page.goBack();
+    await example.getByRole('link', {name:'checklist antes da chegada', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
+    assert(await page.getByRole('heading', {name:'1. Antes da chegada', exact:true}).isVisible());
+    await page.goBack();
+    await page.getByRole('link', {name:'simulador de ROI de temporada', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/apps/simulador-roi-temporada/');
+    assert(await page.getByRole('button', {name:'Calcular rentabilidade', exact:true}).isVisible());
+    assert.deepEqual(sideEffects, []);
+    console.log(`artigo → roteiro → Central Stays, checklist e ROI: ${width}px passed`);
+  } finally { await context.close(); }
 }
 
 async function noOverflow(page, label) {
@@ -138,7 +380,11 @@ async function search(page) {
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
+    for (const width of [320, 390, 768]) await pendingRequest(browser, preview, width);
     for (const width of [390, 768]) {
+      await arrivalMessage(browser, preview, width);
+      await studyGuide(browser, preview, width);
+      await seasonalOperations(browser, preview, width);
       for (const file of pages) {
         const { context, sideEffects } = await offlineContext(browser, preview, width);
         const page = await context.newPage();
@@ -155,6 +401,21 @@ async function search(page) {
           await mobileMenu(page);
           record.focus.push(await keyboardFocus(page, page.locator('main a').first(), 'main link'));
           if (file === 'anfitrioes/index.html') {
+            const clients = page.locator('#clientes');
+            assert.equal(await clients.getByRole('article').count(), 2, 'onboarding and a single email card');
+            assert.equal(await clients.getByRole('link', { name: 'Acessar onboarding →', exact: true }).getAttribute('href'), '../assets/onboarding-proprietario.html');
+            const contact = clients.getByRole('article', { name: 'Contato por e-mail', exact: true });
+            assert(await contact.getByText('comercial@praia.digital', { exact: true }).isVisible());
+            const email = contact.getByRole('link', { name: 'Escrever e-mail →', exact: true });
+            const mailto = new URL(await email.getAttribute('href'));
+            assert.equal(mailto.protocol, 'mailto:');
+            assert.equal(mailto.pathname, 'comercial@praia.digital');
+            assert.deepEqual([...mailto.searchParams], [
+              ['subject', 'Contato — Área do Anfitrião | Airbnb, Booking, PriceLabs e Stays — Praia Digital'],
+              ['body', 'Olá, quero informações sobre os serviços para anfitriões.'],
+            ]);
+            assert.doesNotMatch(await clients.innerText(), /whatsapp/i);
+            record.focus.push(await keyboardFocus(page, email, 'email contact without opening the mail client'));
             record.focus.push(await keyboardFocus(page, page.locator('.hero a').first(), 'dark hero'));
             record.focus.push(await keyboardFocus(page, page.locator('.cta a').first(), 'dark CTA'));
             const summary = page.locator('details summary').first();

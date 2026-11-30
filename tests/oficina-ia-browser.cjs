@@ -10,7 +10,7 @@ const appUrl = `${origin}/apps/oficina-ia-imobiliaria/`;
 const moduleVersion = '?v=' + createHash('sha256').update(fs.readFileSync(path.join(root, 'apps/oficina-ia-imobiliaria/app.mjs'))).digest('hex').slice(0, 12);
 const networkStyleVersion = '?v=' + createHash('sha256').update(fs.readFileSync(path.join(root, 'css/app-network.css'))).digest('hex').slice(0, 12);
 
-async function fixture(browser, { javaScriptEnabled = true, failModule = false, width = 390, legacyMarkup = false } = {}) {
+async function fixture(browser, { javaScriptEnabled = true, failModule = false, width = 390, legacyMarkup = false, handoff = false } = {}) {
   const context = await browser.newContext({ javaScriptEnabled, viewport: { width, height: 844 } });
   const page = await context.newPage();
   const documents = [];
@@ -18,11 +18,12 @@ async function fixture(browser, { javaScriptEnabled = true, failModule = false, 
   page.on('request', request => {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url());
   });
-  await page.route('**/*', route => {
+  await context.route('**/*', route => {
     const url = new URL(route.request().url());
     const versionedModule = url.pathname === '/apps/oficina-ia-imobiliaria/app.mjs' && url.search === moduleVersion;
     const versionedStyle = url.pathname === '/css/app-network.css' && url.search === networkStyleVersion;
-    if (url.origin !== origin || (url.search && !versionedModule && !versionedStyle) || route.request().method() !== 'GET') {
+    const versionedHandoffAsset = handoff && /^\/apps\/revisor-anuncios\/(?:styles\.css|app\.js|accommodation\.js)$/.test(url.pathname) && /^\?v=[a-z0-9-]+$/i.test(url.search);
+    if (url.origin !== origin || (url.search && !versionedModule && !versionedStyle && !versionedHandoffAsset) || route.request().method() !== 'GET') {
       unexpected.push({ url: url.href, method: route.request().method() });
       return route.abort();
     }
@@ -100,6 +101,11 @@ async function assertCurrentExports(browser, width) {
     await output.fill('Revisão manual fictícia');
     await copy.click();
     assert.deepEqual(await page.evaluate(() => window.testCopies), []);
+    page.once('dialog', dialog => dialog.dismiss());
+    await generate.click();
+    assert.equal(await output.inputValue(), 'Revisão manual fictícia');
+    assert.match(await status.textContent(), /foram alterados/);
+    page.once('dialog', dialog => dialog.accept());
     await generate.click();
     assert.match(await output.inputValue(), /R\$ 700\.000/);
     assert.doesNotMatch(await output.inputValue(), /R\$ 600\.000/);
@@ -135,7 +141,13 @@ async function assertCurrentExports(browser, width) {
     await price.fill('R$ 700.000 — teste');
     await copy.click();
     assert.equal(await page.evaluate(() => window.testCopies.at(-1)), edited);
-    await page.getByRole('button', { name: 'Conferir campos faltantes', exact: true }).click();
+    const checklist = page.getByRole('button', { name: 'Conferir campos faltantes', exact: true });
+    page.once('dialog', dialog => dialog.dismiss());
+    await checklist.click();
+    assert.equal(await output.inputValue(), edited);
+    assert.equal(await page.locator('#result-kind').textContent(), 'Briefing e prompt');
+    page.once('dialog', dialog => dialog.accept());
+    await checklist.click();
     const checklistEvent = page.waitForEvent('download');
     await download.click();
     const checklistFile = await checklistEvent;
@@ -147,9 +159,16 @@ async function assertCurrentExports(browser, width) {
 
     // Each valid email stage still generates a draft; switching stages invalidates it.
     const stages = ['primeiro', 'retorno', 'interesse', 'encerrar'];
+    const email = page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true });
+    await output.fill('Conferência manual fictícia.');
+    page.once('dialog', dialog => dialog.dismiss());
+    await email.click();
+    assert.equal(await output.inputValue(), 'Conferência manual fictícia.');
+    assert.equal(await page.locator('#result-kind').textContent(), 'Checklist de completude');
+    page.once('dialog', dialog => dialog.accept());
     for (const stage of stages) {
       await page.locator('#followup select').selectOption(stage);
-      await page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true }).click();
+      await email.click();
       assert.match(await output.inputValue(), /MODELO PARA REVISAR — NÃO ENVIADO/);
       assert.match(await page.locator('#result-kind').textContent(), /^Modelo de e-mail:/);
       const emailEvent = page.waitForEvent('download');
@@ -181,7 +200,55 @@ async function assertCurrentExports(browser, width) {
     assert.equal(downloads.length, 6);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `no horizontal overflow at ${width}px`);
     await assertNoNavigation(page, documents, unexpected);
-    console.log(`PASS: ${width}px — stale drafts blocked, fresh/edited TXT and copy work, source isolation, clipboard fallback, four stages and reset`);
+    console.log(`PASS: ${width}px — stale drafts blocked, manual edits protected, TXT and copy work, source isolation, clipboard fallback, four stages and reset`);
+  } finally { await context.close(); }
+}
+
+async function assertResultHandoff(browser, width) {
+  const { context, page, documents, unexpected } = await fixture(browser, { width, handoff: true });
+  try {
+    const handoff = page.locator('#result-handoff');
+    assert.match(await handoff.innerText(), /Guarde uma cópia do briefing revisado/);
+    assert.match(await handoff.innerText(), /transcreva modalidade, área, quartos, vagas e preço/);
+    assert.match(await handoff.innerText(), /descrição e fotos.*leitura manual/);
+    assert.match(await handoff.innerText(), /Nenhum dado passa de um aplicativo para o outro/);
+
+    const output = page.locator('#output');
+    await page.getByLabel('Tipo do imóvel', { exact: true }).fill('Apartamento fictício para teste');
+    await page.getByLabel('Cidade', { exact: true }).fill('Bertioga');
+    await page.getByLabel('Finalidade', { exact: true }).fill('Venda fictícia');
+    await page.getByRole('button', { name: 'Montar briefing e prompt', exact: true }).press('Enter');
+    const generated = await output.inputValue();
+    assert.match(generated, /Apartamento fictício para teste/);
+    const edited = generated + '\nRevisão manual fictícia: MARCADOR-OFICINA-SEM-TRANSFERENCIA.';
+    await output.fill(edited);
+
+    for (const [name, fragment, target, field] of [
+      ['ficha do Revisor de anúncios (abre em nova aba)', '/apps/revisor-anuncios/#input-heading', '#input-heading', '#property'],
+      ['campos de evidências do Relatório do imóvel (abre em nova aba)', '/apps/relatorio-imovel/#evidencias-da-visita', '#evidencias-da-visita', '#pending'],
+    ]) {
+      const link = handoff.getByRole('link', { name, exact: true });
+      assert.equal(await link.getAttribute('href'), fragment);
+      assert.equal(await link.getAttribute('target'), '_blank');
+      assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+      const [destination] = await Promise.all([page.waitForEvent('popup'), link.press('Enter')]);
+      try {
+        await destination.waitForURL(origin + fragment);
+        await destination.locator(target + ':target').waitFor({ state: 'visible' });
+        await destination.waitForFunction(selector => {
+          const input = document.querySelector(selector);
+          return input && !input.matches(':disabled');
+        }, field);
+        assert.equal(await destination.locator(field).inputValue(), '');
+        assert.equal(await destination.evaluate(() => window.opener === null), true);
+        assert.equal(page.url(), appUrl);
+        assert.deepEqual(documents, [appUrl]);
+        assert.equal(await output.inputValue(), edited);
+      } finally { await destination.close(); }
+      assert.equal(await output.inputValue(), edited);
+    }
+    assert.deepEqual(unexpected.filter(request => request.method !== 'GET'), []);
+    console.log(`PASS: ${width}px — both keyboard links open a separate tab and keep the edited Oficina draft in its original tab`);
   } finally { await context.close(); }
 }
 
@@ -248,6 +315,7 @@ async function assertCurrentExports(browser, width) {
       console.log('PASS: initialized app — briefing, literal rendering, missing fields, follow-up draft, focus and reset stay local');
     } finally { await context.close(); }
     for (const width of [320, 390, 1280]) await assertCurrentExports(browser, width);
+    for (const width of [320, 1280]) await assertResultHandoff(browser, width);
     const legacy = await fixture(browser, { legacyMarkup: true });
     try {
       await legacy.page.getByLabel('Tipo do imóvel', { exact: true }).fill('Apartamento fictício');

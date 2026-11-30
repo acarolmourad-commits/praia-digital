@@ -1,6 +1,6 @@
-# Informativos Airbnb e Booking
+# Informativos de Airbnb, Booking.com, Stays e Hostaway
 
-`informativos-revisados.json` contém o conteúdo editorial, fontes primárias, datas de publicação, limites para o Brasil e sugestões identificadas como análise da Praia Digital. A data de revisão só deve mudar após nova conferência editorial. Não é o horário da coleta automática.
+`informativos-revisados.json` contém o conteúdo editorial, fontes primárias, datas de publicação, limites para o Brasil e sugestões identificadas como análise da Praia Digital. Cada artigo conserva sua própria data de revisão em `reviewed_on`. A data da edição no índice acompanha a revisão mais recente. Não é o horário da coleta automática.
 
 Para renderizar localmente, sem consultar serviços ou alterar o estado do monitor:
 

@@ -13,7 +13,32 @@ if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return route.fulfill({status:
 return route.fulfill({body:fs.readFileSync(f),contentType:({'.html':'text/html','.js':'application/javascript','.css':'text/css'})[path.extname(f)]||'application/octet-stream'});
 });
 const page=await context.newPage(), errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.goto('https://praia.digital/ferramentas/assistente-virtual.html');
+await page.goto('https://praia.digital/temas/aplicativos.html');
+const visitLink=page.getByRole('link',{name:'Preparar uma pergunta para a visita',exact:true});
+const visitPath='/ferramentas/assistente-virtual.html#buyer-visit';
+assert.equal(await visitLink.getAttribute('href'),visitPath);
+await visitLink.press('Enter');
+await page.waitForURL('https://praia.digital'+visitPath);
+const visitField=page.getByRole('textbox',{name:'Pergunta para a visita (opcional)',exact:true});
+assert.equal(await visitField.getAttribute('id'),'buyer-visit');
+const visitGeometry=()=>{
+  const field=document.querySelector('#buyer-visit:target');
+  const menu=document.querySelector('.pd-site-header');
+  const label=field?.labels[0]?.getBoundingClientRect();
+  const input=field?.getBoundingClientRect();
+  const menuBottom=menu?.getBoundingClientRect().bottom;
+  return {active:!!field && document.activeElement===field, enabled:field && !field.disabled,
+    labelTop:label?.top, inputBottom:input?.bottom, menuBottom, height:innerHeight};
+};
+await page.waitForFunction(()=>{
+  const field=document.querySelector('#buyer-visit:target');
+  const menu=document.querySelector('.pd-site-header');
+  if(!field || field.disabled || document.activeElement!==field || !menu || !field.labels[0])return false;
+  return field.labels[0].getBoundingClientRect().top>=menu.getBoundingClientRect().bottom
+    && field.getBoundingClientRect().bottom<=innerHeight;
+}).catch(async(error)=>{
+  throw new Error('Visit field remains obscured or unfocused at '+width+'px: '+JSON.stringify(await page.evaluate(visitGeometry)),{cause:error});
+});
 await page.locator('#buyer-city').fill('Bertioga, Indaiá');await page.locator('#buyer-budget').fill('2000000');await page.locator('#buyer-type').selectOption({label:'Casa'});
 await page.getByRole('button',{name:'Preparar resumo',exact:true}).click();assert.match(await page.locator('#buyer-summary').inputValue(),/2\.000\.000/);
 assert.ok(await page.locator('#buyer-preview').isVisible());

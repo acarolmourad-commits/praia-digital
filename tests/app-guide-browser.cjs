@@ -24,7 +24,93 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto('https://praia.digital/');
+      const hostHome = 'https://praia.digital/temas/airbnb-e-temporada.html';
+      await page.goto(hostHome);
+      await page.locator('#central-airbnb-booking').getByRole('link', {name:'Prepare as instruções de chegada com três aplicativos', exact:true}).press('Enter');
+      await page.waitForURL('https://praia.digital/apps/guia-de-uso.html#ficha-de-chegada');
+      const arrival = page.locator('#ficha-de-chegada');
+      await page.waitForFunction(() => {
+        const title = document.getElementById('ficha-de-chegada-titulo').getBoundingClientRect();
+        const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+        return title.top >= header.bottom && title.bottom < innerHeight;
+      });
+      await arrival.getByRole('link', {name:'confira os avisos de segurança para hóspedes', exact:true}).press('Enter');
+      await page.waitForURL('https://praia.digital/anfitrioes/checklists-anfitrioes.html#safety-title');
+      const safety = page.locator('section[aria-labelledby="safety-title"]');
+      assert(await safety.getByRole('heading', {name:'3. Segurança e funcionamento', exact:true}).isVisible());
+      assert(await safety.locator('a[href="/blog/alertas-defesa-civil-cep-imovel-temporada-litoral.html#check-in"]').isVisible());
+      assert(await safety.locator('a[href="/blog/balneabilidade-litoral-paulista-como-consultar-cetesb.html#hospedes"]').isVisible());
+      await page.goBack();
+      await page.waitForURL('https://praia.digital/apps/guia-de-uso.html#ficha-de-chegada');
+      console.log(`${width}px: home → ficha de chegada → checklist de segurança → voltar`);
+      await page.goto('https://praia.digital/apps/guia-de-uso.html#estudo-corretagem');
+      await page.locator('#estudo-corretagem').getByRole('link', {name:'questões de SAC e Price no simulado de TTI', exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/blog/simulado-tti-questoes-gabarito-comentado.html');
+      assert.equal(new URL(page.url()).hash, '#questao-7');
+      assert(await page.getByRole('heading', {name:'7. SAC', exact:true}).isVisible());
+      assert(await page.getByRole('heading', {name:'8. Price', exact:true}).isVisible());
+      const practice = page.locator('#praticar-sac-price');
+      assert.match(await practice.innerText(), /11\.200,00.*10\.661,85/s);
+      await practice.getByRole('link', {name:'Simulador de financiamento: SAC × Price', exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/apps/calculadora-financiamento/');
+      for (const [id, value] of Object.entries({valor:'120000', entrada:'0', taxa:'12', meses:'12', seguros:'0'})) {
+        await page.locator('#' + id).fill(value);
+      }
+      await page.locator('#tipo').selectOption('nominal');
+      await page.getByRole('button', {name:'Comparar SAC e Price', exact:true}).press('Enter');
+      assert.match(await page.locator('#summary').innerText(), /Taxa mensal: 1%/);
+      const firstInstallment = page.getByRole('row', {name:/Primeira parcela com encargos/}).getByRole('cell');
+      assert.match(await firstInstallment.nth(1).innerText(), /11\.200,00/);
+      assert.match(await firstInstallment.nth(2).innerText(), /10\.661,85/);
+      console.log(`${width}px: guia de estudo → questões TTI → cálculo SAC e Price`);
+      await page.goto('https://praia.digital/temas/airbnb-e-temporada.html');
+      await page.locator('#central-airbnb-booking').getByRole('link', {name:'Guias do anfitrião', exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/anfitrioes/index.html');
+      const hostSimulators = page.getByRole('article', {name:'Simuladores de temporada', exact:true});
+      assert.equal(await hostSimulators.getByRole('link').count(), 2);
+      for (const link of await hostSimulators.getByRole('link').all()) {
+        const box = await link.boundingBox();
+        assert(box && box.x >= 0 && box.x + box.width <= width, 'Link do simulador deve caber na largura da tela');
+      }
+      await hostSimulators.getByRole('link', {name:'Estimar receita, despesas e retorno anual', exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/apps/simulador-roi-temporada/');
+      assert(await page.getByRole('heading', {name:'Simulador de ROI de aluguel por temporada', exact:true}).isVisible());
+      await page.getByRole('button', {name:'Calcular rentabilidade', exact:true}).press('Enter');
+      assert(await page.getByText('Saldo líquido anual simulado', {exact:true}).isVisible());
+      assert.match(await page.locator('#rLiq').textContent(), /R\$/);
+      await page.goBack();
+      assert.equal(new URL(page.url()).pathname, '/anfitrioes/index.html');
+      await hostSimulators.getByRole('link', {name:'Comparar autogestão e gestão completa no mês', exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/assets/simulador-roi-proprietario.html');
+      assert(await page.getByRole('heading', {name:'Cenário A · Autogestão', exact:true}).isVisible());
+      assert(await page.getByRole('heading', {name:'Cenário B · Gestão completa', exact:true}).isVisible());
+      await page.getByRole('button', {name:'Calcular e comparar', exact:true}).press('Enter');
+      assert(await page.getByRole('heading', {name:'Resultado estimado por mês', exact:true}).isVisible());
+      assert.match(await page.locator('#net-a').textContent(), /R\$/);
+      assert.match(await page.locator('#net-b').textContent(), /R\$/);
+      console.log(`${width}px: home → Área do Anfitrião → simulação anual e comparação mensal`);
+      await page.goto('https://praia.digital/temas/aplicativos.html');
+      const example = page.getByRole('link', {name:'Veja um exemplo de pergunta para levar à vistoria', exact:true});
+      assert.equal(await example.getAttribute('href'), '/apps/guia-de-uso.html#pedido-de-visita');
+      await example.press('Enter');
+      assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
+      assert.equal(new URL(page.url()).hash, '#pedido-de-visita');
+      const visit = page.locator('#pedido-de-visita');
+      assert(await visit.getByRole('heading', {name:'Como pedir a confirmação de um detalhe antes da visita'}).isVisible());
+      await page.waitForFunction(() => {
+        const heading = document.getElementById('pedido-visita-titulo');
+        const header = document.querySelector('.pd-site-header');
+        return Boolean(heading && header && heading.getBoundingClientRect().top >= header.getBoundingClientRect().bottom
+          && heading.getBoundingClientRect().top < innerHeight);
+      });
+      assert.equal(await visit.getByRole('link', {name:'Assistente para Compradores'}).getAttribute('href'), '/ferramentas/assistente-virtual.html#buyer-visit');
+      await visit.getByRole('link', {name:'Checklist de Vistoria'}).press('Enter');
+      await page.waitForURL('https://praia.digital/apps/checklist-vistoria/#perguntas-da-visita');
+      await page.locator('#perguntas-da-visita:target').getByRole('heading', {
+        name:'Perguntas frequentes',exact:true,
+      }).waitFor({state:'visible'});
+      console.log(`${width}px: home → exemplo pré-visita → perguntas no checklist`);
+      await page.goto('https://praia.digital/temas/aplicativos.html');
       const buyGuide=page.locator('article[aria-labelledby="roteiro-orcamento"]').getByRole('link',{name:'abra o roteiro de compra'});
       await buyGuide.press('Enter');
       assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
@@ -36,6 +122,34 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
         return Boolean(target && header && target.getBoundingClientRect().top >= header.getBoundingClientRect().bottom
           && target.getBoundingClientRect().top < innerHeight);
       });
+      await page.goto('https://praia.digital/temas/aplicativos.html#rede-apps');
+      await page.getByRole('link', {name: 'Separe as comodidades de cada categoria das áreas comuns'}).press('Enter');
+      assert.equal(new URL(page.url()).hash, '#comodidades-por-categoria');
+      await page.waitForFunction(() => {
+        const target = document.getElementById('comodidades-por-categoria');
+        const header = document.querySelector('.pd-site-header');
+        return Boolean(target && header && target.getBoundingClientRect().top >= header.getBoundingClientRect().bottom
+          && target.getBoundingClientRect().top < innerHeight);
+      });
+      await page.goto('https://praia.digital/temas/aplicativos.html#rede-apps');
+      await page.getByRole('link', {name:/Veja como guardar a comparação e encaminhar/}).press('Enter');
+      assert.equal(new URL(page.url()).hash, '#passar-revisao');
+      const handoff = page.locator('#passar-revisao');
+      assert.match(await handoff.innerText(), /O link ou o PDF não restaura o formulário/);
+      await handoff.getByRole('link', {name:'Relatório do imóvel',exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).hash, '#evidencias-da-visita');
+      assert.equal(await page.locator('#evidencias-da-visita').getByRole('textbox', {name:'Pontos a confirmar'}).count(), 1);
+      assert.equal(await page.locator('#pending').inputValue(), '');
+      await page.goBack();
+      assert.equal(new URL(page.url()).hash, '#passar-revisao');
+      await handoff.getByRole('link', {name:'Revisor de anúncios',exact:true}).press('Enter');
+      assert.equal(new URL(page.url()).hash, '#input-heading');
+      await page.getByRole('button',{name:'Carregar exemplo fictício'}).click();
+      await page.getByRole('button',{name:'Comparar as versões'}).click();
+      const result = page.locator('#report');
+      assert.equal(await result.getByRole('link', {name:'Registre as perguntas no Relatório do imóvel'}).getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
+      await result.getByRole('link', {name:'veja como guardar e passar a revisão'}).press('Enter');
+      assert.equal(new URL(page.url()).hash, '#passar-revisao');
       await page.goto('https://praia.digital/apps/guia-de-uso.html');
       assert.equal(await page.locator('.guide-route').count(), 4);
       assert.equal(await page.locator('input[type=checkbox]').count(), 12);
@@ -68,7 +182,7 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       assert.equal((exported.match(/Responsável: não identificado/g) || []).length, 4);
       // A focused export contains just that route, while preserving all page markings.
       for (const anchor of ['comprar','locar','anunciar','vender']) {
-        await page.getByLabel('Roteiros no arquivo de texto').selectOption(anchor);
+        await page.getByLabel('Roteiros para salvar').selectOption(anchor);
         const focusedPromise = page.waitForEvent('download');
         await page.locator('#guide-download').press('Enter');
         const focusedDownload = await focusedPromise;
@@ -82,15 +196,41 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
         assert.equal((focused.match(/Marcado nesta consulta/g) || []).length, anchor === 'comprar' ? 2 : 0);
         assert.equal((focused.match(/A conferir \(não marcado\)/g) || []).length, anchor === 'comprar' ? 1 : 3);
         assert.equal(await page.locator('input:checked').count(), 2);
+        assert.match(await page.locator('#guide-selection-status').innerText(), new RegExp(`${anchor === 'comprar' ? 2 : 0} de 3 conferências marcadas para salvar`));
         assert.ok((await page.locator('#guide-download-status').innerText()).includes(await page.locator(`#${anchor} h2`).innerText()));
       }
-      await page.getByLabel('Roteiros no arquivo de texto').selectOption('');
+      // Print each selected route without losing marks in the other routes.
+      await page.clock.setFixedTime(new Date('2026-11-26T02:30:00Z'));
+      for (const anchor of ['comprar','locar','anunciar','vender']) {
+        await page.getByLabel('Roteiros para salvar').selectOption(anchor);
+        await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+        await page.emulateMedia({media:'print'});
+        assert.equal(await page.locator('.guide-route:visible').count(), 1);
+        assert.equal(await page.locator(`#${anchor}`).isVisible(), true);
+        assert.equal(await page.locator('main > .guide-example:visible').count(), 0);
+        assert.equal(await page.locator('input:checked').count(), 2);
+        assert.ok((await page.locator('.guide-print-scope').innerText()).includes(await page.locator(`#${anchor} h2`).innerText()));
+        assert.match(await page.locator('.guide-print-scope').innerText(), /25\/11\/2026, 23:30 \(America\/Sao_Paulo\)/);
+        if (width === 1280) {
+          const pdf = await page.pdf({path:path.join(output, `roteiro-${anchor}.pdf`), format:'A4'});
+          assert.equal(pdf.subarray(0,4).toString(), '%PDF');
+          assert.ok(pdf.length > 1000);
+        }
+        await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+        await page.emulateMedia({media:'screen'});
+        assert.equal(await page.locator('.guide-route:visible').count(), 4);
+        assert.equal(await page.locator('input:checked').count(), 2);
+        assert.equal(await page.locator('.guide-print-scope').isVisible(), false);
+      }
+      await page.getByLabel('Roteiros para salvar').selectOption('');
+      assert.match(await page.locator('#guide-selection-status').innerText(), /2 de 12 conferências marcadas para salvar/);
 
       await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true})));
       assert.match(await page.locator('#guide-progress').innerText(), /^2 de 12/);
       await page.locator('#guide-reset').click();
       assert.equal(await page.locator('input:checked').count(), 0);
       assert.match(await page.locator('#guide-progress').innerText(), /^0 de 12/);
+      assert.match(await page.locator('#guide-selection-status').innerText(), /0 de 12 conferências marcadas para salvar/);
       const resetDownloadPromise = page.waitForEvent('download');
       await page.locator('#guide-download').click();
       const resetDownload = await resetDownloadPromise;
@@ -133,7 +273,8 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.matches('a.pd-skip[href="#conteudo"]')), true);
       await page.keyboard.press('Enter');
-      assert.equal(new URL(page.url()).hash, '#conteudo');
+      await page.waitForURL('**/apps/guia-de-uso.html#conteudo');
+      assert.equal(await page.locator('#conteudo').count(), 1);
       await screenshot(page, {path:path.join(output, `guide-${width}.png`),fullPage:true});
       await context.close();
     }

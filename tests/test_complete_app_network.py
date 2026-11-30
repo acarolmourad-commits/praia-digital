@@ -21,6 +21,75 @@ class Links(HTMLParser):
 class CompleteAppNetworkTests(unittest.TestCase):
     def setUp(self):
         self.slugs = {p.parent.name for p in (ROOT/'apps').glob('*/index.html')}
+    def test_own_workshop_navigation_case_does_not_claim_draft_persistence(self):
+        study_path = 'cases/rede-aplicativos-praia-digital.html'
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        study = (ROOT / study_path).read_text(encoding='utf-8')
+        anchor = 'oficina-revisao-sem-fechar'
+        self.assertEqual(Links(study).ids.count(anchor), 1)
+        summary = portfolio.split('id="evolucao-aplicativos"', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(Links(summary).links.count('/' + study_path + '#' + anchor), 1)
+        case = study.split(f'<section aria-labelledby="{anchor}">', 1)[1].split('</section>', 1)[0]
+        destinations = [
+            ('/apps/oficina-ia-imobiliaria/', 'result-handoff'),
+            ('/apps/revisor-anuncios/', 'input-heading'),
+            ('/apps/relatorio-imovel/', 'evidencias-da-visita'),
+        ]
+        self.assertEqual(Links(case).links, [path + '#' + fragment for path, fragment in destinations])
+        for path, fragment in destinations:
+            target = (ROOT / path.lstrip('/') / 'index.html').read_text(encoding='utf-8')
+            self.assertEqual(Links(target).ids.count(fragment), 1)
+        for evidence in ('briefing fictício', '320 e 1.280 pixels', 'nova aba', 'campo do destino estava vazio',
+                         'os dados não são transferidos', 'não é salvo ao fechar ou recarregar',
+                         'não um resultado comercial de cliente'):
+            self.assertIn(evidence, case.lower())
+
+    def test_legacy_automation_case_is_a_hypothetical_evaluation(self):
+        path = 'cases/case-automacao-imobiliarias-litoral-sp-2026.html'
+        doc = (ROOT/path).read_text(encoding='utf-8')
+        public_url = 'https://praia.digital/' + path
+        self.assertIn(f'<link rel="canonical" href="{public_url}">', doc)
+        self.assertIn('<meta name="robots" content="index, follow">', doc)
+        title = 'Exemplo ilustrativo: automação para imobiliárias | Praia Digital'
+        self.assertIn(f'<title>{title}</title>', doc)
+        self.assertIn(f'<meta property="og:title" content="{title}">', doc)
+        self.assertIn(f'<meta name="twitter:title" content="{title}">', doc)
+        blocks = doc.split('<script type="application/ld+json">')[1:]
+        schemas = [json.loads(block.split('</script>', 1)[0]) for block in blocks]
+        self.assertEqual([s['@type'] for s in schemas], ['Article', 'Organization'])
+        article = schemas[0]
+        self.assertEqual(article['headline'], title)
+        self.assertEqual(article['url'], public_url)
+        for tag in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
+            self.assertIn(f'<meta {tag} content="{article["description"]}">', doc)
+        self.assertIn('Não apresenta resultados de clientes', article['description'])
+        self.assertIn('Cenário hipotético.', doc)
+        self.assertIn('O que medir no teste', doc)
+        self.assertEqual(Links(doc).ids.count('main'), 1)
+        self.assertIn('https://praia.digital/automacao-imobiliarias.html', Links(doc).links)
+        for misleading in ('Resultados mensuráveis', '-38%', '+27%', '+42%', 'Depoimento simulado',
+                           'Redução do tempo de resposta', 'WhatsApp', 'github.com', 'search.google.com'):
+            self.assertNotIn(misleading, doc)
+
+    def test_rental_route_explains_platform_fee_and_avoids_duplicate_costs(self):
+        roi = (ROOT/'apps/simulador-roi-temporada/index.html').read_text(encoding='utf-8')
+        guide = (ROOT/'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        fee_field = roi.split('<label for="plataforma">', 1)[1].split('</div>', 1)[0]
+        self.assertIn('id="plataforma" value="15.5" min="0" max="100" step="any"', fee_field)
+        self.assertIn('aria-describedby="plataforma-help plataforma-error"', fee_field)
+        help_text = fee_field.split('id="plataforma-help">', 1)[1].split('</p>', 1)[0]
+        self.assertEqual(Links(help_text).links, ['https://www.airbnb.com.br/help/article/1857'])
+        self.assertIn('Ganhos → Programados ou Pagos', help_text)
+        self.assertIn('selecione uma transação', help_text)
+        self.assertIn('taxa de serviço descontada do anfitrião', help_text)
+        self.assertIn('O valor inicial é um exemplo', help_text)
+
+        rental = guide.split('id="locar"', 1)[1].split('</section>', 1)[0]
+        compared = rental.split('<h3>Coloque as modalidades lado a lado</h3>', 1)[1].split('</li>', 1)[0]
+        self.assertEqual(Links(compared).links, ['/apps/temporada-ou-anual/'])
+        self.assertIn('a comissão do canal ou a gestão já incluída no percentual', compared)
+        self.assertIn('apenas custos separados, como limpeza e manutenção', compared)
+
     def test_pilot_and_pricing_guide_have_contextual_round_trip(self):
         guide = (ROOT/'apps/guia-de-uso.html').read_text(encoding='utf-8')
         pilot = (ROOT/'ia/marketplaces/piloto/index.html').read_text(encoding='utf-8')
@@ -34,7 +103,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
         self.assertEqual(len(self.slugs), 16)
 
     def test_portfolio_case_keeps_lab_and_pricing_journey_discoverable(self):
-        home = (ROOT/'index.html').read_text(encoding='utf-8')
+        home = (ROOT/'temas/aplicativos.html').read_text(encoding='utf-8')
         portfolio = (ROOT/'cases.html').read_text(encoding='utf-8')
         guide = (ROOT/'apps/guia-de-uso.html').read_text(encoding='utf-8')
         pilot = (ROOT/'ia/marketplaces/piloto/index.html').read_text(encoding='utf-8')
@@ -48,7 +117,6 @@ class CompleteAppNetworkTests(unittest.TestCase):
             self.assertIn(claim, case)
         self.assertEqual(Links(case).links, [
             '/apps/guia-de-uso.html#vender', '/ia/marketplaces/piloto/#laboratorio',
-            'https://github.com/acarolmourad-commits/praia-digital/pull/241',
         ])
         self.assertEqual(Links(guide).ids.count('vender'), 1)
         self.assertEqual(Links(pilot).ids.count('laboratorio'), 1)
@@ -56,16 +124,94 @@ class CompleteAppNetworkTests(unittest.TestCase):
         self.assertEqual(Links(home_discovery).links.count('/ia/marketplaces/piloto/'), 1)
         self.assertEqual(Links(home_discovery).links.count('/cases.html#' + case_id), 1)
 
+    def test_public_portfolio_does_not_link_to_internal_controls(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        for href in Links(portfolio).links:
+            link = urlsplit(href)
+            host = link.hostname or ''
+            segments = link.path.lower().strip('/').split('/')
+            with self.subTest(href=href):
+                self.assertFalse(host == 'github.com' and len(segments) >= 3
+                                 and segments[2] in {'pull', 'pulls', 'actions'})
+                self.assertFalse((host == 'google.com' or host.endswith('.google.com'))
+                                 and (host == 'searchconsole.google.com'
+                                      or link.path.lower().startswith(('/search-console', '/webmasters/tools'))))
+
+    def test_public_access_editorial_case_distinguishes_source_from_inspection(self):
+        case_id = 'praia-acessivel-fonte-e-pendencias'
+        case_path = 'cases/rede-aplicativos-praia-digital.html'
+        study = (ROOT / case_path).read_text(encoding='utf-8')
+        self.assertEqual(Links(study).ids.count(case_id), 1)
+        self.assertEqual(Links(study).links.count('#' + case_id), 1)
+        passage = study.split(f'<section aria-labelledby="{case_id}">', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(Links(passage).links, [
+            'https://www.caraguatatuba.sp.gov.br/pmc/2025/06/praia-acessivel/',
+            '/cidades/caraguatatuba.html#praia-acessivel',
+            '/apps/relatorio-imovel/#evidencias-da-visita',
+            '/apps/guia-de-uso.html#vistoria-para-relatorio',
+        ])
+        for mark in ('Trabalho editorial da Praia Digital', '2026-11-26',
+                     'não confirma as condições do mar no dia', 'Não vistoriamos o local',
+                     'Fontes e datas de confirmação', 'Pontos a confirmar'):
+            self.assertIn(mark, passage)
+        for route, anchor in (('cidades/caraguatatuba.html', 'praia-acessivel'),
+                              ('apps/relatorio-imovel/index.html', 'evidencias-da-visita')):
+            self.assertEqual(Links((ROOT / route).read_text(encoding='utf-8')).ids.count(anchor), 1)
+        guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        instructions = guide.split('id="vistoria-para-relatorio"', 1)[1].split('</aside>', 1)[0]
+        self.assertEqual(Links(instructions).links.count('/' + case_path + '#' + case_id), 1)
+
     def test_each_app_reaches_every_other_app_without_javascript(self):
         for slug in self.slugs:
             page = Links((ROOT/'apps'/slug/'index.html').read_text(encoding='utf-8'))
             for other in self.slugs - {slug}:
                 self.assertIn('/apps/'+other+'/', page.links, slug+' -> '+other)
-            self.assertIn('/#rede-apps', page.links)
             self.assertIn('/apps/guia-de-uso.html', page.links)
             self.assertEqual(page.links.count('#pd-network-title'), 1, slug)
             self.assertEqual(page.ids.count('pd-network-title'),1,slug)
             self.assertEqual(len(page.ids),len(set(page.ids)),slug)
+
+
+    def test_generated_footers_open_current_task_routes_directly(self):
+        destination = '/temas/aplicativos.html#jornadas-apps'
+        theme = Links((ROOT / 'temas/aplicativos.html').read_text(encoding='utf-8'))
+        self.assertEqual(theme.ids.count('jornadas-apps'), 1)
+        self.assertIn('/apps/', theme.links)
+        self.assertIn('/#temas', theme.links)
+        for slug in [None, *sorted(self.slugs)]:
+            with self.subTest(app=slug):
+                source = (ROOT / 'apps' / (slug or '') / 'index.html').read_text(encoding='utf-8')
+                footer_block = source.split('<section class="pd-network"', 1)[1].split('</section>', 1)[0]
+                footer = Links(footer_block)
+                self.assertEqual(footer.links.count(destination), 1)
+                self.assertNotIn('/#rede-apps', footer.links)
+                self.assertIn('>Roteiros por tarefa</a>', footer_block)
+
+    def test_existing_app_breadcrumbs_open_task_routes_directly(self):
+        expected = {
+            'calculadora-consorcio',
+            'custo-de-compra',
+            'planejador-entrada',
+            'renda-para-financiar',
+            'comparador-cidades',
+            'valor-imovel',
+            'calculadora-valorizacao',
+            'temporada-ou-anual',
+            'checklist-vistoria',
+            'calculadora-precificacao-shopee',
+        }
+        destination = '/temas/aplicativos.html#jornadas-apps'
+        found = set()
+        for slug in sorted(self.slugs):
+            with self.subTest(app=slug):
+                source = (ROOT / 'apps' / slug / 'index.html').read_text(encoding='utf-8')
+                self.assertNotIn('/#jornadas-apps', Links(source).links)
+                if slug in expected:
+                    nav = source.split('<nav class="pd-network-nav"', 1)[1].split('</nav>', 1)[0]
+                    self.assertEqual(Links(nav).links, ['/', '/apps/', destination])
+                    self.assertIn('>Roteiros de análise</a>', nav)
+                    found.add(slug)
+        self.assertEqual(found, expected)
 
     def test_apps_return_to_their_catalog_group(self):
         catalog = Links((ROOT / 'apps/index.html').read_text(encoding='utf-8'))
@@ -77,8 +223,21 @@ class CompleteAppNetworkTests(unittest.TestCase):
             for app in group['apps']:
                 with self.subTest(app=app['slug']):
                     page = ROOT / 'apps' / app['slug'] / 'index.html'
-                    links = Links(page.read_text(encoding='utf-8')).links
-                    self.assertEqual(links.count(f'/apps/?objetivo={group_id}#{anchor}'), 1)
+                    source = page.read_text(encoding='utf-8')
+                    href = f'/apps/?objetivo={group_id}#{anchor}'
+                    links = Links(source).links
+                    if app['slug'] == 'revisor-anuncios':
+                        conference_markup = '<section id="conferencia-hospedagem"'
+                        network_markup = '<section class="pd-network" aria-labelledby="pd-network-title">'
+                        self.assertEqual(source.count(conference_markup), 1)
+                        self.assertEqual(source.count(network_markup), 1)
+                        conference = source.split(conference_markup, 1)[1].split('</section>', 1)[0]
+                        network = source.split(network_markup, 1)[1].split('</section>', 1)[0]
+                        self.assertEqual(Links(conference).links.count(href), 1)
+                        self.assertEqual(Links(network).links.count(href), 1)
+                        self.assertEqual(links.count(href), 2)
+                    else:
+                        self.assertEqual(links.count(href), 1)
 
     def test_each_app_opens_the_checklist_for_its_task(self):
         expected = {
@@ -100,7 +259,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
                 self.assertIn('Abrir roteiro:', workflow)
 
     def test_home_and_catalog_promote_every_app_and_shortcuts_resolve(self):
-        for path in ['index.html','apps/index.html']:
+        for path in ['temas/aplicativos.html','apps/index.html']:
             page=Links((ROOT/path).read_text(encoding='utf-8'))
             for slug in self.slugs:self.assertIn('/apps/'+slug+'/',page.links,path)
             for href in page.links:
@@ -122,7 +281,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
                 self.assertTrue(dest.is_file(), href)
                 if target.fragment and dest.suffix == '.html':
                     self.assertIn(target.fragment, Links(dest.read_text(encoding='utf-8')).ids, href)
-        for source in ['index.html', 'apps/index.html']:
+        for source in ['temas/aplicativos.html', 'apps/index.html']:
             self.assertIn('/apps/guia-de-uso.html', Links((ROOT/source).read_text(encoding='utf-8')).links)
 
     def test_legacy_explore_cards_link_to_contextual_praia_digital_resources(self):

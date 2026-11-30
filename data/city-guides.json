@@ -1,6 +1,23 @@
 {
   "reviewed": "2026-11-02",
   "regionalSource": "https://semil.sp.gov.br/sma/gerco/",
+  "accessNotice": {
+    "citySlugs": [
+      "guaruja",
+      "praia-grande",
+      "santos"
+    ],
+    "start": "Se o trajeto passar pelo Sistema Anchieta–Imigrantes, o Governo de São Paulo anunciou que o pedágio eletrônico Siga Fácil começará em 1º de dezembro de 2026, com cobrança nos dois sentidos. Se houver tarifa, a tag ativa será debitada automaticamente; sem tag, consulte o débito pela placa e pague em até 30 dias após a passagem.",
+    "transition": "Quem pagou a tarifa integral na descida pelo sistema entre 15 e 30 de novembro de 2026 e voltar a partir de 1º de dezembro pelo mesmo sistema, com o mesmo veículo, terá a cobrança da subida compensada automaticamente. A concessionária cruza os registros da placa ou da tag; não é preciso pedir a compensação.",
+    "paymentSource": [
+      "https://www.ecoviasimigrantes.com.br/noticias/releases-institucionais/pedagio-eletronico-siga-facil-comeca-a-operar-no-sistema-anchieta-imigrantes-em-1o-de-dezembro-266431",
+      "Consulte os canais de pagamento da Ecovias Imigrantes"
+    ],
+    "transitionSource": [
+      "https://www.casacivil.sp.gov.br/sec_casa_civil/noticias/sistemaanchietaimigrantes",
+      "Confira o comunicado do Governo de São Paulo de 30/11"
+    ]
+  },
   "cities": [
     {
       "slug": "ubatuba",
@@ -22,11 +39,66 @@
       "visit": "Inclua a orla da Martim de Sá e o Camaroeiro na visita de reconhecimento. Observe a distância entre esses pontos e o imóvel, sem usar a localização turística como promessa de retorno.",
       "check": "Teste os deslocamentos entre a moradia, o trabalho e os serviços que utiliza. Uma visita à orla não substitui a avaliação da rua e do prédio.",
       "source": "https://www.caraguatatuba.sp.gov.br/pmc/2022/02/prefeitura-de-caraguatatuba-revitaliza-arcos-da-martim-de-sa/",
-      "sourceLabel": "Prefeitura de Caraguatatuba — referências urbanas de Martim de Sá"
+      "sourceLabel": "Prefeitura de Caraguatatuba — referências urbanas de Martim de Sá",
+      "accessibleBeachService": {
+        "title": "Praia Acessível na Praia do Centro",
+        "summary": "Ao lado da Praça da Cultura, na Avenida Arthur Costa Filho, a Prefeitura oferece banho de mar assistido e gratuito para pessoas com deficiência ou pessoas idosas, com cadeira de rodas aquática adaptada e equipe de apoio.",
+        "access": "Para atendimento individual aos sábados e domingos, das 9h às 16h, faça um cadastro simples no local. Grupos devem agendar com antecedência na SEPEDI; a sexta-feira é reservada prioritariamente a grupos institucionais agendados.",
+        "planning": "Antes de sair, confirme os horários e as condições de atendimento com a Prefeitura. O acesso ao mar depende das condições no dia e da orientação da equipe.",
+        "source": [
+          "https://www.caraguatatuba.sp.gov.br/pmc/2025/06/praia-acessivel/",
+          "Carta de Serviços da Prefeitura de Caraguatatuba"
+        ]
+      },
+      "trafficNotice": {
+        "id": "tamoios-2026-11-29",
+        "title": "Tamoios: operação prevista para 29/11/2026",
+        "date": "2026-11-29",
+        "dateLabel": "domingo, 29 de novembro de 2026",
+        "entries": [
+          [
+            "Às 3h:",
+            " fechamento dos túneis da Serra Nova e dos Contornos Norte e Sul. Até 9h30, a Serra Antiga fica com uma faixa em cada sentido."
+          ],
+          [
+            "A partir das 9h30:",
+            " reabertura anunciada da Serra Nova apenas no sentido São José dos Campos, com acesso pela região do Hospital Regional, em Caraguatatuba."
+          ],
+          [
+            "Até as 12h:",
+            " ambos os Contornos permanecem fechados. A alternativa indicada para São Sebastião e para a Serrinha de Massaguaçu, no sentido Ubatuba, é a Rio-Santos (SP-055)."
+          ]
+        ],
+        "dateLimit": "29/11/2026",
+        "sources": [
+          [
+            "https://www23.concessionariatamoios.com.br/noticias/show/2228/contornos-e-serra-nova-serao-bloqueados-para-nova-prova-de-ciclismo-domingo-(29-nov)",
+            "Concessionária Tamoios"
+          ],
+          [
+            "https://www.caraguatatuba.sp.gov.br/pmc/2026/11/contornos-norte-e-sul-e-serra-nova-da-tamoios-terao-bloqueios-no-domingo-para-prova-de-ciclismo/",
+            "Prefeitura de Caraguatatuba"
+          ]
+        ]
+      }
     },
     {
       "slug": "sao-sebastiao",
       "name": "São Sebastião",
+      "historicCenterTour": {
+        "title": "Visitas monitoradas ao Centro Histórico",
+        "summary": "A Secretaria de Turismo oferece visitas monitoradas gratuitas para grupos de turistas no Centro Histórico. O roteiro passa por referências como a Igreja Matriz e a Casa da Cultura.",
+        "help": "Para saber como participar, procure a Casa da Cultura, no Centro Histórico, ou ligue para",
+        "phone": [
+          "tel:+551238924604",
+          "(12) 3892-4604"
+        ],
+        "planning": "Confirme os horários e a disponibilidade antes de planejar a visita.",
+        "source": [
+          "https://www.turismosaosebastiao.com.br/noticias/prefeitura-de-sao-sebastiao-oferece-visitas-monitoradas-pelo-centro-historico-para-estudantes-e-turistas",
+          "Orientações do Turismo de São Sebastião"
+        ]
+      },
       "region": "Litoral Norte",
       "intro": "Escolher a praia e o trecho da costa é parte da escolha do imóvel. Maresias é uma das referências locais, mas não representa toda a cidade.",
       "local": "Maresias fica entre Boiçucanga e Paúba, no eixo da Rio–Santos. O portal de turismo destaca a ligação da praia com o surf e os serviços de hospedagem e alimentação.",
@@ -37,6 +109,14 @@
     },
     {
       "slug": "ilhabela",
+      "localEntrepreneursCatalog": {
+        "title": "O Negócio Delas: catálogo de empreendedoras",
+        "summary": "O catálogo digital gratuito reúne produtos e serviços de negócios liderados por mulheres do Litoral Norte e região. Organizado por município, o material é uma iniciativa do Sebrae em parceria com a Prefeitura de Ilhabela.",
+        "source": [
+          "https://www.ilhabela.sp.gov.br/portal/noticias/0/3/18642/ilhabela-lanca-catalogo-digital-de-empreendedoras-da-regiao",
+          "Conheça o catálogo no anúncio da Prefeitura de Ilhabela"
+        ]
+      },
       "name": "Ilhabela",
       "region": "Litoral Norte",
       "intro": "A localização na ilha e os deslocamentos fazem parte da decisão. Compare a rotina pretendida com o acesso ao imóvel e aos serviços.",
@@ -48,6 +128,18 @@
     },
     {
       "slug": "bertioga",
+      "visitAgenda": [
+        "/eventos-litoral-paulista-2026-2027/agenda-eventos-bertioga.html",
+        "Agenda de Bertioga"
+      ],
+      "itaguareTrail": {
+        "title": "Trilha do Itaguaré: Relíquias do Passado",
+        "summary": "A Prefeitura de Bertioga informa um percurso de 1 a 2 km, com duração estimada de 1h30 a 2h. A monitoria é opcional. Confira as condições de acesso e as orientações atualizadas antes de sair.",
+        "source": [
+          "https://www.bertioga.sp.gov.br/turismo/pontos-turisticos/trilhas/trilha-do-veu-da-noiva",
+          "Consulte a ficha da trilha na Prefeitura de Bertioga"
+        ]
+      },
       "name": "Bertioga",
       "region": "Baixada Santista",
       "intro": "Enseada, Riviera de São Lourenço e praias como Itaguaré e Guaratuba ajudam a orientar a pesquisa por diferentes trechos do município.",
@@ -71,6 +163,19 @@
     {
       "slug": "santos",
       "name": "Santos",
+      "ilhaDianaVisit": {
+        "title": "Ilha Diana: turismo de base comunitária",
+        "summary": "Na parte continental de Santos, a comunidade caiçara da Ilha Diana recebe visitantes em passeios agendados, conduzidos por moradores, com manguezais e educação ambiental como parte da experiência.",
+        "access": "O embarque no Centro Histórico fica atrás da Alfândega, junto à Praça da República. Antes de sair, combine o passeio e confirme a ida e a volta pelos canais indicados pelo portal municipal de turismo.",
+        "source": [
+          "https://www.turismosantos.com.br/pt-br/ilhadiana",
+          "Planejar a visita pelo Turismo Santos"
+        ],
+        "pier": [
+          "https://www.santos.sp.gov.br/?q=node/163190",
+          "Prefeitura de Santos: acesso à Ilha Diana"
+        ]
+      },
       "region": "Baixada Santista",
       "intro": "A orla e seus jardins são referências para localizar bairros, mas a pesquisa de moradia deve incluir os trajetos e os serviços usados durante a semana.",
       "local": "Os jardins da orla acompanham o trecho entre José Menino e Ponta da Praia. Além da paisagem, reúnem monumentos e uma ciclovia, conforme o portal municipal de turismo.",
@@ -103,6 +208,12 @@
     },
     {
       "slug": "praia-grande",
+      "reviewed": "2026-11-29",
+      "neighborhoodMap": {
+        "summary": "A prefeitura lista 32 bairros. Tupi e Tupiry, por exemplo, têm mapas próprios.",
+        "article": ["/blog/praia-grande-bairros-imoveis-2026.html", "Veja os bairros na ordem municipal e confira a quadra no mapa de divisas"],
+        "source": ["https://www2.praiagrande.sp.gov.br/Cidade/mapa", "Prefeitura de Praia Grande — mapa do município e divisas dos bairros"]
+      },
       "name": "Praia Grande",
       "region": "Baixada Santista",
       "intro": "A escolha do bairro e da distância até os serviços ajuda a tornar a busca na orla mais concreta. Canto do Forte é uma das referências de visita.",
@@ -175,6 +286,15 @@
       "local": "Cananéia integra o Complexo Estuarino-Lagunar com Iguape e Ilha Comprida. O portal municipal oferece canais de turismo e planejamento que ajudam a conferir o destino antes da visita.",
       "visit": "Planeje o deslocamento até o endereço exato e consulte os canais locais sobre travessias e passeios. Uma referência a Cananéia em um anúncio não esclarece, sozinha, como chegar ao imóvel.",
       "check": "Diferencie o uso pretendido para moradia de uma estadia turística. Verifique acesso, serviços e situação documental antes de projetar despesas ou receitas de locação.",
+      "islandVisitorAccess": {
+        "title": "Como visitar o Parque Estadual da Ilha do Cardoso",
+        "access": "A sede administrativa do parque fica na área urbana de Cananéia. Os núcleos de visitação Perequê e Marujá ficam na ilha e só são acessíveis por barco. Ir à sede não é o mesmo que chegar a um dos núcleos.",
+        "planning": "Antes de sair, confirme como chegar de barco ao núcleo escolhido. O guia estadual recomenda combinar a visita com antecedência, especialmente para grupos, excursões e períodos de maior procura.",
+        "source": [
+          "https://guiadeareasprotegidas.sp.gov.br/ap/parque-estadual-ilha-do-cardoso/",
+          "Guia oficial do Parque Estadual da Ilha do Cardoso"
+        ]
+      },
       "source": "https://cananeia.sp.gov.br/",
       "sourceLabel": "Prefeitura de Cananéia — canais municipais"
     }

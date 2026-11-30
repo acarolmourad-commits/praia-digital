@@ -2,18 +2,19 @@
   "index.html": {
     "heading_id": null,
     "scripts": [
+      "<script defer src=\"/js/pd-navigation.js?v=4\">",
       "<script src=\"/js/property-search.js\" defer>",
-      "<script src=\"/js/home-search.js\" defer>",
-      "<script src=\"https://praia.digital/js/shared.js?v=2.0\" defer>"
+      "<script src=\"/js/home-search.js\" defer>"
     ],
     "controls": [
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
+      "<button aria-controls=\"pd-site-menu\" aria-expanded=\"false\" aria-label=\"Abrir menu de navegação\" class=\"pd-site-toggle\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-0\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-1\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-2\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-3\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-4\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
       "<select id=\"finalidade\" name=\"finalidade\" required>",
-      "<input type=\"search\" name=\"q\" id=\"q\" aria-label=\"Busca inteligente de imóveis\" placeholder=\"Ex.: apartamento de 2 quartos em Bertioga, perto da praia, com potencial para temporada\">",
+      "<input type=\"search\" name=\"q\" id=\"q\" placeholder=\"Ex.: apartamento de 2 quartos em Bertioga\">",
       "<button class=\"btn\" type=\"submit\">"
     ]
   },
@@ -21,12 +22,12 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/shared.js\">",
-      "<script defer src=\"/js/app-catalog.js?v=be4366bb22df\">",
+      "<script defer src=\"/js/app-catalog.js?v=c010e25e21b9\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
-      "<input id=\"app-query\" type=\"search\" maxlength=\"100\" placeholder=\"Ex.: revisar anúncio\" aria-controls=\"catalogo-apps\" aria-describedby=\"app-query-help\" autocomplete=\"off\">",
-      "<select id=\"app-goal\" aria-controls=\"catalogo-apps\">",
+      "<input id=\"app-query\" type=\"search\" maxlength=\"100\" placeholder=\"Ex.: revisar anúncio\" aria-controls=\"catalogo-apps app-resource-results\" aria-describedby=\"app-query-help\" autocomplete=\"off\">",
+      "<select id=\"app-goal\" aria-controls=\"catalogo-apps app-resource-results\">",
       "<button id=\"app-clear\" type=\"button\">",
       "<button id=\"app-jump-results\" type=\"button\" aria-controls=\"catalogo-apps\" hidden>",
       "<button type=\"button\" id=\"app-print\">",
@@ -171,13 +172,13 @@
   "apps/valor-imovel/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:e6702723c7840d3d06d94eafb61cae4d3783930d3866e7c774efa537d30b1416",
+      "<script> sha256:a1cb9d0d15efdba0ca1f354eb71c67cba3319ee2281ed0be69e587932d0a4955",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
-      "<select id=\"cidade\">",
-      "<input type=\"number\" id=\"area\" value=\"105\">",
+      "<select id=\"cidade\" aria-describedby=\"referencia-ajuda\">",
+      "<input type=\"number\" id=\"area\" value=\"105\" required step=\"any\" aria-describedby=\"area-ajuda area-erro\">",
       "<select id=\"quartos\">",
       "<select id=\"estado\">",
       "<input type=\"checkbox\" id=\"frente\">",
@@ -185,7 +186,7 @@
       "<input type=\"checkbox\" id=\"cond\">",
       "<input type=\"checkbox\" id=\"mobilia\">",
       "<input type=\"checkbox\" id=\"vaga\">",
-      "<button onclick=\"calc()\">"
+      "<button type=\"submit\">"
     ]
   },
   "apps/calculadora-valorizacao/index.html": {
@@ -261,7 +262,7 @@
   "apps/oficina-ia-imobiliaria/index.html": {
     "heading_id": null,
     "scripts": [
-      "<script type=\"module\" src=\"./app.mjs?v=af79b518ae9f\">"
+      "<script type=\"module\" src=\"./app.mjs?v=e85ddad480c0\">"
     ],
     "controls": [
       "<input data-oficina-control disabled name=\"tipo\" maxlength=\"500\" placeholder=\"Apartamento, casa, sala comercial…\" required>",
@@ -292,13 +293,13 @@
     "heading_id": "title",
     "scripts": [
       "<script src=\"core.js\" defer>",
-      "<script src=\"app.js\" defer>",
-      "<script src=\"accommodation.js\" defer>"
+      "<script src=\"app.js?v=aa994c35015e\" defer>",
+      "<script src=\"accommodation.js?v=74c6954c46c3\" defer>"
     ],
     "controls": [
       "<button id=\"example\" type=\"button\" class=\"button secondary\" disabled>",
       "<input id=\"property\" type=\"text\" maxlength=\"120\" placeholder=\"Ex.: código interno do imóvel\" autocomplete=\"off\">",
-      "<input id=\"confirmed\" type=\"checkbox\">",
+      "<input id=\"confirmed\" type=\"checkbox\" aria-describedby=\"reconfirmar-ficha\">",
       "<button class=\"button primary\" type=\"submit\">",
       "<button class=\"button secondary\" id=\"clear\" type=\"button\">",
       "<button id=\"copy\" type=\"button\" class=\"button secondary\" disabled>",
@@ -307,6 +308,9 @@
       "<input id=\"accommodation-name\" type=\"text\" maxlength=\"120\" placeholder=\"Ex.: Suíte jardim\">",
       "<input id=\"accommodation-source-one\" type=\"text\" maxlength=\"500\" placeholder=\"Nome do canal, link ou referência\">",
       "<input id=\"accommodation-source-two\" type=\"text\" maxlength=\"500\" placeholder=\"Nome do canal, link ou referência\">",
+      "<input id=\"accommodation-date-one\" type=\"date\" aria-describedby=\"accommodation-dates-help\">",
+      "<input id=\"accommodation-date-two\" type=\"date\" aria-describedby=\"accommodation-dates-help\">",
+      "<input type=\"checkbox\">",
       "<input type=\"checkbox\">",
       "<input type=\"checkbox\">",
       "<input type=\"checkbox\">",
@@ -315,13 +319,16 @@
       "<button id=\"accommodation-generate\" type=\"button\" class=\"button primary\" disabled>",
       "<button type=\"reset\" class=\"button secondary\">",
       "<textarea id=\"accommodation-text\" rows=\"12\" readonly>",
-      "<button id=\"accommodation-copy\" type=\"button\" class=\"button secondary\">"
+      "<button id=\"accommodation-copy\" type=\"button\" class=\"button secondary\">",
+      "<textarea id=\"accommodation-pending\" rows=\"5\" readonly>",
+      "<button id=\"accommodation-first-pending\" type=\"button\" class=\"button secondary\">",
+      "<button id=\"accommodation-copy-pending\" type=\"button\" class=\"button secondary\">"
     ]
   },
   "apps/relatorio-imovel/index.html": {
     "heading_id": null,
     "scripts": [
-      "<script> sha256:b48a3b91492e24d89044ffeff299535b5b89f4798badd2b55a0f6e0b06e07462"
+      "<script> sha256:b25f0df34274af5bbbd326d225d7aa067ba9e26e95fe56433184aa1376d9159f"
     ],
     "controls": [
       "<input disabled id=\"partner\" name=\"partner\" maxlength=\"100\" placeholder=\"Nome comercial\">",
@@ -345,6 +352,7 @@
       "<button disabled type=\"button\" id=\"download-report\" aria-describedby=\"download-help\">",
       "<button disabled type=\"button\" id=\"load-example\">",
       "<button disabled type=\"button\" id=\"clear-report\">",
+      "<input type=\"checkbox\" id=\"only-pending\">",
       "<textarea id=\"agenda-text\" readonly rows=\"7\" aria-describedby=\"agenda-help\" placeholder=\"A pauta aparece quando você registra uma fonte, uma dúvida ou um próximo passo.\">",
       "<button id=\"copy-agenda\" type=\"button\" disabled>"
     ]
@@ -352,13 +360,13 @@
   "apps/calculadora-precificacao-shopee/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:1c4a2c1f1cdbb5bfc3fbec4b2ed85e8ccda1adfebff8b7c09738208778a022e6"
+      "<script> sha256:e6aecc4c0479d4977e3804b7dabca597f00824b39e9c600f0a500935c540028c"
     ],
     "controls": [
       "<select id=\"plat\">",
       "<input id=\"custo\" type=\"number\" min=\"0\" step=\"0.01\" placeholder=\"41.00\">",
       "<input id=\"preco\" type=\"number\" min=\"0\" step=\"0.01\" placeholder=\"69.90\">",
-      "<input id=\"afiliado\" type=\"number\" min=\"0\" max=\"100\" step=\"0.1\" value=\"10\">",
+      "<input id=\"afiliado\" type=\"number\" min=\"0\" max=\"100\" step=\"0.01\" value=\"0\" aria-describedby=\"tt-input-note\">",
       "<input id=\"margemAlvo\" type=\"number\" min=\"0\" max=\"99.99\" step=\"0.01\" value=\"15\">",
       "<input id=\"frete\" type=\"number\" min=\"0\" step=\"0.01\" value=\"0\">",
       "<button class=\"btn\" onclick=\"calc()\">"

@@ -77,6 +77,9 @@
     .template-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .template{border:1px solid var(--line);border-radius:.8rem;padding:1rem;min-width:0}
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
+    .template [role="note"] a{text-decoration:underline}
+    .template [role="note"] a:focus-visible{outline-color:currentColor}
+    #msg-checkin,#msg-pedido-recebido{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -125,7 +128,7 @@
       <h2 id="tools-title">Ferramentas para usar agora</h2>
       <p class="lead">Recursos rápidos para reduzir esquecimentos, padronizar a comunicação e acompanhar o desempenho da operação.</p>
       <div class="grid">
-        <article class="card"><span class="icon" aria-hidden="true">💬</span><h3>Mensagens prontas</h3><p>Textos editáveis para confirmação, chegada, regras da casa e pós-estadia. Copie e adapte à sua propriedade.</p><a href="#mensagens">Abrir biblioteca de mensagens ↓</a></article>
+        <article class="card"><span class="icon" aria-hidden="true">💬</span><h3>Mensagens prontas</h3><p>Textos editáveis para pedidos recebidos, confirmação da reserva, chegada, regras da casa e pós-estadia. Copie e adapte à sua propriedade.</p><a href="#mensagens">Abrir biblioteca de mensagens ↓</a></article>
         <article class="card"><span class="icon" aria-hidden="true">🧹</span><h3>Checklist operacional</h3><p>Revise limpeza, manutenção, acesso e preparação do imóvel antes de cada entrada.</p><a href="#checklist">Abrir checklist ↓</a></article>
         <article class="card"><span class="icon" aria-hidden="true">📈</span><h3>Calculadora de receita</h3><p>Estime receita bruta, custos informados e resultado operacional mensal.</p><a href="#calculadora">Calcular cenário ↓</a></article>
         <article class="card"><span class="icon" aria-hidden="true">🧭</span><h3>Diagnóstico guiado</h3><p>Faça uma autoavaliação dos processos e receba próximos passos sugeridos.</p><a href="#diagnostico">Avaliar minha operação ↓</a></article>
@@ -139,19 +142,27 @@
       <p class="lead">Os modelos são exemplos editáveis. Confirme horários, regras, endereço e instruções antes de enviar ao hóspede.</p>
       <div class="template-list">
         <article class="template">
+          <h3 id="msg-pedido-recebido" tabindex="-1">Pedido recebido (reserva ainda não confirmada)</h3>
+          <p id="texto-pedido-recebido">Olá, [nome]! Recebemos seu pedido para [datas solicitadas]. A reserva ainda não está confirmada. Vamos verificar a disponibilidade e as condições. Podemos combinar um retorno por este canal até [data e horário]?</p>
+          <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="texto-pedido-recebido" aria-label="Copiar mensagem de pedido recebido">Copiar mensagem</button></div>
+          <p class="hint">Ainda faltam datas ou a configuração dos quartos? <a href="/ia/ia-atendimento.html#triagem-grupo-evento">Veja como organizar uma consulta fictícia de grupo</a> antes de adaptar a mensagem.</p>
+        </article>
+        <article class="template">
           <h3>1. Confirmação da reserva</h3>
           <p id="msg-confirm">Olá, [nome]! Agradecemos por escolher nosso imóvel. Sua reserva está confirmada para [data de entrada] a [data de saída], para [número] hóspedes. Em breve enviaremos as orientações de chegada. Se tiver alguma dúvida, estamos à disposição!</p>
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-confirm">Copiar mensagem</button></div>
         </article>
         <article class="template">
           <h3>2. Instruções de chegada</h3>
-          <p id="msg-checkin">Olá, [nome]! Para sua chegada em [data], o check-in começa às [horário]. Endereço: [endereço]. Acesso: [instruções seguras enviadas em canal apropriado]. Wi-Fi: [orientação]. Em caso de necessidade, entre em contato por [canal]. Boa estadia!</p>
+          <p id="msg-checkin">Olá, [nome]! Para sua chegada em [data], o check-in é das [início] às [fim]. Seu horário previsto é [horário previsto]; pode confirmá-lo? Se houver atraso ou previsão de chegar fora da janela, avise pelo [canal confirmado] para combinarmos a chegada. Endereço: [endereço]. Enviaremos as instruções de acesso separadamente, pelo canal combinado. Boa estadia!</p>
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-checkin">Copiar mensagem</button></div>
+          <p class="hint" role="note">Se o hotel ou a pousada usa a <strong>FNRH Digital</strong>, a recepção pode oferecer o link ou o QR Code do estabelecimento para que o hóspede preencha a ficha antes da chegada ou no balcão. O portal do Ministério do Turismo é gratuito e pode ser usado sem software de gestão hoteleira. <a href="https://www.gov.br/turismo/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/ficha-nacional-de-registro-de-hospedes/faq">Consulte as perguntas frequentes sobre a FNRH Digital</a>.</p>
         </article>
         <article class="template">
           <h3>3. Regras e cuidados com o imóvel</h3>
-          <p id="msg-rules">Olá! Para que todos tenham uma boa experiência, pedimos atenção às regras da casa: [horário de silêncio], [limite de hóspedes], [política para visitantes], [descarte de lixo] e [orientações para áreas comuns]. Obrigado por cuidar do espaço!</p>
+          <p id="msg-rules">Olá! Lembramos as regras informadas no anúncio: [horário de silêncio], [limite de hóspedes] e [orientação para áreas comuns]. As lixeiras para separação do lixo ficam em [local dentro da acomodação]. Obrigado por cuidar do espaço!</p>
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-rules">Copiar mensagem</button></div>
+          <p class="hint" role="note">Antes de enviar, mantenha apenas as regras que o hóspede já pôde ler no anúncio. Veja <a href="/blog/novidades-airbnb-regras-da-casa-e-checkout.html">quais tarefas de checkout o Airbnb permite</a>.</p>
         </article>
         <article class="template">
           <h3>4. Agradecimento pós-estadia</h3>
@@ -229,15 +240,17 @@
 
     <section id="guias" aria-labelledby="guides-title">
       <h2 id="guides-title">Guias, outras centrais e próximos passos</h2>
+      <p>Vai ajustar o cancelamento para um feriado? Na Stays, a política por período vale para todos os anúncios da conexão Airbnb. Veja <a href="/blog/novidades-stays-cancelamento-airbnb-por-periodo.html">como escolher as datas e conferir a política após a sincronização</a>.</p>
       <p class="lead">Quantas noites você consegue oferecer no ano depois de descontar o uso próprio e a manutenção? Use esse número no <a href="/apps/simulador-roi-temporada/">simulador de retorno da temporada</a>. Se quiser comparar as duas formas de locação, escolha um mês, estime as noites ocupadas nesse período e <a href="/apps/temporada-ou-anual/">compare temporada e aluguel anual</a>.</p>
       <p>Se a limpeza apareceu entre as prioridades, consulte o <a href="#checklist">checklist de preparação do imóvel</a>. Veja também <a href="/cases/rede-aplicativos-praia-digital.html#diagnostico-hospedagem">como reproduzir o diagnóstico e preparar a vistoria</a>.</p>
+      <p>Vai cadastrar uma categoria? Compare o nome e a configuração das camas no site e no canal de reservas. <a href="/apps/revisor-anuncios/#conferencia-hospedagem">Registre a conferência por acomodação no Revisor</a>. O aplicativo não consulta as plataformas.</p>
       <div class="grid">
         <article class="card"><span class="icon" aria-hidden="true">📖</span><h3>Guias de anfitriões</h3><p>Consulte conteúdos de apoio para organizar a operação e a experiência do hóspede.</p><a href="tutoriais-anfitrioes.html">Acessar tutoriais →</a></article>
         <article class="card"><span class="icon" aria-hidden="true">🏡</span><h3>Central Airbnb</h3><p>Recursos e orientações para anfitriões que usam Airbnb.</p><a href="central-airbnb.html">Abrir Central Airbnb →</a></article>
         <article class="card"><span class="icon" aria-hidden="true">💹</span><h3>Central PriceLabs</h3><p>Explore conteúdos relacionados a precificação dinâmica e análise de demanda.</p><a href="/anfitrioes/central-priceplabs.html">Abrir Central PriceLabs →</a></article>
         <article class="card"><span class="icon" aria-hidden="true">🧑‍💼</span><h3>Serviços para anfitriões</h3><p>Conheça opções de otimização de anúncios, precificação e apoio operacional.</p><a href="index.html#servicos">Ver serviços disponíveis →</a></article>
         <article class="card"><span class="icon" aria-hidden="true">✉️</span><h3>Fale por e-mail</h3><p>Descreva o imóvel, sua necessidade e a ajuda que procura.</p><a href="mailto:comercial@praia.digital?subject=Central%20Stays%20-%20solicita%C3%A7%C3%A3o%20de%20informa%C3%A7%C3%B5es">comercial@praia.digital →</a></article>
-        <article class="card"><span class="icon" aria-hidden="true">💬</span><h3>Converse pelo WhatsApp</h3><p>Tire dúvidas sobre serviços e confirme escopo, disponibilidade e condições.</p><a href="https://wa.me/5511954346288?text=Ol%C3%A1%2C%20acessei%20a%20Central%20Stays%20da%20Praia%20Digital%20e%20quero%20informa%C3%A7%C3%B5es%20sobre%20os%20servi%C3%A7os." target="_blank" rel="noopener noreferrer">Iniciar conversa →</a></article>
+        <article class="card"><span class="icon" aria-hidden="true">💬</span><h3>Dúvidas sobre serviços</h3><p>Pergunte por e-mail sobre escopo, disponibilidade e condições.</p><a href="https://wa.me/5511954346288?text=Ol%C3%A1%2C%20acessei%20a%20Central%20Stays%20da%20Praia%20Digital%20e%20quero%20informa%C3%A7%C3%B5es%20sobre%20os%20servi%C3%A7os." target="_blank" rel="noopener noreferrer">Abrir rascunho de e-mail →</a></article>
       </div>
     </section>
 

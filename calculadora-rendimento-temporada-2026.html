@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Calculadora de Rendimento — Aluguel de Temporada 2026 | Praia Digital</title>
 <link rel="canonical" href="https://praia.digital/calculadora-rendimento-temporada-2026.html">
-<meta name="description" content="Calculadora gratuita de rendimento de aluguel de temporada no litoral de SP (2026): diárias reais por cidade, custos, taxas de plataforma, ocupação média e simulação líquida passo a passo.">
+<meta name="description" content="Simule a receita bruta e o resultado após um desconto fixo na locação de temporada, com parâmetros predefinidos e ocupação informada. Não é cotação.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Calculadora de Rendimento — Aluguel de Temporada 2026 | Praia Digital">
-<meta property="og:description" content="Simule o rendimento bruto e líquido do seu imóvel de temporada no litoral de SP com dados de referência 2026.">
+<meta property="og:description" content="Compare cenários de locação de temporada com parâmetros predefinidos, sem cotação de diária, previsão de ocupação ou garantia de resultado.">
 <meta property="og:url" content="https://praia.digital/calculadora-rendimento-temporada-2026.html">
 <meta property="og:image" content="https://praia.digital/img/default-home.jpg">
 <meta name="robots" content="index, follow">
@@ -50,18 +50,51 @@
   summary{cursor:pointer;font-weight:600;color:#fff}
 </style>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"Temporada vale mais a pena que aluguel anual?","acceptedAnswer":{"@type":"Answer","text":"Depende da ocupação. Com 50% ou mais de ocupação e boa gestão, a temporada no litoral de SP costuma render mais que o aluguel anual, mas exige mais trabalho e custos operacionais."}},
-{"@type":"Question","name":"Qual ocupação é realista para quem está começando?","acceptedAnswer":{"@type":"Answer","text":"No primeiro ano, 40% a 50%. Anúncios maduros e bem avaliados chegam a 60–70%."}},
-{"@type":"Question","name":"Os valores de referência já descontam taxas?","acceptedAnswer":{"@type":"Answer","text":"Não. São diárias brutas. Desconte 15–25% de taxas de plataforma e custos operacionais."}},
-{"@type":"Question","name":"Preciso declarar o rendimento de temporada?","acceptedAnswer":{"@type":"Answer","text":"Sim. Pessoa física declara via carnê-leão e no Imposto de Renda."}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Temporada vale mais a pena que aluguel anual?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Este cálculo não responde para um imóvel real. A temporada tem um desconto fixo de 25%, enquanto o cenário anual não desconta despesas. Compare receitas e custos dos dois modelos no mesmo período, com dados do seu imóvel."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Qual ocupação usar para testar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Informe uma hipótese. O campo começa em 50% apenas para facilitar o teste, não como estimativa. Como a ferramenta usa 365 dias, considere esse denominador: 100 noites vendidas no ano correspondem a cerca de 27% aqui, mesmo que você bloqueie parte do calendário."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Os valores predefinidos são cotações?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Não. As diárias e os valores do aluguel anual são parâmetros do simulador sem fonte ou amostra comprovada. Não use esses valores como cotação nem como média da cidade."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O resultado já desconta todas as despesas e tributos?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Não. O cálculo tira 25% da receita de temporada como hipótese única. Não calcula taxas reais de plataforma, despesas do imóvel nem tributos. Confirme as regras e despesas do seu caso antes de usar o resultado para decidir."
+      }
+    }
+  ]
+}
 </script>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>🧮 Calculadora de Rendimento — Aluguel de Temporada</h1>
-    <p>Litoral de São Paulo · Dados de referência 2026 · Gratuita</p>
+    <p>Simulação gratuita com parâmetros predefinidos. Não são cotações de mercado.</p>
   </header>
 
   <form id="calcForm" onsubmit="return false;">
@@ -82,15 +115,9 @@
         <select id="quartos">
           <option value="0">1</option><option value="1" selected>2</option><option value="2">3</option><option value="3">4+</option>
         </select>
-        <label for="ocupacao">Ocupação estimada (%) — comece com 50</label>
+        <label for="ocupacao">Hipótese de ocupação (%)</label>
         <input id="ocupacao" type="number" min="1" max="95" value="50">
-      </div>
-      <div class="card">
-        <label for="email">E-mail (para receber a simulação)</label>
-        <input id="email" type="email">
-        <label for="whatsapp">WhatsApp (opcional)</label>
-        <input id="whatsapp" type="tel">
-        <p style="color:var(--muted);font-size:.85rem;margin-top:.8rem">💡 A simulação é instantânea e aparece aqui mesmo na página. Seus dados ficam apenas no seu navegador.</p>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:.8rem">O cálculo usa apenas cidade, número de quartos e ocupação. O resultado aparece nesta página, sem cadastro.</p>
       </div>
     </div>
     <button type="button" id="calcBtn">Calcular potencial</button>
@@ -98,66 +125,29 @@
   </form>
 
   <section class="edu">
-    <h2>📖 Como usar a calculadora (passo a passo)</h2>
-    <div class="step"><b>1. Escolha a cidade e o número de quartos.</b> A diária de referência 2026 é preenchida automaticamente a partir da média de anúncios ativos na cidade.</div>
-    <div class="step"><b>2. Ajuste a ocupação.</b> Se está começando, use 40–50%. Imóvel maduro, bem avaliado e com preço dinâmico: 60–70%. Acima de 75% é exceção.</div>
-    <div class="step"><b>3. Clique em “Calcular potencial”.</b> Você verá o rendimento bruto anual, a estimativa líquida (já descontando taxas e custos típicos) e o comparativo com o aluguel anual da cidade.</div>
-    <div class="step"><b>4. Rode 3 cenários.</b> Refaça com 40% (piso), 55% (realista) e 70% (teto). Decisão boa é decisão com cenários.</div>
+    <h2>📖 Como usar a calculadora</h2>
+    <div class="step"><b>1. Escolha a cidade e o número de quartos.</b> A calculadora usa uma diária fixa da sua tabela interna, sem fonte ou amostra comprovada. A escolha não consulta anúncios ativos.</div>
+    <div class="step"><b>2. Informe uma hipótese de ocupação.</b> O campo começa em 50% apenas para facilitar o teste. Teste percentuais diferentes para ver o efeito no cálculo; eles não representam piso, faixa típica ou teto de mercado.</div>
+    <div class="step"><b>3. Clique em “Calcular potencial”.</b> Compare a receita bruta da temporada, o resultado parcial após o desconto fixo e o valor bruto predefinido do contrato anual.</div>
 
     <h2>📐 Como funciona o cálculo</h2>
-    <p>A fórmula base do mercado de temporada é simples:</p>
-    <div class="hi"><strong>Rendimento bruto anual = diária média × 365 dias × taxa de ocupação</strong><br>
-    Ex.: apartamento de 2 quartos em Santos (diária de referência R$ 280) com 60% de ocupação → R$ 280 × 219 noites ≈ <strong>R$ 61.320/ano (≈ R$ 5.110/mês bruto)</strong>.</div>
-    <p>A calculadora já mostra também a <strong>estimativa líquida</strong>, descontando:</p>
-    <ul>
-      <li><strong>Taxa da plataforma (15%):</strong> o Airbnb migrou a maioria dos anfitriões para a taxa única de ~15–16% (modelo “host-only”) no fim de 2026; Booking e VRBO trabalham entre 15% e 25%.</li>
-      <li><strong>Custos operacionais (~10%):</strong> limpeza entre hóspedes (R$ 130–250 por faxina no litoral), enxoval, manutenção e desgaste (reserve 5–10% da receita).</li>
-    </ul>
-    <p>Fixos como condomínio, IPTU, energia e internet não entram na conta — some-os separadamente, pois variam muito por prédio.</p>
+    <div class="hi"><strong>Noites simuladas = 365 × ocupação, arredondado para o inteiro mais próximo.<br>Receita bruta anual simulada = diária predefinida × noites simuladas.</strong></div>
+    <p>O resultado parcial desconta 25% da receita bruta de temporada de uma só vez. Esse percentual é uma hipótese do modelo; não é uma tarifa de plataforma nem um cálculo das despesas reais. O simulador não apura condomínio, IPTU, energia, internet, manutenção ou tributos do imóvel.</p>
+    <p>A comparação anual usa um valor mensal fixo por cidade multiplicado por 12. O número de quartos não muda esse parâmetro. Não se descontam despesas ou vacância do cenário anual, por isso a diferença mostrada não compara dois resultados líquidos.</p>
 
-    <h2>💡 Por que fazer este cálculo antes de decidir</h2>
+    <h2>🗓️ Como comparar usando dados do seu imóvel</h2>
     <ul>
-      <li><strong>Precificar sem achismo:</strong> o erro mais comum é diária alta demais (imóvel vazio) ou baixa demais (dinheiro na mesa). A referência por cidade ancora seu preço no mercado real.</li>
-      <li><strong>Comparar temporada × aluguel anual:</strong> um 2 quartos na Baixada Santista aluga por ~R$ 2.000–2.500/mês no contrato anual. Com ocupação de 50%+, a temporada costuma superar esse valor — mas exige gestão ativa.</li>
-      <li><strong>Planejar o payback do investimento:</strong> quem compra para renda consegue estimar em quantos anos o aluguel paga o imóvel e comparar cidades antes de fechar negócio.</li>
-      <li><strong>Negociar com dados:</strong> proprietário que conhece seus números negocia melhor com administradoras e plataformas.</li>
-    </ul>
-
-    <h2>🏙️ Referências de mercado 2026 — diárias médias (litoral de SP)</h2>
-    <table class="tb">
-      <tr><th>Cidade</th><th>1 quarto</th><th>2 quartos</th><th>3 quartos</th><th>4+ quartos</th></tr>
-      <tr><td>Santos</td><td>R$ 180</td><td>R$ 280</td><td>R$ 400</td><td>R$ 550</td></tr>
-      <tr><td>Guarujá</td><td>R$ 150</td><td>R$ 240</td><td>R$ 350</td><td>R$ 480</td></tr>
-      <tr><td>São Vicente</td><td>R$ 120</td><td>R$ 200</td><td>R$ 300</td><td>R$ 400</td></tr>
-      <tr><td>Praia Grande</td><td>R$ 130</td><td>R$ 220</td><td>R$ 330</td><td>R$ 450</td></tr>
-      <tr><td>Peruíbe</td><td>R$ 110</td><td>R$ 180</td><td>R$ 280</td><td>R$ 380</td></tr>
-      <tr><td>Itanhaém</td><td>R$ 120</td><td>R$ 200</td><td>R$ 300</td><td>R$ 400</td></tr>
-      <tr><td>Bertioga</td><td>R$ 160</td><td>R$ 260</td><td>R$ 380</td><td>R$ 500</td></tr>
-    </table>
-    <p>Em feriados de alta demanda (Réveillon, Carnaval, feriadões prolongados e janeiro), as diárias sobem <strong>2× a 4×</strong> — uma única semana de Réveillon pode equivaler a 1–2 meses de aluguel anual.</p>
-
-    <h2>🗓️ Sazonalidade real do litoral paulista</h2>
-    <ul>
-      <li><strong>Alta (dez–mar):</strong> janeiro e feriados concentram 35–45% da receita do ano.</li>
-      <li><strong>Média (abr–jun, set–nov):</strong> fins de semana sustentam 25–35% de ocupação para anúncios bem posicionados.</li>
-      <li><strong>Baixa (pós-Carnaval, agosto):</strong> quem tem preço dinâmico e pet friendly mantém caixa; quem não ajusta, fica vazio.</li>
-    </ul>
-
-    <h2>🚀 Como aumentar o rendimento na prática</h2>
-    <ul>
-      <li><strong>Fotos profissionais e anúncio completo:</strong> impacto direto na taxa de ocupação e na diária aceita.</li>
-      <li><strong>Precificação dinâmica:</strong> ajuste diário para fins de semana, feriados e baixa temporada (ferramentas como PriceLabs e Beyond integram com Airbnb).</li>
-      <li><strong>Resposta rápida e self check-in:</strong> melhoram avaliações e posicionamento nas plataformas.</li>
-      <li><strong>Wi-Fi bom, ar-condicionado e enxoval de qualidade:</strong> os itens mais citados em avaliações 5 estrelas no litoral.</li>
-      <li><strong>Reserve fundo de manutenção:</strong> 5–10% da receita evita que um reparo vire prejuízo no mês da alta temporada.</li>
+      <li>Separe os períodos relevantes para seu imóvel e registre, para cada um, quantas noites pretende oferecer. Não trate noites bloqueadas como disponíveis em uma análise do seu calendário.</li>
+      <li>Para comparar preços, olhe imóveis semelhantes nas mesmas datas e confira o total da estadia, o que está incluído e as condições. Preço anunciado não comprova valor efetivamente recebido.</li>
+      <li>Se quiser informar suas próprias diárias, noites disponíveis e custos, abra o <a href="/apps/simulador-roi-temporada/">Simulador de ROI de temporada</a>. As ferramentas não transferem os valores preenchidos.</li>
     </ul>
 
     <h2>❓ Perguntas frequentes</h2>
-    <details><summary>Temporada vale mais a pena que aluguel anual?</summary><p>Depende da ocupação. Com 50%+ de ocupação e gestão organizada, a temporada no litoral de SP costuma render mais que o contrato anual — mas tem mais trabalho e custos (limpeza, plataformas, manutenção).</p></details>
-    <details><summary>Qual ocupação é realista para quem está começando?</summary><p>No primeiro ano, trabalhe com 40–50%. Anúncios maduros, bem avaliados e com preço dinâmico chegam a 60–70%.</p></details>
-    <details><summary>Os valores da tabela já descontam as taxas?</summary><p>Não. São diárias brutas de referência. A simulação já desconta ~25% (plataforma + custos) para mostrar o líquido estimado.</p></details>
-    <details><summary>Preciso declarar esse rendimento?</summary><p>Sim. Receita de aluguel de temporada de pessoa física entra no carnê-leão mensal e na declaração de IR. Consulte um contador.</p></details>
-    <details><summary>Como a Praia Digital pode ajudar?</summary><p>Fazemos a gestão completa ou consultiva do seu imóvel de temporada no litoral: anúncio, precificação dinâmica, atendimento e limpeza. Fale conosco pelo WhatsApp (11) 95434-6288.</p></details>
+    <details><summary>Temporada vale mais a pena que aluguel anual?</summary><p>Este cálculo não responde para um imóvel real. A temporada tem um desconto fixo de 25%, enquanto o cenário anual não desconta despesas. Compare receitas e custos dos dois modelos no mesmo período, com dados do seu imóvel.</p></details>
+    <details><summary>Qual ocupação usar para testar?</summary><p>Informe uma hipótese. O campo começa em 50% apenas para facilitar o teste, não como estimativa. Como a ferramenta usa 365 dias, considere esse denominador: 100 noites vendidas no ano correspondem a cerca de 27% aqui, mesmo que você bloqueie parte do calendário.</p></details>
+    <details><summary>Os valores predefinidos são cotações?</summary><p>Não. As diárias e os valores do aluguel anual são parâmetros do simulador sem fonte ou amostra comprovada. Não use esses valores como cotação nem como média da cidade.</p></details>
+    <details><summary>O resultado já desconta todas as despesas e tributos?</summary><p>Não. O cálculo tira 25% da receita de temporada como hipótese única. Não calcula taxas reais de plataforma, despesas do imóvel nem tributos. Confirme as regras e despesas do seu caso antes de usar o resultado para decidir.</p></details>
+    <details><summary>Como a Praia Digital pode ajudar?</summary><p>Fazemos a gestão completa ou consultiva do seu imóvel de temporada no litoral: anúncio, precificação dinâmica, atendimento e limpeza. Escreva para <a href="mailto:comercial@praia.digital">comercial@praia.digital</a>.</p></details>
   </section>
 
   <div class="disclaimer">
@@ -179,11 +169,11 @@ var DIARIAS = {
   "Itanhaém":    [120,200,300,400],
   "Bertioga":    [160,260,380,500]
 };
-var ANUAL = { // aluguel anual mensal típico (2 quartos) para comparativo
+var ANUAL = { // parâmetro mensal predefinido por cidade para comparativo
   "Santos":2400,"Guarujá":2300,"São Vicente":1800,"Praia Grande":2000,
   "Peruíbe":1500,"Itanhaém":1600,"Bertioga":2200
 };
-var CUSTOS = 0.25; // ~15% plataforma + ~10% operação
+var CUSTOS = 0.25; // desconto único hipotético
 
 function br(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});}
 
@@ -201,21 +191,15 @@ document.getElementById('calcBtn').addEventListener('click', function(){
   var dif = liquido - anualRef;
   out.style.display='block';
   out.innerHTML =
-    '<div class="lbl">Diária de referência ('+cidade+', '+(q+1)+' quarto(s))</div><div class="num">'+br(diaria)+'</div>'
+    '<div class="lbl">Diária predefinida ('+cidade+', categoria '+(q+1)+(q===3?'+':'')+' quarto(s))</div><div class="num">'+br(diaria)+'</div>'
     +'<table>'
-    +'<tr><td>Noites vendidas ('+oc+'% de ocupação)</td><td>'+noites+'</td></tr>'
-    +'<tr><td>Rendimento bruto anual</td><td>'+br(bruto)+'</td></tr>'
-    +'<tr><td>Estimativa líquida (−25% taxas e custos)</td><td>'+br(liquido)+' ('+br(liquido/12)+'/mês)</td></tr>'
-    +'<tr><td>Comparativo: aluguel anual na cidade</td><td>'+br(anualRef)+'</td></tr>'
-    +'<tr><td><b>Diferença estimada (temporada − anual)</b></td><td style="color:'+(dif>=0?'#4ade80':'#facc15')+'">'+br(dif)+'</td></tr>'
+    +'<tr><td>Noites simuladas ('+oc+'% de 365 dias)</td><td>'+noites+'</td></tr>'
+    +'<tr><td>Receita bruta anual simulada</td><td>'+br(bruto)+'</td></tr>'
+    +'<tr><td>Resultado parcial de temporada (−25% fixos)</td><td>'+br(liquido)+' ('+br(liquido/12)+'/mês)</td></tr>'
+    +'<tr><td>Aluguel anual bruto predefinido</td><td>'+br(anualRef)+'</td></tr>'
+    +'<tr><td><b>Diferença simulada (temporada parcial − anual bruto)</b></td><td style="color:'+(dif>=0?'#4ade80':'#facc15')+'">'+br(dif)+'</td></tr>'
     +'</table>'
-    +'<p style="color:var(--muted);font-size:.85rem;margin-top:.8rem">Quer uma análise do seu imóvel com dados do seu bairro? Fale com a Praia Digital no WhatsApp <a href="https://wa.me/5511954346288" style="color:#22d3ee">(11) 95434-6288</a>.</p>';
-  try{
-    var leads = JSON.parse(localStorage.getItem('pd_leads_calc')||'[]');
-    leads.push({ts:new Date().toISOString(),cidade:cidade,quartos:q+1,ocupacao:oc,
-      email:document.getElementById('email').value,whatsapp:document.getElementById('whatsapp').value});
-    localStorage.setItem('pd_leads_calc', JSON.stringify(leads));
-  }catch(e){}
+    +'<p style="color:var(--muted);font-size:.85rem;margin-top:.8rem">Dúvidas sobre o simulador? Escreva para <a href="mailto:comercial@praia.digital" style="color:#22d3ee">comercial@praia.digital</a>.</p>';
 });
 </script>
 </body>
