@@ -329,6 +329,43 @@ async function homepage(page, width) {
     await noOverflow(page, route.href + ' ' + width);
     if (route.href === '/temas/profissionais-e-empresas.html') {
       const theme = origin + route.href;
+      if (width === 320 || width === 390) {
+        const reviewer = '/apps/revisor-anuncios/#input-heading';
+        const link = page.getByRole('link', {name:'compare as duas contagens no Revisor de anúncios', exact:true});
+        assert.equal(await link.getAttribute('href'), reviewer);
+        await link.press('Enter');
+        await page.waitForURL(origin + reviewer);
+        const title = page.getByRole('heading', {name:'Ficha e versões do anúncio', exact:true, level:2})
+          .and(page.locator('#input-heading:target'));
+        await title.waitFor({state:'visible'});
+        const headingLayout = (diagnose = false) => {
+          const heading = document.querySelector('#input-heading:target');
+          const header = document.querySelector('.pd-site-header');
+          if (!heading || !header) return diagnose ? {target:!!heading, header:!!header} : false;
+          const rect = heading.getBoundingClientRect();
+          const menuBottom = header.getBoundingClientRect().bottom;
+          const topElement = document.elementFromPoint(rect.left + Math.min(8, rect.width / 2), rect.top + rect.height / 2);
+          const uncovered = heading.contains(topElement);
+          if (diagnose) return {top:rect.top, bottom:rect.bottom, menuBottom, viewport:innerHeight,
+            uncovered, hit:topElement?.tagName, hitId:topElement?.id};
+          return rect.top >= menuBottom && rect.bottom <= innerHeight && uncovered;
+        };
+        try {
+          await page.waitForFunction(headingLayout, false, {timeout:5000});
+        } catch (error) {
+          const layout = await page.evaluate(headingLayout, true);
+          throw new Error(`Revisor heading obstructed at ${width}px: ${JSON.stringify(layout)}`, {cause:error});
+        }
+        await noOverflow(page, `revisor #input-heading ${width}px`);
+        const firstControl = page.getByRole('button', {name:'Carregar exemplo fictício', exact:true});
+        await page.waitForFunction(() => document.querySelector('#example')?.disabled === false);
+        await page.keyboard.press('Tab');
+        assert(await firstControl.evaluate(button => button === document.activeElement),
+          'first Tab after the deep link goes to the comparison section, not the site menu');
+        await page.goBack();
+        await page.waitForURL(theme);
+        console.log(`${width}px: home → Profissionais → Revisor: título visível, sem sobreposição ou transbordo, primeiro Tab e retorno`);
+      }
       const example = page.getByRole('link', {name:'Veja um exemplo com uma ficha fictícia', exact:true});
       const workshop = page.getByRole('link', {name:'monte o briefing na Oficina gratuita', exact:true});
       assert.equal(await example.getAttribute('href'), '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
