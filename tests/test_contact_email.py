@@ -55,3 +55,22 @@ class EmailContactTest(unittest.TestCase):
     def test_json_ld_keeps_other_identities(self):
         src = '<script type="application/ld+json">{"sameAs":["https://wa.me/5511954346288","https://example.org/id"]}</script>'
         self.assertIn('"sameAs": ["https://example.org/id"]', self.check_output(src))
+
+    def test_riviera_uses_native_email_for_both_contact_purposes(self):
+        relative = Path('bairros/bertioga/riviera.html')
+        source = (Path(__file__).resolve().parents[1] / relative).read_text(encoding='utf-8')
+        self.assertEqual(transform(source, relative), source, 'No deploy-time rewrite is needed')
+        hrefs = Links(source).hrefs
+        email_links = [urlsplit(href) for href in hrefs if href and href.startswith('mailto:')]
+        self.assertEqual(len(email_links), 2)
+        for dest, subject in zip(email_links, [
+            'Consulta sobre imóveis na Riviera de São Lourenço',
+            'Solicitação do guia da Riviera de São Lourenço',
+        ]):
+            self.assertEqual(dest.path, 'comercial@praia.digital')
+            self.assertEqual(parse_qs(dest.query), {'subject': [subject]})
+        self.assertEqual(source.count('id="lm-form"'), 1)
+        self.assertIn('Solicitar o guia por e-mail', source)
+        self.assertIn('revise e envie por lá', source)
+        for legacy in ('id="leadForm"', 'academy.praia.digital/leads', 'localStorage', 'wa.me/5511954346288'):
+            self.assertNotIn(legacy, source)
