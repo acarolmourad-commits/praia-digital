@@ -74,3 +74,25 @@ class EmailContactTest(unittest.TestCase):
         self.assertIn('revise e envie por lá', source)
         for legacy in ('id="leadForm"', 'academy.praia.digital/leads', 'localStorage', 'wa.me/5511954346288'):
             self.assertNotIn(legacy, source)
+
+    def test_riviera_route_contact_is_native_and_separate_from_ads(self):
+        relative = Path('blog/como-chegar-na-riviera-de-sao-lourenco-rotas-dicas-2026.html')
+        source = (Path(__file__).resolve().parents[1] / relative).read_text(encoding='utf-8')
+        def contact_block(text):
+            return text.split('id="contato-sobre-o-guia"', 1)[1].split('<h2>Recomendações para a viagem</h2>', 1)[0]
+        self.assertEqual(source.count('id="contato-sobre-o-guia"'), 1)
+        block = contact_block(source)
+        self.assertEqual(contact_block(transform(source, relative)), block)
+        links = Links(block).hrefs
+        self.assertEqual(len(links), 1)
+        dest = urlsplit(links[0])
+        self.assertEqual((dest.scheme, dest.path), ('mailto', 'comercial@praia.digital'))
+        self.assertEqual(parse_qs(dest.query), {'subject': ['Dúvida sobre o guia de acesso à Riviera de São Lourenço']})
+        self.assertNotIn('Amazon', block)
+        self.assertNotIn('WhatsApp', block)
+        self.assertIn('revise e envie por lá', block)
+        affiliate = source.split('<h2>Recomendações para a viagem</h2>', 1)[1].split('<p class="muted">', 1)[0]
+        amazon = [href for href in Links(affiliate).hrefs if href and 'amazon.com.br' in href]
+        self.assertEqual(len(amazon), 3)
+        self.assertEqual(len(set(amazon)), 3)
+        self.assertTrue(all(parse_qs(urlsplit(href).query).get('tag') == ['praiadigital-20'] for href in amazon))
