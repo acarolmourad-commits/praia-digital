@@ -98,6 +98,20 @@ class NetworkTests(unittest.TestCase):
             with self.subTest(page=path, element='controls'):
                 self.assertEqual(page.controls, expected[path]['controls'])
 
+    def test_same_day_turnover_links_to_report_handoff(self):
+        guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        self.assertEqual(Page(guide).ids.count('troca-no-mesmo-dia'), 1)
+        example = guide.split('id="troca-no-mesmo-dia"', 1)[1].split('</aside>', 1)[0]
+        report_path = '/apps/relatorio-imovel/#evidencias-da-visita'
+        self.assertEqual(Page(example).links.count(report_path), 1)
+        self.assertIn('/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas', Page(example).links)
+        self.assertIn('/anfitrioes/central-stays.html#msg-checkin', Page(example).links)
+        report = (ROOT / 'apps/relatorio-imovel/index.html').read_text(encoding='utf-8')
+        for control in ('evidencias-da-visita', 'sources', 'pending', 'nextSteps', 'pauta-de-retorno', 'copy-agenda'):
+            self.assertEqual(Page(report).ids.count(control), 1, control)
+        self.assertIn('Copiar pauta completa', report)
+        self.assertIn('Copiar pauta completa', example)
+
     def test_home_has_single_journeys_section(self):
         text=(ROOT/'temas/aplicativos.html').read_text();page=Page(text)
         self.assertEqual(page.ids.count('jornadas-apps'),1)
