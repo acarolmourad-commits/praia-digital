@@ -243,6 +243,19 @@ async function verifyValueEstimator(page, width) {
           if (!await panel.evaluate(node => node.open)) await panel.locator('summary').press('Enter');
           assert.match(await panel.innerText(), /montar a pauta manualmente/);
         }
+        if (javaScriptEnabled && [390, 1280].includes(width)) {
+          phase = `${width}px Riviera – checklist de vistoria por teclado`;
+          await page.goto('https://praia.digital/bairros/bertioga/riviera.html');
+          const route = '/apps/checklist-vistoria/#groups';
+          const link = page.getByRole('link', { name: 'abra os itens do Checklist de Vistoria', exact: true });
+          assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+          assert.equal(await link.getAttribute('href'), route);
+          await link.press('Enter');
+          await page.waitForURL('**' + route);
+          const region = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
+          await region.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+          assert.ok(await region.getByText('Esquadrias sem corrosão (alumínio/anodizado)', { exact: true }).isVisible());
+        }
         if (!javaScriptEnabled && [390, 1280].includes(width)) {
           phase = `${width}px Estimador de Valor – fallback sem JavaScript`;
           await page.goto('https://praia.digital/apps/valor-imovel/');
