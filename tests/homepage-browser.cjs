@@ -323,6 +323,10 @@ async function homepage(page, width) {
     if (route.href === '/temas/profissionais-e-empresas.html') {
       assert.match(await card.innerText(), /preparar e revisar anúncios na Oficina gratuita/);
     }
+    if (route.href === '/temas/aplicativos.html') {
+      assert.match(await card.innerText(), /Planeje a entrada, simule o retorno da temporada ou revise um anúncio/);
+      assert.equal(await card.locator('.topic-action').innerText(), 'Ver ferramentas e roteiros');
+    }
     await card.press('Enter');
     await page.waitForURL(origin + route.href);
     assert.equal(await page.locator('h1').innerText(), route.title);
