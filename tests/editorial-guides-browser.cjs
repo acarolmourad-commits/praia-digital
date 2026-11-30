@@ -19,11 +19,11 @@ const pages = [
   'blog/mensuracao-attribution-marketing-imobiliario-local-litoral-2026.html',
   'blog/como-gerar-avaliacoes-google-imobiliarias-litoral-2026.html',
 ];
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'partials/header.html']) {
+  for (const file of [...pages, 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -209,7 +209,39 @@ async function studyGuide(browser, preview, width) {
     await page.locator('#pdFlNome').waitFor({state:'visible'});
     await noOverflow(page, `roteiro de estudos ${width}px`);
     assert.deepEqual(sideEffects, []);
-    console.log(`roteiro de corretagem, síntese, TTI e Guia de Uso: ${width}px passed`);
+    const practicePath = '/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-rascunho-anuncio';
+    await page.goto(origin + '/blog/simulados-gratis-creci-2026.html');
+    const practiceLink = page.getByRole('link', {name:'Prática de 5 minutos: prepare um rascunho sem publicar', exact:true});
+    assert.equal(await practiceLink.getAttribute('href'), practicePath);
+    await practiceLink.press('Enter');
+    await page.waitForURL(origin + practicePath);
+    const exercise = page.locator('#praticar-rascunho-anuncio:target');
+    await exercise.getByRole('heading', {name:'Prática opcional de 5 minutos: da ficha ao rascunho', exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(() => {
+      const destination = document.querySelector('#praticar-rascunho-anuncio:target h4');
+      const header = document.querySelector('.pd-site-header');
+      if (!destination || !header) return false;
+      const position = destination.getBoundingClientRect();
+      return position.top >= header.getBoundingClientRect().bottom && position.bottom <= innerHeight;
+    });
+    assert.match(await exercise.innerText(), /não verifica documentos, não valida autorizações e não publica anúncios/);
+    await exercise.getByText('Ver a resolução da prática', {exact:true}).press('Enter');
+    assert.match(await exercise.locator('details[open]').innerText(), /confirmar separadamente/);
+    await noOverflow(page, 'prática de rascunho TTI');
+    await exercise.getByRole('link', {name:'Oficina de IA para montar o briefing', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
+    const briefing = page.locator('#listing:target');
+    await briefing.getByLabel('Tipo do imóvel', {exact:true}).fill('Apartamento');
+    await briefing.getByLabel('Cidade', {exact:true}).fill('Bertioga');
+    await briefing.getByLabel('Finalidade', {exact:true}).fill('Venda');
+    await briefing.getByLabel('Área e tipo de área', {exact:true}).fill('62 m² de área privativa');
+    await briefing.getByLabel('Dormitórios', {exact:true}).fill('2');
+    await briefing.getByLabel('Fonte e autorização', {exact:true}).fill('Ficha fictícia; autorização do anúncio e uso das fotos pendentes');
+    await briefing.getByRole('button', {name:'Montar briefing e prompt', exact:true}).press('Enter');
+    assert.match(await page.locator('#output').inputValue(), /62 m² de área privativa/);
+    assert.match(await page.locator('#output').inputValue(), /autorização do anúncio e uso das fotos pendentes/);
+    assert.deepEqual(sideEffects, [], 'nothing is sent or published');
+    console.log(`roteiro de corretagem, síntese, TTI, Oficina e Guia de Uso: ${width}px passed`);
   } finally { await context.close(); }
 }
 
