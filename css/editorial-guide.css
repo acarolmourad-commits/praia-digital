@@ -1,0 +1,19 @@
+/* Praia Digital: reusable editorial guide layout, scoped to .guide-page */
+.guide-page{--ocean:#124754;--sand:#f5efe4;--ink:#17343c;--line:#d5e1df;color:var(--ink);max-width:1100px;margin:auto;line-height:1.65}
+.guide-page .guide-hero{background:linear-gradient(125deg,#123e4c,#17676b);color:#fff;border-radius:24px;padding:clamp(1.5rem,5vw,4rem);margin:1rem 0 1.5rem}
+.guide-page .guide-hero h1{color:#fff;font-size:clamp(2rem,5vw,3.5rem);line-height:1.12;margin:.5rem 0 1rem;max-width:22ch}
+.guide-page .guide-hero p{color:#fff;max-width:65ch}
+.guide-page .guide-kicker{font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.guide-page .guide-jump,.guide-page .beach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem;margin:1.5rem 0}
+.guide-page .guide-jump a{display:flex;align-items:center;min-height:48px;padding:1rem;border:1px solid var(--line);border-radius:14px;color:var(--ocean);background:#fff;font-weight:700;text-decoration:underline}
+.guide-page .beach-card,.guide-page .guide-panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(1rem,3vw,1.75rem);min-width:0;scroll-margin-top:2rem}
+.guide-page .beach-card h3{font-size:1.3rem;color:var(--ocean);margin:.4rem 0}
+.guide-page .beach-number{font-size:.85rem;font-weight:700;color:#17676b}
+.guide-page .guide-panel{margin:1.5rem 0}
+.guide-page .guide-practical{background:var(--sand)}
+.guide-page .affiliate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem}
+.guide-page .affiliate-card{display:flex;flex-direction:column;gap:.5rem;min-width:0;border-radius:14px}
+.guide-page .affiliate-card a{margin-top:auto;white-space:normal;overflow-wrap:anywhere}
+.guide-page a:focus-visible{outline:3px solid #b36a13;outline-offset:4px}
+.guide-page .guide-section{margin-top:2rem;scroll-margin-top:2rem}
+@media(max-width:600px){.guide-page .guide-hero{border-radius:16px}.guide-page .guide-jump{gap:.65rem}.guide-page .guide-panel{padding:1rem}}
