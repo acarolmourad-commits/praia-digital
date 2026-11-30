@@ -183,6 +183,28 @@ async function hostSafetyFromHome(page, width) {
   console.log(`${width}px: home → seção de segurança do checklist → voltar`);
 }
 
+async function visitNotesFromHome(page, width) {
+  const home = origin + '/';
+  const path = '/apps/relatorio-imovel/#evidencias-da-visita';
+  await page.goto(home);
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const checklist = card.getByRole('link', {name:'Abra os itens do Checklist de Vistoria', exact:true});
+  assert.equal(await checklist.getAttribute('href'), '/apps/checklist-vistoria/#groups');
+  const report = card.getByRole('link', {name:'registre as dúvidas no Relatório do imóvel', exact:true});
+  await followTopicWithKeyboard(page, report, path, 'home → registro de dúvidas da visita');
+  const evidence = page.locator('fieldset#evidencias-da-visita:target');
+  await evidence.getByLabel('Fontes e datas de confirmação', {exact:true}).waitFor({state:'visible'});
+  const pending = evidence.getByLabel('Pontos a confirmar', {exact:true});
+  await pending.fill('A vaga é vinculada a esta unidade?');
+  assert.equal(await pending.inputValue(), 'A vaga é vinculada a esta unidade?');
+  await noOverflow(page, `registro de dúvidas no relatório ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert(await report.isVisible());
+  assert.equal(await page.locator('#temas .topic-card').count(), 8);
+  console.log(`${width}px: home → Relatório do imóvel → nota fictícia → voltar`);
+}
+
 async function revisitInspection(page, width) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const report = origin + '/apps/relatorio-imovel/#pending';
@@ -876,13 +898,14 @@ async function houseListing(page,width){
         await appCatalog(browser, page, width);
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
+        await visitNotesFromHome(page, width);
         await revisitInspection(page, width);
         await hostSafetyFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
         await blackFriday(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
-        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'inspection revisit without losing report', 'host checklist safety discovery', 'Black Friday focus, disclosure, names and seven anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
+        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'home to report evidence fields', 'inspection revisit without losing report', 'host checklist safety discovery', 'Black Friday focus, disclosure, names and seven anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
         console.log(`${width}px: homepage, search, contact and cases passed`);
       } catch (error) {
         results.push({ width, status: 'failed', message: error.message, errors });
