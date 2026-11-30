@@ -70,6 +70,27 @@ class BlogDiscoveryTests(unittest.TestCase):
                     self.assertIn(target, hrefs)
                     self.assertTrue((ROOT / target.lstrip('/')).is_file(), target)
 
+    def test_riviera_investment_related_links_use_existing_routes(self):
+        source = 'blog/guia-investimento-imovel-riviera-sao-lourenco-litoral-norte-2026.html'
+        tags = Page((ROOT / source).read_text()).tags
+        links = [attrs.get('href', '') for tag, attrs in tags if tag == 'a']
+        self.assertIn(('link', {'rel': 'canonical', 'href': 'https://praia.digital/' + source}), tags)
+        self.assertIn(('meta', {'name': 'robots', 'content': 'index, follow'}), tags)
+        for retired in ('/blog/guia-investidor-imoveis-litoral-norte-2026.html',
+                        '/blog/aluguel-temporada-alta-ocupacao-2026.html',
+                        '/blog/avaliacao-preco-imoveis-bertioga-2026.html'):
+            self.assertNotIn(retired, [urlsplit(link).path for link in links])
+        for target in ('/blog/litoral-norte-guia-investidor-imoveis-2026.html',
+                       '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html',
+                       '/cidades/bertioga.html#analise'):
+            with self.subTest(target=target):
+                self.assertEqual(links.count(target), 1)
+                url = urlsplit(target)
+                dest = ROOT / url.path.lstrip('/')
+                self.assertTrue(dest.is_file(), target)
+                if url.fragment:
+                    self.assertIn(url.fragment, [attrs.get('id') for _, attrs in Page(dest.read_text()).tags])
+
     def test_historical_stylesheets_load_the_shared_design(self):
         paths = ['assets/css/style.css', 'assets/css/main.css', 'styles.css',
                  'css/main.css', 'primeiro-imovel-litoral-sp-2026/css/style.css']
