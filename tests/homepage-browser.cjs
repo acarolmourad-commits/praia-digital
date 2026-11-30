@@ -329,8 +329,22 @@ async function homepage(page, width) {
   const review = page.locator('#conferencia-hospedagem:target');
   await review.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
   assert.match(await review.locator('#conferencia-hospedagem-ajuda').innerText(), /conferência manual, sem acessar os canais/);
-  await page.goBack();
-  await page.waitForURL(origin + '/');
+  const catalogPath = '/apps/?objetivo=preparar#grupo-preparar';
+  const returnCatalog = review.getByRole('link', { name: 'Abrir catálogo de preparação de anúncios', exact: true });
+  assert.equal(await review.locator('a[href="' + catalogPath + '"]').count(), 1);
+  const originalGuide = review.getByRole('link', { name: 'Voltar ao roteiro de conferência', exact: true });
+  const originalReport = review.getByRole('link', { name: 'Registrar pendências no Relatório do imóvel', exact: true });
+  await originalGuide.focus();
+  for (const next of [originalReport, returnCatalog]) {
+    await page.keyboard.press('Tab');
+    assert.equal(await next.evaluate(el => el === document.activeElement), true);
+  }
+  await page.keyboard.press('Enter');
+  await page.waitForURL(origin + catalogPath);
+  await page.waitForFunction(() => document.getElementById('app-goal')?.value === 'grupo-preparar');
+  assert.ok(await page.locator('#grupo-preparar:target').isVisible());
+  assert.equal(await page.locator('.pd-catalog-group:visible').count(), 1);
+  await page.goto(origin + '/');
   const lodgingPath = '/ia/ia-atendimento.html#triagem-pre-reserva';
   const lodgingDemo = page.locator('#temas').getByRole('link', {name:'Veja uma triagem fictícia antes da reserva', exact:true});
   assert.equal(await page.locator('a[href="' + lodgingPath + '"]').count(), 1);

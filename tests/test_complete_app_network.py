@@ -223,8 +223,21 @@ class CompleteAppNetworkTests(unittest.TestCase):
             for app in group['apps']:
                 with self.subTest(app=app['slug']):
                     page = ROOT / 'apps' / app['slug'] / 'index.html'
-                    links = Links(page.read_text(encoding='utf-8')).links
-                    self.assertEqual(links.count(f'/apps/?objetivo={group_id}#{anchor}'), 1)
+                    source = page.read_text(encoding='utf-8')
+                    href = f'/apps/?objetivo={group_id}#{anchor}'
+                    links = Links(source).links
+                    if app['slug'] == 'revisor-anuncios':
+                        conference_markup = '<section id="conferencia-hospedagem"'
+                        network_markup = '<section class="pd-network" aria-labelledby="pd-network-title">'
+                        self.assertEqual(source.count(conference_markup), 1)
+                        self.assertEqual(source.count(network_markup), 1)
+                        conference = source.split(conference_markup, 1)[1].split('</section>', 1)[0]
+                        network = source.split(network_markup, 1)[1].split('</section>', 1)[0]
+                        self.assertEqual(Links(conference).links.count(href), 1)
+                        self.assertEqual(Links(network).links.count(href), 1)
+                        self.assertEqual(links.count(href), 2)
+                    else:
+                        self.assertEqual(links.count(href), 1)
 
     def test_each_app_opens_the_checklist_for_its_task(self):
         expected = {
