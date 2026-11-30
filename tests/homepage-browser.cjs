@@ -772,6 +772,21 @@ async function houseListing(page,width){
         await page.goBack();
         await page.waitForURL(origin + buyerTheme);
         console.log(`${width}px: home → Encontrar um imóvel → exercício fictício de perfil de compra (sem JavaScript)`);
+        const questionsPath = '/apps/checklist-vistoria/#perguntas-da-visita';
+        const questions = page.locator('#imoveis').getByRole('link',{name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true});
+        assert.equal(await questions.getAttribute('href'), questionsPath);
+        assert.equal(await page.locator('main a[href="' + questionsPath + '"]').count(), 1);
+        await Promise.all([
+          page.waitForURL(origin + questionsPath, {waitUntil:'domcontentloaded'}),
+          questions.press('Enter'),
+        ]);
+        const faq = page.locator('#perguntas-da-visita:target');
+        await faq.getByRole('heading', {name:'Perguntas frequentes',exact:true}).waitFor({state:'visible'});
+        const firstQuestion = faq.locator('summary').filter({hasText:'O que observar durante a visita a um imóvel na praia?'});
+        await firstQuestion.press('Enter');
+        assert.equal(await faq.locator('details[open]').count(), 1);
+        await noOverflow(page, 'inspection questions without JavaScript ' + width);
+        console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
         await page.goto(origin + '/');
         for (const route of routes) {
           await page.locator('.topic-card[href="' + route + '"]').press('Enter');
