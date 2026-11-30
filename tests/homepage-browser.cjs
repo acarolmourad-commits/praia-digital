@@ -314,6 +314,23 @@ async function homepage(page, width) {
   await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
   await page.goBack();
   await page.waitForURL(origin + '/');
+  const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
+  const reviewLink = appHighlight.getByRole('link', { name: 'Abra a conferência por acomodação no Revisor', exact: true });
+  assert.equal(await page.locator('a[href="' + reviewPath + '"]').count(), 1);
+  const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
+  const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
+  await existingGuide.focus();
+  for (const next of [visitLink, networkCase, reviewLink]) {
+    await page.keyboard.press('Tab');
+    assert.equal(await next.evaluate(el => el === document.activeElement), true);
+  }
+  await page.keyboard.press('Enter');
+  await page.waitForURL(origin + reviewPath);
+  const review = page.locator('#conferencia-hospedagem:target');
+  await review.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
+  assert.match(await review.locator('#conferencia-hospedagem-ajuda').innerText(), /conferência manual, sem acessar os canais/);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
   const lodgingPath = '/ia/ia-atendimento.html#triagem-pre-reserva';
   const lodgingDemo = page.locator('#temas').getByRole('link', {name:'Veja uma triagem fictícia antes da reserva', exact:true});
   assert.equal(await page.locator('a[href="' + lodgingPath + '"]').count(), 1);
