@@ -96,3 +96,21 @@ class EmailContactTest(unittest.TestCase):
         self.assertEqual(len(amazon), 3)
         self.assertEqual(len(set(amazon)), 3)
         self.assertTrue(all(parse_qs(urlsplit(href).query).get('tag') == ['praiadigital-20'] for href in amazon))
+
+    def test_central_stays_service_copy_matches_email_destination(self):
+        relative = Path('anfitrioes/central-stays.html')
+        source = (Path(__file__).resolve().parents[1] / relative).read_text(encoding='utf-8')
+        page = transform(source, relative)
+        self.assertNotIn('Converse pelo WhatsApp', page)
+        heading = '<h3>Dúvidas sobre serviços</h3>'
+        self.assertEqual(page.count(heading), 1)
+        card = page.split(heading, 1)[1].split('</article>', 1)[0]
+        self.assertIn('Pergunte por e-mail sobre escopo, disponibilidade e condições.', card)
+        self.assertIn('Abrir rascunho de e-mail', card)
+        links = Links(card).hrefs
+        self.assertEqual(len(links), 1)
+        dest = urlsplit(links[0])
+        self.assertEqual((dest.scheme, dest.path), ('mailto', 'comercial@praia.digital'))
+        qs = parse_qs(dest.query)
+        self.assertEqual(qs['subject'], ['Contato — Central Stays: ferramentas para anfitriões | Praia Digital'])
+        self.assertEqual(qs['body'], ['Olá, acessei a Central Stays da Praia Digital e quero informações sobre os serviços.'])
