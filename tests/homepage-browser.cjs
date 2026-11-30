@@ -34,6 +34,27 @@ async function offlineContext(browser, width, options = {}) {
   return { context, sideEffects };
 }
 
+async function followTopicWithKeyboard(page, link, path, description) {
+  assert.equal(await link.count(), 1, description + ': unique link');
+  assert.equal(await link.getAttribute('href'), path, description + ': exact destination');
+  await link.focus();
+  assert(await link.evaluate(el => el === document.activeElement), description + ': keyboard focus');
+  const committed = [];
+  const onNavigation = frame => { if (frame === page.mainFrame()) committed.push(frame.url()); };
+  page.on('framenavigated', onNavigation);
+  try {
+    await Promise.all([
+      page.waitForURL(origin + path, {waitUntil:'domcontentloaded'}),
+      page.keyboard.press('Enter'),
+    ]);
+  } catch (error) {
+    const state = await page.evaluate(() => document.readyState).catch(() => 'unavailable');
+    throw new Error(`${description}: expected ${path}; current ${page.url()}; committed ${JSON.stringify(committed)}; document ${state}`, {cause:error});
+  } finally {
+    page.off('framenavigated', onNavigation);
+  }
+}
+
 async function noOverflow(page, label) {
   const dimensions = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
   assert(dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
@@ -772,26 +793,52 @@ async function houseListing(page,width){
         await page.goBack();
         await page.waitForURL(origin + buyerTheme);
         console.log(`${width}px: home → Encontrar um imóvel → exercício fictício de perfil de compra (sem JavaScript)`);
-        await page.goto(origin + '/');
+        const questionsPath = '/apps/checklist-vistoria/#perguntas-da-visita';
+        const questions = page.locator('#imoveis').getByRole('link',{name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true});
+        assert.equal(await questions.getAttribute('href'), questionsPath);
+        assert.equal(await page.locator('main a[href="' + questionsPath + '"]').count(), 1);
+        await Promise.all([
+          page.waitForURL(origin + questionsPath, {waitUntil:'domcontentloaded'}),
+          questions.press('Enter'),
+        ]);
+        const faq = page.locator('#perguntas-da-visita:target');
+        await faq.getByRole('heading', {name:'Perguntas frequentes',exact:true}).waitFor({state:'visible'});
+        const firstQuestion = faq.locator('summary').filter({hasText:'O que observar durante a visita a um imóvel na praia?'});
+        await firstQuestion.press('Enter');
+        assert.equal(await faq.locator('details[open]').count(), 1);
+        await noOverflow(page, 'inspection questions without JavaScript ' + width);
+        console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
+        await page.close();
         for (const route of routes) {
-          await page.locator('.topic-card[href="' + route + '"]').press('Enter');
-          await page.waitForURL(origin + route);
-          assert.equal(await page.locator('h1').count(),1);
-          await noOverflow(page, 'topic without JavaScript ' + route + ' ' + width);
-          if (route === '/temas/comprar-e-investir.html') {
-            const costs = '/apps/custo-de-compra/';
-            const shortcut = page.getByRole('link', {name:'Somar ITBI, escritura e registro informados', exact:true});
-            assert.equal(await shortcut.getAttribute('href'), costs);
-            assert.equal(await page.locator('main a[href="' + costs + '"]').count(), 1);
-            await shortcut.press('Enter');
-            await page.waitForURL(origin + costs);
-            assert.match(await page.locator('h1').innerText(), /Orçamento de Custos de Compra/);
-            assert.ok(await page.getByRole('button', {name:'Somar custos informados', exact:true}).isVisible());
-            await page.goBack();
-            await page.waitForURL(origin + route);
+          // Each round trip starts in a fresh document without scroll/focus/history
+          // inherited from the previous topic. The offline context still records side effects.
+          const routePage = await plain.context.newPage();
+          const description = `no-JS ${width}px ${route}`;
+          try {
+            await routePage.goto(origin + '/', {waitUntil:'domcontentloaded'});
+            const card = routePage.locator('.topic-card[href="' + route + '"]');
+            await followTopicWithKeyboard(routePage, card, route, description);
+            const heading = routePage.locator('h1');
+            await heading.waitFor({state:'visible'});
+            assert.equal(await heading.count(), 1, description + ': unique heading');
+            await noOverflow(routePage, description);
+            if (route === '/temas/comprar-e-investir.html') {
+              const costs = '/apps/custo-de-compra/';
+              const shortcut = routePage.getByRole('link', {name:'Somar ITBI, escritura e registro informados', exact:true});
+              assert.equal(await routePage.locator('main a[href="' + costs + '"]').count(), 1);
+              await followTopicWithKeyboard(routePage, shortcut, costs, description + ' → custos');
+              assert.match(await routePage.locator('h1').innerText(), /Orçamento de Custos de Compra/);
+              assert.ok(await routePage.getByRole('button', {name:'Somar custos informados', exact:true}).isVisible());
+              await routePage.goBack({waitUntil:'domcontentloaded'});
+              assert.equal(routePage.url(), origin + route);
+            }
+            const topics = routePage.getByRole('link',{name:'Escolher outro assunto',exact:true});
+            await followTopicWithKeyboard(routePage, topics, '/#temas', description + ' → temas');
+            await routePage.locator('#temas:target').waitFor({state:'visible'});
+            assert.equal(await routePage.locator('.topic-card').count(), 8, description + ': 8 routes after returning');
+          } finally {
+            await routePage.close();
           }
-          await page.getByRole('link',{name:'Escolher outro assunto',exact:true}).press('Enter');
-          await page.waitForURL(origin + '/#temas');
         }
         assert.deepEqual(plain.sideEffects,[]);
       } finally { await plain.context.close(); }
