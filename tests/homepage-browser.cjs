@@ -674,6 +674,21 @@ async function houseListing(page,width){
         await page.locator('#triagem-grupo-evento:target').getByRole('heading').waitFor({state:'visible'});
         await noOverflow(page, 'group triage without JavaScript ' + width);
         await page.goto(origin + '/');
+        const buyerTheme = '/temas/encontrar-imovel.html';
+        const buyerExercise = '/blog/assistente-virtual-compradores-litoral-2026.html#exercicio-perfil-de-compra';
+        await page.locator('.topic-card[href="' + buyerTheme + '"]').press('Enter');
+        await page.waitForURL(origin + buyerTheme);
+        const exercise = page.locator('#imoveis').getByRole('link',{name:'Veja um exercício fictício de perfil de compra',exact:true});
+        assert.equal(await exercise.getAttribute('href'), buyerExercise);
+        assert.equal(await page.locator('a[href="' + buyerExercise + '"]').count(), 1);
+        await noOverflow(page, 'finding a property with the exercise link ' + width);
+        await exercise.press('Enter');
+        await page.waitForURL(origin + buyerExercise);
+        await page.getByRole('heading',{name:'Exercício fictício: da preferência à pergunta de visita',exact:true}).and(page.locator('#exercicio-perfil-de-compra:target')).waitFor({state:'visible'});
+        await page.goBack();
+        await page.waitForURL(origin + buyerTheme);
+        console.log(`${width}px: home → Encontrar um imóvel → exercício fictício de perfil de compra (sem JavaScript)`);
+        await page.goto(origin + '/');
         for (const route of routes) {
           await page.locator('.topic-card[href="' + route + '"]').press('Enter');
           await page.waitForURL(origin + route);
