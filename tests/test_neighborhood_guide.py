@@ -41,6 +41,16 @@ class GuideTests(unittest.TestCase):
                 self.assertTrue(target.is_file(),str(target))
                 if url.fragment:self.assertIn(unquote(url.fragment),Links(target.read_text(encoding='utf-8')).ids)
 
+    def test_riviera_route_and_neighborhood_have_contextual_return_links(self):
+        access_path = '/blog/como-chegar-na-riviera-de-sao-lourenco-rotas-dicas-2026.html'
+        district_path = '/bairros/bertioga/riviera.html'
+        access = (ROOT / access_path.lstrip('/')).read_text(encoding='utf-8')
+        district = (ROOT / district_path.lstrip('/')).read_text(encoding='utf-8')
+        directions = access.split('<h2>Dicas gerais</h2>', 1)[1].split('id="contato-sobre-o-guia"', 1)[0]
+        self.assertEqual(Links(directions).hrefs.count(district_path), 1)
+        self.assertEqual(Links(access).hrefs.count(district_path), 1)
+        self.assertEqual(Links(district).hrefs.count(access_path), 1)
+
     def test_metadata_and_editorial_types(self):
         for page in [HUB]+ARTICLES:
             text=page.read_text(encoding='utf-8')
