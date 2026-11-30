@@ -50,6 +50,26 @@ class BlogDiscoveryTests(unittest.TestCase):
                 self.assertIn(('link', {'rel': 'canonical', 'href': canonical}),
                               Page((ROOT / 'blog' / current).read_text()).tags)
 
+    def test_financing_and_documentation_cards_use_live_local_routes(self):
+        routes = {
+            'blog/como-financiar-imovel-litoral-2026.html': (
+                '/blog/financiamento-imobiliario-litoral-guia-2026.html', '/interesse.html',
+            ),
+            'blog/documentacao-compra-venda-imovel-litoral-2026.html': ('/interesse.html',),
+        }
+        retired = {'/financiamento-imobiliario-litoral-sp-2026/', '/servicos/consultoria.html'}
+        for source, targets in routes.items():
+            with self.subTest(source=source):
+                tags = Page((ROOT / source).read_text()).tags
+                hrefs = [attrs.get('href', '') for tag, attrs in tags if tag == 'a']
+                paths = [urlsplit(href).path for href in hrefs]
+                self.assertFalse(retired.intersection(paths))
+                self.assertIn(('link', {'rel': 'canonical', 'href': 'https://praia.digital/' + source}), tags)
+                self.assertIn(('meta', {'name': 'robots', 'content': 'index, follow'}), tags)
+                for target in targets:
+                    self.assertIn(target, hrefs)
+                    self.assertTrue((ROOT / target.lstrip('/')).is_file(), target)
+
     def test_historical_stylesheets_load_the_shared_design(self):
         paths = ['assets/css/style.css', 'assets/css/main.css', 'styles.css',
                  'css/main.css', 'primeiro-imovel-litoral-sp-2026/css/style.css']
