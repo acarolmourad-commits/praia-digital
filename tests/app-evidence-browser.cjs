@@ -243,6 +243,18 @@ async function verifyValueEstimator(page, width) {
           if (!await panel.evaluate(node => node.open)) await panel.locator('summary').press('Enter');
           assert.match(await panel.innerText(), /montar a pauta manualmente/);
         }
+        if (!javaScriptEnabled && [390, 1280].includes(width)) {
+          phase = `${width}px Estimador de Valor – fallback sem JavaScript`;
+          await page.goto('https://praia.digital/apps/valor-imovel/');
+          assert.equal(await page.locator('#estimador').count(), 1);
+          assert.equal(await page.locator('#estimador').isVisible(), false);
+          assert.equal(await page.getByRole('button', { name: /Estimar valor/ }).count(), 0);
+          const tableLink = page.getByRole('link', { name: 'Consultar a tabela de referências históricas', exact: true });
+          await tableLink.press('Enter');
+          await page.waitForURL('**/apps/valor-imovel/#tabela-nota');
+          assert.match(await page.locator('#tabela-nota:target').innerText(), /setembro de 2026/);
+          assert.equal(await page.getByRole('table').first().isVisible(), true);
+        }
         if (javaScriptEnabled && [390, 1280].includes(width)) {
           phase = `${width}px Estimador de Valor – catalog, calculation, validation and recovery`;
           console.log(phase);
