@@ -320,6 +320,9 @@ async function homepage(page, width) {
     await card.focus();
     assert.equal(await card.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
     assert((await card.boundingBox()).height >= 44);
+    if (route.href === '/temas/profissionais-e-empresas.html') {
+      assert.match(await card.innerText(), /preparar e revisar anúncios na Oficina gratuita/);
+    }
     await card.press('Enter');
     await page.waitForURL(origin + route.href);
     assert.equal(await page.locator('h1').innerText(), route.title);
@@ -348,6 +351,26 @@ async function homepage(page, width) {
       await workshop.press('Enter');
       await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
       await page.locator('#listing').waitFor({state:'visible'});
+      await page.goBack();
+      await page.waitForURL(theme);
+      const handoffPath = '/apps/oficina-ia-imobiliaria/#result-handoff';
+      const handoffLink = page.getByRole('link', {name:'consulte o Revisor e o Relatório sem fechar a Oficina', exact:true});
+      assert.equal(await page.locator('a[href="' + handoffPath + '"]').count(), 1);
+      assert.equal(await handoffLink.getAttribute('href'), handoffPath);
+      await handoffLink.press('Enter');
+      await page.waitForURL(origin + handoffPath);
+      const handoff = page.locator('#result-handoff:target');
+      await handoff.waitFor({state:'visible'});
+      assert.equal(await handoff.getByRole('link', {name:/abre em nova aba/}).count(), 2);
+      assert.match(await handoff.innerText(), /Nenhum dado passa de um aplicativo para o outro/);
+      await page.waitForFunction(() => {
+        const start = document.querySelector('#result-handoff:target strong');
+        const navBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+        if (!start) return false;
+        const bounds = start.getBoundingClientRect();
+        return bounds.top >= navBottom && bounds.bottom <= innerHeight;
+      });
+      await noOverflow(page, 'oficina handoff ' + width);
       await page.goBack();
       await page.waitForURL(theme);
       const demoPage = '/ia/ia-atendimento.html';
