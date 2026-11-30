@@ -302,6 +302,18 @@ async function homepage(page, width) {
   const topics = page.locator('.topic-card');
   assert.equal(await topics.count(), 8);
   assert.equal(await page.locator('.highlight-grid > *').count(), 3);
+  const appHighlight = page.locator('.highlight').filter({ has: page.getByRole('heading', { name: 'Da simulação à próxima decisão', exact: true }) });
+  const visitPath = '/apps/checklist-vistoria/#groups';
+  assert.equal(await appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true }).getAttribute('href'), '/apps/guia-de-uso.html');
+  const visitLink = appHighlight.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria', exact: true });
+  assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
+  assert.equal(await visitLink.getAttribute('href'), visitPath);
+  await visitLink.press('Enter');
+  await page.waitForURL(origin + visitPath);
+  const visitItems = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
+  await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+  await page.goBack();
+  await page.waitForURL(origin + '/');
   const lodgingPath = '/ia/ia-atendimento.html#triagem-pre-reserva';
   const lodgingDemo = page.locator('#temas').getByRole('link', {name:'Veja uma triagem fictícia antes da reserva', exact:true});
   assert.equal(await page.locator('a[href="' + lodgingPath + '"]').count(), 1);
