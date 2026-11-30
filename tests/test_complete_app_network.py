@@ -21,6 +21,29 @@ class Links(HTMLParser):
 class CompleteAppNetworkTests(unittest.TestCase):
     def setUp(self):
         self.slugs = {p.parent.name for p in (ROOT/'apps').glob('*/index.html')}
+    def test_own_workshop_navigation_case_does_not_claim_draft_persistence(self):
+        study_path = 'cases/rede-aplicativos-praia-digital.html'
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        study = (ROOT / study_path).read_text(encoding='utf-8')
+        anchor = 'oficina-revisao-sem-fechar'
+        self.assertEqual(Links(study).ids.count(anchor), 1)
+        summary = portfolio.split('id="evolucao-aplicativos"', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(Links(summary).links.count('/' + study_path + '#' + anchor), 1)
+        case = study.split(f'<section aria-labelledby="{anchor}">', 1)[1].split('</section>', 1)[0]
+        destinations = [
+            ('/apps/oficina-ia-imobiliaria/', 'result-handoff'),
+            ('/apps/revisor-anuncios/', 'input-heading'),
+            ('/apps/relatorio-imovel/', 'evidencias-da-visita'),
+        ]
+        self.assertEqual(Links(case).links, [path + '#' + fragment for path, fragment in destinations])
+        for path, fragment in destinations:
+            target = (ROOT / path.lstrip('/') / 'index.html').read_text(encoding='utf-8')
+            self.assertEqual(Links(target).ids.count(fragment), 1)
+        for evidence in ('briefing fictício', '320 e 1.280 pixels', 'nova aba', 'campo do destino estava vazio',
+                         'os dados não são transferidos', 'não é salvo ao fechar ou recarregar',
+                         'não um resultado comercial de cliente'):
+            self.assertIn(evidence, case.lower())
+
     def test_legacy_automation_case_is_a_hypothetical_evaluation(self):
         path = 'cases/case-automacao-imobiliarias-litoral-sp-2026.html'
         doc = (ROOT/path).read_text(encoding='utf-8')
