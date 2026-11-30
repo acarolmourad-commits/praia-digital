@@ -468,6 +468,18 @@ try{for(const width of [360,768,1280]){
   await overflow();
   await page.getByRole('link', {name: 'Revisor de anúncios', exact: true}).click();
   assert.equal(new URL(page.url()).pathname, '/apps/revisor-anuncios/');
+  const accommodationPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
+  await page.goto(origin + '/apps/?objetivo=preparar#grupo-preparar');
+  await page.waitForFunction(() => document.getElementById('app-goal')?.value === 'grupo-preparar');
+  const preparation = page.locator('.pd-catalog-group[aria-labelledby="grupo-preparar"]');
+  const accommodation = preparation.getByRole('link', { name: 'abra a conferência por acomodação no Revisor', exact: true });
+  assert.equal(await page.locator('a[href="' + accommodationPath + '"]').count(), 1);
+  assert.equal(await accommodation.getAttribute('href'), accommodationPath);
+  await accommodation.press('Enter');
+  await page.waitForURL(origin + accommodationPath);
+  const accommodationSection = page.locator('#conferencia-hospedagem:target');
+  await accommodationSection.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
+  assert.ok(await accommodationSection.getByLabel('Primeiro canal e fonte consultada', { exact: true }).isVisible());
   await page.goto(origin + '/apps/');
   const dailyPath='/ferramentas/calculadora-diaria-ideal-airbnb-2026.html';
   const dailyCard=page.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Calculadora de diária de temporada/});
