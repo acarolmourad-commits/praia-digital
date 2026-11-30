@@ -117,13 +117,7 @@
         </select>
         <label for="ocupacao">Hipótese de ocupação (%)</label>
         <input id="ocupacao" type="number" min="1" max="95" value="50">
-      </div>
-      <div class="card">
-        <label for="email">E-mail (opcional, não será enviado um resumo)</label>
-        <input id="email" type="email">
-        <label for="whatsapp">WhatsApp (opcional)</label>
-        <input id="whatsapp" type="tel">
-        <p style="color:var(--muted);font-size:.85rem;margin-top:.8rem">A simulação aparece nesta página, sem envio por e-mail. O código da calculadora guarda no navegador os valores preenchidos.</p>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:.8rem">O cálculo usa apenas cidade, número de quartos e ocupação. O resultado aparece nesta página, sem cadastro.</p>
       </div>
     </div>
     <button type="button" id="calcBtn">Calcular potencial</button>
@@ -206,12 +200,6 @@ document.getElementById('calcBtn').addEventListener('click', function(){
     +'<tr><td><b>Diferença simulada (temporada parcial − anual bruto)</b></td><td style="color:'+(dif>=0?'#4ade80':'#facc15')+'">'+br(dif)+'</td></tr>'
     +'</table>'
     +'<p style="color:var(--muted);font-size:.85rem;margin-top:.8rem">Dúvidas sobre o simulador? Escreva para <a href="mailto:comercial@praia.digital" style="color:#22d3ee">comercial@praia.digital</a>.</p>';
-  try{
-    var leads = JSON.parse(localStorage.getItem('pd_leads_calc')||'[]');
-    leads.push({ts:new Date().toISOString(),cidade:cidade,quartos:q+1,ocupacao:oc,
-      email:document.getElementById('email').value,whatsapp:document.getElementById('whatsapp').value});
-    localStorage.setItem('pd_leads_calc', JSON.stringify(leads));
-  }catch(e){}
 });
 </script>
 </body>
