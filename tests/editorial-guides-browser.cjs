@@ -133,6 +133,17 @@ async function arrivalMessage(browser, preview, width) {
     await checkManualCopy(page, message, text, status);
     assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
     await noOverflow(page, 'arrival template after copying');
+    await page.goto(origin + '/anfitrioes/central-stays.html#guias');
+    const accommodationPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
+    const nextStep = page.locator('#guias').getByRole('link', { name: 'Registre a conferência por acomodação no Revisor', exact: true });
+    assert.equal(await page.locator('a[href="' + accommodationPath + '"]').count(), 1);
+    assert.equal(await nextStep.getAttribute('href'), accommodationPath);
+    await nextStep.press('Enter');
+    await page.waitForURL(origin + accommodationPath);
+    const accommodation = page.locator('#conferencia-hospedagem:target');
+    await accommodation.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
+    assert.match(await accommodation.locator('#conferencia-hospedagem-ajuda').innerText(), /conferência manual, sem acessar os canais/);
+    assert.deepEqual(sideEffects, [], 'no messages, platform or other off-site access');
     console.log(`guia → chegada: cópia, nota, foco e seleção manual: ${width}px passed`);
   } finally {
     await context.close();
