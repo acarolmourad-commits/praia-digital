@@ -1,6 +1,23 @@
 {
   "reviewed": "2026-11-02",
   "regionalSource": "https://semil.sp.gov.br/sma/gerco/",
+  "accessNotice": {
+    "citySlugs": [
+      "guaruja",
+      "praia-grande",
+      "santos"
+    ],
+    "start": "Se o trajeto passar pelo Sistema Anchieta–Imigrantes, o Governo de São Paulo anunciou que o pedágio eletrônico Siga Fácil começará em 1º de dezembro de 2026, com cobrança nos dois sentidos. Se houver tarifa, a tag ativa será debitada automaticamente; sem tag, consulte o débito pela placa e pague em até 30 dias após a passagem.",
+    "transition": "Quem pagou a tarifa integral na descida pelo sistema entre 15 e 30 de novembro de 2026 e voltar a partir de 1º de dezembro pelo mesmo sistema, com o mesmo veículo, terá a cobrança da subida compensada automaticamente. A concessionária cruza os registros da placa ou da tag; não é preciso pedir a compensação.",
+    "paymentSource": [
+      "https://www.ecoviasimigrantes.com.br/noticias/releases-institucionais/pedagio-eletronico-siga-facil-comeca-a-operar-no-sistema-anchieta-imigrantes-em-1o-de-dezembro-266431",
+      "Consulte os canais de pagamento da Ecovias Imigrantes"
+    ],
+    "transitionSource": [
+      "https://www.casacivil.sp.gov.br/sec_casa_civil/noticias/sistemaanchietaimigrantes",
+      "Confira o comunicado do Governo de São Paulo de 30/11"
+    ]
+  },
   "cities": [
     {
       "slug": "ubatuba",
