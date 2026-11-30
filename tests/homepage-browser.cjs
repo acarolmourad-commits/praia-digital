@@ -778,6 +778,18 @@ async function houseListing(page,width){
           await page.waitForURL(origin + route);
           assert.equal(await page.locator('h1').count(),1);
           await noOverflow(page, 'topic without JavaScript ' + route + ' ' + width);
+          if (route === '/temas/comprar-e-investir.html') {
+            const costs = '/apps/custo-de-compra/';
+            const shortcut = page.getByRole('link', {name:'Somar ITBI, escritura e registro informados', exact:true});
+            assert.equal(await shortcut.getAttribute('href'), costs);
+            assert.equal(await page.locator('main a[href="' + costs + '"]').count(), 1);
+            await shortcut.press('Enter');
+            await page.waitForURL(origin + costs);
+            assert.match(await page.locator('h1').innerText(), /Orçamento de Custos de Compra/);
+            assert.ok(await page.getByRole('button', {name:'Somar custos informados', exact:true}).isVisible());
+            await page.goBack();
+            await page.waitForURL(origin + route);
+          }
           await page.getByRole('link',{name:'Escolher outro assunto',exact:true}).press('Enter');
           await page.waitForURL(origin + '/#temas');
         }
