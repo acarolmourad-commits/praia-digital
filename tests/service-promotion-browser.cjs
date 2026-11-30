@@ -170,6 +170,31 @@ for(const [label,href] of [["Guia de contrato de locação por temporada","/blog
  await cases.waitForURL('https://praia.digital/cases.html');
 }
 await cases.close();
+const photoPractice=await context.newPage();
+await photoPractice.goto('https://praia.digital/index.html');
+await photoPractice.locator('.topic-card[href="/temas/profissionais-e-empresas.html"]').press('Enter');
+await photoPractice.waitForURL('https://praia.digital/temas/profissionais-e-empresas.html');
+const themeArea=photoPractice.locator('section#profissionais');
+assert.equal(await themeArea.getByRole('link',{name:'monte o briefing na Oficina gratuita',exact:true}).getAttribute('href'),'/apps/oficina-ia-imobiliaria/#listing');
+const photoLink=themeArea.getByRole('link',{name:'Veja como registrar a pendência antes de publicar',exact:true});
+const photoPath='/blog/checklist-captacao-imoveis-temporada-litoral-2026.html#exemplo-captacao-foto';
+assert.equal(await photoPractice.locator('a[href="'+photoPath+'"]').count(),1);
+assert.equal(await photoLink.getAttribute('href'),photoPath);
+await photoLink.press('Enter');
+await photoPractice.waitForURL('https://praia.digital'+photoPath);
+const photoSample=photoPractice.getByRole('region',{name:'Exemplo fictício: uma foto ainda sem autorização',exact:true});
+await photoSample.waitFor({state:'visible'});
+await photoPractice.waitForFunction(()=>{
+ const target=document.querySelector('#exemplo-captacao-foto:target'), menu=document.querySelector('.pd-site-header');
+ if(!target||!menu||target!==document.activeElement)return false;
+ const position=target.querySelector('h2').getBoundingClientRect();
+ return position.top>=menu.getBoundingClientRect().bottom&&position.bottom<=innerHeight;
+});
+assert.deepEqual(await photoSample.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),
+ ['/apps/oficina-ia-imobiliaria/','/apps/revisor-anuncios/']);
+await photoPractice.goBack();
+await photoPractice.waitForURL('https://praia.digital/temas/profissionais-e-empresas.html');
+await photoPractice.close();
 const intake=await context.newPage();
 await intake.goto('https://praia.digital/servicos-ia.html');
 const localServices=intake.locator('#segmentos article').filter({has:intake.getByRole('heading',{name:'Serviços e negócios locais',exact:true})});
