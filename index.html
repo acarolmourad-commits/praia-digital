@@ -28,674 +28,111 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"Praia Digital","url":"https://praia.digital/","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://praia.digital/imoveis.html?q={search_term_string}"},"query-input":"required name=search_term_string"}}
 </script>
-<style>
-:root{--ink:#0a2540;--ink2:#42546a;--sea:#0e7c7b;--sea-d:#0a5f5e;--sand:#f7f4ee;--line:#e3e9ef;--bg:#fff;--r:14px}
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
-a{color:var(--sea);text-decoration:none}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:50}
-.nav{display:flex;align-items:center;gap:20px;height:64px}
-.logo{font-weight:800;font-size:1.2rem;color:var(--ink);letter-spacing:-.02em}
-.logo span{color:var(--sea)}
-.nav-links{display:flex;gap:18px;margin-left:auto;font-size:.92rem}
-.nav-links a{color:var(--ink2);font-weight:500}
-.nav-links a:hover{color:var(--sea)}
-
-.dropdown{position:relative}
-.dropdown>button{background:none;border:0;font:inherit;font-size:.92rem;font-weight:500;color:var(--ink2);cursor:pointer;padding:8px 0}
-.dropdown>button:hover{color:var(--sea)}
-.dropdown-menu{display:none;position:absolute;top:100%;left:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(10,37,64,.14);padding:10px;min-width:220px;z-index:60}
-.dropdown:hover .dropdown-menu,.dropdown:focus-within .dropdown-menu{display:block}
-.dropdown-menu a{display:block;padding:8px 10px;border-radius:8px;color:var(--ink2);white-space:nowrap}
-.dropdown-menu a:hover{background:var(--sand);color:var(--sea)}
-
-.btn{display:inline-block;background:var(--sea);color:#fff!important;padding:12px 22px;border-radius:10px;font-weight:600;border:0;cursor:pointer;font-size:1rem;transition:background .2s}
-.btn:hover{background:var(--sea-d)}
-.btn-ghost{background:transparent;color:var(--ink)!important;border:1.5px solid var(--line)}
-.btn-ghost:hover{border-color:var(--sea);color:var(--sea)!important;background:transparent}
-.btn-ghost.hero{color:#fff!important;border-color:rgba(255,255,255,.5)}
-.btn-ghost.hero:hover{border-color:#fff;background:rgba(255,255,255,.08)}
-.hero{background:linear-gradient(160deg,#0a2540 0%,#0e3a52 55%,#0e7c7b 130%);color:#fff;padding:84px 0 96px;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 60 Q30 45 60 60 T120 60' stroke='%23ffffff' stroke-opacity='.06' fill='none' stroke-width='2'/%3E%3C/svg%3E");pointer-events:none}
-.hero .wrap{position:relative;z-index:1}
-.eyebrow{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7fd1cf;background:rgba(127,209,207,.12);padding:6px 14px;border-radius:99px;margin-bottom:22px}
-h1{font-size:clamp(1.9rem,4.6vw,3.2rem);line-height:1.15;letter-spacing:-.02em;max-width:760px;font-weight:800}
-.hero p.sub{font-size:1.15rem;color:#c9d8e2;max-width:620px;margin:18px 0 30px}
-.hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:34px}
-.search{background:#fff;border-radius:var(--r);padding:10px;display:flex;gap:10px;max-width:780px;box-shadow:0 18px 50px rgba(4,20,35,.35)}
-.search input{flex:1;border:0;font-size:1rem;padding:14px 16px;color:var(--ink);background:transparent;min-width:0}
-.search input::placeholder{color:#52687a}
-.search label{color:var(--ink);font-size:.85rem;display:flex;flex-direction:column;justify-content:center}.search select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
-.search-hint{font-size:.83rem;color:#9db4c6;margin-top:12px}
-.aud{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-46px;position:relative;z-index:2}
-.aud a{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;color:var(--ink);box-shadow:0 8px 30px rgba(10,37,64,.07);transition:transform .15s,border-color .15s;display:block}
-.aud a:hover{transform:translateY(-3px);border-color:var(--sea)}
-.aud-primary{grid-template-columns:repeat(3,1fr);margin-top:-38px}
-.aud-primary a{padding:26px}
-@media(max-width:860px){.aud-primary{grid-template-columns:1fr 1fr}}
-@media(max-width:540px){.aud-primary{grid-template-columns:1fr}}
-.aud .t{font-weight:700;font-size:1.05rem;margin-bottom:4px}
-.aud .d{font-size:.88rem;color:var(--ink2)}
-.aud .arrow{float:right;color:var(--sea);font-weight:700}
-section{padding:76px 0}
-section:nth-of-type(even){background:var(--sand)}
-.kicker{font-size:.78rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--sea);margin-bottom:10px}
-h2{font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.02em;line-height:1.2;margin-bottom:12px}
-.lead{color:var(--ink2);max-width:640px;margin-bottom:34px}
-.grid{display:grid;gap:16px}
-.g3{grid-template-columns:repeat(3,1fr)}
-.g4{grid-template-columns:repeat(4,1fr)}
-.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px}
-.card h3{font-size:1rem;margin-bottom:6px}
-.card p{font-size:.88rem;color:var(--ink2)}
-.tag{display:inline-block;font-size:.72rem;font-weight:600;background:#eef6f6;color:var(--sea-d);padding:3px 10px;border-radius:99px;margin-bottom:10px}
-.cmp{width:100%;border-collapse:collapse;background:#fff;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
-.cmp th,.cmp td{padding:13px 16px;text-align:left;font-size:.9rem;border-bottom:1px solid var(--line)}
-.cmp th{background:#0a2540;color:#fff;font-size:.8rem;letter-spacing:.04em}
-.cmp td:first-child{font-weight:600}
-.src{font-size:.78rem;color:#8296aa;margin-top:12px}
-section.ai{background:linear-gradient(160deg,#0a2540,#0e3a52);color:#fff}
-.ai .lead{color:#b8cbd9}
-.ai-q{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:16px 18px;font-size:.95rem;color:#dce8f0}
-.ai-q:hover{border-color:#7fd1cf}
-footer{background:#081c30;color:#9db4c6;padding:56px 0 40px;font-size:.88rem}
-footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:28px;margin-bottom:34px}
-footer h4{color:#fff;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
-footer a{color:#9db4c6;display:block;padding:3px 0}
-footer a:hover{color:#7fd1cf}
-.legal{border-top:1px solid rgba(255,255,255,.1);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-@media(max-width:860px){
-.aud,.g3,.g4{grid-template-columns:1fr 1fr}
-.nav-links{display:none}
-footer .cols{grid-template-columns:1fr 1fr}
-.cmp{display:block;overflow-x:auto}
-}
-@media(max-width:540px){.aud,.g3,.g4{grid-template-columns:1fr}.hero{padding:56px 0 76px}.search{flex-direction:column}.search .btn{width:100%}}
-
-.ai-marketplace{display:flex;align-items:center;justify-content:space-between;gap:28px;margin-top:36px;padding:28px;border:1px solid rgba(201,246,107,.32);border-radius:16px;background:rgba(255,255,255,.04)}.ai-marketplace>div{max-width:740px;min-width:0}.ai-marketplace h3{color:#fff;font-size:1.45rem;line-height:1.25;margin:7px 0 12px}.ai-marketplace p:not(.kicker){color:#dce8f0;line-height:1.7;font-size:.95rem;margin:0}.ai-marketplace .btn{background:#c9f66b;color:#102722!important;flex-shrink:0;text-align:center;white-space:normal}.ai-marketplace .kicker{margin-bottom:4px}
-@media(max-width:800px){.ai-marketplace{align-items:flex-start;flex-direction:column;padding:22px}.ai-marketplace .btn{max-width:100%}}
-</style>
-<style>
-:focus-visible{outline:3px solid #e09000;outline-offset:4px}
-#especial-black-friday .btn:focus-visible { outline-color: #945b00; }
-.skip-link{position:absolute;top:-100px;left:16px;z-index:6000;background:#fff;padding:12px;color:#0a2540}
-.skip-link:focus{top:12px}
-section[id]{scroll-margin-top:90px}.card{min-width:0;overflow-wrap:anywhere}.card a{text-decoration:underline;text-underline-offset:3px}.card p+p,.card p+a{margin-top:12px}
-.hub-links{margin-top:24px;line-height:2}.hub-links a{text-decoration:underline}.product-price{font-size:1.1rem!important;font-weight:750;color:var(--sea-d)!important;margin:12px 0}.plans-note{margin-top:24px;padding:24px;border:1px solid var(--line);border-radius:14px;background:#fff}.plans-note p{margin-top:10px}
-footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-width:0;overflow-wrap:anywhere}
-@media(max-width:860px){footer .cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:540px){footer .cols{grid-template-columns:minmax(0,1fr)}section{padding:48px 0}.aud a{padding:20px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-</style>
-<style>
-:root{--ocean:#0077B6;--ocean-light:#00B4D8;--white:#FFFFFF;--dark:#023047;--amber:#F59E0B;}
-/* ===== Praia Digital Unified Header v2.0 ===== */
-
-.pd-header {
-  background: linear-gradient(135deg, var(--ocean) 0%, var(--ocean-light) 100%);
-  color: var(--white);
-  padding: 0.75rem 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 1rem;
-  position: sticky;
-  top: 0;
-  z-index: 5000;
-  box-shadow: 0 2px 16px rgba(0,0,0,0.15);
-}
-
-.pd-logo {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--white);
-  text-decoration: none;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
-
-/* Mobile hamburger toggle */
-.pd-nav-toggle {
-  display: none;
-  background: rgba(255,255,255,0.15);
-  border: 1px solid rgba(255,255,255,0.35);
-  color: var(--white);
-  border-radius: 10px;
-  padding: 0.45rem 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  font-size: 0.9rem;
-  align-items: center;
-  gap: 0.4rem;
-}
-.pd-nav-toggle span {
-  display: block;
-  width: 22px;
-  height: 2px;
-  background: var(--white);
-  margin: 3px 0;
-  transition: 0.3s;
-  border-radius: 2px;
-}
-
-/* Desktop nav menu */
-.pd-nav-menu {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: nowrap;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* Nav group — dropdown container */
-.pd-nav-group {
-  position: relative;
-  display: inline-block;
-}
-
-/* Dropdown label trigger */
-.pd-nav-label {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--white);
-  font-weight: 600;
-  opacity: 0.9;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.pd-nav-label:hover {
-  opacity: 1;
-  background: rgba(255,255,255,0.12);
-}
-.pd-nav-label[aria-expanded="true"] {
-  opacity: 1;
-}
-
-/* Chevron icon */
-.pd-chevron {
-  transition: transform 0.25s ease;
-  flex-shrink: 0;
-}
-
-/* Dropdown submenu */
-.pd-nav-submenu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  min-width: 220px;
-  background: var(--dark);
-  border-radius: 10px;
-  padding: 0.5rem 0;
-  margin: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-8px);
-  transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s ease;
-  z-index: 4999;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
-}
-.pd-nav-submenu a {
-  color: var(--white);
-  padding: 0.55rem 1rem;
-  text-decoration: none;
-  font-weight: 500;
-  opacity: 0.85;
-  transition: opacity 0.2s, background-color 0.2s;
-  white-space: nowrap;
-}
-.pd-nav-submenu a:hover {
-  opacity: 1;
-  background: rgba(255,255,255,0.1);
-}
-
-/* Open states (desktop hover / mobile click) */
-.pd-nav-group:hover .pd-nav-submenu,
-.pd-nav-submenu.open {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-.pd-nav-group:hover .pd-chevron {
-  transform: rotate(180deg);
-}
-
-/* CTA button in nav */
-.pd-nav-cta {
-  background: var(--amber);
-  color: var(--dark);
-  padding: 0.5rem 1.1rem;
-  border-radius: 50px;
-  font-weight: 800;
-  text-decoration: none;
-  opacity: 1;
-  transition: background 0.2s;
-  white-space: nowrap;
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-.pd-nav-cta:hover {
-  background: #e6b000;
-}
-
-/* ===== Mobile (tablet/phone) ===== */
-@media (max-width: 768px) {
-  .pd-nav-toggle {
-    display: inline-flex;
-  }
-
-  .pd-header {
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 0.6rem 1rem;
-  }
-
-  .pd-nav-menu {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: linear-gradient(135deg, var(--ocean) 0%, var(--ocean-light) 100%);
-    flex-direction: column;
-    gap: 0;
-    padding: 1rem 0;
-    margin: 0;
-    border: none;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
-    max-height: 0;
-    overflow: hidden;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-10px);
-    transition: all 0.3s ease;
-    z-index: 4999;
-  }
-
-  .pd-nav-menu.open {
-    max-height: calc(100vh - 60px);
-    overflow-y: auto;
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-  }
-
-  /* Mobile dropdown: accordion behavior */
-  .pd-nav-group {
-    margin-bottom: 0.4rem;
-  }
-
-  .pd-nav-submenu {
-    position: static;
-    background: rgba(0,0,0,0.2);
-    border-radius: 8px;
-    margin: 0.3rem 0 0 0;
-    padding: 0;
-    max-height: 0;
-    overflow: hidden;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    box-shadow: none;
-    min-width: 0;
-  }
-  .pd-nav-submenu.open {
-    max-height: 1000px;
-    opacity: 1;
-    padding: 0.3rem 0;
-  }
-  .pd-nav-submenu a {
-    padding: 0.5rem 1.5rem;
-    border-left: 2px solid transparent;
-  }
-  .pd-nav-submenu a:hover {
-    border-left-color: var(--amber);
-  }
-
-  .pd-nav-label {
-    padding: 0.55rem 1rem;
-    justify-content: space-between;
-  }
-
-  .pd-nav-cta {
-    margin: 0.5rem 1rem;
-    justify-content: center;
-  }
-}
-
-/* ===== Small phone ===== */
-@media (max-width: 480px) {
-  .pd-nav-submenu a {
-    padding: 0.5rem 1rem;
-  }
-  .pd-nav-cta {
-    margin: 0.5rem 0.5rem;
-  }
-}
-
-
-</style>
-<link rel="stylesheet" href="/css/app-network.css">
+<link rel="stylesheet" href="/css/home-topics.css?v=1">
+<link rel="stylesheet" href="/assets/css/pd-navigation.css?v=3">
+<script defer src="/js/pd-navigation.js?v=4"></script>
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-<meta name="pd-shared-nav">
-
-<header>
-<div class="wrap nav">
-  <a class="logo" href="/">Praia<span>Digital</span></a>
-  <nav class="nav-links" aria-label="Navegação principal">
-    <div class="dropdown">
-      <button type="button" aria-haspopup="true">Comprar</button>
-      <div class="dropdown-menu">
-        <a href="/imoveis.html">Imóveis</a>
-        <a href="/mapa-inteligente.html">Mapa</a>
-        <a href="/cidades/index.html">Cidades</a>
-        <a href="/bairros/index.html">Bairros</a>
-        <a href="/apps/comparador-cidades/">Comparar cidades</a>
-      </div>
-    </div>
-    <div class="dropdown">
-      <button type="button" aria-haspopup="true">Investir</button>
-      <div class="dropdown-menu">
-        <a href="/ferramentas/avaliacao-preco.html">Avaliação de imóvel</a>
-        <a href="/apps/simulador-roi-temporada/">ROI e temporada</a>
-        <a href="/apps/calculadora-financiamento/">Financiamento</a>
-        <a href="/ferramentas/vale-a-pena-comprar-2026.html">Vale a pena comprar?</a>
-        <a href="/apps/alugar-ou-comprar/">Comprar × alugar</a>
-      </div>
-    </div>
-    <div class="dropdown">
-      <button type="button" aria-haspopup="true">Meu Imóvel</button>
-      <div class="dropdown-menu">
-        <a href="/meu-imovel.html">Central do proprietário</a><a href="/#central-airbnb-booking">Airbnb + Booking</a>
-        <a href="/ferramentas/avaliacao-preco.html">Avaliar meu imóvel</a>
-        <a href="/anunciar-temporada.html">Anunciar temporada</a>
-        <a href="/proprietarios/guia-do-proprietario.html">Guia do proprietário</a>
-      </div>
-    </div>
-    <div class="dropdown">
-      <button type="button" aria-haspopup="true">Profissionais</button>
-      <div class="dropdown-menu">
-        <a href="/servicos.html">Soluções</a>
-        <a href="/automacao-imobiliarias.html">Automação</a>
-        <a href="/captacao-imoveis-litoral.html">Captação</a>
-        <a href="/education/kits-2026.html">Academy</a>
-        <a href="/planos.html">Planos</a>
-      </div>
-    </div>
-    <div class="dropdown">
-      <button type="button" aria-haspopup="true">Inteligência</button>
-      <div class="dropdown-menu">
-        <a href="/blog/index.html">Blog</a>
-        <a href="/blog/indice-preco-m2-litoral-paulista-tabela-tendencias-2026.html">Índice de preço por m²</a>
-        <a href="/ferramentas/index.html">Ferramentas</a>
-        <a href="/apps/">Apps gratuitos</a>
-        <a href="/ferramentas/assistente-virtual.html">Assistente IA</a>
-      </div>
-    </div>
-  </nav>
-  <a class="btn" href="/interesse.html?produto=outro" style="padding:9px 18px;font-size:.9rem">Falar com especialista</a>
+<header class="pd-header pd-site-header" data-pd-navigation="3" role="banner">
+<div class="pd-site-wrap">
+<a aria-label="Praia Digital — Início" class="pd-site-logo" href="/">Praia<span>Digital</span></a>
+<button aria-controls="pd-site-menu" aria-expanded="false" aria-label="Abrir menu de navegação" class="pd-site-toggle" type="button">☰ Menu</button><nav aria-label="Navegação principal" class="pd-site-menu" id="pd-site-menu">
+<div class="pd-site-group">
+<button aria-controls="pd-site-submenu-0" aria-expanded="false" aria-haspopup="true" class="pd-site-label" type="button">Comprar</button>
+<div class="pd-site-submenu" id="pd-site-submenu-0">
+<a href="/imoveis.html">Imóveis</a>
+<a href="/mapa-inteligente.html">Mapa</a>
+<a href="/cidades/index.html">Cidades</a>
+<a href="/bairros/index.html">Bairros</a>
+<a href="/apps/comparador-cidades/">Comparar cidades</a>
+</div>
+</div>
+<div class="pd-site-group">
+<button aria-controls="pd-site-submenu-1" aria-expanded="false" aria-haspopup="true" class="pd-site-label" type="button">Investir</button>
+<div class="pd-site-submenu" id="pd-site-submenu-1">
+<a href="/ferramentas/avaliacao-preco.html">Avaliação de imóvel</a>
+<a href="/apps/simulador-roi-temporada/">ROI e temporada</a>
+<a href="/apps/calculadora-financiamento/">Financiamento</a>
+<a href="/ferramentas/vale-a-pena-comprar-2026.html">Vale a pena comprar?</a>
+<a href="/apps/alugar-ou-comprar/">Comprar × alugar</a>
+</div>
+</div>
+<div class="pd-site-group">
+<button aria-controls="pd-site-submenu-2" aria-expanded="false" aria-haspopup="true" class="pd-site-label" type="button">Meu Imóvel</button>
+<div class="pd-site-submenu" id="pd-site-submenu-2">
+<a href="/meu-imovel.html">Central do proprietário</a>
+<a href="/ferramentas/avaliacao-preco.html">Avaliar meu imóvel</a>
+<a href="/anunciar-temporada.html">Anunciar temporada</a>
+<a href="/proprietarios/guia-do-proprietario.html">Guia do proprietário</a>
+</div>
+</div>
+<div class="pd-site-group">
+<button aria-controls="pd-site-submenu-3" aria-expanded="false" aria-haspopup="true" class="pd-site-label" type="button">Profissionais</button>
+<div class="pd-site-submenu" id="pd-site-submenu-3">
+<a href="/servicos.html">Soluções</a>
+<a href="/automacao-imobiliarias.html">Automação</a>
+<a href="/captacao-imoveis-litoral.html">Captação</a>
+<a href="/education/kits-2026.html">Academy</a>
+<a href="/planos.html">Planos</a>
+</div>
+</div>
+<div class="pd-site-group">
+<button aria-controls="pd-site-submenu-4" aria-expanded="false" aria-haspopup="true" class="pd-site-label" type="button">Inteligência</button>
+<div class="pd-site-submenu" id="pd-site-submenu-4">
+<a href="/blog/index.html">Blog</a>
+<a href="/docs/inteligencia/boletim-diario.html">Boletim de inteligência</a>
+<a href="/blog/indice-preco-m2-litoral-paulista-tabela-tendencias-2026.html">Índice de preço por m²</a>
+<a href="/ferramentas/index.html">Ferramentas</a>
+<a href="/apps/">Apps gratuitos</a>
+<a href="/ferramentas/assistente-virtual.html">Assistente IA</a>
+<a href="/servicos-ia.html">Serviços de IA para empresas</a>
+</div>
+</div>
+</nav>
+<a class="pd-site-search" href="/sitemap.html" aria-label="Buscar conteúdos no site">Buscar</a>
+<a class="pd-site-cta" href="/interesse.html">Falar com especialista</a>
 </div>
 </header>
 
-<main id="conteudo">
-<div class="hero">
-<div class="wrap">
-  <span class="eyebrow">Inteligência imobiliária · Litoral paulista</span>
-  <h1>Encontre, analise e invista em imóveis no litoral com inteligência.</h1>
-  <p class="sub">Encontre imóveis no litoral paulista, compare cidades e estime custos e rentabilidade antes de decidir. Informações, ferramentas e serviços reunidos em um só lugar.</p>
-  <div class="hero-ctas">
-    <a class="btn" href="/imoveis.html">Encontrar imóvel</a>
-    <a class="btn" href="/ferramentas/calculadora-roi-temporada.html" style="background:#fff;color:var(--ink)!important">Analisar investimento</a>
-  </div>
-  <form class="search" action="/imoveis.html" method="get" role="search" id="smartsearch">
-    <label for="finalidade">Finalidade<select id="finalidade" name="finalidade" required><option value="">Escolha uma opção</option><option value="Venda">Comprar</option><option value="Aluguel">Alugar por mês</option></select></label>
-    <input type="search" name="q" id="q" aria-label="Busca inteligente de imóveis" placeholder="Ex.: apartamento de 2 quartos até R$ 700 mil em Bertioga, perto da praia, com potencial para temporada">
-    <button class="btn" type="submit">Buscar</button>
-  </form>
-  <p class="search-hint">Escolha a finalidade e descreva cidade, tipo e quartos. Informe o preço de compra ou o aluguel por mês; confira os filtros no catálogo.</p>
-  <p class="search-hint" id="home-search-status" role="status" aria-live="polite"></p>
-</div>
-</div>
-
-<div class="wrap">
-<div class="aud aud-primary">
-  <a href="#imoveis"><span class="arrow">→</span><div class="t">Encontrar um imóvel</div><div class="d">Explore anúncios, cidades e bairros para encontrar opções alinhadas ao seu objetivo.</div></a>
-  <a href="#analise"><span class="arrow">→</span><div class="t">Analisar um investimento</div><div class="d">Compare localidades, simule custos e estime cenários antes de tomar uma decisão.</div></a>
-  <a href="#central-airbnb-booking"><span class="arrow">→</span><div class="t">Anunciar ou valorizar meu imóvel</div><div class="d">Conheça os serviços para venda, locação e temporada, com escopos separados.</div></a>
-</div>
-</div>
-
-
-
-
+<main id="conteudo" tabindex="-1">
+<div class="hero"><div class="wrap">
+<span class="eyebrow">Inteligência imobiliária · Litoral paulista</span>
+<h1>Seu próximo passo no litoral começa aqui.</h1>
+<p class="sub">Encontre imóveis, planeje sua compra ou cuide da temporada. Escolha um assunto e explore no seu ritmo.</p>
+<a class="topic-jump" href="#temas">Explorar por assunto</a>
+<form class="search" action="/imoveis.html" method="get" role="search" id="smartsearch">
+<label for="finalidade">Quero<select id="finalidade" name="finalidade" required><option value="">Selecione</option><option value="Venda">Comprar</option><option value="Aluguel">Alugar por mês</option></select></label>
+<label for="q">Que imóvel você procura?<input type="search" name="q" id="q" placeholder="Ex.: apartamento de 2 quartos em Bertioga"></label>
+<button class="btn" type="submit">Buscar imóveis</button>
+</form>
+<p class="search-hint">Informe cidade, tipo e quartos. Para preço, use o valor de compra ou o aluguel por mês.</p>
+<p class="search-hint" id="home-search-status" role="status" aria-live="polite"></p>
+</div></div>
+<section id="temas" aria-labelledby="temas-titulo"><div class="wrap">
+<p class="kicker">Explore a Praia Digital</p><h2 id="temas-titulo">Sobre o que você quer saber?</h2>
+<p class="lead">O essencial aqui. Os detalhes, ferramentas e guias dentro de cada tema.</p>
+<ul class="topic-grid">
+<li><a class="topic-card" id="imoveis" href="/temas/encontrar-imovel.html"><h3>Encontrar um imóvel</h3><p>Explore imóveis, cidades e bairros do litoral paulista.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="ia" aria-hidden="true"></span><a class="topic-card" id="analise" href="/temas/comprar-e-investir.html"><h3>Comprar e investir</h3><p>Compare localidades, custos e cenários antes de decidir.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><a class="topic-card" id="anunciar" href="/temas/anunciar-imovel.html"><h3>Anunciar meu imóvel</h3><p>Organize a divulgação para venda ou locação.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="produtos-comparacao" aria-hidden="true"></span><a class="topic-card" id="central-airbnb-booking" href="/temas/airbnb-e-temporada.html"><h3>Airbnb e temporada</h3><p>Guias, checklists e um exemplo de triagem de pedidos para grupos.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="rede-apps" aria-hidden="true"></span><span class="legacy-anchor" id="jornadas-apps" aria-hidden="true"></span><span class="legacy-anchor" id="apps-titulo" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-destino" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-orcamento" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-uso" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-fechamento" aria-hidden="true"></span><span class="legacy-anchor" id="descobrir-apps" aria-hidden="true"></span><span class="legacy-anchor" id="guia-apps-home" aria-hidden="true"></span><span class="legacy-anchor" id="revisao-anuncios-home" aria-hidden="true"></span><a class="topic-card" id="apps" href="/temas/aplicativos.html"><h3>Aplicativos gratuitos</h3><p>Planeje a entrada, simule o retorno da temporada ou revise um anúncio.</p><span class="topic-action">Ver ferramentas e roteiros</span></a></li>
+<li><a class="topic-card" id="academy" href="/temas/academy.html"><h3>Academy</h3><p>Aprenda com kits, trilhas e materiais para aplicar.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="ia-marketplaces-title" aria-hidden="true"></span><a class="topic-card" id="profissionais" href="/temas/profissionais-e-empresas.html"><h3>Profissionais e empresas</h3><p>Conheça os serviços de IA, veja como preparar e revisar anúncios na Oficina gratuita e explore o piloto de estoque para marketplaces.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="conteudos-relacionados" aria-hidden="true"></span><a class="topic-card" id="inteligencia" href="/temas/guias-e-mercado.html"><h3>Guias e mercado</h3><p>Aprofunde-se em cidades, bairros e mercado imobiliário.</p><span class="topic-action">Explorar tema</span></a></li>
+</ul>
+<p class="hub-links"><strong>Hospedagem:</strong> <a href="/ia/ia-atendimento.html#triagem-pre-reserva">Veja uma triagem fictícia antes da reserva</a>. <span aria-hidden="true">·</span> <strong>Imobiliárias:</strong> <a href="/servicos/ia-para-imobiliarias.html#teste-um-anuncio">Teste a revisão de um anúncio antes de um piloto de IA</a>.</p>
+</div></section>
+<section class="highlights" aria-labelledby="destaques-titulo"><div class="wrap">
+<p class="kicker">Para explorar agora</p><h2 id="destaques-titulo">Destaques</h2>
+<div class="highlight-grid">
+<article class="highlight"><span class="tag">Aplicativos</span><h3>Da simulação à próxima decisão</h3><p>Escolha um roteiro e use as ferramentas em sequência, com suas premissas e conferências.</p><a href="/apps/guia-de-uso.html">Abrir guia de uso dos apps</a><small>Vai visitar um imóvel? <a href="/apps/checklist-vistoria/#groups">Abra os itens do Checklist de Vistoria</a>.</small><small><a href="/cases.html#rede-asf-links">Veja como corrigimos sete links da rede ASF</a></small><small>Hospedagem: <a href="/apps/revisor-anuncios/#conferencia-hospedagem">Abra a conferência por acomodação no Revisor</a>. A conferência é manual.</small></article>
+<article class="highlight"><span class="tag">Verão no litoral</span><h3>Prepare a chegada dos hóspedes</h3><p>Organize a hospedagem e saiba onde consultar os avisos de segurança antes da estadia.</p><a href="/anfitrioes/checklists-anfitrioes.html#safety-title">Ver checklist de segurança</a><small>O hóspede estaciona em um lugar e segue a pé? <a href="/apps/guia-de-uso.html#ficha-de-chegada">Monte as instruções de chegada com os apps</a>.</small></article>
 <!-- Seasonal editorial spotlight: review/remove after 2026-11-30. -->
-<section id="especial-black-friday" aria-labelledby="black-friday-title" style="padding:20px 0 32px">
-<div class="wrap">
-  <div class="card">
-    <p class="kicker">Especial de novembro · Compras conscientes</p>
-    <h2 id="black-friday-title">Black Friday 2026: planeje antes de comprar</h2>
-    <p>48 ideias para viagens, praia, presentes e casa de temporada. Compare opções e confira preços, frete e condições atuais na Amazon.</p>
-    <p><a class="btn" href="/compras/black-friday.html">Explorar o especial Black Friday</a></p>
-    <p style="font-size:.9rem">Seleção editorial, não descontos confirmados. O especial contém links de afiliados; podemos receber comissão por compras qualificadas.</p>
-  </div>
-</div>
-</section>
-
-<section id="imoveis">
-<div class="wrap">
-  <p class="kicker">Busca</p>
-  <h2>Encontre seu imóvel</h2>
-  <p class="lead">Busque por cidade, tipo, quartos e finalidade. Explore os guias de bairros e o mapa para conhecer a região.</p>
-  <div class="grid g3">
-    <a class="card" href="/imoveis.html"><span class="tag">Catálogo</span><h3>Todos os imóveis</h3><p>Explore o catálogo completo de imóveis no litoral paulista.</p></a>
-    <a class="card" href="/mapa-inteligente.html"><span class="tag">Mapa</span><h3>Mapa inteligente</h3><p>Veja imóveis no mapa e explore por localização e proximidade da praia.</p></a>
-    <a class="card" href="/bairros/index.html"><span class="tag">Guias</span><h3>Guia de bairros</h3><p>Conheça cada bairro: perfil, infraestrutura, acesso à praia e mercado.</p></a>
-  </div>
-  <div class="grid g4" style="margin-top:16px">
-    <a class="card" href="/cidades/bertioga.html"><h3>Bertioga</h3><p>Ver imóveis e análise da cidade →</p></a>
-    <a class="card" href="/cidades/guaruja.html"><h3>Guarujá</h3><p>Ver imóveis e análise da cidade →</p></a>
-    <a class="card" href="/cidades/santos.html"><h3>Santos</h3><p>Ver imóveis e análise da cidade →</p></a>
-    <a class="card" href="/cidades/praia-grande.html"><h3>Praia Grande</h3><p>Ver imóveis e análise da cidade →</p></a>
-  </div>
-</div>
-</section>
-
-<section id="analise">
-<div class="wrap">
-  <p class="kicker">Análise</p>
-  <h2>Descubra se vale a pena</h2>
-  <p class="lead">Ferramentas gratuitas para avaliar preço, retorno e financiamento antes de decidir.</p>
-  <div class="grid g3">
-    <a class="card" href="/ferramentas/avaliacao-preco.html"><h3>Avaliação de imóvel</h3><p>Estime o valor de mercado e o preço por m².</p></a>
-    <a class="card" href="/ferramentas/vale-a-pena-comprar-2026.html"><h3>Vale a pena comprar?</h3><p>Compare compra vs. aluguel para o seu perfil.</p></a>
-    <a class="card" href="/ferramentas/pre-qualificacao-credito-2026.html"><h3>Financiamento</h3><p>Pré-qualificação de crédito imobiliário.</p></a>
-    <a class="card" href="/apps/valor-imovel/"><h3>Valor do imóvel</h3><p>Estimativa rápida de valor por características.</p></a>
-    <a class="card" href="/apps/comparador-cidades/"><h3>Comparador de cidades</h3><p>Compare custo, aluguel e potencial entre cidades.</p></a>
-  </div>
-<p class="hub-links"><a href="/apps/">Todos os apps gratuitos</a> · <a href="/ferramentas/index.html">Todas as ferramentas</a> · <a href="/blog/indice-preco-m2-litoral-paulista-tabela-tendencias-2026.html">Índice de preço por m²</a> · <a href="/metodologia.html">Fontes e metodologia</a></p>
-<p class="src">Simulações são estimativas, não garantias de retorno. Confira datas, amostras e premissas antes de decidir.</p>
-</div>
-</section>
-
-
-<section id="apps" aria-labelledby="apps-titulo">
-<div id="rede-apps"></div>
-<div class="wrap" id="jornadas-apps">
-  <p class="kicker">16 aplicativos gratuitos · Roteiros de análise</p>
-  <h2 id="apps-titulo">Combine os apps e avance na sua decisão</h2>
-  <p class="lead">Escolha seu objetivo e use as ferramentas em sequência. Você pode começar por qualquer etapa e comparar cenários antes de decidir.</p>
-  <div class="grid g2">
-    <article class="card" aria-labelledby="roteiro-destino">
-      <h3 id="roteiro-destino">1. Comparar destino e preço</h3>
-      <p>Organize suas prioridades de localização, estime o valor do imóvel e explore diferentes hipóteses de valorização.</p>
-      <ol class="app-steps">
-        <li><a href="/apps/comparador-cidades/">Comparar cidades pelo seu perfil</a></li>
-        <li><a href="/apps/valor-imovel/">Estimar o valor do imóvel</a></li>
-        <li><a href="/apps/calculadora-valorizacao/">Projetar cenários de valorização</a></li>
-      </ol>
-    </article>
-    <article class="card" aria-labelledby="roteiro-orcamento">
-      <h3 id="roteiro-orcamento">2. Planejar o orçamento da compra</h3>
-      <p>Relacione a entrada ao prazo e à renda disponível. Antes de simular, <a href="/apps/guia-de-uso.html#comprar">abra o roteiro de compra</a> para reunir a entrada, as despesas de fechamento e a reserva disponível.</p>
-      <ol class="app-steps">
-        <li><a href="/apps/planejador-entrada/">Planejar quanto guardar para a entrada</a></li>
-        <li><a href="/apps/renda-para-financiar/">Estimar a renda para financiar</a></li>
-        <li><a href="/apps/calculadora-financiamento/">Comparar financiamento SAC e Price</a></li>
-        <li><a href="/apps/calculadora-consorcio/">Explorar uma simulação de consórcio</a></li>
-      </ol>
-      <p>Simulação não é oferta nem aprovação de crédito.</p>
-    </article>
-    <article class="card" aria-labelledby="roteiro-uso">
-      <h3 id="roteiro-uso">3. Avaliar o uso do imóvel</h3>
-      <p>Teste premissas de compra, aluguel e temporada, considerando despesas e ocupação compatíveis com seu cenário.</p>
-      <ol class="app-steps">
-        <li><a href="/apps/alugar-ou-comprar/">Comparar alugar e comprar</a></li>
-        <li><a href="/apps/simulador-roi-temporada/">Simular o retorno da temporada</a></li>
-        <li><a href="/apps/temporada-ou-anual/">Comparar temporada e aluguel anual</a></li>
-      </ol>
-    </article>
-    <article class="card" aria-labelledby="roteiro-fechamento">
-      <h3 id="roteiro-fechamento">4. Conferir custos e vistoria</h3>
-      <p>Prepare o orçamento de fechamento e organize a inspeção. O checklist não substitui avaliação técnica ou análise jurídica.</p>
-      <ol class="app-steps">
-        <li><a href="/apps/custo-de-compra/">Estimar ITBI e custos da compra</a></li>
-        <li><a href="/apps/checklist-vistoria/">Organizar a vistoria do imóvel</a></li>
-      </ol>
-    </article>
-  </div>
-  <div class="pd-practice" id="descobrir-apps">
-    <h3>Uma ferramenta para cada etapa do imóvel</h3>
-    <p>Encontre o aplicativo pelo nome ou pelo que você precisa resolver: planejar a entrada, comparar cenários, preparar a vistoria ou revisar um anúncio. O catálogo reúne os 16 aplicativos gratuitos e permite combinar busca e objetivo.</p>
-    <p><a href="/apps/#buscar-apps">Buscar uma ferramenta no catálogo →</a></p>
-  </div>
-  <p class="hub-links"><a href="/apps/">Explorar todos os aplicativos gratuitos</a> · <a href="/metodologia.html">Consultar fontes e metodologia</a></p>
-  <aside class="pd-practice" aria-labelledby="guia-apps-home"><h3 id="guia-apps-home">Um roteiro para sair da simulação e organizar a próxima etapa</h3><p>Escolha entre compra, locação, anúncios e marketplaces. O guia reúne os 16 aplicativos, explica o que conferir em cada etapa e oferece checklists para imprimir ou salvar em PDF.</p><p><a href="/apps/guia-de-uso.html">Abrir o guia prático dos aplicativos →</a></p><p><a href="/guias/usar-apps-com-evidencias.html">Registre fontes, hipóteses e pendências</a> · <a href="/cases/rede-aplicativos-praia-digital.html">Veja como a rede foi organizada e testada</a></p><p><a href="/ia/marketplaces/piloto/">Experimentar o Laboratório Estoque Vivo →</a> · Simulação com produtos fictícios, sem conexão com lojas ou estoque real.</p></aside>
-  <div class="pd-practice" aria-labelledby="revisao-anuncios-home">
-    <h3 id="revisao-anuncios-home">Um anúncio consistente, da ficha à página publicada</h3>
-    <p>Organize os fatos na Oficina de IA, confronte as versões no Revisor e registre a conferência no Relatório do imóvel. O roteiro mostra como tratar divergências de área, capacidade, fotos e disponibilidade, com fonte e responsável em cada etapa.</p>
-    <p><a href="/apps/guia-de-uso.html#revisao-anuncios">Seguir o roteiro de revisão de anúncios →</a></p>
-    <p class="src">Inclui um modelo de registro para distinguir informação pendente, texto revisado e conteúdo conferido online. Aplicável a imóveis e categorias de acomodação.</p>
-  </div>
-  <p class="src">Para profissionais: <a href="/apps/oficina-ia-imobiliaria/">oficina de briefing</a>, <a href="/apps/revisor-anuncios/">revisor de anúncios</a> e <a href="/apps/relatorio-imovel/">relatório do imóvel</a>. Preencha com fatos confirmados e revise antes de usar. Na <a href="/apps/oficina-ia-imobiliaria/#revisao-do-resultado">Oficina, leve a versão certa para o próximo passo</a>: briefing, checklist e modelos de acompanhamento em arquivos identificados.</p>
-  <p class="src"><a href="/cases.html#evolucao-aplicativos">Conheça uma melhoria real da Oficina</a> e siga o roteiro: organizar o briefing, revisar o anúncio e preparar a apresentação. Veja o que foi verificado e como usar os três aplicativos.</p>
-  <p class="src"><strong>Para pousadas e anfitriões:</strong> <a href="/blog/uma-ficha-tres-anuncios-imobiliarios.html#ficha-por-acomodacao">prepare uma ficha por categoria de acomodação</a> e confira camas, comodidades, serviços e fotos antes de adaptar o anúncio. O guia mostra como usar a Oficina, o Revisor e o Relatório em sequência.</p>
-  <p class="src"><strong>Para construir parcerias:</strong> <a href="/blog/networking-corretores-litoral-parcerias-indicacoes-2026.html">do briefing à primeira conversa</a>. Um roteiro para usar a Oficina, o Revisor e o Relatório, preparar uma contribuição útil e acompanhar contatos sem duplicações.</p>
-  <p class="src">Para operações de comércio digital: <a href="/apps/calculadora-precificacao-shopee/">calculadora de precificação para Shopee e TikTok Shop</a>, com premissas próprias de taxas e margem.</p>
-  <div class="pd-practice">
-    <h3>Transforme uma dúvida em uma próxima ação</h3>
-    <ul>
-      <li><strong>Quer comprar?</strong> Separe entrada, renda e condições do financiamento. <a href="/apps/custo-de-compra/">Calcule também os custos de fechamento</a> antes de comparar imóveis.</li>
-      <li><strong>Vai anunciar?</strong> Reúna área, localização, características e fotos autorizadas. <a href="/apps/revisor-anuncios/">Revise o anúncio</a> e resolva as informações pendentes antes de publicar.</li>
-      <li><strong>Avalia uma locação?</strong> Anote período, ocupação e despesas. <a href="/apps/temporada-ou-anual/">Compare temporada e aluguel anual</a> usando premissas compatíveis.</li>
-    </ul>
-    <p>Dentro de cada aplicativo, consulte o que preparar, o que registrar e qual ferramenta usar na etapa seguinte.</p>
-  </div>
-  <p class="src">Os links não transferem dados automaticamente entre os aplicativos. Anote suas premissas e repita-as manualmente quando necessário. As simulações são estimativas: não garantem retorno ou aprovação de crédito. Confirme custos, tributos e condições antes de contratar.</p>
-</div>
-</section>
-
-<section id="central-airbnb-booking">
-<div class="wrap">
-  <p class="kicker">Para proprietários e anfitriões</p>
-  <h2>Anuncie seu imóvel ou organize a temporada</h2>
-  <p class="lead">Criação de anúncio, precificação e gestão são escopos diferentes. Escolha o apoio de que precisa, sem confundir uma entrega avulsa com acompanhamento contínuo.</p>
-  <div class="grid g3">
-    <article class="card"><span class="tag">Anúncio completo</span><h3>Airbnb e Booking</h3><p>Criação ou edição: título, descrição, organização de fotos, comodidades e configuração inicial conforme o serviço.</p><p><strong>R$ 499 por anúncio, por plataforma.</strong> Mesmo imóvel nas duas: R$ 998.</p><p><a href="/servicos/anuncios-airbnb-booking.html">Ver escopo e entregas →</a></p><p><a href="/interesse.html?produto=airbnb-booking">Tirar dúvidas sobre meu anúncio →</a></p></article>
-    <article class="card"><span class="tag">Precificação · sob consulta</span><h3>Gestão de preços com PriceLabs</h3><p>Converse sobre configuração, revisão de tarifas e acompanhamento. Escopo, frequência, acessos e valor precisam ser combinados antes de contratar.</p><p>Não inclui automaticamente assinatura do PriceLabs, criação de anúncio ou gestão de hóspedes. Sem garantia de reservas ou receita.</p><p><a href="/anfitrioes/central-priceplabs.html#gestao-pricelabs">Entender as opções →</a></p><p><a href="/interesse.html?produto=pricelabs">Consultar gestão com PriceLabs →</a></p></article>
-    <article class="card"><span class="tag">Venda ou locação</span><h3>Propaganda imobiliária</h3><p>Anúncio por imóvel, com texto, estrutura e roteiro de distribuição para venda ou locação. Serviço independente de Airbnb e Booking.</p><p><strong>R$ 499 por imóvel.</strong></p><p><a href="/servicos/propaganda-imobiliaria.html">Conhecer o serviço →</a></p><p><a href="/meu-imovel.html">Abrir central do proprietário →</a></p></article>
-  </div>
-  <p class="hub-links">Recursos gratuitos: <a href="/anfitrioes/index.html">Guias do anfitrião</a> · <a href="/ferramentas/calculadora-diaria-ideal-airbnb-2026.html">Calcular diária com as noites disponíveis</a> · <a href="/apps/simulador-roi-temporada/">Simular receita e retorno da temporada</a> · <a href="/apps/temporada-ou-anual/">Temporada ou aluguel anual?</a></p>
-  <p class="src">Use a calculadora para estimar a diária com seus custos e sua disponibilidade. No simulador, use suas premissas para estimar o retorno anual. Os dados não passam de uma ferramenta para outra.</p>
-</div>
-</section>
-
-<section class="ai" id="ia">
-<div class="wrap">
-  <p class="kicker" style="color:#7fd1cf">Inteligência artificial</p>
-  <h2 style="color:#fff">Pergunte ao Praia Digital</h2>
-  <p class="lead">Use o assistente para explorar dúvidas sobre imóveis, bairros e investimento. As respostas são apoio informativo: confira fontes e valide números e condições antes de decidir.</p>
-  <div class="grid g4">
-    <a class="ai-q" href="/ferramentas/assistente-virtual.html?q=Qual%20cidade%20tem%20melhor%20rela%C3%A7%C3%A3o%20entre%20pre%C3%A7o%20e%20aluguel%3F">"Qual cidade tem melhor relação entre preço e aluguel?" →</a>
-    <a class="ai-q" href="/ferramentas/assistente-virtual.html?q=Quanto%20posso%20ganhar%20alugando%20este%20apartamento%3F">"Quanto posso ganhar alugando este apartamento?" →</a>
-    <a class="ai-q" href="/ferramentas/assistente-virtual.html?q=Esse%20im%C3%B3vel%20est%C3%A1%20caro%3F">"Esse imóvel está caro?" →</a>
-    <a class="ai-q" href="/ferramentas/assistente-virtual.html?q=Quais%20bairros%20est%C3%A3o%20valorizando%3F">"Quais bairros estão valorizando?" →</a>
-  </div>
-  <p style="margin-top:26px"><a class="btn" href="/ferramentas/assistente-virtual.html">Conversar com a IA</a></p>
-  <article class="ai-marketplace" aria-labelledby="ia-marketplaces-title">
-    <div><p class="kicker" style="color:#c9f66b">Nova frente · IA para marketplaces</p><h3 id="ia-marketplaces-title">LiveBridge AI: uma live, mais vitrines.</h3><p>Para quem vende no TikTok Shop, Shopee, Mercado Livre e outros canais. Conheça o projeto de captação e distribuição de lives para redes sociais, com integrações a validar no piloto.</p></div>
-    <a class="btn" href="/ia/marketplaces/">Conhecer IA para marketplaces <span aria-hidden="true">→</span></a>
-  </article>
-</div>
-</section>
-
-
-<section id="academy"><div class="wrap">
-  <p class="kicker">Praia Digital Academy · Edição 2026</p>
-  <h2>Aprenda no seu ritmo, com materiais para aplicar</h2>
-  <article class="card"><span class="tag">Materiais escritos para autoestudo</span><h3>62 kits e 8 trilhas</h3>
-  <p>Explore os temas e escolha kits individuais ou trilhas de estudo. Materiais em PDF/DOCX, com compra assistida por contato.</p>
-  <p>Confira conteúdo, formato e condições no catálogo e combine o recebimento antes de comprar.</p>
-  <p><a class="btn" href="/education/kits-2026.html">Explorar kits e trilhas da Academy →</a></p></article>
-</div></section>
-
-<section id="produtos-comparacao">
-<div class="wrap">
-<p class="kicker">Entenda antes de contratar</p><h2>Qual produto atende ao que você precisa?</h2>
-<p class="lead">Ferramentas públicas continuam gratuitas. Os produtos abaixo têm entregas e formas de cobrança diferentes; confira as condições completas na página de cada um.</p>
-<details class="card"><summary>Comparar produtos e planos profissionais</summary>
-<div class="grid g3" style="margin-top:20px">
-<article class="card"><h3>Kit Temporada</h3><p class="product-price">R$ 39 / imóvel / mês</p><p>Uso recorrente por imóvel: diária, ocupação, ROI, custos e calendário, com acompanhamento mensal e recomendações.</p><p>Não é a criação completa de um anúncio.</p><a href="/entrega-kit-temporada.html">Ver conteúdo do kit →</a></article>
-<article class="card"><h3>20 descrições com IA</h3><p class="product-price">R$ 97 / pacote</p><p>Textos organizados por imóvel e canal, com título, versões para portais, redes e WhatsApp e SEO local. Você revisa antes de publicar.</p><p>Entrega de textos, não configuração completa do anúncio.</p><a href="/entrega-descricoes-ia.html">Ver modelos e entregas →</a></article>
-<article class="card"><h3>Anúncio Airbnb ou Booking</h3><p class="product-price">R$ 499 / anúncio / plataforma</p><p>Criação ou edição completa conforme o escopo: texto, fotos organizadas, comodidades, regras, calendário e precificação inicial.</p><p>Duas plataformas: R$ 998. Não equivale a gestão contínua.</p><a href="/servicos/anuncios-airbnb-booking.html">Ver serviço completo →</a></article>
-</div>
-<div class="plans-note"><h3>Precisa de uma rotina profissional?</h3><p><strong>Starter: R$ 79/mês · Growth: R$ 249/mês · Scale: R$ 799/mês.</strong> Planos para corretores e imobiliárias, com capacidades, limites e integrações diferentes.</p><p><a href="/planos.html">Comparar todos os planos, limites e condições →</a></p><p class="src">Consulte impostos e condições comerciais na página dos planos antes de contratar. Gestão com PriceLabs tem escopo e valor sob consulta, separados do diagnóstico pontual e dos produtos acima.</p></div>
-</details>
-</div></section>
-
-<section id="profissionais">
-<div class="wrap">
-  <p class="kicker">Para empresas</p>
-  <h2>Para imobiliárias e corretores</h2>
-  <p class="lead" style="font-size:1.15rem;color:var(--ink);font-weight:600">Soluções com escopo definido, supervisão humana e foco em rotinas imobiliárias.</p>
-  <details class="card"><summary>Explorar soluções para sua rotina profissional</summary><p class="hub-links"><a href="/automacao-imobiliarias.html">Automação</a> · <a href="/solucoes/hermes-agents.html">Agentes autônomos</a> · <a href="/captacao-imoveis-litoral.html">Captação de imóveis</a> · <a href="/ferramentas/geracao-descricoes.html">Anúncios com IA</a> · <a href="/blog/networking-corretores-litoral-parcerias-indicacoes-2026.html">Prospecção e parcerias</a> · <a href="/planos.html">Planos</a> · <a href="/cases.html">Exemplos ilustrativos</a></p></details>
-  <p style="margin-top:26px"><a class="btn" href="/servicos.html">Conhecer soluções para imobiliárias</a></p>
-</div>
-</section>
-
-<section id="inteligencia">
-<div class="wrap">
-  <p class="kicker">Conteúdo</p>
-  <h2>Inteligência do mercado imobiliário</h2>
-  <p><a href="/docs/inteligencia/boletim-diario.html">Boletim de inteligência: fontes verificadas, contexto e RSS gratuito →</a></p>
-  <p class="lead">Análises, dados e guias — sempre conectados a imóveis, cidades e ferramentas.</p>
-  <div class="grid g3">
-    <a class="card" href="/blog/indice-preco-m2-litoral-paulista-tabela-tendencias-2026.html"><span class="tag">Análise</span><h3>Índice de preço por m² no litoral paulista</h3><p>Tabela e tendências de preço por cidade.</p></a>
-    <a class="card" href="/blog/estudo-rental-yield-apartamentos-1-2-dormitorios-praia-grande-2026.html"><span class="tag">Investimento</span><h3>Rental yield em Praia Grande</h3><p>Estudo de retorno em apartamentos de 1–2 dormitórios.</p></a>
-    <a class="card" href="/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html"><span class="tag">Bairros</span><h3>Riviera de São Lourenço</h3><p>Segurança, infraestrutura e valorização.</p></a>
-    <a class="card" href="/blog/tecnologia-dados-ia-investimento-imobiliario-baixada-santista-2026.html"><span class="tag">Dados & IA</span><h3>IA no investimento imobiliário</h3><p>Como dados mudam decisões na Baixada Santista.</p></a>
-    <a class="card" href="/blog/guia-custo-real-compra-imovel-litoral-2026.html"><span class="tag">Guias</span><h3>Custo real de compra</h3><p>Todos os custos de comprar imóvel no litoral.</p></a>
-    <a class="card" href="/blog/index.html"><span class="tag">Todos</span><h3>Central de inteligência</h3><p>Todas as análises, guias e estudos de mercado.</p></a>
-  </div>
-</div>
-</section>
-
-<section aria-labelledby="conteudos-relacionados" style="max-width:1120px;margin:1.5rem auto;padding:1.25rem;border:1px solid #ccd8da;border-radius:12px;background:#fff;color:#123047"><h2 id="conteudos-relacionados">Encontre o próximo passo</h2><p><a href="/sitemap.html" style="display:inline-block;padding:10px 0;text-decoration:underline">Buscar todos os conteúdos</a> · <a href="/guias/ficha-comparacao-bairros-litoral.html" style="display:inline-block;padding:10px 0;text-decoration:underline">Comparar bairros com uma ficha de visita</a></p></section>
+<section class="highlight" id="especial-black-friday" aria-labelledby="black-friday-title"><span class="tag">Compras conscientes</span><h3 id="black-friday-title">Black Friday: planeje antes de comprar</h3><p>Ideias para praia, viagens e casa de temporada. Confira preços e condições na Amazon.</p><a href="/compras/black-friday.html">Explorar especial Black Friday</a><small>Seleção editorial, não descontos confirmados. O especial contém links de afiliados; podemos receber comissão por compras qualificadas.</small></section>
+</div></div></section>
+<section class="contact-strip" aria-labelledby="contato-titulo"><div class="wrap"><div><h2 id="contato-titulo">Precisa de orientação?</h2><p>Conte à equipe o que você está buscando.</p></div><a class="btn" href="mailto:comercial@praia.digital">Falar por e-mail</a></div></section>
 </main>
 <footer>
 <div class="wrap">
@@ -712,15 +149,12 @@ footer .cols{grid-template-columns:repeat(3,minmax(0,1fr))}footer .cols>div{min-
   </div>
   <div class="legal">
     <span>© 2026 Praia Digital — inteligência imobiliária para o litoral.</span>
-    <span><a href="/sobre.html">Sobre</a> · <a href="/contato.html">Contato</a> · <a href="/faq.html">FAQ</a> · <a href="/politica-de-privacidade.html">Privacidade</a> · <a href="/termos-de-uso.html">Termos de Uso</a> · <a href="/sitemap.html">Mapa do site</a> · <a href="/home-classica.html">Versão clássica</a></span>
+    <span><a href="/sobre.html">Sobre</a> · <a href="/contato.html">Contato</a> · <a href="/faq.html">FAQ</a> · <a href="/politica-de-privacidade.html">Privacidade</a> · <a href="/termos-de-uso.html">Termos de Uso</a> · <a href="/sitemap.html">Mapa do site</a></span>
   </div>
 </div>
 </footer>
-
 <script src="/js/property-search.js" defer></script>
 <script src="/js/home-search.js" defer></script>
-<script src="https://praia.digital/js/shared.js?v=2.0" defer></script>
-</body>
-</html>
+</body></html>
 
 

@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'temas/**'
+      - 'compras/black-friday.html'
       - 'apps/**'
       - 'tests/app-catalog-browser.cjs'
       - 'tests/consorcio-regression.cjs'

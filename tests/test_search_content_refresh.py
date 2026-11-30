@@ -62,7 +62,14 @@ class SearchContentRefresh(unittest.TestCase):
                 posts=[x for x in schemas if x.get('@type')=='BlogPosting']
                 self.assertEqual(len(posts),1)
                 self.assertEqual(posts[0]['url'],'https://praia.digital/'+path)
-                self.assertEqual(posts[0]['dateModified'],'2026-11-08')
+                expected_modified = {
+                    'blog/modelo-contrato-aluguel-temporada-litoral.html': '2026-11-28',
+                    'blog/melhor-epoca-para-visitar-riviera-de-sao-lourenco-2026.html': '2026-11-29',
+                    'blog/guia-pet-friendly-riviera-sao-lourenco-bertioga-2026.html': '2026-11-29',
+                }
+                self.assertEqual(posts[0]['dateModified'], expected_modified.get(path, '2026-11-08'))
+                if path == 'blog/modelo-contrato-aluguel-temporada-litoral.html':
+                    self.assertIn('<time datetime="2026-11-28">28/11/2026</time>', text)
                 self.assertEqual(sum(x.get('@type')=='BreadcrumbList' for x in schemas),1)
                 self.assertNotIn('aggregateRating',text)
     def test_table_of_contents_and_shared_assets(self):
@@ -85,8 +92,9 @@ class SearchContentRefresh(unittest.TestCase):
                 self.assertFalse(any(any(k.lower().startswith('on') for k in a) for t,a in s.tags))
     def test_pet_article_addresses_sand_restriction(self):
         text=(ROOT/PAGES[0]).read_text(encoding='utf-8')
-        self.assertIn('art. 14 da Lei Municipal 205/1996',text)
-        self.assertIn('proíbe a circulação e permanência',text)
+        self.assertIn('revogação integral da Lei 205/1996',text)
+        self.assertIn('Lei 1.707/2025',text)
+        self.assertIn('não encontrou autorização municipal específica',text)
         self.assertNotIn('Prefira horários menos movimentados para passeios na praia',text)
     def test_itbi_basis_and_rate_are_not_misrepresented(self):
         text=(ROOT/PAGES[3]).read_text(encoding='utf-8')

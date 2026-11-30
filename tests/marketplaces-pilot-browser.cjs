@@ -38,7 +38,26 @@ print(m.transform((r/'ia/marketplaces/piloto/index.html').read_text(),(r/'partia
    await p.reload();assert.equal(await p.locator('#orders li').count(),0);
    assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);await ctx.close();console.log(`PASS ${width}px: layout, keyboard, scenario, duplicate, rejection, shipment, report, reset`);
   }
-  const ctx=await browser.newContext({javaScriptEnabled:false});await ctx.route('**/*',r=>r.request().url()===origin+route?r.fulfill({contentType:'text/html',body:built}):r.fulfill({body:''}));
-  const p=await ctx.newPage();await p.goto(origin+route);assert.ok(await p.locator('noscript').isVisible());assert.ok(await p.locator('#run').isDisabled());await ctx.close();
+  const ctx=await browser.newContext({javaScriptEnabled:false});
+  const casePath='/cases/rede-aplicativos-praia-digital.html';
+  const caseAnchor='#estoque-ultima-unidade';
+  await ctx.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.origin!==origin||r.request().method()!=='GET')return r.abort();
+   if(u.pathname===route)return r.fulfill({contentType:'text/html',body:built});
+   if(u.pathname===casePath)return r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(root,casePath))});
+   return r.fulfill({body:''});
+  });
+  const p=await ctx.newPage();await p.goto(origin+route);assert.ok(await p.locator('noscript').isVisible());assert.ok(await p.locator('#run').isDisabled());
+  const study=p.locator('#ultima-unidade').getByRole('link',{name:'Ver o exemplo no estudo da rede',exact:true});
+  assert.equal(await study.getAttribute('href'),casePath+caseAnchor);
+  await study.press('Enter');
+  await p.waitForURL(origin+casePath+caseAnchor);
+  assert.equal(await p.locator(caseAnchor).innerText(),'Dois canais, uma última unidade');
+  const returnLink=p.locator('section[aria-labelledby="estoque-ultima-unidade"]').getByRole('link',{name:'roteiro da última unidade',exact:true});
+  await returnLink.press('Enter');
+  await p.waitForURL(origin+route+'#ultima-unidade');
+  assert.ok(await p.locator('#ultima-unidade-title').isVisible());
+  await ctx.close();
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

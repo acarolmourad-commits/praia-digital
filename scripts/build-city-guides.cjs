@@ -31,10 +31,41 @@ function neighborhoods(c) {
   const hub = `/bairros/${c.slug}/index.html`;
   if (!fs.existsSync(path.join(root, hub))) return p(`Ainda não há guia dedicado de bairros de ${c.name} nesta seção. Use as referências locais e confira o endereço do imóvel nos canais municipais.`);
   // The PR88 curated index is primary; preserve the older municipal hub as a secondary route.
-  return p(`Explore os guias já publicados para ${c.name}. Nomes de praias, regiões e bairros podem aparecer juntos; confirme o endereço exato ao comparar imóveis.`)
+  const map = c.neighborhoodMap;
+  const guide = map ? `<p>${esc(map.summary)} ${link(...map.article)}.</p>` : '';
+  return guide + p(`Explore os guias já publicados para ${c.name}. Nomes de praias, regiões e bairros podem aparecer juntos; confirme o endereço exato ao comparar imóveis.`)
     + `<div class="actions">${link('/bairros/index.html#'+c.slug,`Explorar bairros de ${c.name}`,'btn')} ${link(hub,`Bairros de ${c.name} em detalhe`,'text-link')}</div>`;
 }
+function trafficNotice(n) {
+  if (!n) return '';
+  return `<aside class="card" id="${esc(n.id)}" aria-labelledby="${esc(n.id)}-titulo" style="margin-top:1rem;scroll-margin-top:6rem"><h3 id="${esc(n.id)}-titulo">${esc(n.title)}</h3><p>A programação divulgada para <time datetime="${esc(n.date)}">${esc(n.dateLabel)}</time>, por causa da prova de ciclismo, é a seguinte (horário de Brasília):</p><ul>${n.entries.map(([lead,text])=>`<li><strong>${esc(lead)}</strong>${esc(text)}</li>`).join('')}</ul><p class="src">Aviso válido apenas para ${esc(n.dateLimit)}. Não informa as condições atuais da rodovia. Consulte a ${link(...n.sources[0])} e a ${link(...n.sources[1])} e siga a sinalização no dia.</p></aside>`;
+}
+function accessibleBeachService(service) {
+  if (!service) return '';
+  return `<article class="card" id="praia-acessivel" aria-labelledby="praia-acessivel-titulo"><h3 id="praia-acessivel-titulo">${esc(service.title)}</h3><p>${esc(service.summary)}</p><p>${esc(service.access)}</p><p>${esc(service.planning)} ${link(...service.source)}.</p></article>`;
+}
+function historicCenterTour(tour) {
+  if (!tour) return '';
+  return `<article class="card" id="visitas-centro-historico" aria-labelledby="visitas-centro-historico-titulo"><h3 id="visitas-centro-historico-titulo">${esc(tour.title)}</h3><p>${esc(tour.summary)}</p><p>${esc(tour.help)} ${link(...tour.phone)}. ${esc(tour.planning)} ${link(...tour.source)}.</p></article>`;
+}
+function ilhaDianaVisit(visit) {
+  if (!visit) return '';
+  return `<article class="card" id="ilha-diana" aria-labelledby="ilha-diana-titulo"><h3 id="ilha-diana-titulo">${esc(visit.title)}</h3><p>${esc(visit.summary)}</p><p>${esc(visit.access)}</p><p>${link(...visit.source)} · ${link(...visit.pier)}</p></article>`;
+}
+function localEntrepreneursCatalog(catalog) {
+  if (!catalog) return '';
+  return `<article class="card" id="o-negocio-delas" aria-labelledby="o-negocio-delas-titulo"><h3 id="o-negocio-delas-titulo">${esc(catalog.title)}</h3><p>${esc(catalog.summary)}</p><p>${link(...catalog.source)}</p></article>`;
+}
+function itaguareTrail(trail) {
+  if (!trail) return '';
+  return `<article class="card" id="trilha-itaguare" aria-labelledby="trilha-itaguare-titulo"><h3 id="trilha-itaguare-titulo">${esc(trail.title)}</h3><p>${esc(trail.summary)}</p><p>${link(...trail.source)}</p></article>`;
+}
+function islandVisitorAccess(visit) {
+  if (!visit) return '';
+  return `<article class="card" id="ilha-do-cardoso" aria-labelledby="ilha-do-cardoso-titulo"><h3 id="ilha-do-cardoso-titulo">${esc(visit.title)}</h3><p>${esc(visit.access)}</p><p>${esc(visit.planning)}</p><p>${link(...visit.source)}</p></article>`;
+}
 function city(c) {
+  const reviewed = c.reviewed || data.reviewed;
   const url = `/cidades/${c.slug}.html`, search = '/imoveis.html?cidade='+encodeURIComponent(c.name);
   const cta = link(search, `Ver imóveis em ${c.name}`, 'btn');
   const faq = [
@@ -43,7 +74,7 @@ function city(c) {
     [`Há dados de preço e rentabilidade para ${c.name}?`, 'Este guia não publica uma média verificada de preço, ocupação ou rentabilidade. Compare anúncios semelhantes e despesas do imóvel; simulações dependem dos valores informados e não garantem resultados.']
   ];
   const schema = {'@context':'https://schema.org','@graph':[
-    {'@type':'WebPage','@id':'https://praia.digital'+url, url:'https://praia.digital'+url, name:`Guia de ${c.name}`,dateModified:data.reviewed,about:{'@type':'City',name:c.name,address:{'@type':'PostalAddress',addressLocality:c.name,addressRegion:'SP',addressCountry:'BR'}}},
+    {'@type':'WebPage','@id':'https://praia.digital'+url, url:'https://praia.digital'+url, name:`Guia de ${c.name}`,dateModified:reviewed,about:{'@type':'City',name:c.name,address:{'@type':'PostalAddress',addressLocality:c.name,addressRegion:'SP',addressCountry:'BR'}}},
     {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Início',item:'https://praia.digital/'},{'@type':'ListItem',position:2,name:'Cidades',item:'https://praia.digital/cidades/index.html'},{'@type':'ListItem',position:3,name:c.name,item:'https://praia.digital'+url}]},
     {'@type':'FAQPage',mainEntity:faq.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))}
   ]};
@@ -53,8 +84,8 @@ function city(c) {
   body += section('bairros',`Bairros e regiões de ${c.name}`,neighborhoods(c),true);
   const related={bertioga:['/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html','Riviera de São Lourenço: infraestrutura e critérios de análise'],'praia-grande':['/blog/estudo-rental-yield-apartamentos-1-2-dormitorios-praia-grande-2026.html','Praia Grande: cenários de locação para apartamentos de 1 e 2 dormitórios']}[c.slug];
   if(related) body += section('leitura','Aprofunde a pesquisa',`<article class="card"><h3>${link(...related)}</h3><p>Conteúdo já publicado e revisado na Praia Digital. Consulte suas fontes e limitações antes de aplicar qualquer cenário ao seu imóvel.</p></article>`);
-  body += section('visita',c.slug==='cubatao'?'Paisagem e patrimônio de Cubatão':`Praias e referências locais de ${c.name}`,p(c.visit));
-  body += section('analise','Acesso, rotina e pontos de atenção',`<div class="proscons"><div class="pc pos"><h3>Na visita</h3><p>${esc(c.check)}</p></div><div class="pc att"><h3>Na comparação</h3><p>Peça documentos, despesas e informações de conservação do imóvel. Confirme serviços e deslocamentos no endereço, em vez de presumir condições iguais em toda a cidade.</p></div></div>`,true);
+  body += section('visita',c.slug==='cubatao'?'Paisagem e patrimônio de Cubatão':`Praias e referências locais de ${c.name}`,p(c.visit)+(c.visitAgenda?`<p class="src">Para conhecer a programação local, consulte a ${link(...c.visitAgenda)} e confira os comunicados oficiais.</p>`:'')+accessibleBeachService(c.accessibleBeachService)+historicCenterTour(c.historicCenterTour)+ilhaDianaVisit(c.ilhaDianaVisit)+localEntrepreneursCatalog(c.localEntrepreneursCatalog)+itaguareTrail(c.itaguareTrail)+islandVisitorAccess(c.islandVisitorAccess));
+  body += section('analise','Acesso, rotina e pontos de atenção',`<div class="proscons"><div class="pc pos"><h3>Na visita</h3><p>${esc(c.check)}</p></div><div class="pc att"><h3>Na comparação</h3><p>Peça documentos, despesas e informações de conservação do imóvel. Confirme serviços e deslocamentos no endereço, em vez de presumir condições iguais em toda a cidade.</p></div></div>${trafficNotice(c.trafficNotice)}`,true);
   body += section('ferramentas',`Ferramentas para pesquisar em ${c.name}`,`<div class="grid g3">${[
     ['/apps/custo-de-compra/','Custos da compra','Organize despesas e confira as alíquotas aplicáveis ao seu caso.'],
     ['/apps/calculadora-financiamento/','Financiamento','Simule parcelas com seus dados e compare propostas.'],
@@ -64,7 +95,7 @@ function city(c) {
   if(c.slug==='bertioga') listings += `<div class="card city-listings"><h3>Imóveis cadastrados em Bertioga</h3><p>Ofertas publicadas na Praia Digital. Consulte as fichas para os dados de cada imóvel; imagens identificadas como renders e cenários financeiros continuam ilustrativos.</p><ul><li>${link('/casa-condominio-fechado-bertioga.html','Casa em condomínio fechado')}</li><li>${link('/imoveis/casas-lancamento-sao-lourenco.html','Lançamento de casas em São Lourenço')}</li></ul></div>`;
   body += section('imoveis',`Consultar imóveis em ${c.name}`,listings,true);
   body += section('perguntas',`Perguntas frequentes sobre ${c.name}`,faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join(''));
-  body += section('fontes','Fontes e atualização',`<p>Revisão editorial: <time datetime="${data.reviewed}">02/11/2026</time>. Fontes para localização, paisagem e referências de visita:</p><ul><li>${link(data.regionalSource,'Semil — setores do gerenciamento costeiro paulista')}</li><li>${link(c.source,c.sourceLabel)}</li></ul><p class="src">As orientações de comparação são editoriais. Fontes turísticas não comprovam preços, segurança, disponibilidade ou rendimento de imóveis. Operação de atrativos e condições de acesso devem ser consultadas antes da visita.</p>`,true);
+  body += section('fontes','Fontes e atualização',`<p>Revisão editorial: <time datetime="${reviewed}">${reviewed.split('-').reverse().join('/')}</time>. Fontes para localização, paisagem e referências de visita:</p><ul><li>${link(data.regionalSource,'Semil — setores do gerenciamento costeiro paulista')}</li><li>${link(c.source,c.sourceLabel)}</li>${c.neighborhoodMap ? `<li>${link(...c.neighborhoodMap.source)}</li>` : ''}</ul><p class="src">As orientações de comparação são editoriais. Fontes turísticas não comprovam preços, segurança, disponibilidade ou rendimento de imóveis. Operação de atrativos e condições de acesso devem ser consultadas antes da visita.</p>`,true);
   fs.writeFileSync(path.join(root,url),shell(`Imóveis em ${c.name}: bairros e guia local`,c.intro,url,body,schema));
 }
 function index() {

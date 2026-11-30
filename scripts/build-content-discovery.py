@@ -50,6 +50,7 @@ def visitor_excluded(rel, root=ROOT):
 
 def category(path):
     first = path.lstrip('/').split('/')[0]
+    if first == 'temas': return 'Temas'
     if first == 'blog': return 'Artigos'
     if first in ('cidades', 'cidades-expansao', 'bairros'): return 'Cidades e bairros'
     if first in ('apps', 'ferramentas', 'ferramentas-gratuitas', 'calculadoras'): return 'Ferramentas'

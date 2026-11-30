@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 POST = "blog/passo-a-passo-pos-compra-imovel-matricula-itbi-2026.html"
 CITIES = "blog/itbi-registro-imoveis-santos-guaruja-bertioga-2026.html"
 CTN = "https://www.planalto.gov.br/ccivil_03/leis/l5172compilado.htm"
+LC = "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm"
 APP = "/apps/custo-de-compra/"
 
 
@@ -30,7 +31,7 @@ class BuyerGuides(unittest.TestCase):
         for path in (POST, CITIES):
             with self.subTest(path=path):
                 html = read(path)
-                for mark in (CTN, "art. 38", "227/2026", "valor venal", "à vista",
+                for mark in (CTN, LC, "art. 38", "227/2026", "valor venal", "à vista",
                              "condições normais de mercado", "critérios técnicos",
                              "avaliação contraditória", "prefeitura"):
                     self.assertIn(mark, html)
@@ -69,7 +70,8 @@ class BuyerGuides(unittest.TestCase):
             docs = [json.loads(d) for d in re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', html)]
             article, = [doc for doc in docs if doc["@type"] == "BlogPosting"]
             self.assertEqual(article["url"], "https://praia.digital/" + path)
-            self.assertEqual(article["dateModified"], "2026-11-22")
+            self.assertEqual(article["dateModified"], "2026-11-30")
+            self.assertIn('<time datetime="2026-11-30">30/11/2026</time>', html)
             if path == POST:
                 faq, = [doc for doc in docs if doc["@type"] == "FAQPage"]
                 visible = re.findall(r"<h3>\d+\. ([^<]+)</h3>\s*<p>([^<]+)</p>", html)

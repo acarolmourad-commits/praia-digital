@@ -5,6 +5,7 @@ on:
       - 'sitemap*.xml'
       - 'sitemap.html'
       - 'explorar/**'
+      - 'temas/**'
       - 'data/content-search.json'
       - 'scripts/build-content-discovery.py'
       - 'scripts/public_inventory_scope.py'
