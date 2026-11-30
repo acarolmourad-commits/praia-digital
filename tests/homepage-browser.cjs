@@ -381,7 +381,8 @@ async function homepage(page, width) {
   const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
   const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
   await existingGuide.focus();
-  for (const next of [visitLink, networkCase, reviewLink]) {
+  const visitNotes = appHighlight.getByRole('link', { name: 'registre as dúvidas no Relatório do imóvel', exact: true });
+  for (const next of [visitLink, visitNotes, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
