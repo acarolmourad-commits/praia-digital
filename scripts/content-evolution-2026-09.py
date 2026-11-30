@@ -106,14 +106,14 @@ def cta_swap(s, href, new_label):
     if j < 0:
         return s
     return s[:j] + new_label + '</a>' + s[j + len('Ver case</a>'):]
-s = cta_swap(s, 'cases/case-imobiliaria-porto', 'Ver como a Porto da Lua gerou 35 leads em 4 semanas →')
-s = cta_swap(s, 'cases/case-recomendacao-automatica-imoveis-2026.html', 'Ver como a IA aumentou visitas agendadas em 28% →')
-s = cta_swap(s, 'cases/case-reducao-tempo-resposta-costa-verde-2026.html', 'Ver como a Costa Verde cortou 60% do tempo de resposta →')
-s = cta_swap(s, 'cases/case-roi-', 'Ver como o parceiro chegou a ROI positivo em 90 dias →')
+s = cta_swap(s, 'cases/case-imobiliaria-porto', 'Ver o exemplo de captação local →')
+s = cta_swap(s, 'cases/case-recomendacao-automatica-imoveis-2026.html', 'Ver o exemplo de recomendação por perfil →')
+s = cta_swap(s, 'cases/case-reducao-tempo-resposta-costa-verde-2026.html', 'Ver como medir o tempo de resposta →')
+s = cta_swap(s, 'cases/case-roi-', 'Ver como avaliar o retorno de um piloto →')
 card = re.search(r'<div class="card">\s*<h2>Centro Histórico — Fechamento</h2>[\s\S]*?</div>\s*', s)
 if card and 'Case em andamento' in card.group(0):
     s = s.replace(card.group(0), '', 1); CHANGES.append('cases:card-em-andamento-removido')
-s = s.replace('>Quero um case similar</a>', '>Quero um resultado assim — falar com a equipe</a>')
+s = s.replace('>Quero um case similar</a>', '>Conversar sobre um piloto com a equipe</a>')
 save(p, s)
 
 p = 'contato.html'; s = load(p)
