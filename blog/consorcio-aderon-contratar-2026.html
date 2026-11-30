@@ -13,24 +13,42 @@
   <meta name="keywords" content="Ademicon, consórcio de imóveis, compra planejada, custos do consórcio, planejamento familiar">
 <link rel="stylesheet" href="https://praia.digital/css/style.css">
   <style>
-    body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; background: #f8f9fa; color: #1a2332; line-height: 1.7; }
-    .article-wrap { max-width: 860px; margin: 0 auto; padding: 3.5rem 1.5rem; }
-    .badge-consorcio { display: inline-block; background: linear-gradient(135deg,#00d4ff,#00ff88); color:#0a0f1f; padding:0.45rem 1.1rem; border-radius: 50px; font-weight: 700; font-size: 0.8rem; margin-bottom: 1.5rem; }
-    h1 { font-size: 2.4rem; font-weight: 800; color: #0a0f1f; margin-bottom: 1rem; line-height: 1.15; }
-    h2 { font-size: 1.6rem; font-weight: 700; color: #0a0f1f; margin: 2.5rem 0 1rem; }
+    body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; background: #f8fafc; color: #172d3a; line-height: 1.65; }
+    .article-wrap { width: 100%; max-width: 980px; margin: 0 auto; padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 3vw, 1.5rem); box-sizing: border-box; }
+    .article-wrap h1, .cons-hero h2, .cons-card h2 { line-height: 1.18; text-wrap: balance; }
+    .article-wrap h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); }
+    .article-wrap p { margin: .6rem 0 0; }
+    .article-wrap ul { margin: .65rem 0 0; padding-left: 1.25rem; }
+    .article-wrap li + li { margin-top: .45rem; }
+    .article-wrap a { color: #075e60; }
+    .article-wrap a:focus-visible { outline: 3px solid #007b78; outline-offset: 3px; }
+    .article-wrap .back-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: .25rem; }
+    .cons-hero { padding: clamp(1.25rem, 5vw, 3rem); border-radius: 1.25rem; background: linear-gradient(140deg, #102b3b, #174b57); color: #f4fafb; }
+    .cons-badge { display: inline-block; padding: .25rem .65rem; border-radius: 99px; background: #d6f4ed; color: #17433f; font-size: .875rem; font-weight: 750; }
+    .cons-hero h1 { margin: .75rem 0; color: #fff; font-size: clamp(1.85rem, 5vw, 3rem); font-weight: 800; }
+    .cons-hero p { max-width: 65ch; color: #f4fafb; }
+    .cons-hero .cons-intro { font-size: clamp(1rem, 2.2vw, 1.18rem); }
+    .cons-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+    .article-wrap .cons-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: .6rem .95rem; border: 1px solid #087571; border-radius: .65rem; color: #fff; background: #08625e; font-weight: 700; text-align: center; text-decoration: none; }
+    .article-wrap .cons-button:hover { background: #064e4b; text-decoration: underline; }
+    .cons-hero .cons-button { border-color: #b9eee3; color: #133c39; background: #d6f4ed; }
+    .cons-hero .cons-button:hover { background: #fff; }
+    .cons-hero .cons-button--secondary { border-color: #b9eee3; color: #f4fafb; background: transparent; }
+    .cons-hero .cons-button--secondary:hover { color: #102b3b; background: #f4fafb; }
+    .cons-hero a:focus-visible { outline-color: #fff; }
+    .cons-grid { display: grid; gap: 1rem; }
+    @media (min-width: 44rem) { .cons-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cons-card { min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #cddce0; border-radius: 1rem; background: #fff; overflow-wrap: anywhere; }
+    .cons-card h2 { margin: 0; }
+    .cons-family { margin: 1rem 0; }
     #planejamento-aos-18 { scroll-margin-top: 6rem; }
-    h3 { font-size: 1.2rem; font-weight: 700; color: #0a0f1f; margin: 1.5rem 0 0.6rem; }
-    p { margin-bottom: 1rem; color: #2d3748; }
-    ul, ol { margin: 1rem 0; padding-left: 1.75rem; color: #2d3748; }
-    li { margin-bottom: 0.5rem; }
-    a { color: #00a8cc; }
-    .back-link { display: inline-flex; align-items: center; gap: 0.5rem; color: #666; text-decoration: none; margin-bottom: 2rem; font-size: 0.9rem; }
-    .back-link:hover { color: #00a8cc; }
-    table { width: 100%; border-collapse: collapse; margin: 2rem 0; }
-    th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.95rem; }
-    th { background: #f1f5f9; font-weight: 700; }
-    .cta-box { background: linear-gradient(135deg,#0a0f1f,#1a1f3a); color: #fff; padding: 2.5rem; border-radius: 20px; text-align: center; margin: 3rem 0; }
-    .btn-cta { display: inline-block; background: linear-gradient(135deg,#00d4ff,#00ff88); color:#0a0f1f; padding: 1rem 2.2rem; border-radius: 50px; text-decoration: none; font-weight: 700; margin-top: 1rem; }
+    .cons-examples { margin: 1rem 0; }
+    .cons-examples .cons-card { background: #f0f8f7; }
+    .cons-examples strong { display: block; color: #17433f; }
+    .cons-contact { margin: 1rem 0; }
+    .cons-contact__sales { border-color: #9ccdc2; background: #eef8f5; }
+    .cons-contact__sales a { font-weight: 700; }
+    .cons-contact .cons-button { margin-top: .8rem; max-width: 100%; }
   </style>
   <meta property="og:type" content="article">
   <meta property="og:title" content="Consórcio Ademicon: Vale a Pena Contratar em 2026? Análise Honesta">
@@ -99,12 +117,16 @@ gtag('config', '', { anonymize_ip: true });
 <meta name="pd-shared-nav">
   <main id="main" class="article-wrap">
     <a class="back-link" href="/">← Voltar para Praia Digital</a>
-    <span class="badge-consorcio">Consórcio</span>
-    <h1>Consórcio Ademicon: Vale a Pena Contratar em 2026? Análise Honesta</h1>
-    <p style="font-size:1.05rem;color:#555;">Entenda o consórcio da Ademicon como compra planejada: custos, contemplação e dois exemplos de orçamento familiar para uma meta aos 18 anos.</p>
-    
-<p>O consórcio é uma forma de <strong>compra planejada por autofinanciamento em grupo</strong>, não uma aplicação financeira. A Ademicon oferece consórcio de imóveis; para decidir se cabe no seu plano, confira a proposta do grupo, os custos previstos e quando você precisa do bem.</p>
-<p><a href="#planejamento-aos-18">Ir para os exemplos de planejamento aos 18 anos</a>.</p>
+    <header class="cons-hero">
+      <span class="cons-badge">Guia • Compra planejada</span>
+      <h1>Consórcio Ademicon: Vale a Pena Contratar em 2026? Análise Honesta</h1>
+      <p class="cons-intro">Compare os custos e as regras do consórcio de imóveis e veja como encaixar uma meta de compra no orçamento da família.</p>
+      <p>O consórcio é uma forma de <strong>compra planejada por autofinanciamento em grupo</strong>, não uma aplicação financeira. A Ademicon oferece consórcio de imóveis; para decidir se cabe no seu plano, confira a proposta do grupo, os custos previstos e quando você precisa do bem.</p>
+      <div class="cons-actions">
+        <a class="cons-button" href="mailto:comercial@praia.digital?subject=Interesse%20em%20cons%C3%B3rcio%20imobili%C3%A1rio%20%7C%20Praia%20Digital&amp;body=Ol%C3%A1%2C%20Praia%20Digital!%0D%0A%0D%0ATenho%20interesse%20em%20entender%20as%20op%C3%A7%C3%B5es%20de%20cons%C3%B3rcio%20imobili%C3%A1rio.%0D%0AObjetivo%3A%20%0D%0APrazo%20aproximado%20para%20a%20compra%3A%20%0D%0A%0D%0AObrigado(a)!">Falar com a Praia Digital por e-mail</a>
+        <a class="cons-button cons-button--secondary" href="#planejamento-aos-18">Ver os exemplos de planejamento aos 18 anos</a>
+      </div>
+    </header>
 <div class="adsense-block" style="margin:1.5rem 0;padding:1rem;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;text-align:center">
   <p style="font-size:.85rem;color:#6b7280;margin-bottom:.5rem">Publicidade</p>
   <div id="pd-ads-top" data-ad-id="ads-top" style="min-height:100px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:.9rem">
@@ -117,23 +139,30 @@ gtag('config', '', { anonymize_ip: true });
 </div>
 
 
-<h2>Quais custos conferir no contrato?</h2>
+<div class="cons-grid">
+<section class="cons-card" aria-labelledby="custos-consorcio">
+<h2 id="custos-consorcio">Quais custos conferir no contrato?</h2>
 <ul>
 <li><strong>Taxa de administração:</strong> confira o percentual total, a base de cálculo e como ela é cobrada ao longo do prazo.</li>
 <li><strong>Fundo de reserva e seguros:</strong> veja se são cobrados e em que condições.</li>
 <li><strong>Reajustes:</strong> verifique o índice ou critério e quando ele incide sobre o crédito e as parcelas, conforme o contrato.</li>
 </ul>
 
-<h2>Quando é possível usar a carta de crédito?</h2>
+</section>
+<section class="cons-card" aria-labelledby="carta-de-credito">
+<h2 id="carta-de-credito">Quando é possível usar a carta de crédito?</h2>
 <p>A contemplação ocorre por sorteio ou lance, de acordo com o contrato e os recursos do grupo. <strong>Não há garantia de contemplação em uma data específica</strong>, mesmo com lance ou pagamento antecipado. A liberação do crédito também depende das condições previstas no contrato.</p>
 
-<section aria-labelledby="planejamento-aos-18">
+</section>
+</div>
+
+<section class="cons-card cons-family" aria-labelledby="planejamento-aos-18">
 <h2 id="planejamento-aos-18" tabindex="-1">Planejamento familiar: o que preparar até os 18 anos?</h2>
 <p>Use os 18 anos como marco para revisar a meta, não como promessa de entrega do imóvel ou da carta de crédito.</p>
-<ul>
-<li><strong>Começando aos 8 anos:</strong> 120 aportes mensais de R$ 200 somam R$ 24.000.</li>
-<li><strong>Começando aos 12 anos:</strong> 72 aportes mensais de R$ 300 somam R$ 21.600.</li>
-</ul>
+<div class="cons-grid cons-examples">
+  <div class="cons-card"><strong>Começando aos 8 anos:</strong> 120 aportes mensais de R$ 200 somam R$ 24.000.</div>
+  <div class="cons-card"><strong>Começando aos 12 anos:</strong> 72 aportes mensais de R$ 300 somam R$ 21.600.</div>
+</div>
 <p>São exemplos hipotéticos. Os valores somam apenas os aportes, sem rendimento ou correção pela inflação. Não são mensalidades, ofertas ou projeções de consórcio.</p>
 <p>Se a meta inclui matrícula em curso, mudança ou outra despesa em data definida, planeje uma reserva com disponibilidade no prazo necessário, sem depender de contemplação. Se a meta é comprar um imóvel e a data pode mudar, compare o consórcio com juntar uma entrada, incluindo os custos e reajustes de cada cenário.</p>
 <p>Completar 18 anos não transfere uma cota automaticamente. Se o objetivo for que o jovem se torne titular, peça à administradora as condições e a documentação aplicáveis antes de assumir um compromisso.</p>
@@ -153,10 +182,17 @@ gtag('config', '', { anonymize_ip: true });
 <li><a href="https://www.ademicon.com.br/consorcio-de-imoveis">Ademicon: página oficial do consórcio de imóveis</a> (descrição do produto, não uma proposta).</li>
 </ul>
 
-<div class="cta-box">
-  <h3 style="color:#fff">Compare a compra planejada com a sua meta</h3>
-  <p style="color:#e2e8f0">Simule quanto guardar para a entrada sem pressupor contemplação.</p>
-  <a href="/apps/planejador-entrada/" class="btn-cta">Abrir o Planejador de Entrada</a>
+<div class="cons-grid cons-contact">
+  <section class="cons-card" aria-labelledby="organizar-meta">
+    <h2 id="organizar-meta">Organize sua meta de compra</h2>
+    <p>Simule quanto guardar para a entrada sem pressupor contemplação.</p>
+    <a href="/apps/planejador-entrada/" class="cons-button">Abrir o Planejador de Entrada</a>
+  </section>
+  <section class="cons-card cons-contact__sales" aria-labelledby="atendimento-consorcio">
+    <h2 id="atendimento-consorcio">Quer conversar sobre consórcio?</h2>
+    <p>A Praia Digital conta com um membro parceiro da Ademicon. Se quiser conhecer as opções de consórcio imobiliário, escreva para <a href="mailto:comercial@praia.digital?subject=Interesse%20em%20cons%C3%B3rcio%20imobili%C3%A1rio%20%7C%20Praia%20Digital&amp;body=Ol%C3%A1%2C%20Praia%20Digital!%0D%0A%0D%0ATenho%20interesse%20em%20entender%20as%20op%C3%A7%C3%B5es%20de%20cons%C3%B3rcio%20imobili%C3%A1rio.%0D%0AObjetivo%3A%20%0D%0APrazo%20aproximado%20para%20a%20compra%3A%20%0D%0A%0D%0AObrigado(a)!">comercial@praia.digital</a> e conte seu objetivo e o prazo aproximado da compra.</p>
+    <p>O link abre um rascunho no seu aplicativo de e-mail. Não é preciso enviar CPF, documentos ou dados financeiros neste primeiro contato.</p>
+  </section>
 </div>
 
 <!-- CTA-BOLETIM-PRAIA-DIGITAL -->
