@@ -9,7 +9,7 @@ const root = path.resolve(process.env.HOMEPAGE_PREVIEW_ROOT || path.join(__dirna
 const output = path.resolve(process.env.HOMEPAGE_QA_OUTPUT || '/tmp/praia-homepage-qa');
 const origin = 'https://praia.digital';
 const results = [];
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
 async function offlineContext(browser, width, options = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', ...options });
@@ -350,7 +350,21 @@ async function homepage(page, width) {
       await page.waitForURL(theme);
       await workshop.press('Enter');
       await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
-      await page.locator('#listing').waitFor({state:'visible'});
+      const briefingForm = page.getByRole('form', {name:'1. Briefing e revisão de completude', exact:true});
+      await briefingForm.waitFor({state:'visible'});
+      const firstInput = briefingForm.getByLabel('Tipo do imóvel', {exact:true});
+      await page.waitForFunction(() => {
+        const form = document.querySelector('#listing:target');
+        const nav = document.querySelector('.pd-site-header');
+        const input = form?.querySelector('[name="tipo"]');
+        if (!form || !nav || !input || input.disabled || form !== document.activeElement) return false;
+        const range = document.createRange();
+        range.selectNodeContents(input.labels[0]);
+        return range.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom
+          && input.getBoundingClientRect().bottom <= innerHeight;
+      });
+      await page.keyboard.press('Tab');
+      assert.ok(await firstInput.evaluate(input => document.activeElement === input));
       await page.goBack();
       await page.waitForURL(theme);
       const handoffPath = '/apps/oficina-ia-imobiliaria/#result-handoff';
