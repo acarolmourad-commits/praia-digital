@@ -88,9 +88,18 @@ async function arrivalMessage(browser, preview, width) {
   try {
     await installTestClipboard(context);
     const page = await context.newPage();
-    const response = await page.goto(origin + '/apps/guia-de-uso.html#troca-no-mesmo-dia');
+    const guidePath = '/apps/guia-de-uso.html#troca-no-mesmo-dia';
+    const response = await page.goto(origin + '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas');
     assert.equal(response.status(), 200);
-    const next = page.locator('#troca-no-mesmo-dia').getByRole('link', { name: 'copie o modelo de mensagem de chegada' });
+    const turnover = page.locator('#intervalo-entre-reservas');
+    const guide = turnover.getByRole('link', { name: 'Veja como repassar uma reposição pendente ou ajustar as noites disponíveis', exact: true });
+    assert.equal(await turnover.locator('a[href="' + guidePath + '"]').count(), 1);
+    assert.equal(await guide.getAttribute('href'), guidePath);
+    await guide.press('Enter');
+    await page.waitForURL(origin + guidePath);
+    const example = page.locator('#troca-no-mesmo-dia:target');
+    assert.match(await example.innerText(), /O segundo jogo foi reposto\?/);
+    const next = example.getByRole('link', { name: 'copie o modelo de mensagem de chegada' });
     await next.press('Enter');
     assert.equal(page.url(), origin + '/anfitrioes/central-stays.html#msg-checkin');
     const message = page.locator('#msg-checkin');
