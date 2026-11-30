@@ -146,29 +146,34 @@ async function hostSafetyFromHome(page, width) {
 
 async function revisitInspection(page, width) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
-  const report = origin + '/apps/relatorio-imovel/#evidencias-da-visita';
+  const report = origin + '/apps/relatorio-imovel/#pending';
   await page.goto(origin + '/temas/aplicativos.html#jornadas-apps');
   await page.getByRole('link', {name:'retome os itens marcados como problema', exact:true}).press('Enter');
   await page.waitForURL(checklist);
-  await page.getByRole('link', {name:'campos de evidências do Relatório do imóvel', exact:true}).press('Enter');
-  await page.waitForURL(report);
-  const question = page.getByLabel('Pontos a confirmar', {exact:true});
-  const sample = 'A vaga vista pertence a esta unidade?';
-  await question.fill(sample);
-  const revisit = page.getByRole('link', {name:'Consultar pendências da vistoria (abre em nova aba)', exact:true});
-  assert.equal(await revisit.getAttribute('target'), '_blank');
-  assert.match(await revisit.getAttribute('rel'), /noopener/);
-  await noOverflow(page, `retorno à vistoria ${width}px`);
-  const [inspection] = await Promise.all([page.waitForEvent('popup'), revisit.press('Enter')]);
+  const toReport = page.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)', exact:true});
+  const [reportPage] = await Promise.all([page.waitForEvent('popup'), toReport.press('Enter')]);
   try {
-    await inspection.waitForURL(checklist);
-    assert(await inspection.getByRole('heading', {name:'Itens marcados como problema', exact:true}).isVisible());
-    assert(await inspection.evaluate(() => window.opener === null));
-    assert.equal(page.url(), report);
+    await reportPage.waitForURL(report);
+    assert.equal(page.url(), checklist);
+    assert(await reportPage.evaluate(() => window.opener === null));
+    const question = reportPage.getByLabel('Pontos a confirmar', {exact:true});
+    const sample = 'A vaga vista pertence a esta unidade?';
+    await question.fill(sample);
+    const revisit = reportPage.getByRole('link', {name:'Consultar pendências da vistoria (abre em nova aba)', exact:true});
+    assert.equal(await revisit.getAttribute('target'), '_blank');
+    assert.match(await revisit.getAttribute('rel'), /noopener/);
+    await noOverflow(reportPage, `retorno à vistoria ${width}px`);
+    const [inspection] = await Promise.all([reportPage.waitForEvent('popup'), revisit.press('Enter')]);
+    try {
+      await inspection.waitForURL(checklist);
+      assert(await inspection.getByRole('heading', {name:'Itens marcados como problema', exact:true}).isVisible());
+      assert(await inspection.evaluate(() => window.opener === null));
+      assert.equal(reportPage.url(), report);
+      assert.equal(await question.inputValue(), sample);
+    } finally { await inspection.close(); }
     assert.equal(await question.inputValue(), sample);
-  } finally { await inspection.close(); }
-  assert.equal(await question.inputValue(), sample);
-  console.log(`${width}px: home → checklist → relatório → pendências em nova aba; anotação mantida`);
+  } finally { await reportPage.close(); }
+  console.log(`${width}px: tema Aplicativos → checklist → relatório → pendências em nova aba; anotação mantida`);
 }
 
 async function blackFriday(page, width) {
