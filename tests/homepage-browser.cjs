@@ -324,7 +324,7 @@ async function homepage(page, width) {
       assert.match(await card.innerText(), /preparar e revisar anúncios na Oficina gratuita/);
     }
     if (route.href === '/temas/aplicativos.html') {
-      assert.match(await card.innerText(), /Planeje a entrada, simule uma locação ou revise um anúncio/);
+      assert.match(await card.innerText(), /Planeje a entrada, simule o retorno da temporada ou revise um anúncio/);
       assert.equal(await card.locator('.topic-action').innerText(), 'Ver ferramentas e roteiros');
     }
     await card.press('Enter');
