@@ -84,6 +84,45 @@ try{for(const width of [360,768,1280]){
   await handover.getByRole('link', {name:'Relatório do imóvel'}).press('Enter');
   await page.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita');
   await page.locator('#evidencias-da-visita').waitFor({state: 'visible'});
+  const rentalInventory = '/blog/modelo-contrato-aluguel-temporada-litoral.html';
+  const inventoryAnchor = '#exemplo-inventario-mobiliado';
+  await page.goto(origin + rentalInventory);
+  const indexInventory = page.getByRole('navigation', {name:'Neste artigo', exact:true}).getByRole('link', {name:'Exemplo fictício de inventário mobiliado', exact:true});
+  await indexInventory.press('Enter');
+  await page.waitForURL(origin + rentalInventory + inventoryAnchor);
+  const inventoryHeading = page.getByRole('heading', {name:'Exemplo fictício de inventário de imóvel mobiliado', exact:true});
+  await inventoryHeading.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#exemplo-inventario-mobiliado');
+    const rect = heading.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    const top = header && ['fixed','sticky'].includes(getComputedStyle(header).position) ? header.getBoundingClientRect().bottom : 0;
+    return rect.top >= Math.max(0,top) - 2 && rect.bottom <= innerHeight;
+  });
+  assert.ok(await inventoryHeading.evaluate(el => document.activeElement === el), 'summary link must focus its heading');
+  const inventoryRows = page.locator('#exemplo-inventario-mobiliado + p + ul > li');
+  assert.equal(await inventoryRows.count(),3);
+  for (let i=0;i<3;i++){
+    const row = await inventoryRows.nth(i).innerText();
+    assert.match(row,/unidade(?:s)?\./i);
+    assert.ok(row.includes('ENT-0'+(i+1)) && row.includes('SAI-0'+(i+1)));
+  }
+  assert.match(await inventoryRows.nth(1).innerText(),/Contagem a confirmar\./);
+  assert.match(await inventoryRows.nth(2).innerText(),/Funcionamento não verificado\./);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'inventory must fit the viewport');
+  const comparison = page.getByRole('link',{name:'Checklist de Vistoria para comparar entrada e saída', exact:true});
+  assert.equal(await comparison.getAttribute('href'),inspectionPath + '#entrega-das-chaves');
+  assert.equal(await page.locator('article a[href^="/apps/checklist-vistoria/"]').count(),1,'keep a single Checklist link');
+  await comparison.press('Enter');
+  await page.waitForURL(origin + inspectionPath + '#entrega-das-chaves');
+  await handover.waitFor({state:'visible'});
+  await page.goBack();
+  await page.waitForURL(origin + rentalInventory + inventoryAnchor);
+  const inventoryReport = page.getByRole('link',{name:'Relatório do Imóvel para organizar evidências e pendências',exact:true});
+  assert.equal(await inventoryReport.getAttribute('href'),'/apps/relatorio-imovel/#evidencias-da-visita');
+  await inventoryReport.press('Enter');
+  await page.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita');
+  await page.locator('#evidencias-da-visita').waitFor({state:'visible'});
   const roiPath = '/apps/simulador-roi-temporada/';
   const marketPath = '/apps/calculadora-precificacao-shopee/';
   const dailyResource = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
