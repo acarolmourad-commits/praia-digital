@@ -65,6 +65,16 @@ async function verifyValueEstimator(page, width) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Estimator overflow at ${width}px`);
   assert.deepEqual(errors, []);
   page.off('pageerror', onError);
+  const visitPath = '/apps/checklist-vistoria/#groups';
+  const visit = result.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria', exact: true });
+  assert.equal(await visit.getAttribute('href'), visitPath);
+  assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
+  assert.equal(await result.evaluate(node => node === document.activeElement), true);
+  await page.keyboard.press('Tab');
+  assert.equal(await visit.evaluate(node => node === document.activeElement), true);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**' + visitPath);
+  await page.locator('#groups:target').getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
 }
 
 (async () => {
@@ -262,6 +272,7 @@ async function verifyValueEstimator(page, width) {
           assert.equal(await page.locator('#estimador').count(), 1);
           assert.equal(await page.locator('#estimador').isVisible(), false);
           assert.equal(await page.getByRole('button', { name: /Estimar valor/ }).count(), 0);
+          assert.equal(await page.locator('.pd-network a[href="/apps/checklist-vistoria/"]').count(), 1);
           const tableLink = page.getByRole('link', { name: 'Consultar a tabela de referências históricas', exact: true });
           await tableLink.press('Enter');
           await page.waitForURL('**/apps/valor-imovel/#tabela-nota');
