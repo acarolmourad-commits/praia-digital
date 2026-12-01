@@ -32,6 +32,27 @@
   
   const properties = [
 {
+  "id": 23,
+  "title": "Apartamento de 77 m² na Vista Linda com sacada e vista para o mar",
+  "slug": "apartamento-vista-linda-77m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Vista Linda",
+  "type": "Venda",
+  "price": "R$ 425.000",
+  "bedrooms": "2",
+  "area": "77 m²",
+  "image": "https://praia.digital/assets/apartamento-vista-linda-77m2/01-vista-mar.webp",
+  "tags": [
+    "Porteira fechada",
+    "Condomínio frente mar",
+    "Sacada com vista para o mar",
+    "1 vaga fixa",
+    "Aceita financiamento bancário"
+  ],
+  "description": "Apartamento de 77 m² à venda por R$ 425.000 na Vista Linda, em Bertioga. Dois quartos, sacada com vista para o mar e uma vaga fixa. Venda com os móveis incluídos. Aceita financiamento bancário.",
+  "contactEmail": "comercial@praia.digital"
+},
+{
   "id": 22,
   "title": "Apartamento de 2 dormitórios no Vicente de Carvalho II (SAOC)",
   "slug": "apartamento-vicente-carvalho-ii-saoc-45m2",
