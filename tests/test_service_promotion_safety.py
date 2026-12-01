@@ -1,5 +1,6 @@
 import json
 import re
+import runpy
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -13,6 +14,18 @@ class Parser(HTMLParser):
         if 'id' in a:self.ids.add(a['id'])
         if tag=='a' and 'href' in a:self.links.append(a['href'])
 class ServicePromotionSafety(unittest.TestCase):
+    def test_customer_service_skip_link_targets_main_after_shared_navigation(self):
+        source = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        transform = runpy.run_path(str(ROOT / 'scripts/build-navigation.py'))['transform']
+        page, included = transform(source, (ROOT / 'partials/header.html').read_text(encoding='utf-8'))
+        self.assertTrue(included)
+        self.assertEqual(page.count('id="main"'), 1)
+        self.assertRegex(page, r'<body>\s*<a class="skip-link" href="#main">Pular para o conteúdo</a>\s*<header')
+        self.assertIn('<main id="main" tabindex="-1">', page)
+        self.assertLess(page.index('<header'), page.index('<main id="main"'))
+        self.assertLess(page.index('<main id="main"'), page.index('<h1>'))
+        self.assertLess(page.index('id="triagem-grupo-evento"'), page.index('</main>'))
+
     def test_no_unverified_payment_or_performance_claims(self):
         forbidden=['+64%','zero horas','Sem overbooking','lota sua agenda','máquina de reservas','aparece mais alto','cartão, Pix ou boleto','até 5 dias úteis','SEU_AFFILIATE','YOUR_AFFILIATE','O pagamento é processado pela Stripe','procedimentos informados no checkout']
         for path in PAGES:
