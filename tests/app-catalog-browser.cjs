@@ -25,18 +25,34 @@ try{for(const width of [360,768,1280]){
   const routesPath = '/temas/aplicativos.html#jornadas-apps';
   const catalogFooter = page.locator('.pd-network').getByRole('link', {name:'Roteiros por tarefa', exact:true});
   assert.equal(await catalogFooter.getAttribute('href'), routesPath);
-  for (const label of ['Roteiros de análise', 'Explore os roteiros de análise por tarefa']) {
-    const shortcut = page.getByRole('link', {name:label, exact:true});
-    assert.equal(await shortcut.getAttribute('href'), routesPath);
-    await shortcut.press('Enter');
-    await page.waitForURL(origin + routesPath);
-    const routes = page.locator('#jornadas-apps:target');
-    await routes.getByRole('heading', {name:'Combine os apps e avance na sua decisão', exact:true}).waitFor({state:'visible'});
-    assert.equal(await routes.locator('.app-steps').count(),4);
-    assert.equal(await page.getByRole('link', {name:'Escolher outro assunto', exact:true}).getAttribute('href'),'/#temas');
-    await page.getByRole('link', {name:'Abrir catálogo de aplicativos', exact:true}).press('Enter');
-    await page.waitForURL(origin + '/apps/');
-  }
+  const routesShortcut = page.getByRole('link', {name:'Roteiros de análise', exact:true});
+  assert.equal(await routesShortcut.getAttribute('href'), routesPath);
+  await routesShortcut.press('Enter');
+  await page.waitForURL(origin + routesPath);
+  const generalRoutes = page.locator('#jornadas-apps:target');
+  await generalRoutes.getByRole('heading', {name:'Combine os apps e avance na sua decisão', exact:true}).waitFor({state:'visible'});
+  assert.equal(await generalRoutes.locator('.app-steps').count(),4);
+  assert.equal(await page.getByRole('link', {name:'Escolher outro assunto', exact:true}).getAttribute('href'),'/#temas');
+  await page.getByRole('link', {name:'Abrir catálogo de aplicativos', exact:true}).press('Enter');
+  await page.waitForURL(origin + '/apps/');
+
+  const filteredCatalog = '/apps/?objetivo=planejar&busca=entrada#buscar-apps';
+  await page.goto(origin + filteredCatalog);
+  const routePicker = page.getByRole('link', {name:'Explore os roteiros de análise por tarefa', exact:true});
+  const pickerPath = '/temas/aplicativos.html#atalhos-roteiros';
+  assert.equal(await routePicker.getAttribute('href'), pickerPath);
+  await routePicker.press('Enter');
+  await page.waitForURL(origin + pickerPath);
+  const pickerNav = page.locator('#atalhos-roteiros:target');
+  await pickerNav.getByRole('link',{name:'Custos e vistoria',exact:true}).waitFor({state:'visible'});
+  assert.equal(await pickerNav.getByRole('link').count(),4);
+  await page.goBack();
+  await page.waitForURL(origin + filteredCatalog);
+  await page.getByRole('searchbox',{name:'O que você quer fazer?'}).waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#app-query').value==='entrada' && document.querySelector('#app-goal').value==='grupo-planejar');
+  assert.equal(await page.locator('.pd-catalog-group .card:visible').count(),1);
+  // The next journey starts from the unfiltered catalog.
+  await page.goto(origin + '/apps/');
   const hostHubPath = '/temas/airbnb-e-temporada.html#central-airbnb-booking';
   const hostHubLink = page.getByRole('link', {name:'Central Airbnb + Booking', exact:true});
   assert.equal(await hostHubLink.count(),1);
