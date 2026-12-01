@@ -64,7 +64,16 @@ jobs:
           EDITORIAL_QA_OUTPUT: ${{ runner.temp }}/editorial-qa
         run: |
           npm install --prefix "$RUNNER_TEMP/editorial-browser" playwright@1.63.0 --no-audit --no-fund
-          "$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium --only-shell
+          (
+            apt_cfg="$(sudo mktemp /etc/apt/apt.conf.d/99-pd-blog-acquire-XXXXXXXX)"
+            trap 'sudo rm -f -- "$apt_cfg"' EXIT
+            sudo tee "$apt_cfg" >/dev/null <<'APT_CONFIG'
+          Acquire::Retries "3";
+          Acquire::http::Timeout "45";
+          Acquire::https::Timeout "45";
+          APT_CONFIG
+            "$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium --only-shell
+          )
           NODE_PATH="$RUNNER_TEMP/editorial-browser/node_modules" node tests/editorial-guides-browser.cjs
           NODE_PATH="$RUNNER_TEMP/editorial-browser/node_modules" node tests/ross-articles-browser.cjs
           NODE_PATH="$RUNNER_TEMP/editorial-browser/node_modules" node tests/homogeneizacao-browser.cjs
