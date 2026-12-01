@@ -195,6 +195,28 @@ assert.deepEqual(await photoSample.getByRole('link').evaluateAll(links=>links.ma
 await photoPractice.goBack();
 await photoPractice.waitForURL('https://praia.digital/temas/profissionais-e-empresas.html');
 await photoPractice.close();
+const skipDemo = await context.newPage();
+const demoUrl = 'https://praia.digital/ia/ia-atendimento.html';
+await skipDemo.goto(demoUrl);
+await skipDemo.keyboard.press('Tab');
+const bypass = skipDemo.getByRole('link', { name: 'Pular para o conteúdo', exact: true });
+assert.equal(await bypass.evaluate(link => {
+ const box = link.getBoundingClientRect();
+ return link === document.activeElement && box.left >= 0 && box.right <= innerWidth &&
+   box.top >= 0 && box.bottom <= innerHeight && getComputedStyle(link).outlineStyle === 'solid';
+}), true);
+await skipDemo.keyboard.press('Enter');
+await skipDemo.waitForURL(demoUrl + '#main');
+const content = skipDemo.locator('main#main:target');
+assert.equal(await content.evaluate(main => main === document.activeElement), true);
+await skipDemo.waitForFunction(() => {
+ const title = document.querySelector('main#main h1').getBoundingClientRect();
+ const header = document.querySelector('header.pd-site-header').getBoundingClientRect();
+ return title.top >= header.bottom && title.bottom <= innerHeight;
+});
+await skipDemo.keyboard.press('Tab');
+assert.equal(await content.getByRole('link', { name: 'Testar chat', exact: true }).evaluate(link => link === document.activeElement), true);
+await skipDemo.close();
 const intake=await context.newPage();
 await intake.goto('https://praia.digital/servicos-ia.html');
 const localServices=intake.locator('#segmentos article').filter({has:intake.getByRole('heading',{name:'Serviços e negócios locais',exact:true})});

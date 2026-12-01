@@ -105,10 +105,16 @@
 
 
 <style>.ia-service-notice{overflow-wrap:anywhere}pre,.block,.doc-block,.report{white-space:pre-wrap;overflow-wrap:anywhere}.wrap{max-width:100%}input,select,textarea{max-width:100%}@media(max-width:600px){.wrap{padding:1.25rem}.input-row{flex-wrap:wrap}.input-row input{min-width:0}.content-grid,.image-form,.video-form,.legal-form,.valuation-form,.investor-form,.seo-form,.marketing-form{grid-template-columns:1fr}}</style>
+<style>
+  .skip-link { position:absolute; left:-9999px; }
+  .skip-link:focus { position:fixed; left:1rem; top:1rem; z-index:5001; padding:.75rem; color:#173c35; background:#fff; outline:3px solid #173c35; }
+  #main { scroll-margin-top:6rem; }
+</style>
 </head>
 <body>
-<a class="skip-link" href="#main" style="position:absolute;left:-9999px;">Pular para o conteúdo</a>
+<a class="skip-link" href="#main">Pular para o conteúdo</a>
   <meta name="pd-shared-nav">
+  <main id="main" tabindex="-1">
 
   <div class="hero">
     <div class="hero-inner">
@@ -245,6 +251,8 @@
       <a class="btn btn-primary" href="/">Home</a>
     </div>
   </div>
+
+  </main>
 
   <meta name="pd-shared-footer">
 
