@@ -20,3 +20,11 @@ section.ai{background:#0d354b!important;color:#fff}.ai .lead{color:#d5e4eb}.ai-q
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 /* Keep the headline balanced and the seasonal focus visible. */
 .hero h1{max-width:700px}
+
+/* Compact, keyboard-reachable shortcuts to the four existing app routes. */
+.home-app-routes ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:8px;list-style:none;padding:0;margin:0 0 8px}
+.home-app-routes li{min-width:0}
+.highlight .home-app-routes a{display:flex;height:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#f1f7f4;font-size:.875rem;line-height:1.3;overflow-wrap:anywhere}
+.highlight .home-app-routes a:hover{border-color:var(--sea)}
+.home-app-more{margin-top:8px;border-top:1px solid var(--line)}
+.home-app-more summary{padding:11px 0;color:var(--sea-d);font-size:.875rem}
