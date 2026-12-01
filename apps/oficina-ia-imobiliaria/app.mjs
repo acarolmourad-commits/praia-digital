@@ -1,4 +1,4 @@
-import {assess,briefing,followup} from './core.mjs';
+import {assess,briefing,followup} from './core.mjs?v=fa1ba73c9fda';
 const byId=id=>document.getElementById(id);
 const listing=byId('listing');
 const output=byId('output');
@@ -47,7 +47,7 @@ function canExport(action){
 }
 
 listing.addEventListener('submit',event=>{event.preventDefault();try{show(briefing(Object.fromEntries(new FormData(listing))),listing,'Briefing e prompt','praia-digital-briefing.txt');}catch(error){status.textContent=error.message;}});
-byId('diagnose').addEventListener('click',()=>{const result=assess(Object.fromEntries(new FormData(listing)));show(`REVISÃO DE COMPLETUDE\n${result.filled} de ${result.total} campos preenchidos.\n\n${result.missing.length?'Confirmar:\n'+result.missing.map(x=>'• '+x).join('\n'):'Todos os campos estão preenchidos. Confira a veracidade com a fonte.'}\n\nEste checklist não avalia qualidade comercial, SEO, documentação ou preço de mercado. Um campo preenchido ainda pode estar incorreto.`,listing,'Checklist de completude','praia-digital-checklist.txt');});
+byId('diagnose').addEventListener('click',()=>{const result=assess(Object.fromEntries(new FormData(listing)));const pending=[...result.missing,...result.confirm];show(`REVISÃO DE COMPLETUDE\n${result.filled} de ${result.total} campos preenchidos.\n\n${pending.length?'Confirmar:\n'+pending.map(x=>'• '+x).join('\n'):'Todos os campos estão preenchidos. Confira a veracidade com a fonte.'}\n\nEste checklist não avalia qualidade comercial, SEO, documentação ou preço de mercado. Um campo preenchido ainda pode estar incorreto.`,listing,'Checklist de completude','praia-digital-checklist.txt');});
 byId('followup').addEventListener('submit',event=>{
   event.preventDefault();
   try{
