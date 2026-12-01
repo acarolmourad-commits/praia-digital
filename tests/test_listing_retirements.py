@@ -70,13 +70,19 @@ class ListingRetirements(unittest.TestCase):
         path = f'/imoveis/{slug}.html'
         url = 'https://praia.digital' + path
         html = (ROOT / path.lstrip('/')).read_text(encoding='utf-8')
+        listing_body = re.search(r'<main\b[^>]*>(.*?)</main>', html, re.I | re.S)
+        self.assertIsNotNone(listing_body)
+        listing_body = listing_body[1]
         for value in ('65 m²', 'Área útil informada', 'Área bruta informada', 'R$ 298.000',
                       'R$ 317', 'R$ 80/mês', '2 quartos', '1 banheiro', '1 vaga',
                       'mobiliado', 'Chácara Vista Linda', 'mailto:comercial@praia.digital'):
-            self.assertIn(value.casefold(), html.casefold())
-        self.assertNotRegex(html, r'(?i)streetAddress|postalCode|GeoCoordinates|wa[.]me|'
-                                  r'financiamento|porteira fechada|frente para o mar|'
-                                  r'R\$ 425[.]000|R\$ 4[.]585|[.]jpe?g')
+            self.assertIn(value.casefold(), listing_body.casefold())
+        # The shared site navigation links to a financing calculator; that is not a claim about this property.
+        metadata = html.split('</head>', 1)[0]
+        self.assertNotRegex(metadata + listing_body,
+                            r'(?i)streetAddress|postalCode|GeoCoordinates|wa[.]me|whatsapp|'
+                            r'financiamento|porteira fechada|frente para o mar|'
+                            r'R\$ 425[.]000|R\$ 4[.]585|[.]jpe?g')
         self.assertIn(f'<link rel="canonical" href="{url}">', html)
         self.assertEqual(len(re.findall(r'<h1\b', html)), 1)
         apartment, listing = json.loads(
