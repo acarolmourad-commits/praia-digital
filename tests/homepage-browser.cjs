@@ -79,16 +79,23 @@ async function financingPracticeFromHome(page, width) {
     return title.top >= header.bottom && title.bottom < innerHeight;
   });
   assert(await page.getByRole('heading', {name:'8. Price', exact:true}).isVisible());
-  for (const id of ['pdFlNome', 'pdFlEmail']) {
-    const field = page.locator('#' + id);
-    await field.waitFor({state:'visible'});
-    const fit = await field.evaluate(input => {
-      const rect = input.getBoundingClientRect();
-      const column = input.parentElement.getBoundingClientRect();
-      return {box: getComputedStyle(input).boxSizing, within: rect.left >= column.left && rect.right <= column.right};
-    });
-    assert.deepEqual(fit, {box:'border-box', within:true}, `footer input ${id} fits at ${width}px`);
-  }
+  const footerReading = page.locator('footer #pdFlBoletim');
+  const bulletinPath = '/docs/inteligencia/boletim-diario.html#acompanhar';
+  const bulletin = footerReading.getByRole('link',{name:'Ver o boletim e como acompanhar por RSS',exact:true});
+  await bulletin.waitFor({state:'visible'});
+  assert.equal(await bulletin.getAttribute('href'), bulletinPath);
+  assert.equal(await footerReading.locator('form,input,button,[onclick]').count(), 0);
+  assert.equal(await page.locator('footer #pdFlForm, footer #pdFlEmail, footer #pdFlNome, footer #pdFlOk').count(), 0);
+  assert.equal(await page.locator('footer a[href*="politica-de-privacidade"]').count(), 1);
+  await noOverflow(page, `rodapé sem cadastro ${width}px`);
+  await bulletin.press('Enter');
+  await page.waitForURL(origin + bulletinPath);
+  const rss = page.locator('#acompanhar:target');
+  assert(await rss.getByRole('heading',{name:'Receba novas edições no seu leitor de RSS',exact:true}).isVisible());
+  assert.equal(await rss.getByRole('link',{name:'Abrir o arquivo RSS (XML)',exact:true}).getAttribute('href'), '/docs/inteligencia/feed.xml');
+  assert.match(await rss.innerText(), /A assinatura por e-mail ainda não está ativa/);
+  await page.goBack();
+  await page.waitForURL(origin + path);
   await noOverflow(page, `simulado de TTI ${width}px`);
   await page.locator('#praticar-sac-price').getByRole('link', {name:'Simulador de financiamento: SAC × Price', exact:true}).press('Enter');
   await page.waitForURL(origin + '/apps/calculadora-financiamento/');
