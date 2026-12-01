@@ -43,13 +43,21 @@ class ServicesHubTests(unittest.TestCase):
         for term in ['R$ 150/imóvel', '20 fotos editadas/mês', 'Desconto de 30%']:
             self.assertIn(term, source)
 
-    def test_footer_labels_and_delivery_handler(self):
+    def test_footer_links_to_public_bulletin_without_collecting_data(self):
         source = (ROOT / 'partials/footer.html').read_text()
-        for name in ['pdFlNome', 'pdFlEmail']:
-            self.assertIn(f'<label for="{name}"', source)
-            self.assertEqual(source.count(f'id="{name}"'), 1)
-        self.assertIn('https://formsubmit.co/ajax/comercial@praia.digital', source)
-        self.assertIn('if(!r.ok||d.success===false)', source)
+        block = re.search(r'<div id="pdFlBoletim"[^>]*>(.*?)</div>', source, re.S)
+        self.assertIsNotNone(block)
+        self.assertIn('sem cadastro', block[1])
+        self.assertIn('A assinatura por e-mail ainda não está ativa.', block[1])
+        self.assertEqual(re.findall(r'href="([^"]+)"', block[1]),
+                         ['/docs/inteligencia/boletim-diario.html#acompanhar'])
+        self.assertNotRegex(source, r'formsubmit[.]co|pdFl(Form|Email|Nome|Ok)')
+        self.assertNotRegex(block[1], r'<(?:form|input|button)\b|\bonclick=')
+        self.assertIn('<nav aria-label="Rodapé">', source)
+        self.assertIn('/politica-de-privacidade.html', source)
+        bulletin = (ROOT / 'docs/inteligencia/boletim-diario.html').read_text()
+        self.assertIn('id="acompanhar"', bulletin)
+        self.assertIn('/docs/inteligencia/feed.xml', bulletin)
 
 if __name__ == '__main__':
     unittest.main()

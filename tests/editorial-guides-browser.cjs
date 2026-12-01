@@ -226,7 +226,10 @@ async function studyGuide(browser, preview, width) {
     assert.equal(new URL(page.url()).hash, '#estudo-corretagem');
     assert(await page.locator('#estudo-corretagem').getByRole('heading', {name:'Apostilas de corretagem: por onde começar?', exact:true}).isVisible());
     await page.goBack();
-    await page.locator('#pdFlNome').waitFor({state:'visible'});
+    const readingLink = page.locator('footer #pdFlBoletim').getByRole('link',{name:'Ver o boletim e como acompanhar por RSS',exact:true});
+    await readingLink.waitFor({state:'visible'});
+    assert.equal(await readingLink.getAttribute('href'), '/docs/inteligencia/boletim-diario.html#acompanhar');
+    assert.equal(await page.locator('footer #pdFlNome, footer #pdFlEmail, footer #pdFlForm').count(), 0);
     await noOverflow(page, `roteiro de estudos ${width}px`);
     assert.deepEqual(sideEffects, []);
     const practicePath = '/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-rascunho-anuncio';
