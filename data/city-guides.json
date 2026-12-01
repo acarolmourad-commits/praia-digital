@@ -7,11 +7,11 @@
       "praia-grande",
       "santos"
     ],
-    "start": "Se o trajeto passar pelo Sistema Anchieta–Imigrantes, o Governo de São Paulo anunciou que o pedágio eletrônico Siga Fácil começará em 1º de dezembro de 2026, com cobrança nos dois sentidos. Se houver tarifa, a tag ativa será debitada automaticamente; sem tag, consulte o débito pela placa e pague em até 30 dias após a passagem.",
-    "transition": "Quem pagou a tarifa integral na descida pelo sistema entre 15 e 30 de novembro de 2026 e voltar a partir de 1º de dezembro pelo mesmo sistema, com o mesmo veículo, terá a cobrança da subida compensada automaticamente. A concessionária cruza os registros da placa ou da tag; não é preciso pedir a compensação.",
+    "start": "Desde 1º de dezembro de 2026, o pedágio eletrônico Siga Fácil está em operação no Sistema Anchieta–Imigrantes, com cobrança nos dois sentidos. Quando houver tarifa, o débito com tag ativa é automático; sem tag, consulte pela placa e pague em até 30 dias após a passagem pelo pórtico.",
+    "transition": "A isenção na subida vale até 28 de fevereiro de 2027 para quem pagou a tarifa integral na descida entre 15 e 30 de novembro de 2026 e retorna pelo mesmo sistema, com o mesmo veículo. A cobrança na subida é compensada automaticamente com os registros da placa ou da tag, sem cadastro ou pedido.",
     "paymentSource": [
-      "https://www.ecoviasimigrantes.com.br/noticias/releases-institucionais/pedagio-eletronico-siga-facil-comeca-a-operar-no-sistema-anchieta-imigrantes-em-1o-de-dezembro-266431",
-      "Consulte os canais de pagamento da Ecovias Imigrantes"
+      "https://www.ecoviasimigrantes.com.br/noticias/releases-institucionais/pedagio-eletronico-comeca-a-operar-no-sistema-anchieta-imigrantes-a-0h-de-1o-de-dezembro-267057",
+      "Veja o comunicado da Ecovias Imigrantes de 30/11 e os canais de pagamento"
     ],
     "transitionSource": [
       "https://www.casacivil.sp.gov.br/sec_casa_civil/noticias/sistemaanchietaimigrantes",
