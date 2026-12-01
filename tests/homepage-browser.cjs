@@ -409,7 +409,8 @@ async function homepage(page, width) {
   await existingGuide.focus();
   const visitNotes = appHighlight.getByRole('link', { name: 'registre as dúvidas no Relatório do imóvel', exact: true });
   const listingGuide = appHighlight.getByRole('link', { name: 'Prepare e revise um anúncio de imóvel', exact: true });
-  for (const next of [visitLink, visitNotes, listingGuide, networkCase, reviewLink]) {
+  const areaExample = appHighlight.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
+  for (const next of [visitLink, visitNotes, listingGuide, areaExample, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -877,6 +878,18 @@ async function houseListing(page,width){
         await noOverflow(page, 'listing case from homepage without JavaScript ' + width);
         await page.goBack();
         await page.waitForURL(origin + '/');
+        const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
+        const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
+        assert.equal(await areaExample.getAttribute('href'), areaPath);
+        await areaExample.press('Enter');
+        await page.waitForURL(origin + areaPath);
+        await page.locator('#oficina-metragem-a-confirmar:target').waitFor({ state: 'visible' });
+        const areaSection = page.locator('section[aria-labelledby="oficina-metragem-a-confirmar"]');
+        await areaSection.getByRole('link', { name: 'Oficina de IA Imobiliária', exact: true }).press('Enter');
+        await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
+        await page.locator('#listing:target').waitFor({state:'visible'});
+        await noOverflow(page, 'Oficina example from homepage without JavaScript ' + width);
+        await page.goto(origin + '/');
         const groupTopic = page.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]');
         assert.match(await groupTopic.innerText(), /triagem de pedidos para grupos/);
         assert.match(await groupTopic.innerText(), /conferência da capacidade anunciada/);
