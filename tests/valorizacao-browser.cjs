@@ -21,7 +21,7 @@ assert.equal(await annualized.count(),1);
 assert(await annualized.isVisible());
 assert.equal(await annualized.getAttribute('id'),'quanto-um-imovel-valoriza-por-ano');
 const formulaCard=annualized.locator('..');
-assert.match(await formulaCard.innerText(),/não é uma previsão/);
+assert.match(await formulaCard.innerText(),/hipótese escolhida por você, não uma previsão\./);
 assert.match(await formulaCard.innerText(),/21% no período, equivalente a 10% ao ano/);
 await page.locator('#valor').fill('300000');
 await page.locator('#taxa').fill('10');
