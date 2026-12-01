@@ -76,6 +76,27 @@ class CompleteAppNetworkTests(unittest.TestCase):
             self.assertTrue(Links(section).links)
             self.assertTrue(all(url.startswith('/') for url in Links(section).links))
 
+    def test_calendar_discrepancy_case_connects_guide_to_manual_report(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-divergencia-ical'
+        self.assertEqual(Links(portfolio).ids.count(case_id), 1)
+        example = portfolio.split(f'id="{case_id}"', 1)[1].split('</section>', 1)[0]
+        guide_path = '/blog/sincronizar-calendario-airbnb-booking-ical.html'
+        report_path = '/apps/relatorio-imovel/#evidencias-da-visita'
+        self.assertEqual(Links(example).links, [guide_path, report_path])
+        guide = (ROOT / guide_path.lstrip('/')).read_text(encoding='utf-8')
+        ficha_heading = 'Uma ficha simples para entregar à equipe</h2>'
+        self.assertIn(ficha_heading, guide)
+        ficha = guide.split(ficha_heading, 1)[1].split('<h2', 1)[0]
+        self.assertIn(report_path, Links(ficha).links)
+        report = (ROOT / 'apps/relatorio-imovel/index.html').read_text(encoding='utf-8')
+        self.assertEqual(Links(report).ids.count('evidencias-da-visita'), 1)
+        for phrase in ('Caso técnico da própria Praia Digital', 'A passagem é manual.',
+                       'Não inclua links privados de calendário ou dados de hóspedes.',
+                       'A ferramenta não consulta nem altera calendários.'):
+            self.assertIn(phrase, example)
+        self.assertNotRegex(example, r'R\$|[0-9]+%|github\.com')
+
     def test_seasonal_portfolio_case_uses_preserved_public_routes_and_disclosure(self):
         portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
         anchor = 'caso-vitrine-sazonal'
