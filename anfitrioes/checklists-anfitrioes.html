@@ -77,7 +77,7 @@
     .task input:checked + span { color:#667985; text-decoration:line-through; }
     .section { margin-top:2.5rem; }
     .section h2 { font-size:clamp(1.5rem,3vw,2rem); line-height:1.25; }
-    #intervalo-entre-reservas, #checkout-title { scroll-margin-top:5.5rem; }
+    #intervalo-entre-reservas, #checkout-title, #pre-arrival-title { scroll-margin-top:5.5rem; }
     .turnover-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.8rem; margin:.9rem 0; }
     .turnover-fields label { display:block; font-weight:650; }
     .turnover-fields input { display:block; width:100%; min-width:0; min-height:44px; padding:.45rem; border:1px solid #708593; border-radius:.5rem; font:inherit; color:var(--ink); background:#fff; }
@@ -149,7 +149,7 @@
 
       <div class="checklist-grid">
         <section class="checklist" aria-labelledby="pre-arrival-title">
-          <h2 id="pre-arrival-title">1. Antes da chegada</h2>
+          <h2 id="pre-arrival-title" tabindex="-1">1. Antes da chegada</h2>
           <p class="hint">Confirme informações e prepare o imóvel.</p>
           <ul class="task-list">
             <li><label class="task"><input type="checkbox"><span>Confirmar reserva, quantidade de hóspedes e horário previsto de chegada.</span></label></li>
