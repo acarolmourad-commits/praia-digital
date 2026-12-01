@@ -120,13 +120,56 @@ class IllustrativeCases(unittest.TestCase):
         result = estimator.split('id="res"', 1)[1].split('</section>', 1)[0]
         self.assertIn('href="/apps/checklist-vistoria/#groups"', result)
 
+    def test_captacao_routes_use_neutral_metadata_and_safe_legacy_links(self):
+        from xml.etree import ElementTree
+        old_name = 'case-imobiliaria-porto-da-lua-35-leads-2026.html'
+        migrations = {
+            '/cases/': ('exemplo-captacao-imobiliaria-seo-local.html', ('main',)),
+            '/blog/': ('como-contar-contatos-qualificados-campanha-local.html',
+                       ('skip-link', 'main', 'pd-ads-top', 'pd-ads-inarticle',
+                        'pd-ads-footer', 'tambem-veja', 'disclaimer')),
+        }
+        sitemap = ElementTree.parse(ROOT / 'sitemap.xml')
+        indexed = [e.text for e in sitemap.getroot().findall('.//{*}loc')]
+        search = [item['url'] for item in json.loads((ROOT / 'data/content-search.json').read_text())]
+        origin = 'https://praia.digital'
+        for folder, (file, anchors) in migrations.items():
+            new = folder + file
+            old = folder + old_name
+            with self.subTest(new=new):
+                doc = (ROOT / new.lstrip('/')).read_text()
+                self.assertNotIn(old_name, doc)
+                self.assertNotRegex(doc, r'Porto da Lua|35\s+(?:leads|contatos)')
+                tags = Tags(doc).tags
+                canonical = [a['href'] for tag, a in tags if tag == 'link' and a.get('rel') == 'canonical']
+                social = [a['content'] for tag, a in tags if tag == 'meta' and a.get('property') == 'og:url']
+                self.assertEqual(canonical, [origin + new])
+                self.assertEqual(social, [origin + new])
+                schema = json.loads(re.search(r'<script type="application/ld\+json">\s*(.*?)</script>', doc, re.S)[1])
+                self.assertEqual(schema['url'], origin + new)
+                self.assertEqual(indexed.count(origin + new), 1)
+                self.assertEqual(search.count(new), 1)
+                self.assertNotIn(origin + old, indexed)
+                self.assertNotIn(old, search)
+                stub = (ROOT / old.lstrip('/')).read_text()
+                self.assertIn('<meta name="robots" content="noindex, follow">', stub)
+                self.assertIn(f'<link rel="canonical" href="{origin}{new}">', stub)
+                links = [a['href'] for tag, a in Tags(stub).tags if tag == 'a']
+                self.assertEqual(links, [new] + [f'{new}#{section}' for section in anchors])
+                for section in anchors:
+                    self.assertEqual([a.get('id') for _, a in tags].count(section), 1)
+                allowed = ', '.join(f"'#{section}'" for section in anchors)
+                self.assertIn(f"const target = '{new}';", stub)
+                self.assertIn(f"const fragments = new Set([{allowed}]);", stub)
+                self.assertIn("location.replace(target + (fragments.has(location.hash) ? location.hash : ''));", stub)
+
     def test_examples_are_methods_not_outcomes(self):
         index=(ROOT/'cases.html').read_text(encoding='utf-8')
         cards=index.split('<h2>Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
-        routes=re.findall(r'href="(cases/case-[^"]+\.html)"',cards)
+        routes=re.findall(r'href="(cases/(?:case-[^"]+|exemplo-captacao-imobiliaria-seo-local)\.html)"',cards)
         self.assertEqual(len(routes),5)
         self.assertEqual(len(set(routes)),5)
-        self.assertIn('cases/case-imobiliaria-porto-da-lua-35-leads-2026.html',routes)
+        self.assertIn('cases/exemplo-captacao-imobiliaria-seo-local.html',routes)
         invented=r'(?:35\s+leads|(?:25|28|30|35|40|60|70)\s*%|(?:15|30|90)\s+dias|(?:4|6)\s+semanas|12\s+visitas|\bROI\s+positivo\b|\bprocesso acelerado\b)'
         self.assertNotRegex(cards,invented)
         self.assertEqual(cards.count('Métrica a observar:'),5)
