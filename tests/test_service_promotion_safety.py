@@ -18,6 +18,42 @@ class ServicePromotionSafety(unittest.TestCase):
         for path in PAGES:
             source=(ROOT/path).read_text()
             for text in forbidden:self.assertNotIn(text,source,path)
+    def test_automation_contact_and_editorial_claims(self):
+        source=(ROOT/'automacao-imobiliarias.html').read_text()
+        parser=Parser()
+        parser.feed(source)
+        for claim in ['+35%', '-28%', '+19%', '60 dias', '7 dias', '24h', '24 horas', '7 cidades',
+                      'Mais leads qualificados', 'Interesse registrado', 'automacaoLeadForm']:
+            self.assertNotIn(claim,source)
+        self.assertNotRegex(source,r'<form\b|<input\b')
+        self.assertFalse(any(link.startswith(('tel:','https://wa.me/')) for link in parser.links))
+        email=[urlsplit(link) for link in parser.links if link.startswith('mailto:')]
+        self.assertEqual([(url.path,unquote(url.query)) for url in email],
+                         [('comercial@praia.digital','subject=Automação para imobiliárias - Praia Digital')])
+        self.assertIn('Revise o rascunho e envie você mesmo.',source)
+        self.assertIn('copie o endereço: <strong>comercial@praia.digital</strong>',source)
+        self.assertIn('#contato-comercial',parser.links)
+        self.assertIn('contato-comercial',parser.ids)
+        self.assertIn('href="https://praia.digital/automacao-imobiliarias.html"',source)
+
+        exercise='/servicos/ia-para-imobiliarias.html#teste-um-anuncio'
+        self.assertEqual(parser.links.count(exercise),1)
+        dest=Parser()
+        dest.feed((ROOT/urlsplit(exercise).path.lstrip('/')).read_text())
+        self.assertIn(urlsplit(exercise).fragment,dest.ids)
+        self.assertIn('ficha fictícia',source)
+        self.assertIn('revisão humana',source)
+        self.assertIn('não usa dados de clientes nem mede resultados comerciais',source)
+
+        blocks=[json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.+?)</script>',source,re.S)]
+        faq=next(item for item in blocks if item['@type']=='FAQPage')
+        visible=re.findall(r'<details>\s*<summary>([^<]+)</summary>\s*<p>([^<]+)</p>\s*</details>',source)
+        self.assertGreaterEqual(len(visible),6)
+        self.assertEqual(visible,[(q['name'],q['acceptedAnswer']['text']) for q in faq['mainEntity']])
+        org=next(item for item in blocks if item['@type']=='Organization')
+        self.assertEqual(org['contactPoint']['email'],'comercial@praia.digital')
+        self.assertNotIn('telephone',org['contactPoint'])
+
     def test_only_verified_service_payment_links(self):
         data=json.loads((ROOT/'assets/data/service-payment-links.json').read_text())
         self.assertFalse(data['academy_included'])
