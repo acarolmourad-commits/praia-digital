@@ -115,7 +115,10 @@ async function arrivalMessage(browser, preview, width) {
     });
     const card = page.locator('.template').filter({ has: message });
     const copy = card.getByRole('button', { name: 'Copiar mensagem', exact: true });
+    const checklist = card.getByRole('note').getByRole('link', { name: 'confira o acesso no checklist Antes da chegada', exact: true });
     const faq = card.getByRole('note').getByRole('link', { name: 'Consulte as perguntas frequentes sobre a FNRH Digital', exact: true });
+    assert.equal(await checklist.getAttribute('href'), '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
+    assert.equal(await faq.getAttribute('href'), 'https://www.gov.br/turismo/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/ficha-nacional-de-registro-de-hospedes/faq');
     assert.match(await faq.evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
     const status = page.getByRole('status').and(page.locator('#copy-status'));
     assert.equal(await status.getAttribute('aria-live'), 'polite');
@@ -126,10 +129,15 @@ async function arrivalMessage(browser, preview, width) {
     assert.equal(await page.evaluate(() => window.testClipboard), text);
 
     await page.keyboard.press('Tab');
-    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the official FAQ');
+    assert(await checklist.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the arrival checklist');
+    await keyboardFocus(page, checklist, 'Arrival checklist');
+    await page.keyboard.press('Tab');
+    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after the arrival checklist reaches the official FAQ');
     await keyboardFocus(page, faq, 'FNRH FAQ');
     await page.keyboard.press('Shift+Tab');
-    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab returns to Copy');
+    assert(await checklist.evaluate(el => el === document.activeElement), 'Shift+Tab from the official FAQ returns to the arrival checklist');
+    await page.keyboard.press('Shift+Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab from the arrival checklist returns to Copy');
     await checkManualCopy(page, message, text, status);
     assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
     await noOverflow(page, 'arrival template after copying');
