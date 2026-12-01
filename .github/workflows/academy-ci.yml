@@ -51,7 +51,7 @@ jobs:
       - name: Offline mobile and desktop enrollment regression
         run: |
           npm install --prefix "$RUNNER_TEMP/academy-browser" playwright@1.63.0 --no-audit --no-fund
-          "$RUNNER_TEMP/academy-browser/node_modules/.bin/playwright" install --with-deps chromium --only-shell
+          bash scripts/setup_ci_chromium.sh "$RUNNER_TEMP/academy-browser"
           NODE_PATH="$RUNNER_TEMP/academy-browser/node_modules" ACADEMY_BROWSER_TEST=1 node tests/test_academy_enrollment.cjs
           NODE_PATH="$RUNNER_TEMP/academy-browser/node_modules" node tests/academy-browser.cjs
 
