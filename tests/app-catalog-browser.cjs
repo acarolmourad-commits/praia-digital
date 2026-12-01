@@ -80,17 +80,27 @@ try{for(const width of [360,768,1280]){
   const routeNav=page.getByRole('navigation',{name:'Atalhos dos roteiros de aplicativos',exact:true});
   const routeIds=['roteiro-destino','roteiro-orcamento','roteiro-uso','roteiro-fechamento'];
   assert.deepEqual(await routeNav.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),routeIds.map(id=>'#'+id));
-  for (const id of routeIds) {
-    await routeNav.locator('a[href="#'+id+'"]').press('Enter');
-    await page.waitForURL(origin+'/temas/aplicativos.html#'+id);
-    await page.waitForFunction(id=>document.activeElement?.id===id,id);
-    await page.locator('h3#'+id+':target').waitFor({state:'visible'});
+  // Cover the smallest phone without rerunning unrelated journeys at this extra width.
+  for (const routeWidth of width===360?[320,360]:[width]) {
+    await page.setViewportSize({width:routeWidth,height:900});
+    assert.ok(await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)<=innerWidth+1), 'routes must fit at '+routeWidth);
+    for (const id of routeIds) {
+      await routeNav.locator('a[href="#'+id+'"]').press('Enter');
+      await page.waitForURL(origin+'/temas/aplicativos.html#'+id);
+      await page.waitForFunction(id=>{
+        const title=document.getElementById(id);
+        const header=document.querySelector('.pd-site-header');
+        const headerBottom=header&&['fixed','sticky'].includes(getComputedStyle(header).position)?header.getBoundingClientRect().bottom:0;
+        return document.activeElement===title && title.getBoundingClientRect().top>=Math.max(0,headerBottom)-2 && title.getBoundingClientRect().bottom<=innerHeight;
+      },id);
+    }
+    await page.getByRole('link',{name:'Voltar aos atalhos dos roteiros',exact:true}).press('Enter');
+    await page.waitForURL(origin+'/temas/aplicativos.html#atalhos-roteiros');
+    await page.waitForFunction(()=>document.activeElement?.id==='atalhos-roteiros');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').getAttribute('href'),'#roteiro-destino');
+    assert.ok(await page.locator(':focus-visible').evaluate(link=>getComputedStyle(link).outlineStyle==='solid'));
   }
-  await page.getByRole('link',{name:'Voltar aos atalhos dos roteiros',exact:true}).press('Enter');
-  await page.waitForURL(origin+'/temas/aplicativos.html#atalhos-roteiros');
-  await page.waitForFunction(()=>document.activeElement?.id==='atalhos-roteiros');
-  await page.keyboard.press('Tab');
-  assert.equal(await page.locator(':focus').getAttribute('href'),'#roteiro-destino');
   const budget=page.getByRole('article',{name:'2. Planejar o orçamento da compra',exact:true});
   const exercise=budget.getByRole('link',{name:'Pratique com um exercício fictício',exact:true});
   const exercisePath='/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-sac-price';
