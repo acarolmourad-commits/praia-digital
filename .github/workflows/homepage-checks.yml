@@ -5,7 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'temas/**'
-      - 'compras/black-friday.html'
+      - 'compras/*.html'
       - 'apps/**'
       - 'tests/app-catalog-browser.cjs'
       - 'tests/consorcio-regression.cjs'

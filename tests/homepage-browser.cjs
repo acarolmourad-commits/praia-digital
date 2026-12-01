@@ -244,23 +244,42 @@ async function revisitInspection(page, width) {
   console.log(`${width}px: tema Aplicativos → checklist → relatório → pendências em nova aba; anotação mantida`);
 }
 
-async function blackFriday(page, width) {
+async function summerAndArchive(page, width) {
+  const summer = origin + '/compras/verao.html';
   const special = origin + '/compras/black-friday.html';
   await page.goto(origin + '/#especial-black-friday');
-  const feature = page.locator('#especial-black-friday').getByRole('link', { name: 'Explorar especial Black Friday' });
-  assert.equal(await feature.getAttribute('href'), '/compras/black-friday.html');
+  const feature = page.locator('#especial-black-friday').getByRole('link', { name: 'Ver o guia de compras de verão' });
+  assert.equal(await feature.getAttribute('href'), '/compras/verao.html');
+  assert.equal(await feature.getAttribute('aria-describedby'), 'aviso-afiliados-verao');
   await page.keyboard.press('Tab');
   await feature.focus();
   assert.deepEqual(await feature.evaluate(el => {
     const style = getComputedStyle(el);
     return [document.activeElement === el, style.outlineStyle, style.outlineColor];
   }), [true, 'solid', 'rgb(172, 101, 0)'], 'homepage spotlight has the scoped high-contrast focus color');
-  await page.screenshot({ path: path.join(output, `black-friday-focus-${width}.png`) });
+  await page.screenshot({ path: path.join(output, `summer-focus-${width}.png`) });
   await page.keyboard.press('Enter');
-  await page.waitForURL(special);
+  await page.waitForURL(summer);
+  assert.equal(await page.locator('a[rel~="sponsored"]').count(), 152);
+  assert.match(await page.locator('main p.notice').innerText(), /receber comissão/);
+  await noOverflow(page, `Summer guide ${width}px`);
+  const occasions = page.getByRole('navigation', { name: 'Sugestões por ocasião' });
+  for (const id of ['natal', 'reveillon', 'carnaval-2027']) {
+    await occasions.locator(`a[href="#${id}"]`).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(summer + '#' + id);
+    await page.waitForFunction(target => {
+      const title = document.getElementById(target);
+      const header = document.querySelector('.pd-site-header');
+      return !!title && !!header && title.getBoundingClientRect().top >= header.getBoundingClientRect().bottom;
+    }, id, {timeout: 5000});
+  }
+  await followTopicWithKeyboard(page, page.getByRole('link', { name: 'Arquivo da Black Friday 2026' }),
+    '/compras/black-friday.html', 'summer guide to archive');
+  assert.equal(await page.locator('.hero .buy').getAttribute('href'), '/compras/verao.html');
 
   const disclosure = page.locator('.hero .affiliate-disclosure');
-  const campaign = page.getByRole('link', { name: 'Consultar campanha na Amazon Brasil ↗' });
+  const campaign = page.getByRole('link', { name: 'página de Black Friday da Amazon Brasil (link de afiliado, abre nova aba)' });
   assert(await disclosure.isVisible() && await campaign.isVisible());
   assert.match(await disclosure.innerText(), /pode receber comissão por compras qualificadas/);
   const order = await disclosure.evaluate(el => {
@@ -967,10 +986,10 @@ async function houseListing(page,width){
         await revisitInspection(page, width);
         await hostSafetyFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
-        await blackFriday(page, width);
+        await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
-        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'home to report evidence fields', 'inspection revisit without losing report', 'host checklist safety discovery', 'Black Friday focus, disclosure, names and seven anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
+        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'home to report evidence fields', 'inspection revisit without losing report', 'host checklist safety discovery', 'summer guide and Black Friday archive links, disclosure and anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
         console.log(`${width}px: homepage, search, contact and cases passed`);
       } catch (error) {
         results.push({ width, status: 'failed', message: error.message, errors });
