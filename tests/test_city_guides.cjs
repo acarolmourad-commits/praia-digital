@@ -54,9 +54,9 @@ console.log(`16 guides, regions 4/9/3, metadata, schemas, ${checkedLinks} local 
 
 // Owner requested withdrawal of the old Bertioga rental, retaining existing offers and adding the authorized apartment.
 assert(!catalog.some(p=>p.id===8||p.slug==='apartamento-alto-padrao-bertioga'));
-assert.deepEqual(catalog.filter(p=>p.city==='Bertioga').map(p=>p.id).sort((a,b)=>a-b),[9,10,11,12,13,14,15,16,17,18,19,20,21,22]);
+assert.deepEqual(catalog.filter(p=>p.city==='Bertioga').map(p=>p.id).sort((a,b)=>a-b),[9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]);
 assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Aluguel'})))).length,0);
-assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda'})))).length,14);
+assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda'})))).length,15);
 assert(!read('imoveis.html').includes('Apartamento alto padrão - Bertioga'));
 assert(!read('encontrar-imovel.html').includes('apartamento-alto-padrao-bertioga'));
 assert(!read('fix_broken_links.py').includes('apartamento-alto-padrao-bertioga'));
@@ -79,7 +79,11 @@ assert(matchesSaoc({cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quar
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Venda',tipo:'casa'}));
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Aluguel'}));
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Venda',preco_max:'234999'}));
-console.log('Withdrawn Bertioga rental absent; fourteen real sale offers and the empty rental filter checked.');
+const vistaLinda=catalog.find(p=>p.id===23);
+assert.equal(vistaLinda.slug,'apartamento-vista-linda-77m2');
+assert(search.matches(vistaLinda,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quartos:'2',preco_max:'425000'}))));
+assert(!search.matches(vistaLinda,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Aluguel'}))));
+console.log('Withdrawn Bertioga rental absent; fifteen real sale offers and the empty rental filter checked.');
 
 const accessibleGuides=data.cities.filter(c=>c.accessibleBeachService);
 assert.deepEqual(accessibleGuides.map(c=>c.slug),['caraguatatuba']);
