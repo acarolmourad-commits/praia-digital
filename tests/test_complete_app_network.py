@@ -44,6 +44,38 @@ class CompleteAppNetworkTests(unittest.TestCase):
                          'não um resultado comercial de cliente'):
             self.assertIn(evidence, case.lower())
 
+    def test_area_confirmation_example_connects_portfolio_guide_and_published_tools(self):
+        study_path = 'cases/rede-aplicativos-praia-digital.html'
+        anchor = 'oficina-metragem-a-confirmar'
+        example_url = f'/{study_path}#{anchor}'
+        study = (ROOT / study_path).read_text(encoding='utf-8')
+        self.assertEqual(Links(study).ids.count(anchor), 1)
+        for source, source_anchor, closing in (
+            ('cases.html', 'evolucao-aplicativos', '</section>'),
+            ('apps/guia-de-uso.html', 'conferir-metragem', '</aside>'),
+        ):
+            html = (ROOT / source).read_text(encoding='utf-8')
+            section = html.split(f'id="{source_anchor}"', 1)[1].split(closing, 1)[0]
+            self.assertEqual(Links(section).links.count(example_url), 1)
+        example = study.split(f'<section aria-labelledby="{anchor}">', 1)[1].split('</section>', 1)[0]
+        destinations = [
+            ('/apps/oficina-ia-imobiliaria/', 'listing'),
+            ('/apps/relatorio-imovel/', 'pauta-de-retorno'),
+            ('/apps/guia-de-uso.html', 'conferir-metragem'),
+        ]
+        self.assertEqual(Links(example).links, [f'{path}#{anchor}' for path, anchor in destinations])
+        for path, dest_id in destinations:
+            target = ROOT / path.lstrip('/')
+            if target.is_dir():
+                target /= 'index.html'
+            self.assertEqual(Links(target.read_text(encoding='utf-8')).ids.count(dest_id), 1)
+        for wording in ('exemplo fictício', '82 m², tipo não informado', 'não verifica documentos', 'manualmente'):
+            self.assertIn(wording, example)
+        for anchor in ('conferencia-do-catalogo', 'cidade-sem-pontuacao'):
+            section = study.split(f'<section aria-labelledby="{anchor}">', 1)[1].split('</section>', 1)[0]
+            self.assertTrue(Links(section).links)
+            self.assertTrue(all(url.startswith('/') for url in Links(section).links))
+
     def test_legacy_automation_case_is_a_hypothetical_evaluation(self):
         path = 'cases/case-automacao-imobiliarias-litoral-sp-2026.html'
         doc = (ROOT/path).read_text(encoding='utf-8')
