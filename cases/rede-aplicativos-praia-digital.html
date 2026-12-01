@@ -16,7 +16,7 @@
   .case-index a { display: block; padding: .5rem 0; }
   article h2[id], article #retomar-busca-apos-roteiro { scroll-margin-top: 7rem; }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Estudo técnico: a rede de aplicativos Praia Digital","datePublished":"2026-11-17","dateModified":"2026-11-30","inLanguage":"pt-BR","mainEntityOfPage":"https://praia.digital/cases/rede-aplicativos-praia-digital.html","author":{"@type":"Organization","name":"Praia Digital","url":"https://praia.digital/"},"publisher":{"@type":"Organization","name":"Praia Digital","url":"https://praia.digital/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Estudo técnico: a rede de aplicativos Praia Digital","datePublished":"2026-11-17","dateModified":"2026-12-01","inLanguage":"pt-BR","mainEntityOfPage":"https://praia.digital/cases/rede-aplicativos-praia-digital.html","author":{"@type":"Organization","name":"Praia Digital","url":"https://praia.digital/"},"publisher":{"@type":"Organization","name":"Praia Digital","url":"https://praia.digital/"}}</script>
 </head><body><a class="skip-link skip" href="#conteudo">Pular para o conteúdo</a><meta name="pd-shared-nav"><main id="conteudo">
 <nav class="crumb" aria-label="Caminho da página"><a href="/">Praia Digital</a> / <a href="/apps/">Aplicativos</a> / Estudo técnico</nav>
 <article><div class="hero"><span class="eyebrow">Projeto próprio · Evidência pública</span><h1>Uma rede de ferramentas com um próximo passo claro.</h1><p class="lead">Como a Praia Digital organiza seus aplicativos por objetivo e mantém caminhos para continuar a análise.</p><p>Registro técnico em <time datetime="2026-11-17">17 de novembro de 2026</time>.</p></div>
@@ -36,6 +36,7 @@
       <li><a href="#perfil-para-visita">Planejar a visita ao bairro</a></li>
       <li><a href="#pendencias-da-vistoria">Reencontrar um problema marcado na vistoria</a></li>
       <li><a href="#pauta-de-visita">Preparar perguntas para uma visita</a></li>
+      <li><a href="#fichas-parecidas">Distinguir duas fichas parecidas no catálogo</a></li>
       <li><a href="#galeria-conferida">Conferir as fotos do anúncio</a></li>
       <li><a href="#contato-na-ficha">Testar o contato de uma ficha</a></li>
       <li><a href="#marcacao-por-teclado">Registrar uma vistoria pelo teclado</a></li>
@@ -115,6 +116,16 @@
 <p>O <a href="/assets/ferramentas/checklist-automatizacao-corretores-litoral-2026.html">Checklist de automação</a> organiza 16 conferências de anúncio, atendimento, retorno e revisão. Cada caixa tem um rótulo acionável, e o contador registra quantos pontos foram marcados. A marcação não executa tarefas nem comprova resultados de clientes.</p>
 <p>Para experimentar, marque a conferência da fonte de uma informação e a definição do responsável. O contador passa a dois pontos. No exemplo fictício de uma vaga ainda não confirmada como coberta, abra a <a href="/apps/relatorio-imovel/#pauta-de-retorno">pauta de retorno</a>, registre a pergunta e só depois da confirmação compare a descrição no <a href="/apps/revisor-anuncios/">Revisor</a>. A transferência de anotações é manual.</p>
 <p>Use “Imprimir / salvar PDF” antes de fechar a página. As marcações não são gravadas em um CRM. A página agora aponta para um único endereço canônico existente e conecta esse roteiro às ferramentas atuais.</p>
+</section>
+<section aria-labelledby="fichas-parecidas">
+  <h2 id="fichas-parecidas">Quando dois anúncios parecidos precisam de fichas separadas</h2>
+  <p>Em <time datetime="2026-12-01">1º de dezembro de 2026</time>, acrescentamos uma ficha ao <a href="/imoveis.html?cidade=Bertioga&amp;finalidade=Venda">catálogo de imóveis à venda em Bertioga</a> sem substituir a ficha que já estava publicada no mesmo bairro. As duas têm endereços de página e galerias próprios. Na ficha nova, a metragem aparece como informada, sem classificar a medida como privativa ou total sem confirmação.</p>
+  <ol>
+    <li><strong>Separe as unidades.</strong> Use um código interno diferente para cada imóvel. Bairro, tipo e número de quartos são úteis para buscar, mas não bastam para decidir que duas fichas são da mesma unidade.</li>
+    <li><strong>Compare apenas o que corresponde.</strong> No <a href="/apps/revisor-anuncios/">Revisor de anúncios</a>, compare a ficha de referência e as versões da mesma unidade. Se o tipo de área não estiver confirmado, não compare a metragem como se as versões usassem a mesma medida.</li>
+    <li><strong>Registre e confira online.</strong> No <a href="/apps/relatorio-imovel/#evidencias-da-visita">Relatório do imóvel</a>, anote a fonte, a data e o que falta confirmar. Depois de publicar, abra a ficha pelo catálogo e teste a galeria e o canal de contato. Repita a conferência na ficha anterior.</li>
+  </ol>
+  <p>O que foi verificado: o catálogo aponta para a nova ficha, as imagens da galeria estão acessíveis, o contato é por e-mail e a ficha anterior foi preservada. Os aplicativos apoiam a revisão manual: não identificam duplicidade sozinhos. A conferência não mede vendas, contatos recebidos nem tempo de atendimento.</p>
 </section>
 <section aria-labelledby="desafio"><h2 id="desafio">O desafio de organização</h2><p>Uma pessoa pode começar comparando cidades, precisar revisar o orçamento de compra e terminar organizando uma ficha do imóvel. Um catálogo com ferramentas isoladas não explica sozinho o que levar de uma etapa para a seguinte.</p><p>O trabalho documentado aqui pertence à própria Praia Digital. Ele demonstra uma implementação de conteúdo e navegação; não apresenta depoimento de cliente, receita, ganho de conversão ou resultado comercial.</p></section>
 <section aria-labelledby="implementacao"><h2 id="implementacao">O que está implementado</h2><ul><li><strong>Catálogo com 16 aplicativos:</strong> o registro do projeto organiza ferramentas de compra, comparação, revisão de anúncios e custos de marketplaces.</li><li><strong>Navegação compartilhada:</strong> cada aplicativo apresenta links para os outros aplicativos, para o catálogo e para os roteiros da página inicial.</li><li><strong>Orientação por etapa:</strong> os blocos explicam o que preparar, o que registrar e qual ferramenta pode ser usada em seguida.</li><li><strong>Verificações de manutenção:</strong> testes conferem a cobertura dos links, a ausência de IDs repetidos e a correspondência entre o registro e a navegação gerada.</li></ul><p>O código dessas características pode ser consultado nas referências abaixo, fixadas em uma versão do repositório.</p></section>
