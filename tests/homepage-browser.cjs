@@ -665,13 +665,14 @@ async function searchJourney(page, width) {
   await page.goto(origin+'/imoveis.html?q='+encodeURIComponent('apartamento de 2 quartos até R$ 700 mil em Bertioga'));
   assert.equal(await page.locator('.property-card').count(),0);
   await page.locator('#tipo-filtro').selectOption('Venda');
-  // The three authorized apartments match 2 bedrooms in Bertioga below R$ 700k.
-  assert.equal(await page.locator('.property-card').count(),3);
+  // Four approved apartments match 2 bedrooms in Bertioga below R$ 700k.
+  assert.equal(await page.locator('.property-card').count(),4);
   const matchingApartments = await page.locator('.property-card a[href^="imoveis/"]').evaluateAll(links => links.map(link => link.getAttribute('href')).sort());
   assert.deepEqual(matchingApartments, [
     'imoveis/apartamento-bertioga-70m2.html',
     'imoveis/apartamento-vicente-carvalho-ii-saoc-45m2.html',
-    'imoveis/apartamento-vista-linda-65m2.html'
+    'imoveis/apartamento-vista-linda-65m2.html',
+    'imoveis/apartamento-vista-linda-77m2.html'
   ]);
   await page.locator('#tipo-filtro').selectOption('Aluguel');
   assert.equal(await page.locator('#preco-filtro').inputValue(),'');
@@ -828,6 +829,20 @@ async function houseListing(page,width){
         await page.goto(origin + '/');
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
+        const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
+        const routesByGoal = ['comprar', 'locar', 'anunciar', 'vender'];
+        assert.deepEqual(await shortcuts.getByRole('link').evaluateAll(nodes => nodes.map(n => n.hash)),
+          routesByGoal.map(goal => '#' + goal));
+        await shortcuts.getByRole('link', {name:'Planejar a compra', exact:true}).press('Enter');
+        await page.waitForURL(origin + '/apps/guia-de-uso.html#comprar');
+        await page.locator('#comprar:target').getByRole('link', {name:'Planejador de entrada', exact:true}).waitFor({state:'visible'});
+        await page.goBack();
+        await page.waitForURL(origin + '/');
+        const morePaths = page.locator('details.home-app-more');
+        assert.equal(await morePaths.getAttribute('open'),null);
+        await morePaths.locator('summary').press('Enter');
+        await morePaths.getByRole('link',{name:'Abra as ferramentas de compra',exact:true}).waitFor({state:'visible'});
+        await noOverflow(page, 'app route shortcuts without JavaScript ' + width);
         const listingPath = '/cases/rede-aplicativos-praia-digital.html#aplicacao';
         const listing = page.getByRole('link',{name:'Prepare e revise um anúncio de imóvel',exact:true});
         assert.equal(await listing.getAttribute('href'), listingPath);
