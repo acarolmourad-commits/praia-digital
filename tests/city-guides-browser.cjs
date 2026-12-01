@@ -51,13 +51,13 @@ const origin='https://praia.digital',mime={'.html':'text/html; charset=utf-8','.
    }
    if(['cananeia','cubatao','iguape','ilha-comprida'].includes(c.slug)){assert.equal(cards,0);assert((await page.locator('.imoveis-empty').textContent()).includes('Nenhum imóvel'));}
    if(c.slug==='bertioga'){
-    assert.equal(cards,15);
+    assert.equal(cards,16);
     assert.equal(await page.locator('a[href*="apartamento-alto-padrao-bertioga"]').count(),0);
     await page.locator('#tipo-filtro').selectOption('Aluguel');
     assert.equal(await page.locator('.property-card').count(),0);
     assert(await page.locator('.imoveis-empty').isVisible());
     await page.locator('#tipo-filtro').selectOption('Venda');
-    assert.equal(await page.locator('.property-card').count(),15);
+    assert.equal(await page.locator('.property-card').count(),16);
     assert.equal(await page.locator('.property-card a[href*="apartamento-vista-linda-77m2"]').count(),1);
    }
    results.push({city:c.name,width,cards,passed:true});
@@ -108,6 +108,25 @@ const origin='https://praia.digital',mime={'.html':'text/html; charset=utf-8','.
   await page.waitForFunction(()=>[...document.images].every(img=>img.complete&&img.naturalWidth>0));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Apartamento SAOC overflow');
   results.push({listing:saocSlug,width,photos:6,passed:true});
+  await page.goto(origin+'/imoveis.html?cidade=Bertioga&finalidade=Venda&tipo=apartamento');
+  const chacaraSlug='apartamento-chacara-vista-linda-65m2';
+  const chacaraCard=page.locator('.property-card').filter({has:page.locator('a[href="imoveis/'+chacaraSlug+'.html"]')});
+  assert.equal(await chacaraCard.count(),1);
+  assert.equal(await chacaraCard.locator('[itemprop="availability"]').count(),0);
+  assert.equal(await page.locator('a[href="imoveis/apartamento-vista-linda-65m2.html"]').count(),1);
+  assert.equal(await page.locator('a[href="imoveis/apartamento-vista-linda-77m2.html"]').count(),1);
+  await chacaraCard.getByRole('link',{name:'Ver detalhes',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/imoveis/'+chacaraSlug+'.html');
+  assert.match(await page.locator('h1').textContent(),/Chácara Vista Linda/);
+  assert.match(await page.locator('.price').textContent(),/298\.000/);
+  assert.equal(await page.locator('.gallery figure').count(),10);
+  assert.equal(await page.locator('a[href*="wa.me"],a[href*="whatsapp"]').count(),0);
+  const chacaraMailto=await page.getByRole('link',{name:'Consultar por e-mail'}).getAttribute('href');
+  assert.equal(new URL(chacaraMailto).pathname,'comercial@praia.digital');
+  await page.locator('img').evaluateAll(images=>images.forEach(img=>img.loading='eager'));
+  await page.waitForFunction(()=>[...document.images].every(img=>img.complete&&img.naturalWidth>0));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Chácara Vista Linda overflow');
+  results.push({listing:chacaraSlug,width,photos:10,passed:true});
   await page.goto(origin+'/cidades/');assert.equal(await page.locator('.city-card').count(),16);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:path.join(output,`index-${width}.png`),fullPage:true});
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);await ctx.close();

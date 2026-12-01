@@ -32,6 +32,26 @@
   
   const properties = [
 {
+  "id": 24,
+  "title": "Apartamento mobiliado de 65 m² na Chácara Vista Linda, Bertioga",
+  "slug": "apartamento-chacara-vista-linda-65m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Chácara Vista Linda",
+  "type": "Venda",
+  "price": "R$ 298.000",
+  "bedrooms": "2",
+  "area": "65 m² de área útil",
+  "image": "https://praia.digital/assets/apartamento-chacara-vista-linda-65m2/01.webp",
+  "tags": [
+    "Mobiliado",
+    "Sacada",
+    "1 vaga"
+  ],
+  "description": "Apartamento mobiliado à venda por R$ 298.000 na Chácara Vista Linda, em Bertioga. São 65 m² de área útil, dois quartos, um banheiro, uma vaga e sacada.",
+  "contactEmail": "comercial@praia.digital",
+  "availabilityUnconfirmed": true
+},
+{
   "id": 23,
   "title": "Apartamento de 77 m² na Vista Linda com sacada e vista para o mar",
   "slug": "apartamento-vista-linda-77m2",
