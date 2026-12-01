@@ -51,6 +51,8 @@ try{for(const width of [360,768,1280]){
   await page.getByRole('searchbox',{name:'O que você quer fazer?'}).waitFor({state:'visible'});
   await page.waitForFunction(()=>document.querySelector('#app-query').value==='entrada' && document.querySelector('#app-goal').value==='grupo-planejar');
   assert.equal(await page.locator('.pd-catalog-group .card:visible').count(),1);
+  // The next journey starts from the unfiltered catalog.
+  await page.goto(origin + '/apps/');
   const hostHubPath = '/temas/airbnb-e-temporada.html#central-airbnb-booking';
   const hostHubLink = page.getByRole('link', {name:'Central Airbnb + Booking', exact:true});
   assert.equal(await hostHubLink.count(),1);
