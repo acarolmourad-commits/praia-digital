@@ -818,6 +818,20 @@ async function houseListing(page,width){
         await page.goto(origin + '/');
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
+        const listingPath = '/cases/rede-aplicativos-praia-digital.html#aplicacao';
+        const listing = page.getByRole('link',{name:'Prepare e revise um anúncio de imóvel',exact:true});
+        assert.equal(await listing.getAttribute('href'), listingPath);
+        assert.equal(await page.locator('a[href="/cases.html#rede-asf-links"]').count(),1);
+        await listing.press('Enter');
+        await page.waitForURL(origin + listingPath);
+        const steps = page.locator('section[aria-labelledby="aplicacao"] ol');
+        await page.locator('#aplicacao:target').waitFor({state:'visible'});
+        assert.deepEqual(await steps.getByRole('link').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href'))), [
+          '/apps/oficina-ia-imobiliaria/', '/apps/revisor-anuncios/', '/apps/relatorio-imovel/'
+        ]);
+        await noOverflow(page, 'listing case from homepage without JavaScript ' + width);
+        await page.goBack();
+        await page.waitForURL(origin + '/');
         const groupTopic = page.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]');
         assert.match(await groupTopic.innerText(), /triagem de pedidos para grupos/);
         assert.match(await groupTopic.innerText(), /conferência da capacidade anunciada/);
