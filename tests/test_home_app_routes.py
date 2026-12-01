@@ -40,6 +40,20 @@ class HomeAppRoutes(unittest.TestCase):
                 self.assertIn(app, actual)
                 self.assertTrue((ROOT / app.lstrip("/") / "index.html").is_file())
 
+    def test_home_promotes_the_published_area_confirmation_example_once(self):
+        case_path = '/cases/rede-aplicativos-praia-digital.html'
+        dest = 'oficina-metragem-a-confirmar'
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        self.assertEqual(home.count(f'href="{case_path}#{dest}"'), 1)
+        highlight = home.split('id="roteiros-apps-home"', 1)[1].split('</article>', 1)[0]
+        self.assertIn('Metragem sem tipo informado?', highlight)
+        self.assertIn(f'href="{case_path}#{dest}"', highlight.split('<details', 1)[0])
+        self.assertIn(f'href="{case_path}#aplicacao"', highlight)
+        case = (ROOT / case_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual(case.count(f'id="{dest}"'), 1)
+        section = case.split(f'<section aria-labelledby="{dest}">', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/apps/oficina-ia-imobiliaria/#listing"', section)
+
     def test_secondary_links_remain_available_without_javascript(self):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         extra = home.split('<details class="home-app-more">', 1)[1].split("</details>", 1)[0]
