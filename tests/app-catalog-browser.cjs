@@ -77,6 +77,20 @@ try{for(const width of [360,768,1280]){
   await page.goto(origin + '/');
   await page.locator('.topic-card[href="/temas/aplicativos.html"]').press('Enter');
   await page.waitForURL(origin + '/temas/aplicativos.html');
+  const routeNav=page.getByRole('navigation',{name:'Atalhos dos roteiros de aplicativos',exact:true});
+  const routeIds=['roteiro-destino','roteiro-orcamento','roteiro-uso','roteiro-fechamento'];
+  assert.deepEqual(await routeNav.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),routeIds.map(id=>'#'+id));
+  for (const id of routeIds) {
+    await routeNav.locator('a[href="#'+id+'"]').press('Enter');
+    await page.waitForURL(origin+'/temas/aplicativos.html#'+id);
+    await page.waitForFunction(id=>document.activeElement?.id===id,id);
+    await page.locator('h3#'+id+':target').waitFor({state:'visible'});
+  }
+  await page.getByRole('link',{name:'Voltar aos atalhos dos roteiros',exact:true}).press('Enter');
+  await page.waitForURL(origin+'/temas/aplicativos.html#atalhos-roteiros');
+  await page.waitForFunction(()=>document.activeElement?.id==='atalhos-roteiros');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').getAttribute('href'),'#roteiro-destino');
   const budget=page.getByRole('article',{name:'2. Planejar o orçamento da compra',exact:true});
   const exercise=budget.getByRole('link',{name:'Pratique com um exercício fictício',exact:true});
   const exercisePath='/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-sac-price';
