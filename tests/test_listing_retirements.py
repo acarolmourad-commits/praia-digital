@@ -26,7 +26,7 @@ class ListingRetirements(unittest.TestCase):
         fixture = json.loads((ROOT / 'tests/fixtures/catalog-preservation.json').read_text(encoding='utf-8'))
         text = (ROOT / 'js/main.js').read_text(encoding='utf-8')
         records = json.loads(re.search(r'const properties\s*=\s*(\[.*?\]);', text, re.S)[1])
-        self.assertEqual([p['id'] for p in records], [22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9])
+        self.assertEqual([p['id'] for p in records], [23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9])
         # Keep the original preservation proof intact when adding a new listing.
         self.assertEqual(digest([p for p in records if p['id'] in [13, 12, 11, 10, 9]]), fixture['real_catalog_sha256'])
         self.assertEqual(next(p for p in records if p['id'] == 14)['slug'], 'apartamento-indaia-bertioga-84m2')
@@ -38,6 +38,32 @@ class ListingRetirements(unittest.TestCase):
         legacy = (ROOT / 'litoral-prime-imoveis/imoveis.html').read_text(encoding='utf-8')
         self.assertIn('sobrado-geminado-peruibe.html', legacy)
         self.assertIn('apartamento-alto-padrao-bertioga.html', legacy)
+
+    def test_vista_linda_77_listing_is_distinct_and_uses_verified_fields(self):
+        slug = 'apartamento-vista-linda-77m2'
+        path = f'/imoveis/{slug}.html'
+        url = f'https://praia.digital{path}'
+        html = (ROOT / path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertIn(f'<link rel="canonical" href="{url}">', html)
+        for value in ('77 m²', 'R$ 425.000', 'porteira fechada', 'Aceita financiamento bancário',
+                      'Condomínio', '1 vaga fixa', 'mailto:comercial@praia.digital'):
+            self.assertIn(value.casefold(), html.casefold())
+        self.assertNotRegex(html, r'numberOfParkingSpaces|GeoCoordinates|streetAddress|postalCode|wa[.]me|65 m²')
+        gallery = re.findall(r'<figure><a href="(/assets/[^"]+)"', html)
+        self.assertEqual(len(gallery), 18)
+        self.assertEqual(len(set(gallery)), 18)
+        for photo in gallery:
+            self.assertTrue(photo.startswith(f'/assets/{slug}/'))
+            raw = (ROOT / photo.lstrip('/')).read_bytes()
+            self.assertEqual((raw[:4], raw[8:12]), (b'RIFF', b'WEBP'))
+        js = (ROOT / 'js/main.js').read_text(encoding='utf-8')
+        records = json.loads(js.split('const properties = ', 1)[1].split('];', 1)[0] + ']')
+        old, = [p for p in records if p['slug'] == 'apartamento-vista-linda-65m2']
+        new, = [p for p in records if p['slug'] == slug]
+        self.assertEqual((old['id'], old['area']), (16, '65 m² úteis'))
+        self.assertEqual((new['id'], new['area'], new['contactEmail']), (23, '77 m²', 'comercial@praia.digital'))
+        self.assertEqual(new['image'], 'https://praia.digital' + gallery[0])
+        self.assertEqual((ROOT / 'sitemap.xml').read_text().count(f'<loc>{url}</loc>'), 1)
 
     def test_sobrado_indaia_listing_scope_and_metadata(self):
         slug = 'sobrado-indaia-94m2'
