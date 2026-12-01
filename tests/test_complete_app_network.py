@@ -76,6 +76,30 @@ class CompleteAppNetworkTests(unittest.TestCase):
             self.assertTrue(Links(section).links)
             self.assertTrue(all(url.startswith('/') for url in Links(section).links))
 
+    def test_seasonal_portfolio_case_uses_preserved_public_routes_and_disclosure(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        anchor = 'caso-vitrine-sazonal'
+        self.assertEqual(Links(portfolio).ids.count(anchor), 1)
+        case = portfolio.split(f'id="{anchor}"', 1)[1].split('</section>', 1)[0]
+        destinations = [('/', 'especial-black-friday', 'index.html'),
+                        ('/compras/verao.html', 'praia', 'compras/verao.html'),
+                        ('/compras/black-friday.html', 'praia', 'compras/black-friday.html')]
+        self.assertEqual(Links(case).links, [f'{path}#{part}' for path, part, _ in destinations])
+        for _, part, file in destinations:
+            target = (ROOT / file).read_text(encoding='utf-8')
+            self.assertEqual(Links(target).ids.count(part), 1)
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        spotlight = home.split('id="especial-black-friday"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/compras/verao.html" aria-describedby="aviso-afiliados-verao"', spotlight)
+        self.assertIn('comissão por compras qualificadas', spotlight)
+        guide = Links((ROOT / 'compras/verao.html').read_text(encoding='utf-8'))
+        archive = Links((ROOT / 'compras/black-friday.html').read_text(encoding='utf-8'))
+        self.assertIn('/compras/black-friday.html', guide.links)
+        self.assertIn('/compras/verao.html', archive.links)
+        self.assertIn('Caso técnico da própria Praia Digital', case)
+        self.assertIn('não descontos, vendas ou resultados comerciais', case)
+        self.assertNotRegex(case, r'R\$|[0-9]+%|github\.com')
+
     def test_legacy_automation_case_is_a_hypothetical_evaluation(self):
         path = 'cases/case-automacao-imobiliarias-litoral-sp-2026.html'
         doc = (ROOT/path).read_text(encoding='utf-8')
