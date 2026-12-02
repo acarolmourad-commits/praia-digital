@@ -29,10 +29,11 @@
 {"@context":"https://schema.org","@type":"WebSite","name":"Praia Digital","url":"https://praia.digital/","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://praia.digital/imoveis.html?q={search_term_string}"},"query-input":"required name=search_term_string"}}
 </script>
 <link rel="stylesheet" href="/css/home-topics.css?v=2">
+<link rel="stylesheet" href="/css/home-editorial.css">
 <link rel="stylesheet" href="/assets/css/pd-navigation.css?v=3">
 <script defer src="/js/pd-navigation.js?v=4"></script>
 </head>
-<body>
+<body class="portal-home">
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <header class="pd-header pd-site-header" data-pd-navigation="3" role="banner">
 <div class="pd-site-wrap">
@@ -96,31 +97,55 @@
 </header>
 
 <main id="conteudo" tabindex="-1">
-<div class="hero"><div class="wrap">
+<div class="hero">
+  <div class="wrap">
+    <div class="home-hero-grid">
+      <div class="home-hero-story">
 <span class="eyebrow">Inteligência imobiliária · Litoral paulista</span>
 <h1>Seu próximo passo no litoral começa aqui.</h1>
 <p class="sub">Encontre imóveis, planeje sua compra ou cuide da temporada. Escolha um assunto e explore no seu ritmo.</p>
-<a class="topic-jump" href="#temas">Explorar por assunto</a>
-<form class="search" action="/imoveis.html" method="get" role="search" id="smartsearch">
+      </div>
+      <div class="home-hero-visual" aria-hidden="true">
+        <svg class="home-coastline" viewBox="0 0 420 258" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="418" height="256" rx="19" fill="#173b46" stroke="#668f8f" stroke-opacity=".6"/>
+          <path d="M251 1c-24 33-65 25-69 55-5 33 63 34 72 61 14 46-57 31-62 74-4 28 35 41 17 66h190a20 20 0 0 0 20-20V21a20 20 0 0 0-20-20z" fill="#235153" fill-opacity=".75"/>
+          <g fill="none" stroke-linecap="round">
+            <path d="M251 1c-24 33-65 25-69 55-5 33 63 34 72 61 14 46-57 31-62 74-4 28 35 41 17 66" stroke="#b5efda" stroke-width="2"/>
+            <path d="M223 1c-30 18-66 22-68 53-2 40 66 51 73 71 10 32-54 24-61 60-7 36 36 52 19 72m9-256c-28 13-62 27-63 54-2 48 66 66 70 77 8 20-52 12-62 49-10 39 28 62 19 76m4-255c-30 11-58 29-57 55 2 53 58 69 65 80-14 7-49 11-56 38-10 36 22 61 26 80" stroke="#80c6bc" stroke-opacity=".62"/>
+            <path d="M279 1c-15 32-72 39-70 57 3 22 63 26 73 52 16 39-24 60-51 78-14 10-15 27 9 69m71-256c-13 41-62 34-73 59 12 12 51 24 62 48 17 39-13 62-34 76-21 13-29 39-1 73m71-256c-7 23-36 39-63 57 14 10 37 26 44 46 15 38-7 60-27 82-12 13-22 35-1 71" stroke="#a4c1b6" stroke-opacity=".48"/>
+          </g>
+          <path d="M69 103c5-11 27-18 29-7 3 13-12 22-22 18-8-3-9-6-7-11Zm27 61c8-10 21-7 19 1-2 8-12 14-18 11-5-3-5-7-1-12Z" fill="#27575a" stroke="#93d3bf" stroke-opacity=".7"/>
+          <path d="M367 31l10 24-10-4-10 4z" fill="#acd4c5" fill-opacity=".8"/>
+          <path d="M28 213h36m-18-18v36" fill="none" stroke="#8ab1a9" stroke-opacity=".5"/>
+        </svg>
+        <p>Contornos costeiros · ilustração</p>
+      </div>
+    </div>
+    <div class="home-search-panel">
+      <p class="home-search-title" id="home-search-title">Buscar imóveis no litoral</p>
+<form class="search" action="/imoveis.html" method="get" role="search" aria-labelledby="home-search-title" id="smartsearch">
 <label for="finalidade">Quero<select id="finalidade" name="finalidade" required><option value="">Selecione</option><option value="Venda">Comprar</option><option value="Aluguel">Alugar por mês</option></select></label>
-<label for="q">Que imóvel você procura?<input type="search" name="q" id="q" placeholder="Ex.: apartamento de 2 quartos em Bertioga"></label>
+<label for="q">Que imóvel você procura?<input type="search" name="q" id="q" aria-describedby="home-search-help" placeholder="Ex.: apartamento em Bertioga"></label>
 <button class="btn" type="submit">Buscar imóveis</button>
 </form>
-<p class="search-hint">Informe cidade, tipo e quartos. Para preço, use o valor de compra ou o aluguel por mês.</p>
+<p class="search-hint" id="home-search-help">Informe cidade, tipo e quartos. Para preço, use o valor de compra ou o aluguel por mês.</p>
 <p class="search-hint" id="home-search-status" role="status" aria-live="polite"></p>
-</div></div>
-<section id="temas" aria-labelledby="temas-titulo"><div class="wrap">
+    </div>
+    <a class="topic-jump" href="#temas">Explorar por assunto</a>
+  </div>
+</div>
+<section id="temas" tabindex="-1" aria-labelledby="temas-titulo"><div class="wrap">
 <p class="kicker">Explore a Praia Digital</p><h2 id="temas-titulo">Sobre o que você quer saber?</h2>
 <p class="lead">O essencial aqui. Os detalhes, ferramentas e guias dentro de cada tema.</p>
 <ul class="topic-grid">
-<li><a class="topic-card" id="imoveis" href="/temas/encontrar-imovel.html"><h3>Encontrar um imóvel</h3><p>Explore imóveis, cidades e bairros do litoral paulista.</p><span class="topic-action">Explorar tema</span></a></li>
-<li><span class="legacy-anchor" id="ia" aria-hidden="true"></span><a class="topic-card" id="analise" href="/temas/comprar-e-investir.html"><h3>Comprar e investir</h3><p>Compare localidades, custos e cenários antes de decidir.</p><span class="topic-action">Explorar tema</span></a></li>
-<li><a class="topic-card" id="anunciar" href="/temas/anunciar-imovel.html"><h3>Anunciar meu imóvel</h3><p>Organize a divulgação para venda ou locação.</p><span class="topic-action">Explorar tema</span></a></li>
-<li><span class="legacy-anchor" id="produtos-comparacao" aria-hidden="true"></span><a class="topic-card" id="central-airbnb-booking" href="/temas/airbnb-e-temporada.html"><h3>Airbnb e temporada</h3><p>Guias, checklists, triagem de pedidos para grupos e conferência da capacidade anunciada.</p><span class="topic-action">Explorar tema</span></a></li>
-<li><span class="legacy-anchor" id="rede-apps" aria-hidden="true"></span><span class="legacy-anchor" id="jornadas-apps" aria-hidden="true"></span><span class="legacy-anchor" id="apps-titulo" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-destino" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-orcamento" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-uso" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-fechamento" aria-hidden="true"></span><span class="legacy-anchor" id="descobrir-apps" aria-hidden="true"></span><span class="legacy-anchor" id="guia-apps-home" aria-hidden="true"></span><span class="legacy-anchor" id="revisao-anuncios-home" aria-hidden="true"></span><a class="topic-card" id="apps" href="/temas/aplicativos.html"><h3>Aplicativos gratuitos</h3><p>Planeje a entrada, simule o retorno da temporada ou revise um anúncio. Registre também as pendências da vistoria.</p><span class="topic-action">Ver ferramentas e roteiros</span></a></li>
-<li><a class="topic-card" id="academy" href="/temas/academy.html"><h3>Academy</h3><p>Aprenda com kits, trilhas e materiais para aplicar.</p><span class="topic-action">Explorar tema</span></a></li>
-<li><span class="legacy-anchor" id="ia-marketplaces-title" aria-hidden="true"></span><a class="topic-card" id="profissionais" href="/temas/profissionais-e-empresas.html"><h3>Profissionais e empresas</h3><p>Conheça os serviços de IA, veja como preparar e revisar anúncios na Oficina gratuita e experimente o laboratório de estoque para marketplaces com dados fictícios.</p><span class="topic-action">Explorar tema</span></a></li>
-<li><span class="legacy-anchor" id="conteudos-relacionados" aria-hidden="true"></span><a class="topic-card" id="inteligencia" href="/temas/guias-e-mercado.html"><h3>Guias e mercado</h3><p>Aprofunde-se em cidades, bairros e mercado imobiliário.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><a class="topic-card" id="imoveis" href="/temas/encontrar-imovel.html"><span class="home-topic-mark" aria-hidden="true">01</span><h3>Encontrar um imóvel</h3><p>Explore imóveis, cidades e bairros do litoral paulista.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="ia" aria-hidden="true"></span><a class="topic-card" id="analise" href="/temas/comprar-e-investir.html"><span class="home-topic-mark" aria-hidden="true">02</span><h3>Comprar e investir</h3><p>Compare localidades, custos e cenários antes de decidir.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><a class="topic-card" id="anunciar" href="/temas/anunciar-imovel.html"><span class="home-topic-mark" aria-hidden="true">03</span><h3>Anunciar meu imóvel</h3><p>Organize a divulgação para venda ou locação.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="produtos-comparacao" aria-hidden="true"></span><a class="topic-card" id="central-airbnb-booking" href="/temas/airbnb-e-temporada.html"><span class="home-topic-mark" aria-hidden="true">04</span><h3>Airbnb e temporada</h3><p>Guias, checklists, triagem de pedidos para grupos e conferência da capacidade anunciada.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="rede-apps" aria-hidden="true"></span><span class="legacy-anchor" id="jornadas-apps" aria-hidden="true"></span><span class="legacy-anchor" id="apps-titulo" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-destino" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-orcamento" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-uso" aria-hidden="true"></span><span class="legacy-anchor" id="roteiro-fechamento" aria-hidden="true"></span><span class="legacy-anchor" id="descobrir-apps" aria-hidden="true"></span><span class="legacy-anchor" id="guia-apps-home" aria-hidden="true"></span><span class="legacy-anchor" id="revisao-anuncios-home" aria-hidden="true"></span><a class="topic-card" id="apps" href="/temas/aplicativos.html"><span class="home-topic-mark" aria-hidden="true">05</span><h3>Aplicativos gratuitos</h3><p>Planeje a entrada, simule o retorno da temporada ou revise um anúncio. Registre também as pendências da vistoria.</p><span class="topic-action">Ver ferramentas e roteiros</span></a></li>
+<li><a class="topic-card" id="academy" href="/temas/academy.html"><span class="home-topic-mark" aria-hidden="true">06</span><h3>Academy</h3><p>Aprenda com kits, trilhas e materiais para aplicar.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="ia-marketplaces-title" aria-hidden="true"></span><a class="topic-card" id="profissionais" href="/temas/profissionais-e-empresas.html"><span class="home-topic-mark" aria-hidden="true">07</span><h3>Profissionais e empresas</h3><p>Conheça os serviços de IA, veja como preparar e revisar anúncios na Oficina gratuita e experimente o laboratório de estoque para marketplaces com dados fictícios.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><span class="legacy-anchor" id="conteudos-relacionados" aria-hidden="true"></span><a class="topic-card" id="inteligencia" href="/temas/guias-e-mercado.html"><span class="home-topic-mark" aria-hidden="true">08</span><h3>Guias e mercado</h3><p>Aprofunde-se em cidades, bairros e mercado imobiliário.</p><span class="topic-action">Explorar tema</span></a></li>
 </ul>
 <p class="hub-links"><strong>Hospedagem:</strong> <a href="/ia/ia-atendimento.html#triagem-grupo-evento">Triagem fictícia de grupos: pedido não é reserva</a>. <span aria-hidden="true">·</span> <strong>Imobiliárias:</strong> <a href="/servicos/ia-para-imobiliarias.html#teste-um-anuncio">Teste a revisão de um anúncio antes de um piloto de IA</a>. <span aria-hidden="true">·</span> <strong>Atendimento:</strong> <a href="/ia/ia-atendimento.html#chatbot">Experimente uma conversa de demonstração</a> com respostas prontas, sem enviar mensagens.</p>
 </div></section>
