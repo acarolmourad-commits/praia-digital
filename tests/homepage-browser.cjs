@@ -826,6 +826,33 @@ async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
   console.log(`${width}px: pergunta de acesso antes da reserva → roteiro → Revisor e Relatório${mode}`);
 }
 
+async function parkingAndCheckinFromHostingTopic(page, width) {
+  await page.goto(origin + '/#temas');
+  const theme = '/temas/airbnb-e-temporada.html';
+  const guidePath = '/apps/guia-de-uso.html#confirmar-vaga';
+  await followTopicWithKeyboard(page, page.locator('#central-airbnb-booking'), theme, 'Home → Airbnb e temporada, chegada');
+  const subject = page.locator('p').filter({has:page.getByRole('link', {name:'Veja um exemplo com estacionamento parceiro',exact:true})});
+  const shortcut = subject.getByRole('link', {name:'compare as orientações de check-in e estacionamento',exact:true});
+  await followTopicWithKeyboard(page, shortcut, guidePath, 'Airbnb e temporada → divergência de chegada');
+  const guide = page.locator('#confirmar-vaga:target');
+  await guide.getByRole('heading', {name:'A vaga de estacionamento está confirmada para a estadia?',exact:true}).waitFor({state:'visible'});
+  assert.equal(await guide.getAttribute('tabindex'), '-1');
+  const copy = await guide.innerText();
+  assert.match(copy, /Exemplo fictício:.*14h e vaga garantida.*16h e vaga por ordem de chegada/s);
+  assert.match(copy, /duas fontes e as datas de consulta.*peça à recepção que confirme o horário e a regra da vaga.*Enquanto a vaga estiver pendente, não a prometa/s);
+  await noOverflow(page, 'conferência de chegada ' + width);
+  const example = guide.locator('p').filter({hasText:'Exemplo fictício:'});
+  const review = example.getByRole('link', {name:'Revisor de anúncios',exact:true});
+  await followTopicWithKeyboard(page, review, '/apps/revisor-anuncios/#conferencia-hospedagem', 'divergência de chegada → Revisor');
+  await page.locator('#conferencia-hospedagem:target').getByLabel('Pendências e próximo passo', {exact:true}).waitFor({state:'visible'});
+  await page.goto(origin + guidePath);
+  const model = guide.getByRole('link', {name:'modelo de instruções de chegada na Central Stays',exact:true});
+  await followTopicWithKeyboard(page, model, '/anfitrioes/central-stays.html#msg-checkin', 'divergência de chegada → modelo de chegada');
+  assert.match(await page.locator('#msg-checkin:target').innerText(), /o check-in é das \[início\] às \[fim\]/);
+  assert.equal(await page.locator('button[data-copy="msg-checkin"]').count(), 1);
+  console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
+}
+
 async function occupancyFromHostingTopic(page, width, activeJs = true) {
   const theme = '/temas/airbnb-e-temporada.html';
   const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
@@ -1543,6 +1570,7 @@ async function houseListing(page,width){
         await occupancyFromHostingTopic(page, width, false);
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
+          await parkingAndCheckinFromHostingTopic(page, width);
           await beddingQuestion(page, width);
           await financingExamplesFromTheme(page, width, false);
           await retiredListingFromHome(page, width, false);
@@ -1601,6 +1629,7 @@ async function houseListing(page,width){
       if (width === 390) {
         await accessQuestionFromHostingTopic(page, width);
         await beddingQuestion(page, width);
+        await parkingAndCheckinFromHostingTopic(page, width);
       }
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
