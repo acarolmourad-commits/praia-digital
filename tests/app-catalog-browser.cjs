@@ -421,6 +421,34 @@ try{for(const width of [360,768,1280]){
   }
   await marketplaceNav.click();
   assert.equal(await visibleCards.count(),16,'Objective links restore hidden targets');
+  const catalogUrl = origin + '/apps/';
+  const marketAnchor = catalogUrl + '#grupo-marketplaces';
+  const privateTerm = 'ENTRÁDA';
+  for (const shared of [false, true]) {
+    const prior = catalogUrl + '?objetivo=planejar' + (shared ? '&busca=entrada' : '') + '#buscar-apps';
+    await page.goto(prior);
+    if (!shared) await finder.fill(privateTerm);
+    await page.waitForFunction(() => document.getElementById('app-goal').value === 'grupo-planejar');
+    assert.equal(await visibleCards.count(), 1);
+    await marketplaceNav.press('Enter');
+    await page.waitForURL(marketAnchor);
+    assert.equal(await visibleCards.count(), 16);
+    assert.equal(await page.locator(':focus').getAttribute('id'), 'grupo-marketplaces');
+    await page.goBack();
+    await page.waitForURL(prior);
+    assert.equal(await goal.inputValue(), 'grupo-planejar');
+    assert.equal(await finder.inputValue(), shared ? 'entrada' : privateTerm);
+    assert.equal(await visibleCards.count(), 1);
+    assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
+    assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), privateTerm), false);
+    assert.equal(new URL(page.url()).searchParams.has('busca'), shared);
+    await page.goForward();
+    await page.waitForURL(marketAnchor);
+    assert.equal(await goal.inputValue(), '');
+    assert.equal(await finder.inputValue(), '');
+    assert.equal(await visibleCards.count(), 16);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
   await page.goto(origin + '/apps/?origem=guia&objetivo=planejar&busca=entrada#grupo-marketplaces');
   await page.locator('#grupo-marketplaces').waitFor({state:'visible'});
   assert.equal(await visibleCards.count(),16,'Direct conflicting group fragments still reveal the heading');
@@ -549,6 +577,13 @@ try{for(const width of [360,768,1280]){
   await plain.goto(origin+'/apps/?busca=Airbnb#buscar-apps');
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
   assert.ok(await plain.locator('#catalog-search-form').isHidden());
+  const plainPrior = plain.url();
+  const plainMarket = plain.locator('#objetivos-apps a[href="#grupo-marketplaces"]');
+  await plainMarket.press('Enter');
+  assert.equal(await plain.locator('#grupo-marketplaces:target').count(), 1);
+  assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(), 16);
+  await plain.goBack();
+  await plain.waitForURL(plainPrior);
   assert.ok(await plain.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Calculadora de diária de temporada para Airbnb/}).isVisible());
   assert.ok(await plain.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
   await noJs.close();

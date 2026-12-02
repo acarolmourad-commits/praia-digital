@@ -45,7 +45,34 @@
     url.hash = 'buscar-apps';
     return url.href;
   }
-  function filter() {
+  // Keep locally typed terms in this document only. The browser history gets
+  // an opaque reference, never the term itself, even when it saves the tab.
+  const historyKey = 'pdAppCatalogEntry';
+  const historyFilters = new Map();
+  const documentKey = Date.now() + '-' + Math.random();
+  let historySequence = 0;
+  function rememberFilters(create = false) {
+    const current = window.history.state;
+    const key = current?.[historyKey];
+    const known = historyFilters.has(key);
+    if (!create && !known) return;
+    const saved = {query: query.value, includeQuery: Boolean(includeQuery?.checked)};
+    if (known) {
+      historyFilters.set(key, saved);
+      return;
+    }
+    const next = documentKey + '-' + ++historySequence;
+    historyFilters.set(next, saved);
+    window.history.replaceState({...current, [historyKey]: next}, '', window.location.href);
+  }
+  function readSearchFromUrl() {
+    return (new URLSearchParams(window.location.search).get('busca') || '').slice(0, query.maxLength);
+  }
+  function restoreFilters(saved) {
+    query.value = saved.query;
+    if (includeQuery) includeQuery.checked = saved.includeQuery;
+  }
+  function filter(remember = true) {
     const terms = normalize(query.value).split(' ').filter(Boolean);
     let count = 0;
     let otherMatches = 0;
@@ -122,6 +149,7 @@
     if (shareLink) shareLink.value = shareUrl();
     if (copySelection) copySelection.textContent = includeQuery?.checked ? 'Copiar link da busca' : 'Copiar link do objetivo';
     if (copyStatus) copyStatus.textContent = '';
+    if (remember) rememberFilters();
   }
   function readObjective() {
     const name = new URLSearchParams(window.location.search).get('objetivo');
@@ -143,11 +171,15 @@
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
   }
 
-  function reset() {
+  function resetValues() {
     query.value = '';
     if (includeQuery) includeQuery.checked = false;
-    removeIncomingQuery();
     goal.value = '';
+  }
+
+  function reset() {
+    resetValues();
+    removeIncomingQuery();
     saveObjective();
     filter();
   }
@@ -199,33 +231,58 @@
   });
   const objectives = document.getElementById('objetivos-apps');
   let handledHash = window.location.hash;
+  let pendingGroupHash = '';
+  function finishGroupNavigation() {
+    if (!pendingGroupHash || window.location.hash !== pendingGroupHash) return false;
+    handledHash = pendingGroupHash;
+    pendingGroupHash = '';
+    // The anchor has created the new history entry. Clear only that URL, never
+    // the filtered view the browser needs when the visitor goes Back.
+    reset();
+    rememberFilters(true);
+    return true;
+  }
   if (objectives) objectives.addEventListener('click', event => {
     // Preserve the current tab when opening a group in another tab/window.
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const link = event.target.closest('a[href^="#grupo-"]');
-    if (link) {
+    if (!link) return;
+    const target = link.getAttribute('href');
+    if (target === window.location.hash) {
       reset();
-      handledHash = link.getAttribute('href');
+      return;
     }
+    rememberFilters(true);
+    pendingGroupHash = target;
+    resetValues();
+    filter(false); // Reveal and keep the native anchor's scroll and focus.
   });
   window.addEventListener('hashchange', () => {
-    // The click already restored the target; do not erase a subsequent query.
-    if (window.location.hash === handledHash) return;
+    if (finishGroupNavigation() || window.location.hash === handledHash) return;
     handledHash = window.location.hash;
     if (groups.some(group => '#' + group.id === window.location.hash)) reset();
   });
   // Browsers may restore form values when returning from an app.
   window.addEventListener('pageshow', () => {
     readObjective();
+    const saved = historyFilters.get(window.history.state?.[historyKey]);
+    if (saved) restoreFilters(saved);
     filter();
   });
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', event => {
+    if (finishGroupNavigation()) return;
     readObjective();
+    const key = event.state?.[historyKey];
+    if (key) {
+      restoreFilters(historyFilters.get(key) || {query: readSearchFromUrl(), includeQuery: false});
+      handledHash = window.location.hash;
+    }
     filter();
   });
   readObjective();
-  const incomingQuery = new URLSearchParams(window.location.search).get('busca');
-  if (incomingQuery) query.value = incomingQuery.slice(0, query.maxLength);
+  const saved = historyFilters.get(window.history.state?.[historyKey]);
+  if (saved) restoreFilters(saved);
+  else query.value = readSearchFromUrl();
   form.hidden = false;
   filter();
   // A direct group fragment must still locate its heading after applying filters.
