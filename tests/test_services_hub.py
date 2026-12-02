@@ -14,6 +14,22 @@ class ServicesHubTests(unittest.TestCase):
         self.assertEqual(len(schema), 6)
         self.assertEqual(schema, [(unescape(q), unescape(a)) for q, a in visible])
 
+    def test_canonical_services_prioritizes_reviewable_email_contact(self):
+        source = (ROOT / 'servicos.html').read_text()
+        self.assertIn('<link rel="canonical" href="https://praia.digital/servicos.html">', source)
+        self.assertIn('<main id="main" tabindex="-1">', source)
+        self.assertLess(source.index('<main id="main"'), source.index('<h1'))
+        self.assertEqual(len(re.findall(r'href="mailto:comercial@praia\.digital\?subject=[^"]+"', source)), 2)
+        first = source.split('<section class="hero"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('>Falar por e-mail</a>', first)
+        self.assertIn('href="mailto:comercial@praia.digital?subject=', first)
+        self.assertNotRegex(source, r'href="https://wa\.me/')
+        self.assertIn('para você revisar e enviar', source)
+        self.assertIn('Escreva para comercial@praia.digital e diga qual serviço você quer conhecer.', source)
+        self.assertIn('portais, redes sociais e WhatsApp', source)
+        legacy = (ROOT / 'servicos' / 'index.html').read_text()
+        self.assertIn('<link rel="canonical" href="https://praia.digital/servicos.html">', legacy)
+
     def test_listing_scope_is_consistent(self):
         source = (ROOT / 'servicos.html').read_text()
         self.assertNotIn('precificação dinâmica para gerar reservas', source)
