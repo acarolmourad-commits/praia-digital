@@ -255,8 +255,10 @@
 }
 /* Keep the existing contact link usable on narrow screens without covering filters. */
 @media(max-width:40rem) {
-  .pd-imoveis-active .whatsapp-fab {
+  .pd-imoveis-active .whatsapp-fab,
+  .pd-imoveis-page .whatsapp-float {
     position:static;
+    min-height:44px;
     align-self:flex-end;
     flex:none;
     margin:.25rem 1rem 1rem;
