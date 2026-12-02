@@ -431,7 +431,13 @@ async function retiredListingFromHome(page, width, activeJs = true) {
     const fictional = 'Canal de exemplo: conferir se o anúncio fictício saiu do catálogo.';
     await pending.fill(fictional);
     const agenda = evidence.getByRole('link',{name:'Conferir a pauta de retorno',exact:true});
-    await followTopicWithKeyboard(page, agenda, '/apps/relatorio-imovel/#pauta-de-retorno', 'campos editáveis → pauta de retorno');
+    assert.equal(await agenda.getAttribute('href'), '#pauta-de-retorno', 'atalho interno para a pauta');
+    await agenda.focus();
+    assert(await agenda.evaluate(el => el === document.activeElement));
+    await Promise.all([
+      page.waitForURL(origin + '/apps/relatorio-imovel/#pauta-de-retorno'),
+      page.keyboard.press('Enter'),
+    ]);
     const text = page.locator('#pauta-de-retorno:target').getByLabel('Texto da pauta',{exact:true});
     await text.waitFor({state:'visible'});
     assert.equal(await text.getAttribute('readonly'),'');
