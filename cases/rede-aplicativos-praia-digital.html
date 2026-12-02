@@ -45,6 +45,7 @@
       <li><a href="#diagnostico-hospedagem">Preparar a vistoria da hospedagem</a></li>
       <li><a href="#noites-disponiveis">Comparar calendários de temporada</a></li>
       <li><a href="#conferir-repasse">Conferir o repasse de um pedido</a></li>
+      <li><a href="#troca-de-plataforma-marketplace">Testar a troca entre Shopee e TikTok Shop</a></li>
       <li><a href="#guia-calculadora-shopee">Ler o guia da Shopee e testar a calculadora</a></li>
       <li><a href="#estoque-ultima-unidade">Conferir uma disputa pela última unidade</a></li>
     </ul>
@@ -255,6 +256,12 @@
   <li><strong>Registre o que explica a diferença.</strong> A margem estimada considera o custo do produto. O repasse é o valor creditado pela plataforma. Guarde a origem e a data de cada ajuste e use os custos conferidos na próxima simulação.</li>
 </ol>
 <p>Na própria <a href="/suporte-marketplaces.html">central de vendedores da Praia Digital</a>, a busca por “comissão” leva à orientação sobre taxas e à calculadora. O <a href="/apps/guia-de-uso.html#vender">roteiro para vendedores</a> reúne o checklist. A equipe verificou essa navegação com teclado e as 13 perguntas com JavaScript desativado no <a href="https://github.com/acarolmourad-commits/praia-digital/pull/295">registro público da melhoria</a>.</p>
+</section>
+<section aria-labelledby="troca-de-plataforma-marketplace">
+<h2 id="troca-de-plataforma-marketplace" tabindex="-1">Trocar de plataforma sem misturar validações</h2>
+<p><strong>Melhoria interna da Praia Digital.</strong> Uma comissão de afiliado inválida no TikTok Shop impedia o cálculo da Shopee, mesmo com o campo oculto. Agora a calculadora da Shopee não usa nem valida esse campo. Ao voltar ao TikTok Shop, o valor digitado reaparece e continua sujeito à validação.</p>
+<p><strong>Como conferimos com dados fictícios:</strong> na <a href="/apps/calculadora-precificacao-shopee/">Calculadora de Precificação Shopee e TikTok Shop</a>, preencha os demais campos do pedido e digite uma comissão de afiliado fora do intervalo aceito no TikTok Shop. O app sinaliza o erro. Mude para Shopee e calcule: o campo fica oculto e a simulação funciona sem a comissão. Volte ao TikTok Shop: o valor reaparece e a calculadora volta a sinalizar o erro.</p>
+<p>Esse teste verifica a troca de plataforma na ferramenta. Não verifica tarifas comerciais, vendas nem resultado de clientes.</p>
 </section>
 <section aria-labelledby="guia-calculadora-shopee">
 <h2 id="guia-calculadora-shopee" tabindex="-1">Do guia de preços da Shopee à calculadora, e de volta</h2>
