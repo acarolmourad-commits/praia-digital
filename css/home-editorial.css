@@ -16,6 +16,8 @@
 .portal-home :focus-visible { outline: 3px solid #0b7669; outline-offset: 4px; }
 .portal-home :is(.hero,footer) :focus-visible { outline-color: var(--home-mint); }
 .portal-home .home-search-panel :focus-visible { outline-color: #0b7669; }
+/* Keep the established high-contrast keyboard cue on the seasonal spotlight. */
+.portal-home #especial-black-friday :focus-visible { outline-color: #ac6500; }
 
 .portal-home .hero {
   padding: clamp(2rem, 4.2vw, 3.8rem) 0 clamp(1.45rem, 3.5vw, 2.7rem);
