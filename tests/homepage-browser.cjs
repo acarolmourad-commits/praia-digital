@@ -572,6 +572,36 @@ async function occupancyCrossFieldErrors(page, width) {
   console.log(`${width}px: occupancy errors persist and recovery preserves calculation and native constraints`);
 }
 
+async function occupancyFromHostingTopic(page, width, activeJs = true) {
+  const theme = '/temas/airbnb-e-temporada.html';
+  const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  await page.goto(origin + '/#temas');
+  await followTopicWithKeyboard(page, page.locator('.topic-card[href="' + theme + '"]'), theme, 'Home → Airbnb e temporada ' + width);
+  const tools = page.locator('#central-airbnb-booking .hub-links');
+  const link = tools.getByRole('link', { name: 'Calcular a ocupação informando as noites do calendário', exact: true });
+  for (const href of ['/anfitrioes/index.html', '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html',
+    '/apps/simulador-roi-temporada/', '/apps/temporada-ou-anual/']) {
+    assert.equal(await tools.locator('a[href="' + href + '"]').count(), 1);
+  }
+  await noOverflow(page, 'Airbnb e temporada resources ' + width);
+  await followTopicWithKeyboard(page, link, occupancy, 'Airbnb e temporada → ocupação do período ' + width);
+  const section = page.locator('#ocupacao-do-periodo:target');
+  await section.getByRole('heading', { name: 'Qual foi a ocupação do período?', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await section.getByRole('spinbutton').count(), 3);
+  const calculate = section.getByRole('button', { name: 'Calcular ocupação do período', exact: true });
+  if (activeJs) {
+    await calculate.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => !document.getElementById('periodo-calcular').disabled);
+  } else {
+    assert.equal(await calculate.isEnabled(), false);
+    const manual = section.locator('noscript > p');
+    await manual.waitFor({ state: 'visible' });
+    assert.match(await manual.innerText(), /Para fazer a conta, subtraia as noites bloqueadas do total\./);
+  }
+  await noOverflow(page, 'occupancy target ' + width);
+  console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -1212,6 +1242,7 @@ async function houseListing(page,width){
         assert.equal(await faq.locator('details[open]').count(), 1);
         await noOverflow(page, 'inspection questions without JavaScript ' + width);
         console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
+        await occupancyFromHostingTopic(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
@@ -1262,6 +1293,7 @@ async function houseListing(page,width){
         await appCatalog(browser, page, width);
         await marketplaceAffiliateSwitch(page, width);
         await occupancyCrossFieldErrors(page, width);
+        await occupancyFromHostingTopic(page, width);
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
