@@ -412,6 +412,43 @@ async function postLeaseFromHome(page, width, scripts = true) {
   console.log(`${width}px: home → tema Profissionais → duas demonstrações e Relatório${mode}`);
 }
 
+async function retiredListingFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/#anunciar');
+  const theme = '/temas/anunciar-imovel.html';
+  await followTopicWithKeyboard(page, page.locator('a#anunciar'), theme, 'home → Anunciar meu imóvel');
+  const route = '/apps/guia-de-uso.html#retirada-de-anuncio';
+  await followTopicWithKeyboard(page, page.getByRole('link',{name:'Conferir a retirada de um anúncio já encerrado',exact:true}), route, 'tema → retirada do anúncio');
+  const guide = page.locator('#retirada-de-anuncio:target');
+  await guide.getByRole('heading',{name:'Como confirmar a retirada de um anúncio',exact:true}).waitFor({state:'visible'});
+  assert.equal(await guide.getByRole('link',{name:'revise a pauta de retorno',exact:true}).getAttribute('href'), '/apps/relatorio-imovel/#pauta-de-retorno');
+  const edit = guide.getByRole('link',{name:'campos de evidências do Relatório do imóvel',exact:true});
+  await followTopicWithKeyboard(page, edit, '/apps/relatorio-imovel/#evidencias-da-visita', 'retirada do anúncio → campos editáveis');
+  const evidence = page.locator('#evidencias-da-visita:target');
+  const pending = evidence.getByLabel('Pontos a confirmar',{exact:true});
+  await pending.waitFor({state:'visible'});
+  assert.equal(await pending.inputValue(),'');
+  if (activeJs) {
+    const fictional = 'Canal de exemplo: conferir se o anúncio fictício saiu do catálogo.';
+    await pending.fill(fictional);
+    const agenda = evidence.getByRole('link',{name:'Conferir a pauta de retorno',exact:true});
+    assert.equal(await agenda.getAttribute('href'), '#pauta-de-retorno', 'atalho interno para a pauta');
+    await agenda.focus();
+    assert(await agenda.evaluate(el => el === document.activeElement));
+    await Promise.all([
+      page.waitForURL(origin + '/apps/relatorio-imovel/#pauta-de-retorno'),
+      page.keyboard.press('Enter'),
+    ]);
+    const text = page.locator('#pauta-de-retorno:target').getByLabel('Texto da pauta',{exact:true});
+    await text.waitFor({state:'visible'});
+    assert.equal(await text.getAttribute('readonly'),'');
+    assert((await text.inputValue()).includes(fictional));
+  } else {
+    assert.equal(await pending.isEnabled(),false);
+  }
+  await noOverflow(page,'retirada de anúncio ' + width);
+  console.log(`${width}px: anúncio encerrado → guia → evidências e pauta (JS ${activeJs})`);
+}
+
 async function revisitInspection(page, width) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const report = origin + '/apps/relatorio-imovel/#pending';
@@ -1025,7 +1062,10 @@ async function homepage(page, width) {
   }
   if (width === 320 || width === 390) {
     await postLeaseFromHome(page, width);
-    if (width === 390) await financingExamplesFromTheme(page, width);
+    if (width === 390) {
+      await financingExamplesFromTheme(page, width);
+      await retiredListingFromHome(page, width);
+    }
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
     await downPaymentResultFocus(page, width);
@@ -1441,6 +1481,7 @@ async function houseListing(page,width){
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
           await financingExamplesFromTheme(page, width, false);
+          await retiredListingFromHome(page, width, false);
         }
         await page.close();
         for (const route of routes) {
