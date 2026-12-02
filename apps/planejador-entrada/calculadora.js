@@ -30,7 +30,12 @@
     get('tempo').textContent=!r.reached?'Não atingida em 1.200 meses':r.months===0?'Meta já coberta (0 meses)':r.months+' mês(es)';
     get('periodo').textContent=r.elapsed+' mês(es)';
     get('dica').textContent=!r.reached?'O horizonte terminou sem atingir a meta. Não foi calculada uma data de conclusão.':r.months===0?'A reserva informada já cobre a meta de entrada, não necessariamente os demais custos.':'Meta atingida apenas na projeção com estas premissas, sem garantia de resultado futuro.';
-    get('res').hidden=false;
+    const result=get('res');
+    result.hidden=false;
+    if (result.hasAttribute('tabindex')) {
+      result.focus({preventScroll:true});
+      result.scrollIntoView({block:'start'});
+    }
   }
   const form = get('form-entrada');
   if (form) {
