@@ -109,6 +109,18 @@ class TopicNavigation(unittest.TestCase):
                     self.assertIn(unquote(url.fragment),{x.get('id') for _,x in Tags(dest.read_text()).tags},a.get('href'))
 
 class IllustrativeCases(unittest.TestCase):
+    def test_cases_page_jump_links_focus_each_group_heading(self):
+        page = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        navigation = page.split('<nav class="cases-jumps" aria-label="Nesta página">', 1)[1].split('</nav>', 1)[0]
+        links = [a['href'] for tag, a in Tags(navigation).tags if tag == 'a']
+        self.assertEqual(links, ['#casos-tecnicos', '#cenarios-ilustrativos'])
+        tags = Tags(page).tags
+        for link in links:
+            targets = [(tag, a.get('tabindex')) for tag, a in tags if a.get('id') == link[1:]]
+            self.assertEqual(targets, [('h2', '-1')])
+        self.assertLess(page.index('id="casos-tecnicos"'), page.index('id="evolucao-aplicativos"'))
+        self.assertLess(page.index('id="evolucao-aplicativos"'), page.index('id="cenarios-ilustrativos"'))
+
     def test_attendance_demo_case_separates_demo_from_commercial_contact(self):
         index = (ROOT / 'cases.html').read_text(encoding='utf-8')
         case_id = 'caso-atendimento-demonstracao'
@@ -183,7 +195,7 @@ class IllustrativeCases(unittest.TestCase):
 
     def test_examples_are_methods_not_outcomes(self):
         index=(ROOT/'cases.html').read_text(encoding='utf-8')
-        cards=index.split('<h2>Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
+        cards=index.split('<h2 id="cenarios-ilustrativos" tabindex="-1">Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
         routes=re.findall(r'href="(cases/(?:case-[^"]+|exemplo-captacao-imobiliaria-seo-local)\.html)"',cards)
         self.assertEqual(len(routes),5)
         self.assertEqual(len(set(routes)),5)
