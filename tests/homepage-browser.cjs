@@ -531,6 +531,17 @@ async function homepage(page, width) {
     if (route.href === '/temas/profissionais-e-empresas.html') {
       const theme = origin + route.href;
       if (width === 320 || width === 390) {
+        const stockPath = '/ia/marketplaces/piloto/#ultima-unidade';
+        const stock = page.getByRole('link', { name: 'abra o roteiro com dados fictícios', exact: true });
+        assert.equal(await page.getByRole('link', { name: 'Conheça o Estoque Vivo', exact: true }).getAttribute('href'), '/ia/marketplaces/#estoque-vivo');
+        await followTopicWithKeyboard(page, stock, stockPath, `roteiro de estoque fictício ${width}px`);
+        const stockDemo = page.locator('#ultima-unidade:target');
+        await stockDemo.getByRole('heading', { name: 'Dois pedidos, uma unidade: o que decidir antes do teste', exact: true }).waitFor({state:'visible'});
+        assert.match(await stockDemo.innerText(), /produto fictício/);
+        await noOverflow(page, `roteiro de estoque fictício ${width}px`);
+        await page.goBack();
+        await page.waitForURL(theme);
+        console.log(`${width}px: home → Profissionais → roteiro de estoque fictício por teclado e retorno`);
         const reviewer = '/apps/revisor-anuncios/#input-heading';
         const link = page.getByRole('link', {name:'compare as duas contagens no Revisor de anúncios', exact:true});
         assert.equal(await link.getAttribute('href'), reviewer);
