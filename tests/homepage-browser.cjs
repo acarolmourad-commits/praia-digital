@@ -82,7 +82,7 @@ async function buyingAppsFromHome(page, width) {
   await page.keyboard.press('Enter');
   assert.equal(await housing.getAttribute('aria-pressed'), 'true');
   assert.match(await page.locator('#ranking-status').textContent(), /Comparação atualizada para Morar bem/);
-  const table = page.getByRole('region', { name: 'Comparação exploratória por perfil' }).filter({ has: page.locator('#comparison-table') });
+  const table = page.getByRole('region', { name: 'Comparação exploratória por perfil' }).and(page.locator('.table-scroll')).filter({ has: page.locator('#comparison-table') });
   assert.equal(await table.count(), 1);
   assert.equal(await table.locator('tbody tr').count(), 12);
   assert.match(await table.innerText(), /São Sebastião/);
