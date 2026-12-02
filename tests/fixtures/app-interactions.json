@@ -126,7 +126,7 @@
   "apps/planejador-entrada/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/planejador-entrada/calculadora.js?v=7bf3a5955bba\">",
+      "<script src=\"/apps/planejador-entrada/calculadora.js?v=66e6cf233744\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
