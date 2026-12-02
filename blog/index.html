@@ -31,7 +31,7 @@
 
   <link rel="stylesheet" href="/css/style.css?v=3">
 <link rel="stylesheet" href="/assets/css/blog-discovery.css">
-<link rel="stylesheet" href="/assets/css/blog-landing.css?v=20261202">
+<link rel="stylesheet" href="/assets/css/blog-landing.css?v=20261202-resultados">
 <link rel="manifest" href="/manifest.json">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="https://praia.digital/assets/social/praia-digital-institucional-v1.png">
@@ -69,7 +69,8 @@
       <label for="pdBlogSearch">O que você quer entender?</label>
       <div class="pd-search-controls"><input id="pdBlogSearch" type="search" placeholder="Ex.: São Vicente, Airbnb, financiamento" aria-describedby="pdBlogHelp" aria-controls="pdBlogList" maxlength="200"><button id="pdBlogClear" type="button">Limpar busca</button></div>
       <p id="pdBlogCount" role="status" aria-live="polite" aria-atomic="true">Os links estão organizados por assunto abaixo.</p>
-      <ul id="pdBlogList" tabindex="0" aria-label="Resultados da busca"></ul>
+      <p class="pd-blog-results-hint"><span id="pdBlogResultsHelp">Role a lista para ver mais resultados</span> ou <a href="#consultar-imovel">vá direto para os guias</a>.</p>
+      <ul id="pdBlogList" tabindex="0" aria-label="Resultados da busca" aria-describedby="pdBlogResultsHelp"></ul>
       <p id="pdBlogEmpty" hidden>Nenhum guia encontrado. Tente uma cidade ou um assunto mais amplo, ou <a href="/contato.html">fale com a equipe</a>.</p>
       <noscript><p>A busca precisa de JavaScript. Todos os guias selecionados continuam disponíveis nos links desta página.</p></noscript>
       <p><a href="/sitemap.html">Buscar em todo o site: artigos, cidades, ferramentas, guias e serviços</a></p>
