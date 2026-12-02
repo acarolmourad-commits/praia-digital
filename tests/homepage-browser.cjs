@@ -619,6 +619,16 @@ async function marketplaceAffiliateSwitch(page, width) {
   if (width === 390) {
     const path = '/cases/rede-aplicativos-praia-digital.html';
     const hash = '#troca-de-plataforma-marketplace';
+    const theme = '/temas/aplicativos.html';
+    await page.goto(origin + '/#apps');
+    await followTopicWithKeyboard(page,page.locator('a#apps'),theme,'Home → tema Aplicativos');
+    const entryFromTheme = page.getByRole('link',{name:'confira o teste do campo de comissão ao trocar de plataforma',exact:true});
+    const paragraph = page.locator('p').filter({has:entryFromTheme});
+    assert.deepEqual(await paragraph.getByRole('link').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),[
+      calculator, path + hash, path + '#conferir-repasse', '/apps/?busca=Shopee#buscar-apps',
+    ]);
+    await followTopicWithKeyboard(page,entryFromTheme,path + hash,'tema Aplicativos → caso de troca entre canais');
+    await page.getByRole('heading',{name:'Trocar de plataforma sem misturar validações',exact:true}).and(page.locator(hash + ':target')).waitFor({state:'visible'});
     await page.goto(origin + path);
     const index = page.getByRole('navigation',{name:'Exemplos por tarefa',exact:true});
     await index.getByText('Encontrar um exemplo por tarefa',{exact:true}).press('Enter');
