@@ -61,6 +61,36 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function acquisitionCostsHandoff(page, width, activeJs = true) {
+  const source = '/apps/custo-de-compra/';
+  const target = '/apps/alugar-ou-comprar/#custoCompra';
+  await page.goto(origin + source);
+  if (activeJs) {
+    for (const [id, value] of Object.entries({ valor: '700000', itbi: '14000', escritura: '0', registro: '0', banco: '0', outros: '0' })) {
+      await page.locator('#' + id).fill(value);
+    }
+    await page.getByRole('button', { name: 'Somar custos informados', exact: true }).press('Enter');
+    await page.locator('#res').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#pct').innerText(), /2(?:,0+)?\s*%/);
+  } else {
+    await page.getByText('Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.', { exact: true }).waitFor({ state: 'visible' });
+  }
+  const link = page.getByRole('link', { name: 'abra o campo “Custos de aquisição (% do preço)”', exact: true });
+  await followTopicWithKeyboard(page, link, target, `transferência manual de custos ${width}px`);
+  const field = page.getByLabel('Custos de aquisição (% do preço)', { exact: true });
+  await field.waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#advanced-costs[open]').count(), 1);
+  assert(await field.evaluate(el => el === document.activeElement && el.matches(':target')));
+  assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination starts with its own example, not data from the source');
+  await page.waitForFunction(() => {
+    const a = document.getElementById('custoCompra').getBoundingClientRect();
+    const top = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
+    return a.top >= top - 1 && a.bottom <= innerHeight;
+  });
+  await noOverflow(page, `custos de aquisição ${width}px`);
+  console.log(`${width}px: Custos de Compra → campo de aquisição, teclado e foco (JS ${activeJs})`);
+}
+
 async function buyingAppsFromHome(page, width) {
   const home = '/#analise';
   const topic = '/temas/comprar-e-investir.html';
@@ -676,6 +706,7 @@ async function homepage(page, width) {
   }
   if (width === 320 || width === 390) {
     await buyingAppsFromHome(page, width);
+    await acquisitionCostsHandoff(page, width);
     await page.goto(origin + '/apps/guia-de-uso.html#comprar');
     const consortiumPath = '/apps/calculadora-consorcio/';
     const consortium = page.locator('#comprar').getByRole('link', { name: 'Consórcio', exact: true });
@@ -970,6 +1001,8 @@ async function houseListing(page,width){
         await page.goto(origin + '/');
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
+        await acquisitionCostsHandoff(page, width, false);
+        await page.goto(origin + '/');
         const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
         const routesByGoal = ['comprar', 'locar', 'anunciar', 'vender'];
         assert.deepEqual(await shortcuts.getByRole('link').evaluateAll(nodes => nodes.map(n => n.hash)),
