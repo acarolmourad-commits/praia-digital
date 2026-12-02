@@ -615,7 +615,25 @@ async function appCatalog(browser, page, width) {
 }
 
 async function marketplaceAffiliateSwitch(page, width) {
-  await page.goto(origin + '/apps/calculadora-precificacao-shopee/');
+  const calculator = '/apps/calculadora-precificacao-shopee/';
+  if (width === 390) {
+    const path = '/cases/rede-aplicativos-praia-digital.html';
+    const hash = '#troca-de-plataforma-marketplace';
+    await page.goto(origin + path);
+    const index = page.getByRole('navigation',{name:'Exemplos por tarefa',exact:true});
+    await index.getByText('Encontrar um exemplo por tarefa',{exact:true}).press('Enter');
+    const entry = index.getByRole('link',{name:'Testar a troca entre Shopee e TikTok Shop',exact:true});
+    assert.equal(await entry.getAttribute('href'),hash);
+    await Promise.all([page.waitForURL(origin + path + hash),entry.press('Enter')]);
+    const title = page.locator(hash + ':target');
+    assert.equal(await title.innerText(),'Trocar de plataforma sem misturar validações');
+    const section = page.locator('section[aria-labelledby="troca-de-plataforma-marketplace"]');
+    assert.match(await section.innerText(), /dados fictícios/);
+    await noOverflow(page, 'caso de troca de plataforma ' + width);
+    await followTopicWithKeyboard(page,section.getByRole('link',{name:'Calculadora de Precificação Shopee e TikTok Shop',exact:true}),calculator,'case → calculadora de precificação');
+  } else {
+    await page.goto(origin + calculator);
+  }
   const platform = page.getByLabel('Plataforma', { exact: true });
   const affiliate = page.getByLabel('Comissão de afiliado TikTok (%), se aplicável', { exact: true });
   const calculate = page.getByRole('button', { name: 'Calcular', exact: true });
