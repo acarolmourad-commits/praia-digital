@@ -91,6 +91,10 @@ async function buyingAppsFromHome(page, width) {
   assert.equal(await table.getAttribute('aria-describedby'), 'ranking-help');
   assert.equal(await table.locator('tbody tr').count(), 12);
   assert.match(await table.innerText(), /São Sebastião/);
+  assert(await table.evaluate(el => el.scrollWidth > el.clientWidth && el.scrollLeft === 0), 'the ranking starts at its first column and has more columns to the right');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.getElementById('comparison-table').parentElement.scrollLeft > 0);
+  assert(await table.evaluate(el => el === document.activeElement), 'scrolling right keeps focus inside the ranking');
   await noOverflow(page, `comparador após selecionar perfil ${width}px`);
   await page.goBack();
   await page.waitForURL(origin + topic);
