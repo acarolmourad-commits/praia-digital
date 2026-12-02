@@ -674,7 +674,23 @@ async function homepage(page, width) {
     await page.getByRole('link', {name:'Escolher outro assunto',exact:true}).press('Enter');
     await page.waitForURL(origin + '/#temas');
   }
-  if (width === 320 || width === 390) await buyingAppsFromHome(page, width);
+  if (width === 320 || width === 390) {
+    await buyingAppsFromHome(page, width);
+    await page.goto(origin + '/');
+    const morePaths = page.locator('details.home-app-more');
+    assert.equal(await morePaths.getAttribute('open'), null);
+    await morePaths.locator('summary').press('Enter');
+    const exercisePath = '/cases.html#caso-cidade-e-imovel-ficticio';
+    const exercise = morePaths.getByRole('link', { name: 'Veja no exercício fictício como comparar cidades e estimar um imóvel', exact: true });
+    await exercise.waitFor({ state: 'visible' });
+    await noOverflow(page, `home exercícios de compra ${width}px`);
+    await followTopicWithKeyboard(page, exercise, exercisePath, `exercício fictício de compra ${width}px`);
+    const target = page.locator('#caso-cidade-e-imovel-ficticio:target');
+    await target.getByRole('heading', { name: 'Da escolha de onde pesquisar à estimativa de um imóvel', exact: true }).waitFor({ state: 'visible' });
+    assert.match(await target.innerText(), /Exercício com dados fictícios/);
+    await noOverflow(page, `exercício fictício de compra ${width}px`);
+    console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
+  }
   // Older fragment links still land on the corresponding native topic link.
   for (const anchor of ['apps','jornadas-apps','rede-apps','central-airbnb-booking']) {
     await page.goto(origin + '/#' + anchor);
@@ -942,6 +958,8 @@ async function houseListing(page,width){
         assert.equal(await morePaths.getAttribute('open'),null);
         await morePaths.locator('summary').press('Enter');
         await morePaths.getByRole('link',{name:'Abra as ferramentas de compra',exact:true}).waitFor({state:'visible'});
+        const buyingExercise = morePaths.getByRole('link', {name:'Veja no exercício fictício como comparar cidades e estimar um imóvel',exact:true});
+        assert.equal(await buyingExercise.getAttribute('href'), '/cases.html#caso-cidade-e-imovel-ficticio');
         await noOverflow(page, 'app route shortcuts without JavaScript ' + width);
         const listingPath = '/cases/rede-aplicativos-praia-digital.html#aplicacao';
         const listing = page.getByRole('link',{name:'Prepare e revise um anúncio de imóvel',exact:true});
