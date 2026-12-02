@@ -112,6 +112,18 @@ async function buyingAppsFromHome(page, width) {
   await result.waitFor({ state: 'visible' });
   assert(await result.evaluate(el => el === document.activeElement), 'keyboard focus reaches the estimate');
   assert.match(await result.locator('#valor').innerText(), /R\$/);
+  const firstEstimate = await result.locator('#valor').innerText();
+  const condition = form.getByLabel('Estado de conservação', { exact: true });
+  assert.equal(await condition.inputValue(), '1.0', 'the exercise starts with Bom');
+  assert.equal(await form.getByLabel('Quartos', { exact: true }).inputValue(), '1.05', 'the example has two bedrooms');
+  assert.equal(await form.getByRole('checkbox', { checked: true }).count(), 0, 'no extras in the exercise');
+  const initialInputs = await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value])));
+  await condition.selectOption({ label: 'Precisa reforma' });
+  await form.getByRole('button', { name: /Estimar valor/ }).press('Enter');
+  await result.waitFor({ state: 'visible' });
+  assert.notEqual(await result.locator('#valor').innerText(), firstEstimate);
+  const nextInputs = await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value])));
+  assert.deepEqual(nextInputs, { ...initialInputs, estado: '0.85' }, 'only the state of conservation changes');
   await noOverflow(page, `estimador com seleção e resultado ${width}px`);
   console.log(`${width}px: home → Comprar e investir → Comparador e Estimador por teclado, sem transbordo`);
 }
