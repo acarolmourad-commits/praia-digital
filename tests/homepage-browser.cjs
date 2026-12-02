@@ -520,6 +520,58 @@ async function marketplaceAffiliateSwitch(page, width) {
   }
 }
 
+async function occupancyCrossFieldErrors(page, width) {
+  const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  await page.goto(origin + occupancy);
+  const total = page.getByLabel('Noites do período', { exact: true });
+  const blocked = page.getByLabel('Noites bloqueadas', { exact: true });
+  const booked = page.getByLabel('Noites reservadas', { exact: true });
+  const calculate = page.getByRole('button', { name: 'Calcular ocupação do período', exact: true });
+  const error = page.locator('#periodo-erro');
+  const result = page.locator('#periodo-resultado');
+
+  async function expectError(field, message) {
+    await calculate.press('Enter');
+    assert.equal(await error.getAttribute('role'), 'alert');
+    assert.equal(await error.innerText(), message);
+    assert.equal(await result.textContent(), '');
+    assert.equal(await field.getAttribute('aria-describedby'), 'periodo-erro');
+    assert.equal(await field.getAttribute('aria-invalid'), 'true');
+    assert(await field.evaluate(el => document.activeElement === el && !el.validity.valid));
+    await page.keyboard.press('Tab');
+    assert.equal(await error.innerText(), message, 'the message does not disappear on blur');
+  }
+
+  await total.fill('30');
+  await blocked.fill('31');
+  await booked.fill('23');
+  await expectError(blocked, 'Os bloqueios não podem superar as noites do período.');
+  await blocked.fill('8');
+  assert.equal(await blocked.getAttribute('aria-invalid'), null);
+  assert.equal(await blocked.getAttribute('aria-describedby'), null);
+  assert.equal(await error.textContent(), '');
+  await expectError(booked, 'As reservas não podem superar as noites disponíveis para venda.');
+  await booked.fill('11');
+  assert.equal(await booked.getAttribute('aria-invalid'), null);
+  assert.equal(await booked.getAttribute('aria-describedby'), null);
+  assert.equal(await error.textContent(), '');
+  await calculate.press('Enter');
+  assert.match(await result.innerText(), /Noites disponíveis para venda: 22.*Noites reservadas: 11.*Ocupação do período: 50\s*%/);
+
+  await total.fill('');
+  await calculate.press('Enter');
+  assert(await total.evaluate(el => !el.validity.valid && el.validity.valueMissing && document.activeElement === el));
+  assert.equal(await result.textContent(), '', 'an edit removes the previous result');
+  await total.fill('30');
+  await blocked.fill('30');
+  await booked.fill('0');
+  await calculate.press('Enter');
+  assert.match(await result.innerText(), /Todas as noites estavam bloqueadas/);
+  assert.equal(await error.textContent(), '');
+  await noOverflow(page, 'occupancy validation ' + width);
+  console.log(`${width}px: occupancy errors persist and recovery preserves calculation and native constraints`);
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -1209,6 +1261,7 @@ async function houseListing(page,width){
         await houseListing(page,width);
         await appCatalog(browser, page, width);
         await marketplaceAffiliateSwitch(page, width);
+        await occupancyCrossFieldErrors(page, width);
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
