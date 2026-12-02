@@ -594,7 +594,9 @@ async function occupancyFromHostingTopic(page, width, activeJs = true) {
     await page.waitForFunction(() => !document.getElementById('periodo-calcular').disabled);
   } else {
     assert.equal(await calculate.isEnabled(), false);
-    await section.getByText('Para fazer a conta, subtraia as noites bloqueadas do total.', { exact: false }).waitFor({ state: 'visible' });
+    const manual = section.locator('noscript > p');
+    await manual.waitFor({ state: 'visible' });
+    assert.match(await manual.innerText(), /Para fazer a conta, subtraia as noites bloqueadas do total\./);
   }
   await noOverflow(page, 'occupancy target ' + width);
   console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
