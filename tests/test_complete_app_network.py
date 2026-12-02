@@ -97,6 +97,24 @@ class CompleteAppNetworkTests(unittest.TestCase):
             self.assertIn(phrase, example)
         self.assertNotRegex(example, r'R\$|[0-9]+%|github\.com')
 
+    def test_catalog_history_case_uses_public_search_and_documents_limits(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-retomar-busca-catalogo'
+        self.assertEqual(Links(portfolio).ids.count(case_id), 1)
+        case = portfolio.split(f'id="{case_id}"', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(Links(case).ids.count(case_id + '-titulo'), 1)
+        self.assertEqual(Links(case).links, [
+            '/apps/?objetivo=planejar&busca=entrada#buscar-apps',
+            '/apps/#buscar-apps',
+        ])
+        catalog = (ROOT / 'apps/index.html').read_text(encoding='utf-8')
+        for anchor in ('buscar-apps', 'grupo-planejar', 'grupo-marketplaces', 'app-share-query'):
+            self.assertEqual(Links(catalog).ids.count(anchor), 1)
+        for phrase in ('Voltar no navegador', 'Organizar vendas em marketplaces', 'Tab', 'Enter',
+                       'Use Avançar', 'sem filtros', 'recupera o termo na mesma aba', 'Incluir o termo da busca no link',
+                       'Não mede resultados de clientes nem comprova ganhos financeiros.'):
+            self.assertIn(phrase, case)
+
     def test_seasonal_portfolio_case_uses_preserved_public_routes_and_disclosure(self):
         portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
         anchor = 'caso-vitrine-sazonal'
