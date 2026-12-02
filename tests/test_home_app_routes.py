@@ -77,5 +77,18 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html"', extra)
 
 
+    def test_home_links_to_attendance_demo_without_replacing_examples(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        href = '/ia/ia-atendimento.html#chatbot'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        block = next(block for block in home.split('<p class="hub-links">')[1:]
+                     if block.startswith('<strong>Hospedagem:')).split('</p>', 1)[0]
+        links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
+        self.assertEqual(links, ['/ia/ia-atendimento.html#triagem-grupo-evento',
+                                 '/servicos/ia-para-imobiliarias.html#teste-um-anuncio', href])
+        self.assertIn('com respostas prontas, sem enviar mensagens', block)
+        target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, a in Tags(target).elements if a.get('id') == 'chatbot'], ['section'])
+
 if __name__ == "__main__":
     unittest.main()
