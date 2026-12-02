@@ -676,6 +676,31 @@ async function homepage(page, width) {
   }
   if (width === 320 || width === 390) {
     await buyingAppsFromHome(page, width);
+    await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+    const consortiumPath = '/apps/calculadora-consorcio/';
+    const consortium = page.locator('#comprar').getByRole('link', { name: 'Consórcio', exact: true });
+    await followTopicWithKeyboard(page, consortium, consortiumPath, `calculadora de consórcio ${width}px`);
+    const simulate = page.getByRole('button', { name: 'Simular consórcio', exact: true });
+    const simulation = page.getByRole('region', { name: 'Resultado da simulação', exact: true });
+    const credit = page.getByLabel('Crédito desejado (R$)', { exact: true });
+    await simulate.press('Enter');
+    await simulation.waitFor({ state: 'visible' });
+    assert(await simulation.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle === 'solid'));
+    assert.match(await simulation.innerText(), /Parcela do consórcio/);
+    await page.waitForFunction(() => {
+      const top = document.getElementById('result').getBoundingClientRect().top;
+      const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
+      return top >= headerBottom - 1 && top < innerHeight;
+    });
+    await noOverflow(page, `resultado de consórcio ${width}px`);
+    await credit.fill('0');
+    assert(await simulation.isHidden());
+    assert(await credit.evaluate(el => el === document.activeElement), 'editing keeps the field focus');
+    await simulate.press('Enter');
+    assert(await simulation.isHidden());
+    assert(await credit.evaluate(el => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'));
+    assert(await page.getByRole('alert').isVisible());
+    console.log(`${width}px: consórcio válido recebe foco; editar e erro mantêm foco no campo`);
     await page.goto(origin + '/');
     const morePaths = page.locator('details.home-app-more');
     assert.equal(await morePaths.getAttribute('open'), null);
