@@ -602,6 +602,43 @@ async function occupancyFromHostingTopic(page, width, activeJs = true) {
   console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
 }
 
+async function downPaymentResultFocus(page, width) {
+  await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+  const path = '/apps/planejador-entrada/';
+  const planner = page.locator('#comprar').getByRole('link', { name: 'Planejador de entrada', exact: true });
+  await followTopicWithKeyboard(page, planner, path, 'Guia → Planejador de entrada ' + width);
+  const result = page.getByRole('region', { name: 'Resultado do planejamento', exact: true });
+  const aporte = page.getByLabel('Aporte ao final de cada mês (R$)', { exact: true });
+  const assertVisibleFocus = async () => {
+    await result.waitFor({ state: 'visible' });
+    assert(await result.evaluate(el => el === document.activeElement && el.getAttribute('tabindex') === '-1' &&
+      getComputedStyle(el).outlineStyle === 'solid'));
+    await page.waitForFunction(() => {
+      const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+      const title = document.getElementById('resultado-planejamento').getBoundingClientRect();
+      return title.top >= headerBottom && title.bottom <= innerHeight;
+    });
+  };
+  assert.equal(await result.count(), 0, 'the result does not appear or take focus on load');
+  assert.equal(await page.evaluate(() => document.activeElement.id), '');
+  await aporte.press('Enter');
+  await assertVisibleFocus();
+  assert.equal(await result.locator('#tempo').textContent(), '30 mês(es)');
+  await aporte.fill('5000');
+  assert.equal(await result.count(), 0);
+  assert(await aporte.evaluate(el => el === document.activeElement));
+  await aporte.press('Enter');
+  await assertVisibleFocus();
+  assert.equal(await result.locator('#tempo').textContent(), '15 mês(es)');
+  await noOverflow(page, 'down-payment result ' + width);
+  await aporte.fill('');
+  await aporte.press('Enter');
+  assert.equal(await result.count(), 0);
+  assert(await aporte.evaluate(el => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'));
+  assert(await page.getByRole('alert').isVisible());
+  console.log(`${width}px: Guia → Planejador; Enter foca resultado válido, edição e erro mantêm o campo`);
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -835,6 +872,7 @@ async function homepage(page, width) {
   if (width === 320 || width === 390) {
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
+    await downPaymentResultFocus(page, width);
     await page.goto(origin + '/apps/guia-de-uso.html#comprar');
     const consortiumPath = '/apps/calculadora-consorcio/';
     const consortium = page.locator('#comprar').getByRole('link', { name: 'Consórcio', exact: true });
