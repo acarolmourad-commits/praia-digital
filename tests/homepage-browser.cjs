@@ -853,6 +853,31 @@ async function parkingAndCheckinFromHostingTopic(page, width) {
   console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
 }
 
+async function checklistExportFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const shortcut = more.getByRole('link', {name:'Salve o checklist do seu roteiro em texto ou PDF',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await shortcut.isHidden(), 'the link stays inside the closed disclosure');
+  await more.locator('summary').press('Enter');
+  await shortcut.waitFor({state:'visible'});
+  await noOverflow(page, 'home checklist export shortcut ' + width);
+  const destination = '/apps/guia-de-uso.html#salvar-conferencias';
+  assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
+  await followTopicWithKeyboard(page, shortcut, destination, 'home → checklist export');
+  const target = page.locator('#salvar-conferencias:target');
+  await target.waitFor({state:'visible'});
+  assert.equal(await target.getAttribute('tabindex'), '-1');
+  if (activeJs) {
+    await target.getByRole('button', {name:'Baixar checklist em texto',exact:true}).waitFor({state:'visible'});
+    await target.getByRole('button', {name:'Imprimir ou salvar em PDF',exact:true}).waitFor({state:'visible'});
+  } else {
+    assert(await target.locator('#guide-actions').isHidden());
+    assert.match(await target.innerText(), /a impressão do navegador inclui os quatro roteiros/);
+  }
+  console.log(`${width}px: Home → opções do checklist por teclado (JS ${activeJs})`);
+}
+
 async function occupancyFromHostingTopic(page, width, activeJs = true) {
   const theme = '/temas/airbnb-e-temporada.html';
   const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
@@ -1198,6 +1223,7 @@ async function homepage(page, width) {
     assert.match(await target.innerText(), /Exercício com dados fictícios/);
     await noOverflow(page, `exercício fictício de compra ${width}px`);
     console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
+    await checklistExportFromHome(page, width);
   }
   // Older fragment links still land on the corresponding native topic link.
   for (const anchor of ['apps','jornadas-apps','rede-apps','central-airbnb-booking']) {
@@ -1574,6 +1600,7 @@ async function houseListing(page,width){
           await beddingQuestion(page, width);
           await financingExamplesFromTheme(page, width, false);
           await retiredListingFromHome(page, width, false);
+          await checklistExportFromHome(page, width, false);
         }
         await page.close();
         for (const route of routes) {
