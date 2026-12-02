@@ -82,8 +82,13 @@ async function buyingAppsFromHome(page, width) {
   await page.keyboard.press('Enter');
   assert.equal(await housing.getAttribute('aria-pressed'), 'true');
   assert.match(await page.locator('#ranking-status').textContent(), /Comparação atualizada para Morar bem/);
-  const table = page.getByRole('region', { name: 'Comparação exploratória por perfil' }).and(page.locator('.table-scroll')).filter({ has: page.locator('#comparison-table') });
+  const ranking = page.getByRole('region', { name: 'Comparação exploratória por perfil', exact: true });
+  assert.equal(await ranking.count(), 1);
+  const table = ranking.getByRole('region', { name: 'Tabela de cidades por perfil', exact: true });
   assert.equal(await table.count(), 1);
+  await page.keyboard.press('Tab');
+  assert(await table.evaluate(el => el === document.activeElement), 'the named scroll region is keyboard focusable');
+  assert.equal(await table.getAttribute('aria-describedby'), 'ranking-help');
   assert.equal(await table.locator('tbody tr').count(), 12);
   assert.match(await table.innerText(), /São Sebastião/);
   await noOverflow(page, `comparador após selecionar perfil ${width}px`);
