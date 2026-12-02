@@ -423,7 +423,7 @@ async function homepage(page, width) {
   const returnCatalog = review.getByRole('link', { name: 'Abrir catálogo de preparação de anúncios', exact: true });
   assert.equal(await review.locator('a[href="' + catalogPath + '"]').count(), 1);
   const originalGuide = review.getByRole('link', { name: 'Voltar ao roteiro de conferência', exact: true });
-  const originalReport = review.getByRole('link', { name: 'Registrar pendências no Relatório do imóvel', exact: true });
+  const originalReport = review.getByRole('link', { name: 'Conferir a pauta de retorno no Relatório do imóvel', exact: true });
   await originalGuide.focus();
   for (const next of [originalReport, returnCatalog]) {
     await page.keyboard.press('Tab');
