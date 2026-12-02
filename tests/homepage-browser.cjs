@@ -714,6 +714,17 @@ async function occupancyCrossFieldErrors(page, width) {
 
 async function beddingQuestion(page, width) {
   const pagePath = '/ia/ia-atendimento.html';
+  const theme = '/temas/airbnb-e-temporada.html';
+  await page.goto(origin + '/#central-airbnb-booking');
+  const topic = page.locator('a#central-airbnb-booking');
+  await followTopicWithKeyboard(page, topic, theme, 'home → tema de hospedagem para pergunta de roupa de cama');
+  const promo = page.getByRole('link', {name:'veja três respostas fictícias sobre roupa de cama',exact:true});
+  const context = page.locator('p').filter({has:promo});
+  const existing = context.getByRole('link', {name:'Confira como registrar as comodidades por categoria',exact:true});
+  assert.equal(await existing.getAttribute('href'),'/apps/guia-de-uso.html#comodidade-por-categoria');
+  await followTopicWithKeyboard(page, promo, pagePath + '#triagem-enxoval', 'tema → três respostas fictícias');
+  const publishedExample = page.locator('#triagem-enxoval:target');
+  await publishedExample.getByRole('heading',{name:'Roupa de cama: a resposta depende da acomodação',exact:true}).waitFor({state:'visible'});
   await page.goto(origin + pagePath);
   const menu = page.getByRole('link',{name:'Roupa de cama por acomodação',exact:true});
   assert.equal(await menu.getAttribute('href'),'#triagem-enxoval');
