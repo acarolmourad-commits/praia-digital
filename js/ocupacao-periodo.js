@@ -13,16 +13,27 @@
     for (const field of [blocked, booked]) {
       field.setCustomValidity('');
       field.removeAttribute('aria-invalid');
-      field.removeAttribute('aria-describedby');
+      const description = field.getAttribute('aria-describedby');
+      if (error && description) {
+        const hints = description.split(/\s+/).filter(id => id && id !== error.id);
+        if (hints.length) field.setAttribute('aria-describedby', hints.join(' '));
+        else field.removeAttribute('aria-describedby');
+      }
     }
-    error.textContent = '';
+    if (error) error.textContent = '';
     result.value = '';
   });
 
   function showError(field, message) {
     field.setCustomValidity(message);
+    // A previously cached copy of the page may not have the inline message yet.
+    if (!error) {
+      form.reportValidity();
+      return;
+    }
     field.setAttribute('aria-invalid', 'true');
-    field.setAttribute('aria-describedby', error.id);
+    const hints = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    field.setAttribute('aria-describedby', [...new Set([...hints, error.id])].join(' '));
     error.textContent = message;
     field.focus();
   }
