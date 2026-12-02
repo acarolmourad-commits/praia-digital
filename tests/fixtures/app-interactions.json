@@ -230,7 +230,7 @@
   "apps/temporada-ou-anual/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/temporada-ou-anual/calculadora.js\">",
+      "<script src=\"/apps/temporada-ou-anual/calculadora.js?v=7e969da430bb\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -242,7 +242,7 @@
       "<input id=\"custos\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"1200\">",
       "<input id=\"anual\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"2800\">",
       "<input id=\"custosAnual\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"400\">",
-      "<button type=\"button\" id=\"calcular\">"
+      "<button type=\"submit\" id=\"calcular\" disabled>"
     ]
   },
   "apps/checklist-vistoria/index.html": {
