@@ -642,14 +642,22 @@ async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, itinerary, guidePath, 'pergunta de acesso → roteiro' + mode);
   const guide = page.locator('#acesso-por-categoria:target');
   assert.equal(await guide.getAttribute('tabindex'), '-1');
-  await guide.getByRole('heading', {name:'O anúncio descreve como chegar a cada acomodação?', exact:true}).waitFor({state:'visible'});
-  await page.waitForFunction(() => {
-    const heading = document.querySelector('#acesso-por-categoria:target h3');
-    if (!heading) return false;
-    const top = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
-    const bounds = heading.getBoundingClientRect();
-    return bounds.top >= top && bounds.bottom <= innerHeight;
-  });
+  const heading = guide.getByRole('heading', {name:'O anúncio descreve como chegar a cada acomodação?', exact:true});
+  await heading.waitFor({state:'visible'});
+  // Poll from the test runner so this geometry check also works without page JavaScript.
+  let bounds;
+  const deadline = Date.now() + 3000;
+  do {
+    bounds = await heading.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header');
+      return {top:box.top, bottom:box.bottom, headerBottom:header?.getBoundingClientRect().bottom ?? 0, viewport:innerHeight};
+    });
+    if (bounds.top >= bounds.headerBottom && bounds.bottom <= bounds.viewport) break;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  assert(bounds.top >= bounds.headerBottom && bounds.bottom <= bounds.viewport,
+    `título da âncora fora da área visível em ${width}px${mode}: ${JSON.stringify(bounds)}`);
   await noOverflow(page, 'roteiro de acesso ' + width + mode);
   const revisor = guide.getByRole('link', {name:'conferência por acomodação do Revisor', exact:true});
   await followTopicWithKeyboard(page, revisor, '/apps/revisor-anuncios/#conferencia-hospedagem', 'roteiro → Revisor' + mode);
