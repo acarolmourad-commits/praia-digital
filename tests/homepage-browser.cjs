@@ -402,7 +402,7 @@ async function homepage(page, width) {
   await page.goBack();
   await page.waitForURL(origin + '/');
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
-  const reviewLink = appHighlight.getByRole('link', { name: 'Abra a conferência por acomodação no Revisor', exact: true });
+  const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
   assert.equal(await page.locator('a[href="' + reviewPath + '"]').count(), 1);
   const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
   const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
