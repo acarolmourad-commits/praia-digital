@@ -839,7 +839,7 @@ async function parkingAndCheckinFromHostingTopic(page, width) {
   assert.equal(await guide.getAttribute('tabindex'), '-1');
   const copy = await guide.innerText();
   assert.match(copy, /Exemplo fictício:.*14h e vaga garantida.*16h e vaga por ordem de chegada/s);
-  assert.match(copy, /duas fontes e as datas de consulta.*a recepção.*Enquanto a vaga estiver pendente, não a prometa/s);
+  assert.match(copy, /duas fontes e as datas de consulta.*peça à recepção que confirme o horário e a regra da vaga.*Enquanto a vaga estiver pendente, não a prometa/s);
   await noOverflow(page, 'conferência de chegada ' + width);
   const example = guide.locator('p').filter({hasText:'Exemplo fictício:'});
   const review = example.getByRole('link', {name:'Revisor de anúncios',exact:true});
