@@ -360,7 +360,7 @@
   "apps/calculadora-precificacao-shopee/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:e6aecc4c0479d4977e3804b7dabca597f00824b39e9c600f0a500935c540028c"
+      "<script> sha256:a86f074985cfb05897df6d1f2022007bf0e1a51723727db6c18c6e91a655adaa"
     ],
     "controls": [
       "<select id=\"plat\">",

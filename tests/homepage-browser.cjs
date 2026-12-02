@@ -474,6 +474,52 @@ async function appCatalog(browser, page, width) {
   } finally { await offline.context.close(); }
 }
 
+async function marketplaceAffiliateSwitch(page, width) {
+  await page.goto(origin + '/apps/calculadora-precificacao-shopee/');
+  const platform = page.getByLabel('Plataforma', { exact: true });
+  const affiliate = page.getByLabel('Comissão de afiliado TikTok (%), se aplicável', { exact: true });
+  const calculate = page.getByRole('button', { name: 'Calcular', exact: true });
+  const result = page.locator('#res');
+  const dialogs = [];
+  const recordDialog = async dialog => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  };
+  page.on('dialog', recordDialog);
+  try {
+    await platform.selectOption('tiktok');
+    await affiliate.waitFor({ state: 'visible' });
+    await page.locator('#custo').fill('41');
+    await page.locator('#preco').fill('69.90');
+    await affiliate.fill('101');
+    await calculate.press('Enter');
+    assert.equal(dialogs.length, 1, 'TikTok rejects the out-of-range commission');
+    assert.match(dialogs[0], /afiliado de 0 a 100%/);
+    assert.equal(await result.isVisible(), false);
+
+    await platform.selectOption('shopee');
+    await affiliate.waitFor({ state: 'hidden' });
+    await calculate.press('Enter');
+    assert.equal(dialogs.length, 1, 'a hidden TikTok commission must not block Shopee');
+    await result.waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#kLucro').innerText(), 'R$ 10,42');
+    assert.doesNotMatch(await page.locator('#detalheBody').innerText(), /Comissão de afiliado/);
+    assert(await calculate.evaluate(el => el === document.activeElement));
+
+    await platform.selectOption('tiktok');
+    await affiliate.waitFor({ state: 'visible' });
+    assert.equal(await affiliate.inputValue(), '101', 'switching platform preserves the typed TikTok value');
+    assert.equal(await result.isVisible(), false, 'switching removes the previous platform result');
+    await calculate.press('Enter');
+    assert.equal(dialogs.length, 2);
+    assert.match(dialogs[1], /afiliado de 0 a 100%/);
+    assert.equal(await result.isVisible(), false);
+    console.log(`${width}px: comissão TikTok oculta não bloqueia Shopee`);
+  } finally {
+    page.off('dialog', recordDialog);
+  }
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -1162,6 +1208,7 @@ async function houseListing(page,width){
         await contactAndCases(page, width);
         await houseListing(page,width);
         await appCatalog(browser, page, width);
+        await marketplaceAffiliateSwitch(page, width);
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
