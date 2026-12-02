@@ -878,6 +878,23 @@ async function checklistExportFromHome(page, width, activeJs = true) {
   console.log(`${width}px: Home → opções do checklist por teclado (JS ${activeJs})`);
 }
 
+async function seasonalComparisonFromHome(page, width) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  assert.equal(await more.getAttribute('open'), null);
+  await more.locator('summary').press('Enter');
+  const path = '/apps/guia-de-uso.html#meses-de-temporada';
+  const link = more.getByRole('link', {name:'Compare um mês de alta procura com um de baixa',exact:true});
+  await link.waitFor({state:'visible'});
+  assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
+  await noOverflow(page, 'home seasonal comparison shortcut ' + width);
+  await followTopicWithKeyboard(page, link, path, 'home → months of seasonality');
+  const target = page.locator('#meses-de-temporada:target');
+  await target.getByRole('heading', {name:'Separe um mês de alta procura de um mês de baixa',exact:true}).waitFor({state:'visible'});
+  assert.equal(await target.locator('a[href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo"]').count(), 1);
+  assert.match(await target.innerText(), /não como entrada direta desse cálculo/);
+}
+
 async function occupancyFromHostingTopic(page, width, activeJs = true) {
   const theme = '/temas/airbnb-e-temporada.html';
   const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
@@ -1224,6 +1241,7 @@ async function homepage(page, width) {
     await noOverflow(page, `exercício fictício de compra ${width}px`);
     console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
     await checklistExportFromHome(page, width);
+    await seasonalComparisonFromHome(page, width);
   }
   // Older fragment links still land on the corresponding native topic link.
   for (const anchor of ['apps','jornadas-apps','rede-apps','central-airbnb-booking']) {
@@ -1601,6 +1619,7 @@ async function houseListing(page,width){
           await financingExamplesFromTheme(page, width, false);
           await retiredListingFromHome(page, width, false);
           await checklistExportFromHome(page, width, false);
+          await seasonalComparisonFromHome(page, width);
         }
         await page.close();
         for (const route of routes) {
