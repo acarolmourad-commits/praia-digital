@@ -36,7 +36,7 @@
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     @media(max-width:640px){.grid{grid-template-columns:1fr}}
     button{background:#0A3D2E;color:#fff;border:none;padding:14px 28px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;width:100%;margin-top:14px}
-    .result[hidden]{display:none}.result{margin-top:16px} #erro{color:#991b1b;margin-top:12px} [aria-invalid="true"]{border:2px solid #b91c1c}
+    .result[hidden]{display:none}.result{margin-top:16px;scroll-margin-top:7rem}.result:focus{outline:3px solid #026c63;outline-offset:4px} #erro{color:#991b1b;margin-top:12px} [aria-invalid="true"]{border:2px solid #b91c1c}
     .rrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #EEE;font-size:15px;flex-wrap:wrap;gap:6px}
     .rrow strong{color:#0A3D2E}
     .save{background:#DCFCE7;color:#14532D;font-weight:800;text-align:center;padding:12px;border-radius:10px;margin-top:12px}
@@ -71,7 +71,7 @@
     <button type="button" id="calcular" onclick="calcular()">Simular consórcio</button>
     <p id="erro" role="alert" hidden></p>
     <noscript><p>Ative JavaScript para simular. Nenhum resultado é produzido sem ele.</p></noscript>
-    <div class="result" id="result" aria-live="polite" hidden>
+    <div class="result" id="result" role="region" aria-label="Resultado da simulação" tabindex="-1" aria-live="polite" hidden>
       <div class="rrow"><span>Parcela do consórcio</span><strong id="rParc"></strong></div>
       <div class="rrow"><span>Total pago (consórcio)</span><strong id="rTotC"></strong></div>
       <div class="rrow"><span>Parcela do financiamento (Price)</span><strong id="rParcF"></strong></div>
@@ -146,7 +146,9 @@ function calcular(){
   document.getElementById('rTotF').textContent = fmt(totF);
   document.getElementById('rLance').textContent = fmt(C*lance/100);
   document.getElementById('rSave').textContent = 'Diferença nominal (financiamento menos consórcio): ' + fmt(totF - totalC) + '. Não inclui todos os custos e reajustes.';
-  document.getElementById('result').hidden = false;
+  const result = document.getElementById('result');
+  result.hidden = false;
+  result.focus();
 }
 </script>
 
