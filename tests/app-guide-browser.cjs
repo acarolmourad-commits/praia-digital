@@ -212,9 +212,13 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
         assert.ok(exported.includes(`https://praia.digital/apps/guia-de-uso.html#${anchor}`));
       }
       assert.equal((exported.match(/Responsável: não identificado/g) || []).length, 4);
+      const exportStatus = page.locator('#guide-download-status');
+      assert.equal(await exportStatus.getAttribute('role'), 'status');
+      assert.match(await exportStatus.innerText(), /Arquivo dos quatro roteiros preparado/);
       // A focused export contains just that route, while preserving all page markings.
       for (const anchor of ['comprar','locar','anunciar','vender']) {
         await page.getByLabel('Roteiros para salvar').selectOption(anchor);
+        assert.match(await exportStatus.innerText(), /A seleção mudou\. Baixe uma nova cópia/);
         const focusedPromise = page.waitForEvent('download');
         await page.locator('#guide-download').press('Enter');
         const focusedDownload = await focusedPromise;
@@ -231,6 +235,32 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
         assert.match(await page.locator('#guide-selection-status').innerText(), new RegExp(`${anchor === 'comprar' ? 2 : 0} de 3 conferências marcadas para salvar`));
         assert.ok((await page.locator('#guide-download-status').innerText()).includes(await page.locator(`#${anchor} h2`).innerText()));
       }
+      // Changes outside the downloaded route do not affect its contents.
+      const outside = page.locator('#locar input[type=checkbox]').first();
+      await outside.press('Space');
+      assert.match(await exportStatus.innerText(), /Arquivo do roteiro “Confira custos antes da margem” preparado/);
+      await outside.press('Space');
+      const [firstSellerMark, secondSellerMark] = await page.locator('#vender input[type=checkbox]').all();
+      await firstSellerMark.press('Space');
+      assert.match(await exportStatus.innerText(), /A seleção mudou\. Baixe uma nova cópia/);
+      const sellerDownload = page.waitForEvent('download');
+      await page.locator('#guide-download').press('Enter');
+      await (await sellerDownload).saveAs(exportedPath);
+      assert.equal((fs.readFileSync(exportedPath, 'utf8').match(/\[x\] Marcado nesta consulta/g) || []).length, 1);
+      assert.match(await exportStatus.innerText(), /Arquivo do roteiro “Confira custos antes da margem” preparado/);
+      // A history restoration can change checkbox state without a change event.
+      // Swap two marks while retaining the same total in the selected route.
+      await page.evaluate(() => {
+        const [first, second] = document.querySelectorAll('#vender input[type=checkbox]');
+        first.checked = false;
+        second.checked = true;
+        window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}));
+      });
+      assert.match(await page.locator('#guide-selection-status').innerText(), /1 de 3 conferências marcadas para salvar/);
+      assert.match(await exportStatus.innerText(), /A seleção mudou\. Baixe uma nova cópia/);
+      await secondSellerMark.press('Space');
+      assert.equal(await page.locator('input:checked').count(), 2);
+      console.log(`${width}px: export status follows the route and included marks, not unrelated changes`);
       // Print each selected route without losing marks in the other routes.
       await page.clock.setFixedTime(new Date('2026-11-26T02:30:00Z'));
       for (const anchor of ['comprar','locar','anunciar','vender']) {
@@ -271,7 +301,9 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       assert.equal((resetExport.match(/\[x\]/g) || []).length, 0);
       assert.equal((resetExport.match(/\[ \] A conferir/g) || []).length, 12);
       const undo = page.getByRole('button', {name: 'Desfazer limpeza'});
+      assert.match(await exportStatus.innerText(), /Arquivo dos quatro roteiros preparado/);
       await undo.press('Enter');
+      assert.match(await exportStatus.innerText(), /A seleção mudou\. Baixe uma nova cópia/);
       assert.equal(await page.locator('#guide-reset').evaluate(el => el === document.activeElement), true);
       const checkedIndices = () => page.locator('.guide-route input[type=checkbox]').evaluateAll(
         boxes => boxes.flatMap((box, i) => box.checked ? [i] : [])
