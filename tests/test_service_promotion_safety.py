@@ -23,8 +23,31 @@ class ServicePromotionSafety(unittest.TestCase):
         self.assertRegex(page, r'<body>\s*<a class="skip-link" href="#main">Pular para o conteúdo</a>\s*<header')
         self.assertIn('<main id="main" tabindex="-1">', page)
         self.assertLess(page.index('<header'), page.index('<main id="main"'))
-        self.assertLess(page.index('<main id="main"'), page.index('<h1>'))
+        self.assertLess(page.index('<main id="main"'), re.search(r'<h1\b', page).start())
         self.assertLess(page.index('id="triagem-grupo-evento"'), page.index('</main>'))
+
+    def test_customer_service_uses_verified_email_and_keeps_all_public_examples(self):
+        source = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        parser = Parser()
+        parser.feed(source)
+        email = [urlsplit(url) for url in parser.links if url.startswith('mailto:')]
+        self.assertEqual([link.path for link in email], ['comercial@praia.digital'] * 2)
+        self.assertTrue(all('Diagnóstico de atendimento com IA' in unquote(link.query) for link in email))
+        cases = ('triagem-orcamentos', 'triagem-pre-reserva', 'triagem-traslado', 'triagem-grupo-evento',
+                 'triagem-contestacao-vistoria', 'triagem-manutencao-locacao', 'disponibilidade-do-kit')
+        for anchor in cases:
+            self.assertEqual(source.count(f'id="{anchor}"'), 1)
+            self.assertEqual(parser.links.count('#' + anchor), 1)
+        self.assertEqual(parser.links.count('#chatbot'), 1)
+        self.assertIn('role="log"', source)
+        self.assertIn('<label for="chatInput"', source)
+        self.assertNotRegex(source, r'<form\b|wa\.me/|href="tel:|buy\.stripe\.com')
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', source, re.S)[1])
+        self.assertEqual(data['contactPoint']['email'], 'comercial@praia.digital')
+        self.assertNotIn('telephone', data['contactPoint'])
+        self.assertNotIn('openingHoursSpecification', data)
+        self.assertIn('rel="canonical" href="https://praia.digital/ia/ia-atendimento.html"', source)
+        self.assertTrue((ROOT / 'assets/social/servicos-ia-v1.png').is_file())
 
     def test_no_unverified_payment_or_performance_claims(self):
         forbidden=['+64%','zero horas','Sem overbooking','lota sua agenda','máquina de reservas','aparece mais alto','cartão, Pix ou boleto','até 5 dias úteis','SEU_AFFILIATE','YOUR_AFFILIATE','O pagamento é processado pela Stripe','procedimentos informados no checkout']
