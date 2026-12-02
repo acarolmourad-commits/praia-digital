@@ -712,6 +712,30 @@ async function occupancyCrossFieldErrors(page, width) {
   console.log(`${width}px: occupancy errors persist and recovery preserves calculation and native constraints`);
 }
 
+async function beddingQuestion(page, width) {
+  const pagePath = '/ia/ia-atendimento.html';
+  await page.goto(origin + pagePath);
+  const menu = page.getByRole('link',{name:'Roupa de cama por acomodação',exact:true});
+  assert.equal(await menu.getAttribute('href'),'#triagem-enxoval');
+  await menu.focus();
+  assert(await menu.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + pagePath + '#triagem-enxoval'),page.keyboard.press('Enter')]);
+  const demo = page.locator('#triagem-enxoval:target');
+  await demo.getByRole('heading',{name:'Roupa de cama: a resposta depende da acomodação',exact:true}).waitFor({state:'visible'});
+  assert.match(await demo.innerText(), /Exemplo fictício.*Preciso levar roupa de cama\?/s);
+  const options = demo.getByRole('listitem');
+  assert.equal(await options.count(),3);
+  assert.match(await options.nth(0).innerText(), /Não incluída.*equipe pode verificar se há uma opção externa/s);
+  assert.match(await options.nth(1).innerText(), /Kit inicial incluído.*Ainda precisamos verificar se há troca extra/s);
+  assert.match(await options.nth(2).innerText(), /Acomodação não identificada.*referência do imóvel ou a categoria/s);
+  assert.match(await demo.innerText(), /não consulta nem contrata fornecedores e não envia mensagens/);
+  await noOverflow(page, 'pergunta sobre roupa de cama ' + width);
+  const guide = demo.getByRole('link',{name:'Confira como registrar comodidades por categoria',exact:true});
+  await followTopicWithKeyboard(page, guide, '/apps/guia-de-uso.html#comodidades-por-categoria', 'exemplo de enxoval → guia por categoria');
+  await page.locator('#comodidades-por-categoria:target').getByRole('heading',{name:'A comodidade pertence ao quarto ou à pousada?',exact:true}).waitFor({state:'visible'});
+  console.log(width + 'px: roupa de cama fictícia por acomodação → guia');
+}
+
 async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
   const mode = activeJs ? '' : ' sem JS';
   await page.goto(origin + '/');
@@ -1480,6 +1504,7 @@ async function houseListing(page,width){
         await occupancyFromHostingTopic(page, width, false);
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
+          await beddingQuestion(page, width);
           await financingExamplesFromTheme(page, width, false);
           await retiredListingFromHome(page, width, false);
         }
@@ -1534,7 +1559,10 @@ async function houseListing(page,width){
         await marketplaceAffiliateSwitch(page, width);
         await occupancyCrossFieldErrors(page, width);
         await occupancyFromHostingTopic(page, width);
-      if (width === 390) await accessQuestionFromHostingTopic(page, width);
+      if (width === 390) {
+        await accessQuestionFromHostingTopic(page, width);
+        await beddingQuestion(page, width);
+      }
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
