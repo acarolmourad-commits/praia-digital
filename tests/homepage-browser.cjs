@@ -91,6 +91,59 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   console.log(`${width}px: Custos de Compra → campo de aquisição, teclado e foco (JS ${activeJs})`);
 }
 
+async function financingExamplesFromTheme(page, width, activeJs = true) {
+  const mode = activeJs ? '' : ' sem JS';
+  await page.goto(origin + '/#analise');
+  await followTopicWithKeyboard(page, page.locator('#analise'), '/temas/comprar-e-investir.html', 'home → Comprar e investir' + mode);
+  const href = '/apps/guia-de-uso.html#mesmo-cenario-financiamento';
+  await followTopicWithKeyboard(page, page.getByRole('link',{name:'Use o mesmo cenário em Renda para Financiar e SAC × Price',exact:true}), href, 'tema → exercício de financiamento' + mode);
+  const tip = page.locator('#mesmo-cenario-financiamento:target');
+  await tip.getByRole('heading',{name:'Da renda indicativa à comparação de parcelas',exact:true}).waitFor({state:'visible'});
+  assert.match(await tip.innerText(), /cenário fictício/);
+  assert.match(await tip.innerText(), /As ferramentas não transferem valores/);
+  await noOverflow(page, 'exercício de financiamento ' + width + mode);
+  await followTopicWithKeyboard(page, tip.getByRole('link',{name:'Renda para Financiar',exact:true}), '/apps/renda-para-financiar/#pd-app-title', 'exercício → Renda para Financiar' + mode);
+  const cents = value => Number(value.replace(/[^0-9]/g,''));
+  const inputs = {};
+  let baselines;
+  for (const id of ['valor','entrada','taxa','tipoTaxa','prazo','pct']) inputs[id] = await page.locator('#'+id).inputValue();
+  if (activeJs) {
+    await page.getByRole('button',{name:'Calcular renda indicativa',exact:true}).press('Enter');
+    await page.locator('#res').waitFor({state:'visible'});
+    baselines = await Promise.all(['#sac1','#price'].map(async id=>cents(await page.locator(id).innerText())));
+    assert(baselines.every(v=>Number.isFinite(v)&&v>0));
+  } else {
+    assert.match(await page.locator('noscript p').innerText(), /Ative JavaScript para calcular/);
+  }
+  await page.goBack();
+  await page.waitForURL(origin + href);
+  await followTopicWithKeyboard(page, tip.getByRole('link',{name:'comparador SAC × Price',exact:true}), '/apps/calculadora-financiamento/#calculator', 'exercício → SAC × Price' + mode);
+  const form = page.locator('#calculator:target');
+  await form.getByRole('heading',{name:'Monte seu financiamento',exact:true}).waitFor({state:'visible'});
+  assert.equal(await form.locator('#valor').inputValue(),await form.locator('#valor').getAttribute('value'), 'the other app did not replace the original field value');
+  if (activeJs) {
+    const entrada = Number(inputs.valor) * Number(inputs.entrada) / 100;
+    const first = page.locator('#resultado tbody tr').filter({hasText:'Primeira parcela com encargos'});
+    const total = page.locator('#resultado tbody tr').filter({hasText:'Total das parcelas, sem entrada'});
+    const cells = async row => (await row.locator('td').allInnerTexts()).slice(1).map(cents);
+    for (const [f,v] of Object.entries({valor:inputs.valor,entrada:String(entrada),taxa:inputs.taxa,meses:inputs.prazo,seguros:'0',comprometimento:inputs.pct})) await form.locator('#'+f).fill(v);
+    await form.locator('#tipo').selectOption(inputs.tipoTaxa==='efetiva'?'effective':'nominal');
+    const submit = form.getByRole('button',{name:'Comparar SAC e Price',exact:true});
+    await submit.press('Enter');
+    await first.waitFor({state:'visible'});
+    assert.deepEqual(await cells(first),baselines);
+    const originalTotal=await cells(total);
+    await form.locator('#seguros').fill('40');
+    await submit.press('Enter');
+    await first.waitFor({state:'visible'});
+    assert.deepEqual(await cells(first),baselines.map(v=>v+4000));
+    assert.deepEqual(await cells(total),originalTotal.map(v=>v+4000*Number(inputs.prazo)));
+  } else {
+    assert.match(await page.locator('main noscript').innerText(), /Ative JavaScript para calcular/);
+  }
+  console.log(`${width}px: Comprar e investir → mesmo cenário em Renda e SAC × Price${mode}`);
+}
+
 async function buyingAppsFromHome(page, width) {
   const home = '/#analise';
   const topic = '/temas/comprar-e-investir.html';
@@ -972,6 +1025,7 @@ async function homepage(page, width) {
   }
   if (width === 320 || width === 390) {
     await postLeaseFromHome(page, width);
+    if (width === 390) await financingExamplesFromTheme(page, width);
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
     await downPaymentResultFocus(page, width);
@@ -1384,7 +1438,10 @@ async function houseListing(page,width){
         console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
         await postLeaseFromHome(page, width, false);
         await occupancyFromHostingTopic(page, width, false);
-        if (width === 320) await accessQuestionFromHostingTopic(page, width, false);
+        if (width === 320) {
+          await accessQuestionFromHostingTopic(page, width, false);
+          await financingExamplesFromTheme(page, width, false);
+        }
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
