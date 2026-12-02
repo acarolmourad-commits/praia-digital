@@ -93,7 +93,7 @@
   "apps/calculadora-consorcio/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:54aa284f35aecceb0ba085c034d88cceea0e424105b384559d29c5a451282095",
+      "<script> sha256:f949b849e0f47833284da7840b9eac5728c22601e35b3b268db2ea5011d96d1f",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
