@@ -249,7 +249,20 @@
     if (!link) return;
     const target = link.getAttribute('href');
     if (target === window.location.hash) {
+      if (!query.value && !goal.value && !new URLSearchParams(window.location.search).has('busca')) return;
+      // A native click on the same fragment does not add a history entry.
+      // Keep the filtered view Back can restore, without putting the term in the URL.
+      event.preventDefault();
+      rememberFilters(true);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('objetivo');
+      url.searchParams.delete('busca');
+      window.history.pushState(null, '', url);
       reset();
+      rememberFilters(true);
+      const heading = document.getElementById(target.slice(1));
+      heading?.focus({preventScroll: true});
+      heading?.scrollIntoView();
       return;
     }
     rememberFilters(true);

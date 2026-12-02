@@ -460,6 +460,35 @@ try{for(const width of [360,768,1280]){
     assert.equal(await visibleCards.count(), 16);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
+  // Re-opening the already selected fragment is a new unfiltered view only
+  // if the user had applied filters; Back restores the earlier local view.
+  await page.goto(marketAnchor);
+  await goal.selectOption('grupo-planejar');
+  await finder.fill(privateTerm);
+  const sameFragmentFiltered = catalogUrl + '?objetivo=planejar#grupo-marketplaces';
+  assert.equal(page.url(), sameFragmentFiltered);
+  assert.equal(await visibleCards.count(), 1);
+  await marketplaceNav.press('Enter');
+  await page.waitForURL(marketAnchor);
+  assert.equal(await goal.inputValue(), '');
+  assert.equal(await finder.inputValue(), '');
+  assert.equal(await visibleCards.count(), 16);
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'grupo-marketplaces');
+  const groupHistoryLength = await page.evaluate(() => history.length);
+  await marketplaceNav.press('Enter');
+  assert.equal(await page.evaluate(() => history.length), groupHistoryLength, 'reopening an unfiltered group does not add a duplicate history entry');
+  await page.goBack();
+  await page.waitForURL(sameFragmentFiltered);
+  assert.equal(await goal.inputValue(), 'grupo-planejar');
+  assert.equal(await finder.inputValue(), privateTerm);
+  assert.equal(await visibleCards.count(), 1);
+  assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), privateTerm), false);
+  assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
+  await page.goForward();
+  await page.waitForURL(marketAnchor);
+  assert.equal(await goal.inputValue(), '');
+  assert.equal(await finder.inputValue(), '');
+  assert.equal(await visibleCards.count(), 16);
   await page.goto(origin + '/apps/?origem=guia&objetivo=planejar&busca=entrada#grupo-marketplaces');
   await page.locator('#grupo-marketplaces').waitFor({state:'visible'});
   assert.equal(await visibleCards.count(),16,'Direct conflicting group fragments still reveal the heading');
