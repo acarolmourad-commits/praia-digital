@@ -622,6 +622,49 @@ async function occupancyCrossFieldErrors(page, width) {
   console.log(`${width}px: occupancy errors persist and recovery preserves calculation and native constraints`);
 }
 
+async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
+  const mode = activeJs ? '' : ' sem JS';
+  await page.goto(origin + '/');
+  const theme = '/temas/airbnb-e-temporada.html';
+  await followTopicWithKeyboard(page, page.locator('#central-airbnb-booking'), theme, 'home → Airbnb e temporada' + mode);
+  const demo = '/ia/ia-atendimento.html#triagem-pre-reserva';
+  const example = page.getByRole('link', {name:'veja o exemplo fictício de resposta antes da reserva', exact:true});
+  await followTopicWithKeyboard(page, example, demo, 'temporada → pergunta de acesso' + mode);
+  const triage = page.locator('#triagem-pre-reserva:target');
+  await triage.getByRole('heading', {name:'Triagem de uma dúvida antes da reserva', exact:true}).waitFor({state:'visible'});
+  const copy = await triage.innerText();
+  assert.match(copy, /Exemplo fictício/);
+  assert.match(copy, /categoria da acomodação e o ponto de desembarque/);
+  assert.match(copy, /não atesta acessibilidade, não consulta disponibilidade, não faz reservas e não envia mensagens/);
+  assert.equal(await triage.locator('a[href="/anfitrioes/central-stays.html#msg-pedido-recebido"]').count(), 1);
+  const guidePath = '/apps/guia-de-uso.html#acesso-por-categoria';
+  const itinerary = triage.getByRole('link', {name:'Use o roteiro de conferência por acomodação', exact:true});
+  await followTopicWithKeyboard(page, itinerary, guidePath, 'pergunta de acesso → roteiro' + mode);
+  const guide = page.locator('#acesso-por-categoria:target');
+  assert.equal(await guide.getAttribute('tabindex'), '-1');
+  await guide.getByRole('heading', {name:'O anúncio descreve como chegar a cada acomodação?', exact:true}).waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#acesso-por-categoria:target h3');
+    if (!heading) return false;
+    const top = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    const bounds = heading.getBoundingClientRect();
+    return bounds.top >= top && bounds.bottom <= innerHeight;
+  });
+  await noOverflow(page, 'roteiro de acesso ' + width + mode);
+  const revisor = guide.getByRole('link', {name:'conferência por acomodação do Revisor', exact:true});
+  await followTopicWithKeyboard(page, revisor, '/apps/revisor-anuncios/#conferencia-hospedagem', 'roteiro → Revisor' + mode);
+  const comparison = page.locator('#conferencia-hospedagem:target');
+  await comparison.getByRole('checkbox',{name:/O percurso até a acomodação/}).waitFor({state:'visible'});
+  await page.goBack();
+  await page.waitForURL(origin + guidePath);
+  const report = guide.getByRole('link', {name:'Relatório do imóvel', exact:true});
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#evidencias-da-visita', 'roteiro → Relatório' + mode);
+  const pending = page.locator('#evidencias-da-visita:target').getByLabel('Pontos a confirmar',{exact:true});
+  await pending.waitFor({state:'visible'});
+  assert.equal(await pending.inputValue(),'');
+  console.log(`${width}px: pergunta de acesso antes da reserva → roteiro → Revisor e Relatório${mode}`);
+}
+
 async function occupancyFromHostingTopic(page, width, activeJs = true) {
   const theme = '/temas/airbnb-e-temporada.html';
   const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
@@ -1333,6 +1376,7 @@ async function houseListing(page,width){
         console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
         await postLeaseFromHome(page, width, false);
         await occupancyFromHostingTopic(page, width, false);
+        if (width === 320) await accessQuestionFromHostingTopic(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
@@ -1384,6 +1428,7 @@ async function houseListing(page,width){
         await marketplaceAffiliateSwitch(page, width);
         await occupancyCrossFieldErrors(page, width);
         await occupancyFromHostingTopic(page, width);
+      if (width === 390) await accessQuestionFromHostingTopic(page, width);
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
