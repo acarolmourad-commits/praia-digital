@@ -54,6 +54,20 @@ class HomeAppRoutes(unittest.TestCase):
         section = case.split(f'<section aria-labelledby="{dest}">', 1)[1].split('</section>', 1)[0]
         self.assertIn('href="/apps/oficina-ia-imobiliaria/#listing"', section)
 
+    def test_host_highlight_links_to_calendar_discrepancy_case_once(self):
+        case_path = '/cases.html'
+        anchor = 'caso-divergencia-ical'
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        slug = f'{case_path}#{anchor}'
+        self.assertEqual(home.count(f'href="{slug}"'), 1)
+        card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
+        self.assertIn('Calendários divergentes?', card)
+        self.assertIn(f'href="{slug}"', card)
+        self.assertIn('href="/apps/guia-de-uso.html#ficha-de-chegada"', card)
+        portfolio = (ROOT / case_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual(portfolio.count(f'id="{anchor}"'), 1)
+        self.assertIn('Da divergência do calendário à próxima conferência', portfolio)
+
     def test_secondary_links_remain_available_without_javascript(self):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         extra = home.split('<details class="home-app-more">', 1)[1].split("</details>", 1)[0]
