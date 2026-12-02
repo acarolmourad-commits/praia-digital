@@ -309,6 +309,56 @@ async function visitNotesFromHome(page, width) {
   console.log(`${width}px: home → Relatório do imóvel → nota fictícia → voltar`);
 }
 
+async function postLeaseFromHome(page, width, scripts = true) {
+  const mode = scripts ? '' : ' sem JS';
+  await page.goto(origin + '/');
+  const topic = page.locator('#profissionais');
+  assert.match(await topic.innerText(), /organizar pedidos após a locação/);
+  const theme = '/temas/profissionais-e-empresas.html';
+  await followTopicWithKeyboard(page, topic, theme, 'home → tema Profissionais' + mode);
+  const details = page.locator('details#atendimento-pos-locacao');
+  const summary = details.locator('summary');
+  await summary.focus();
+  assert.equal(await summary.evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press('Enter');
+  assert.equal(await details.evaluate(el => el.open), true);
+  assert.match(await details.innerText(), /exemplos fictícios/);
+  assert.match(await details.innerText(), /não abrem chamados, autorizam reparos ou enviam mensagens/);
+  await noOverflow(page, 'pós-locação no tema ' + width + mode);
+  const demo = '/ia/ia-atendimento.html';
+  const dispute = '#triagem-contestacao-vistoria';
+  const maintenance = '#triagem-manutencao-locacao';
+  const disputeLink = details.getByRole('link', {name:'Organizar uma contestação de vistoria', exact:true});
+  await followTopicWithKeyboard(page, disputeLink, demo + dispute, 'pós-locação → contestação' + mode);
+  const disputeTarget = page.locator(dispute + ':target');
+  await disputeTarget.getByRole('heading', {name:'Como organizar uma contestação de vistoria', exact:true}).waitFor({state:'visible'});
+  assert.match(await disputeTarget.innerText(), /Exemplo fictício/);
+  assert.match(await disputeTarget.innerText(), /não aprova contestações nem modifica laudos/);
+  await page.goBack();
+  await page.waitForURL(origin + theme);
+  if (!(await details.evaluate(el => el.open))) await summary.press('Enter');
+  const maintenanceLink = details.getByRole('link', {name:'Resumir um pedido de manutenção não emergencial', exact:true});
+  await followTopicWithKeyboard(page, maintenanceLink, demo + maintenance, 'pós-locação → manutenção' + mode);
+  const maintenanceTarget = page.locator(maintenance + ':target');
+  await maintenanceTarget.getByRole('heading', {name:'Como resumir um pedido de manutenção não emergencial', exact:true}).waitFor({state:'visible'});
+  assert.match(await maintenanceTarget.innerText(), /Exemplo fictício/);
+  assert.match(await maintenanceTarget.innerText(), /canal de emergência da administradora/);
+  assert.match(await maintenanceTarget.innerText(), /O registro é manual e não abre um chamado/);
+  await noOverflow(page, 'demonstração de manutenção ' + width + mode);
+  const report = maintenanceTarget.getByRole('link', {name:'registre o relato e as perguntas no Relatório do imóvel', exact:true});
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#evidencias-da-visita', 'demonstração → Relatório' + mode);
+  const evidence = page.locator('fieldset#evidencias-da-visita:target');
+  const pending = evidence.getByLabel('Pontos a confirmar', {exact:true});
+  await pending.waitFor({state:'visible'});
+  assert.equal(await pending.inputValue(), '', 'nenhum relato foi transferido');
+  if (scripts) {
+    await pending.fill('Quando começou o desalinhamento?');
+    assert.equal(await pending.inputValue(), 'Quando começou o desalinhamento?');
+  }
+  await noOverflow(page, 'Relatório no fluxo pós-locação ' + width + mode);
+  console.log(`${width}px: home → tema Profissionais → duas demonstrações e Relatório${mode}`);
+}
+
 async function revisitInspection(page, width) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const report = origin + '/apps/relatorio-imovel/#pending';
@@ -870,6 +920,7 @@ async function homepage(page, width) {
     await page.waitForURL(origin + '/#temas');
   }
   if (width === 320 || width === 390) {
+    await postLeaseFromHome(page, width);
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
     await downPaymentResultFocus(page, width);
@@ -1280,6 +1331,7 @@ async function houseListing(page,width){
         assert.equal(await faq.locator('details[open]').count(), 1);
         await noOverflow(page, 'inspection questions without JavaScript ' + width);
         console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
+        await postLeaseFromHome(page, width, false);
         await occupancyFromHostingTopic(page, width, false);
         await page.close();
         for (const route of routes) {
