@@ -200,7 +200,7 @@ function precoParaMargem(c,pl,af,ex,alvo){
 function calc(){
   invalidar();
   const c=parseFloat(document.getElementById('custo').value),p=parseFloat(document.getElementById('preco').value);
-  const pl=plat.value,af=Number(document.getElementById('afiliado').value),ex=Number(document.getElementById('frete').value);
+  const pl=plat.value,af=pl==='tiktok'?Number(document.getElementById('afiliado').value):0,ex=Number(document.getElementById('frete').value);
   const alvo=document.getElementById('margemAlvo').value.trim()===''?15:Number(document.getElementById('margemAlvo').value);
   const res=document.getElementById('res'),al=document.getElementById('alerta');
   if (!['shopee','tiktok'].includes(pl) || ![c,p,af,ex,alvo].every(Number.isFinite) || c<0 || p<=0 || af<0 || af>100 || ex<0 || alvo<0 || alvo>=100){alert('Informe valores válidos: custo e despesas não negativos, preço positivo, afiliado de 0 a 100% e margem de 0 a menos de 100%.');return;}
