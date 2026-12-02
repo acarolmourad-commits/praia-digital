@@ -61,6 +61,52 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function buyingAppsFromHome(page, width) {
+  const home = '/#analise';
+  const topic = '/temas/comprar-e-investir.html';
+  const cities = '/apps/comparador-cidades/';
+  const value = '/apps/valor-imovel/';
+  await page.goto(origin + home);
+  await noOverflow(page, `comprar e investir home ${width}px`);
+  const card = page.getByRole('link', { name: /Comprar e investir Compare cidades/ });
+  await followTopicWithKeyboard(page, card, topic, `tema Comprar e investir ${width}px`);
+  await noOverflow(page, `tema Comprar e investir ${width}px`);
+  const topicContent = page.locator('main');
+  await followTopicWithKeyboard(page, topicContent.getByRole('link', { name: /Comparador de cidades/ }), cities, `Comparador de cidades ${width}px`);
+  const profiles = page.locator('.profiles');
+  const seasonal = profiles.getByRole('button', { name: /Renda de temporada/ });
+  const housing = profiles.getByRole('button', { name: /Morar bem/ });
+  await seasonal.focus();
+  await page.keyboard.press('Tab');
+  assert(await housing.evaluate(el => el === document.activeElement), 'profile buttons use native Tab order');
+  await page.keyboard.press('Enter');
+  assert.equal(await housing.getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('#ranking-status').textContent(), /Comparação atualizada para Morar bem/);
+  const table = page.getByRole('region', { name: 'Comparação exploratória por perfil' }).filter({ has: page.locator('#comparison-table') });
+  assert.equal(await table.count(), 1);
+  assert.equal(await table.locator('tbody tr').count(), 12);
+  assert.match(await table.innerText(), /São Sebastião/);
+  await noOverflow(page, `comparador após selecionar perfil ${width}px`);
+  await page.goBack();
+  await page.waitForURL(origin + topic);
+  await followTopicWithKeyboard(page, topicContent.getByRole('link', { name: /Valor do imóvel Estimativa/ }), value, `Valor do imóvel ${width}px`);
+  const form = page.locator('#estimador');
+  const city = form.getByLabel('Cidade', { exact: true });
+  const area = form.getByLabel('Área construída (m²)', { exact: true });
+  await city.selectOption({ label: 'São Sebastião (R$6.500/m²)' });
+  await city.focus();
+  await page.keyboard.press('Tab');
+  assert(await area.evaluate(el => el === document.activeElement), 'the area field follows city in native Tab order');
+  await area.fill('83.5');
+  await form.getByRole('button', { name: /Estimar valor/ }).press('Enter');
+  const result = page.locator('#res');
+  await result.waitFor({ state: 'visible' });
+  assert(await result.evaluate(el => el === document.activeElement), 'keyboard focus reaches the estimate');
+  assert.match(await result.locator('#valor').innerText(), /R\$/);
+  await noOverflow(page, `estimador com seleção e resultado ${width}px`);
+  console.log(`${width}px: home → Comprar e investir → Comparador e Estimador por teclado, sem transbordo`);
+}
+
 async function financingPracticeFromHome(page, width) {
   const home = origin + '/temas/academy.html';
   const path = '/blog/simulado-tti-questoes-gabarito-comentado.html#questao-7';
@@ -596,6 +642,7 @@ async function homepage(page, width) {
     await page.getByRole('link', {name:'Escolher outro assunto',exact:true}).press('Enter');
     await page.waitForURL(origin + '/#temas');
   }
+  if (width === 320 || width === 390) await buyingAppsFromHome(page, width);
   // Older fragment links still land on the corresponding native topic link.
   for (const anchor of ['apps','jornadas-apps','rede-apps','central-airbnb-booking']) {
     await page.goto(origin + '/#' + anchor);
