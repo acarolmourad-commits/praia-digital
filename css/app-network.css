@@ -174,7 +174,8 @@ a.pd-next-shortcut:focus-visible { outline:3px solid #df8c08; outline-offset:2px
     border-radius:var(--pd-app-radius);
   }
   body:has(:is(.pd-network, #catalogo-apps)) > header:not(.pd-site-header) :is(h1,p),
-  body:has(.pd-network) :is(.rb-hero,.roi-hero,#conteudo > .hero) :is(h1,p) { color:#fff; }
+  body:has(.pd-network) :is(.roi-hero,#conteudo > .hero) > :is(h1,p),
+  body:has(.pd-network) .rb-hero > :is(h1,.rb-eyebrow,.rb-lead) { color:#fff; }
   body:has(:is(.pd-network, #catalogo-apps)) > header:not(.pd-site-header) a:not(.pd-next-shortcut),
   body:has(.pd-network) :is(.rb-hero,.roi-hero,#conteudo > .hero) a:not(.pd-next-shortcut) { color:#fff; text-underline-offset:3px; }
   body:has(:is(.pd-network, #catalogo-apps)) :is(h1,#pd-app-title) {
