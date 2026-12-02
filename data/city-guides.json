@@ -194,7 +194,23 @@
       "visit": "Percorra o trecho da orla próximo ao endereço e depois visite as ruas internas. A caminhada ajuda a comparar acessos, circulação e distância até comércio e transporte.",
       "check": "Em apartamentos, peça informações sobre manutenção do edifício e despesas condominiais. Compare imóveis semelhantes no mesmo entorno antes de extrapolar preços para toda Santos.",
       "source": "https://www.turismosantos.com.br/pt-br/content/jardim-da-orla",
-      "sourceLabel": "Turismo Santos — Jardim da Orla"
+      "sourceLabel": "Turismo Santos — Jardim da Orla",
+      "santosOrlaTraffic": {
+        "title": "Faixa reversível na orla de Santos",
+        "operation": "A faixa reversível da Avenida Presidente Wilson, entre os canais 1 e 2, começou a funcionar em 1º de dezembro de 2026. A Prefeitura informa que ela é exclusiva para carros e motos, das 7h às 10h (horário de Brasília), exceto aos domingos.",
+        "bus": "Os ônibus seguem pelo canal 1 (Avenida Pinheiro Machado), pela Avenida Floriano Peixoto e pelo canal 2 (Avenida Bernardino de Campos), antes de voltar à orla.",
+        "pause": "A Prefeitura prevê uma pausa nas obras de 19 de dezembro de 2026 a 31 de janeiro de 2027. Antes de sair, confira se a operação e o desvio continuam em vigor.",
+        "sources": [
+          [
+            "https://www.santos.sp.gov.br/?q=node/175439",
+            "Regras da faixa e desvio dos ônibus"
+          ],
+          [
+            "https://www.santos.sp.gov.br/?q=node/175488",
+            "Comunicado da Prefeitura de 1º de dezembro"
+          ]
+        ]
+      }
     },
     {
       "slug": "sao-vicente",
