@@ -827,7 +827,7 @@ async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
 }
 
 async function parkingAndCheckinFromHostingTopic(page, width) {
-  await page.goto(origin + '/#temas');
+  await page.goto(origin + '/');
   const theme = '/temas/airbnb-e-temporada.html';
   const guidePath = '/apps/guia-de-uso.html#confirmar-vaga';
   await followTopicWithKeyboard(page, page.locator('#central-airbnb-booking'), theme, 'Home → Airbnb e temporada, chegada');
