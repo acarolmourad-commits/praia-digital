@@ -109,6 +109,24 @@ class TopicNavigation(unittest.TestCase):
                     self.assertIn(unquote(url.fragment),{x.get('id') for _,x in Tags(dest.read_text()).tags},a.get('href'))
 
 class IllustrativeCases(unittest.TestCase):
+    def test_attendance_demo_case_separates_demo_from_commercial_contact(self):
+        index = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-atendimento-demonstracao'
+        self.assertEqual(index.count(f'id="{case_id}"'), 1)
+        self.assertLess(index.index(f'id="{case_id}"'), index.index('Cenários hipotéticos de aplicação', index.index('<main')))
+        section = index.split(f'id="{case_id}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Caso técnico da própria Praia Digital', section)
+        links = [a['href'] for tag, a in Tags(section).tags if tag == 'a']
+        self.assertEqual(links, ['/ia/ia-atendimento.html#chatbot'])
+        for statement in ('sem consultar sistemas nem enviar mensagens à equipe',
+                          'abre um rascunho separado', 'não comprova implantação de IA em clientes'):
+            self.assertIn(statement, section)
+        target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        tags = Tags(target).tags
+        self.assertEqual(sum(a.get('id') == 'chatbot' for _, a in tags), 1)
+        self.assertTrue(any(tag == 'a' and a.get('href', '').startswith('mailto:comercial@praia.digital?subject=')
+                            for tag, a in tags))
+
     def test_estimate_to_inspection_case_uses_public_tool(self):
         cases = (ROOT / 'cases.html').read_text(encoding='utf-8')
         section = cases.split('id="caso-perguntas-vistoria"', 1)[1].split('</section>', 1)[0]
