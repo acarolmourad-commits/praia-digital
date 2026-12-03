@@ -66,11 +66,28 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   const target = '/apps/alugar-ou-comprar/#custoCompra';
   await page.goto(origin + source);
   if (activeJs) {
-    for (const [id, value] of Object.entries({ valor: '700000', itbi: '14000', escritura: '0', registro: '0', banco: '0', outros: '0' })) {
+    for (const [id, value] of Object.entries({ valor: '700000', escritura: '0', banco: '0', outros: '0' })) {
       await page.locator('#' + id).fill(value);
     }
-    await page.getByRole('button', { name: 'Somar custos informados', exact: true }).press('Enter');
-    await page.locator('#res').waitFor({ state: 'visible' });
+    const calculateCosts = page.getByRole('button', {name:'Somar custos informados',exact:true});
+    const itbi = page.locator('#itbi');
+    const registration = page.locator('#registro');
+    const costError = page.locator('#erro');
+    for (const [field, label, value] of [[itbi, /ITBI informado/, '14000'], [registration, /total de registro/, '0']]) {
+      await calculateCosts.press('Enter');
+      await costError.waitFor({state:'visible'});
+      assert.match(await costError.innerText(), label);
+      assert(await field.evaluate(el=>el===document.activeElement));
+      assert.equal(await field.getAttribute('aria-invalid'), 'true');
+      assert.equal(await field.getAttribute('aria-describedby'), 'erro');
+      assert(await page.locator('#res').isHidden());
+      await field.fill(value);
+      assert.equal(await field.getAttribute('aria-describedby'), null);
+      assert(await costError.isHidden());
+    }
+    await calculateCosts.press('Enter');
+    await page.locator('#res').waitFor({state:'visible'});
+    assert(await costError.isHidden());
     assert.match(await page.locator('#pct').innerText(), /2(?:,0+)?\s*%/);
   } else {
     await page.getByText('Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.', { exact: true }).waitFor({ state: 'visible' });
