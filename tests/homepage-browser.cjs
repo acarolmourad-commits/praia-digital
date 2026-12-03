@@ -219,9 +219,12 @@ async function buyingAppsFromHome(page, width) {
   await page.goto(origin + home);
   await noOverflow(page, `comprar e investir home ${width}px`);
   const card = page.getByRole('link', { name: /Comprar e investir Compare cidades/ });
+  assert.equal(await card.locator('p').innerText(), 'Compare cidades, estime o valor de um imóvel e planeje a entrada e os custos de compra.');
   await followTopicWithKeyboard(page, card, topic, `tema Comprar e investir ${width}px`);
   await noOverflow(page, `tema Comprar e investir ${width}px`);
   const topicContent = page.locator('main');
+  assert.equal(await topicContent.getByRole('link', {name:'Compare dois aportes mensais no Planejador de Entrada',exact:true}).getAttribute('href'), '/apps/planejador-entrada/#comparar-aportes');
+  assert.equal(await topicContent.getByRole('link', {name:'Somar ITBI, escritura e registro informados',exact:true}).getAttribute('href'), '/apps/custo-de-compra/');
   await followTopicWithKeyboard(page, topicContent.getByRole('link', { name: /Comparador de cidades/ }), cities, `Comparador de cidades ${width}px`);
   const profiles = page.locator('.profiles');
   const seasonal = profiles.getByRole('button', { name: /Renda de temporada/ });
