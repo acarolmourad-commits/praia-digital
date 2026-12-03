@@ -1334,16 +1334,35 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 3, 4, 1][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 3, 5, 1][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
-    assert.equal(await group.getByRole('link').count(), linkCount, label + ': original links retained');
+    assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
   }
   const firstLink = more.getByRole('link', {name:'Veja como calcular o preço e estimar a margem',exact:true});
   await more.locator('summary').focus();
   await page.keyboard.press('Tab');
   assert(await firstLink.evaluate(a => a === document.activeElement), 'Tab moves from disclosure summary to its first original link');
   await noOverflow(page, 'home seasonal comparison shortcut ' + width);
+  const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});
+  const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/apps/?objetivo=comparar#buscar-apps',
+    '/apps/temporada-ou-anual/#pd-app-title',
+    '/apps/guia-de-uso.html#meses-de-temporada',
+    occupationPath,
+    '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
+  ]);
+  const occupation = seasonalGroup.getByRole('link', {name:'Calcule a ocupação de um imóvel no período',exact:true});
+  await followTopicWithKeyboard(page, occupation, occupationPath, 'home → ocupação do período');
+  const occupancyForm = page.locator('#ocupacao-do-periodo:target');
+  await occupancyForm.getByRole('heading', {name:'Qual foi a ocupação do período?',exact:true}).waitFor({state:'visible'});
+  for (const label of ['Noites do período', 'Noites bloqueadas', 'Noites reservadas']) {
+    assert(await occupancyForm.getByLabel(label, {exact:true}).isVisible());
+  }
+  await noOverflow(page, 'ocupação do período ' + width);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const rental = more.getByRole('link', {name:'compare temporada e aluguel anual',exact:true});
   const rentalPath = '/apps/temporada-ou-anual/#pd-app-title';
   assert.match(await rental.locator('xpath=..').innerText(), /Para um mesmo mês hipotético, compare temporada e aluguel anual/);
