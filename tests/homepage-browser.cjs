@@ -1465,6 +1465,7 @@ async function homepage(page, width) {
   assert.match(await page.locator('#texto-pedido-recebido').innerText(), /A reserva ainda não está confirmada/);
   const cardContact = page.locator('#guias article.card').filter({has:page.getByRole('heading', {name:'Dúvidas sobre serviços',exact:true})}).getByRole('link', {name:'Abrir rascunho de e-mail →',exact:true});
   const footerContact = page.getByRole('link', {name:'Falar com a equipe por e-mail',exact:true});
+  assert.match(await cardContact.locator('xpath=..').innerText(), /O link abre um rascunho; nada é enviado automaticamente/);
   for (const [link, subject] of [[cardContact, 'Central Stays - dúvidas sobre serviços'], [footerContact, 'Central Stays - apoio profissional']]) {
     assert(await link.isVisible());
     const email = new URL(await link.getAttribute('href'));
