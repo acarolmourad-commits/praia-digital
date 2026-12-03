@@ -841,6 +841,36 @@ async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
   console.log(`${width}px: pergunta de acesso antes da reserva → roteiro → Revisor e Relatório${mode}`);
 }
 
+async function separateServicesAnchorFromRevisor(page, width, activeJs = true) {
+  await page.goto(origin + '/apps/revisor-anuncios/');
+  const mode = activeJs ? '' : ' sem JS';
+  const link = page.locator('#conferencia-hospedagem').getByRole('link', {name:'consulte a ficha de serviços',exact:true});
+  await followTopicWithKeyboard(page, link, '/apps/guia-de-uso.html#reservas-separadas', 'Revisor → ficha de serviços' + mode);
+  const target = page.locator('aside#reservas-separadas:target');
+  await target.getByRole('heading', {name:'Quem confirma cada parte da viagem?',exact:true}).waitFor({state:'visible'});
+  assert.equal(await target.getAttribute('tabindex'), '-1');
+  // Poll from the test runner because this must also pass without page JavaScript.
+  const deadline = Date.now() + 3000;
+  let landing;
+  do {
+    landing = await target.evaluate(el => {
+      const title = el.querySelector('h3').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return { focused: document.activeElement === el, top: title.top, bottom: title.bottom,
+        bannerBottom: header.bottom, viewport: innerHeight };
+    });
+    if (landing.focused && landing.top >= landing.bannerBottom && landing.bottom <= landing.viewport) break;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  assert(landing.focused && landing.top >= landing.bannerBottom && landing.bottom <= landing.viewport,
+    `ficha de serviços encoberta ou sem foco em ${width}px${mode}: ${JSON.stringify(landing)}`);
+  const sheet = target.getByRole('link', {name:'ficha de acomodação em texto',exact:true});
+  assert.equal(await sheet.getAttribute('href'), '/downloads/ficha-acomodacao.txt');
+  await page.keyboard.press('Tab');
+  assert(await sheet.evaluate(el => document.activeElement === el), 'first Tab targets the TXT link, without downloading');
+  await noOverflow(page, 'ficha de serviços ' + width + mode);
+}
+
 async function parkingAndCheckinFromHostingTopic(page, width) {
   await page.goto(origin + '/');
   const theme = '/temas/airbnb-e-temporada.html';
@@ -1640,6 +1670,7 @@ async function houseListing(page,width){
         await occupancyFromHostingTopic(page, width, false);
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
+          await separateServicesAnchorFromRevisor(page, width, false);
           await parkingAndCheckinFromHostingTopic(page, width);
           await beddingQuestion(page, width);
           await financingExamplesFromTheme(page, width, false);
@@ -1700,6 +1731,7 @@ async function houseListing(page,width){
         await occupancyFromHostingTopic(page, width);
       if (width === 390) {
         await accessQuestionFromHostingTopic(page, width);
+        await separateServicesAnchorFromRevisor(page, width);
         await beddingQuestion(page, width);
         await parkingAndCheckinFromHostingTopic(page, width);
       }
