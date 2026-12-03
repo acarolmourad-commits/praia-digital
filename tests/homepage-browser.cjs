@@ -61,6 +61,41 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function appreciationHandoff(page, width, activeJs = true) {
+  await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+  const route = page.locator('#comprar:target').getByRole('link', {name:'Valorização projetada',exact:true});
+  await followTopicWithKeyboard(page, route, '/apps/calculadora-valorizacao/', 'Guia → projeção de valor');
+  const sample = {price:'470000', rate:'-5', years:'4'};
+  let gross;
+  if (activeJs) {
+    await page.locator('#valor').fill(sample.price);
+    await page.locator('#taxa').fill(sample.rate);
+    await page.locator('#anos').fill(sample.years);
+    await page.getByRole('button', {name:'Projetar cenários',exact:true}).press('Enter');
+    await page.locator('#vfImo').waitFor({state:'visible'});
+    gross = (await page.locator('#vfImo').innerText()).replace(/[^\d,]/g, '');
+    assert.match(gross, /\d+,\d{2}/);
+  }
+  const link = page.getByRole('link', {name:'abra o campo de valorização em Alugar ou Comprar',exact:true});
+  assert.match(await link.locator('xpath=..').innerText(), /mesmo horizonte em anos \(não o prazo do financiamento\).*taxa efetiva anual, não a variação acumulada em reais/);
+  await followTopicWithKeyboard(page, link, '/apps/alugar-ou-comprar/#valoriz', 'projeção → hipótese anual');
+  const rate = page.getByLabel('Valorização anual do imóvel (%)', {exact:true});
+  await rate.waitFor({state:'visible'});
+  assert(await rate.evaluate(el => el === document.activeElement && el.matches(':target')));
+  assert.equal(await rate.inputValue(), await rate.getAttribute('value'), 'link does not transfer the scenario');
+  if (activeJs) {
+    await page.locator('#valor').fill(sample.price);
+    await page.getByLabel('Horizonte da comparação (anos)', {exact:true}).fill(sample.years);
+    await rate.fill(sample.rate);
+    await page.getByRole('button', {name:'Comparar patrimônios',exact:true}).press('Enter');
+    await page.getByText('Acompanhar patrimônio ano a ano', {exact:true}).press('Enter');
+    const row = page.locator('#yearly-body tr').last();
+    assert.equal(await row.locator('th').innerText(), sample.years);
+    assert.equal((await row.locator('td').first().innerText()).replace(/[^\d,]/g, ''), gross);
+  }
+  await noOverflow(page, 'valorização → comparação patrimonial ' + width);
+}
+
 async function acquisitionCostsHandoff(page, width, activeJs = true) {
   const source = '/apps/custo-de-compra/';
   const target = '/apps/alugar-ou-comprar/#custoCompra';
@@ -1560,6 +1595,7 @@ async function homepage(page, width) {
     }
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
+    await appreciationHandoff(page, width);
     await downPaymentResultFocus(page, width);
     await page.goto(origin + '/apps/guia-de-uso.html#comprar');
     const consortiumPath = '/apps/calculadora-consorcio/';
@@ -1885,6 +1921,7 @@ async function houseListing(page,width){
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
         await acquisitionCostsHandoff(page, width, false);
+        await appreciationHandoff(page, width, false);
         await page.goto(origin + '/');
         const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
         const routesByGoal = ['comprar', 'locar', 'anunciar', 'vender'];
