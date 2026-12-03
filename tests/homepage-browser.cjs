@@ -89,6 +89,27 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   });
   await noOverflow(page, `custos de aquisição ${width}px`);
   console.log(`${width}px: Custos de Compra → campo de aquisição, teclado e foco (JS ${activeJs})`);
+  const incomePath = '/apps/renda-para-financiar/#pd-app-title';
+  const income = page.locator('#res a[href="' + incomePath + '"]');
+  assert.equal(await income.count(), 1);
+  assert(await income.isHidden(), 'the shortcut is revealed with the comparison only');
+  if (!activeJs) return;
+  const fictitiousPrice = '610000';
+  await page.locator('#valor').fill(fictitiousPrice);
+  const compare = page.getByRole('button', {name:'Comparar patrimônios',exact:true});
+  await page.waitForFunction(() => !document.querySelector('#rent-buy-form button[type="submit"]').disabled);
+  await compare.press('Enter');
+  await income.waitFor({state:'visible'});
+  assert.equal(await income.innerText(), 'abra Renda para Financiar');
+  const hint = income.locator('xpath=..');
+  assert.match(await hint.innerText(), /informe manualmente.*entrada em percentual.*prazo em meses/);
+  assert.match(await hint.innerText(), /apenas principal e juros, sem seguros, tarifas, correção do saldo ou outros compromissos/);
+  await followTopicWithKeyboard(page, income, incomePath, 'comparação patrimonial → renda indicativa');
+  assert.match(await page.locator('h1#pd-app-title:target').innerText(), /Renda para Financiar/);
+  const incomingPrice = page.locator('#valor');
+  assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
+  assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
+  await noOverflow(page, 'renda indicativa após comparação ' + width);
 }
 
 async function financingExamplesFromTheme(page, width, activeJs = true) {
