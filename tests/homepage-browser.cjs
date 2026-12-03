@@ -914,8 +914,8 @@ async function seasonalComparisonFromHome(page, width) {
   await correction.waitFor({state:'visible'});
   const correctionPath = '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade';
   await followTopicWithKeyboard(page, correction, correctionPath, 'home → corrigir alerta de ocupação');
-  const example = page.locator('#corrigir-reservas-acima-da-disponibilidade:target');
-  await example.getByRole('heading', {name:'Como corrigir reservas acima das noites disponíveis',exact:true}).waitFor({state:'visible'});
+  const example = page.locator('h3#corrigir-reservas-acima-da-disponibilidade:target');
+  await page.getByRole('heading', {name:'Como corrigir reservas acima das noites disponíveis',exact:true}).and(example).waitFor({state:'visible'});
   const practice = example.locator('xpath=following-sibling::p[1]');
   assert.match(await practice.innerText(), /Exercício fictício/);
   assert.equal(await practice.getByRole('link').getAttribute('href'), '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo');
