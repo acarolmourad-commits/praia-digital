@@ -1135,8 +1135,9 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   assert(await shortcut.isHidden(), 'the income shortcut stays inside the disclosure');
   await more.locator('summary').press('Enter');
   await shortcut.waitFor({state:'visible'});
-  const planning = more.getByRole('link', {name:'Abra as ferramentas de compra',exact:true});
-  assert.equal(await planning.getAttribute('href'), '/apps/?objetivo=planejar#buscar-apps');
+  const costDestination = '/apps/custo-de-compra/#valor';
+  const planning = more.getByRole('link', {name:'Some os custos de compra informados',exact:true});
+  assert.equal(await planning.getAttribute('href'), costDestination);
   await planning.focus();
   await page.keyboard.press('Tab');
   assert(await shortcut.evaluate(el => el === document.activeElement), 'the next Tab reaches the income shortcut');
@@ -1152,6 +1153,22 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   if (!activeJs) assert.match(await page.locator('noscript p').innerText(), /Ative JavaScript para calcular/);
   await noOverflow(page, 'income calculator entry ' + width);
   console.log(`${width}px: Home → Renda para Financiar por teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  assert.equal(await page.getByRole('link', {name:'Planejar a compra',exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#comprar');
+  assert.equal(await page.getByRole('link', {name:'Veja os aplicativos por objetivo no catálogo',exact:true}).getAttribute('href'), '/apps/#objetivos-apps');
+  assert(await planning.isHidden());
+  await more.locator('summary').press('Enter');
+  await planning.waitFor({state:'visible'});
+  assert.match(await planning.locator('xpath=..').innerText(), /Já tem os valores de ITBI e cartório/);
+  await followTopicWithKeyboard(page, planning, costDestination, 'Home → campo inicial do Orçamento de Compra');
+  const reference = page.locator('#valor:target');
+  assert.equal(await page.locator('#valor').count(), 1);
+  await reference.waitFor({state:'visible'});
+  assert.equal(await page.getByLabel('Preço de referência do imóvel (R$), apenas para calcular a proporção', {exact:true}).getAttribute('id'), 'valor');
+  assert.equal(await reference.inputValue(), '');
+  assert.match(await page.locator('main').innerText(), /Não calcula tributos, aplica tabelas de cartório/);
+  if (!activeJs) assert.match(await page.locator('main noscript p').innerText(), /Ative JavaScript para calcular/);
+  await noOverflow(page, `Orçamento de Compra pela home ${width}px (JS ${activeJs})`);
 }
 
 async function checklistExportFromHome(page, width, activeJs = true) {
@@ -2192,7 +2209,7 @@ async function houseListing(page,width){
         const morePaths = page.locator('details.home-app-more');
         assert.equal(await morePaths.getAttribute('open'),null);
         await morePaths.locator('summary').press('Enter');
-        await morePaths.getByRole('link',{name:'Abra as ferramentas de compra',exact:true}).waitFor({state:'visible'});
+        await morePaths.getByRole('link',{name:'Some os custos de compra informados',exact:true}).waitFor({state:'visible'});
         const buyingExercise = morePaths.getByRole('link', {name:'Veja no exercício fictício como comparar cidades e estimar um imóvel',exact:true});
         assert.equal(await buyingExercise.getAttribute('href'), '/cases.html#caso-cidade-e-imovel-ficticio');
         await noOverflow(page, 'app route shortcuts without JavaScript ' + width);
