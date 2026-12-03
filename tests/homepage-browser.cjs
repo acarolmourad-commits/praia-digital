@@ -1549,6 +1549,27 @@ async function occupancyFromHostingTopic(page, width, activeJs = true) {
   console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
 }
 
+async function estimatorVisitCaseFromGuide(page, width, activeJs = true) {
+  await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+  const step = page.locator('#comprar:target .guide-steps li').filter({
+    has: page.getByRole('heading', {name:'Teste a decisão e documente a inspeção',exact:true}),
+  });
+  assert.equal(await step.getByRole('link', {name:'Checklist de vistoria',exact:true}).getAttribute('href'),
+    '/apps/checklist-vistoria/');
+  const casePath = '/cases.html#caso-estimador-vistoria';
+  const caseLink = step.getByRole('link', {name:'veja como abrir a vistoria sem perder a simulação',exact:true});
+  assert.equal(await page.locator('main a[href="' + casePath + '"]').count(), 1);
+  await followTopicWithKeyboard(page, caseLink, casePath, 'Guia de compra → caso do Estimador');
+  const target = page.locator('#caso-estimador-vistoria:target');
+  await target.getByRole('heading', {name:'Do Estimador à vistoria sem perder a simulação',exact:true}).waitFor({state:'visible'});
+  assert.match(await target.innerText(), /outra aba.*aba original.*não são transferidos/s);
+  assert.match(await target.innerText(), /não uma avaliação de mercado ou um resultado de cliente/);
+  assert.equal(await target.getByRole('link', {name:'Conferir o percurso no Estimador de Valor',exact:true}).getAttribute('href'),
+    '/apps/valor-imovel/');
+  await noOverflow(page, 'guia de compra → caso do Estimador ' + width);
+  console.log(`${width}px: guia de compra → caso do Estimador sem transferir dados (JS ${activeJs})`);
+}
+
 async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const guidePath = '/apps/guia-de-uso.html#comprar';
@@ -1945,6 +1966,7 @@ async function homepage(page, width) {
     if (width === 390) {
       await financingExamplesFromTheme(page, width);
       await separatePurchaseBudgetFromHome(page, width);
+      await estimatorVisitCaseFromGuide(page, width);
       await retiredListingFromHome(page, width);
     }
     await buyingAppsFromHome(page, width);
@@ -2400,6 +2422,7 @@ async function houseListing(page,width){
           await beddingQuestion(page, width);
           await financingExamplesFromTheme(page, width, false);
           await separatePurchaseBudgetFromHome(page, width, false);
+          await estimatorVisitCaseFromGuide(page, width, false);
           await retiredListingFromHome(page, width, false);
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
