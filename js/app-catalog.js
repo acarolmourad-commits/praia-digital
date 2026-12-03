@@ -164,8 +164,12 @@
     window.history.replaceState(window.history.state, '', url);
   }
 
-  function saveObjective() {
+  function saveObjective(normalizeFragment = false) {
     const url = new URL(window.location.href);
+    if (normalizeFragment && goal.value && groups.some(group => '#' + group.id === url.hash) && url.hash !== '#' + goal.value) {
+      // A different goal belongs to the search, not the previously visited group.
+      url.hash = 'buscar-apps';
+    }
     if (goal.value) url.searchParams.set('objetivo', goal.value.slice('grupo-'.length));
     else url.searchParams.delete('objetivo');
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
@@ -217,7 +221,7 @@
   });
   includeQuery?.addEventListener('change', filter);
   goal.addEventListener('change', () => {
-    saveObjective();
+    saveObjective(true);
     filter();
   });
   form.addEventListener('submit', event => event.preventDefault());
