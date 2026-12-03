@@ -409,6 +409,34 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       await page.waitForURL('**/apps/guia-de-uso.html#conteudo');
       assert.equal(await page.locator('#conteudo').count(), 1);
       await screenshot(page, {path:path.join(output, `guide-${width}.png`),fullPage:true});
+
+      const sellerGuide = 'https://praia.digital/apps/guia-de-uso.html#vender';
+      await page.goto(sellerGuide);
+      const seller = page.locator('#vender:target');
+      const couponExercise = seller.locator('p').filter({hasText:'TikTok Shop, exercício fictício:'});
+      assert.match(await couponExercise.innerText(), /não subtraia cupons custeados pela plataforma.*não são uma confirmação do repasse/);
+      const pricingURL = 'https://praia.digital/apps/calculadora-precificacao-shopee/#pd-app-title';
+      const pricing = couponExercise.getByRole('link', {name:'calculadora de precificação', exact:true});
+      assert.equal(await pricing.getAttribute('href'), new URL(pricingURL).pathname + new URL(pricingURL).hash);
+      await Promise.all([page.waitForURL(pricingURL), pricing.press('Enter')]);
+      await page.locator('h1#pd-app-title:target').waitFor({state:'visible'});
+      await page.getByLabel('Plataforma', {exact:true}).selectOption('tiktok');
+      const itemPrice = page.getByLabel('Preço do item após desconto do vendedor (R$)', {exact:true});
+      await itemPrice.waitFor({state:'visible'});
+      await page.getByLabel('Custo do produto (R$)', {exact:true}).fill('40');
+      const run = page.getByRole('button', {name:'Calcular', exact:true});
+      const displayedPrice = page.locator('#detalheBody tr').filter({hasText:'Preço de venda'});
+      for (const [hypotheticalPrice, renderedPrice] of [['100', /100,00/], ['90', /90,00/]]) {
+        await itemPrice.fill(hypotheticalPrice);
+        await run.press('Enter');
+        assert.match(await displayedPrice.innerText(), renderedPrice);
+      }
+      assert.equal(await page.getByLabel('Custo do produto (R$)', {exact:true}).inputValue(), '40');
+      await page.goBack();
+      await page.waitForURL(sellerGuide);
+      await couponExercise.waitFor({state:'visible'});
+      console.log(`${width}px: guia de vendedores → preço fictício no TikTok Shop → voltar`);
+      assert.deepEqual(errors, []);
       await context.close();
     }
     // Compare the current candidate with the PR base. Baseline removes the pageshow listener and anchor-margin fix only;
