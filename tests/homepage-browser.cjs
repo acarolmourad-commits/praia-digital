@@ -430,6 +430,18 @@ async function seasonalOperationsFromHome(page, width) {
 }
 
 async function hostSafetyFromHome(page, width) {
+  await page.goto(origin + '/');
+  const arrivalPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
+  const card = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const beforeArrival = card.getByRole('link',{name:'confira chaves, acesso e enxoval',exact:true});
+  assert.equal(await card.getByRole('link',{name:'Ver checklist de segurança',exact:true}).getAttribute('href'), '/anfitrioes/checklists-anfitrioes.html#safety-title');
+  await followTopicWithKeyboard(page, beforeArrival, arrivalPath, `home → preparação antes do check-in ${width}px`);
+  const arrivalHeading = page.locator('#pre-arrival-title:target');
+  assert.equal(await arrivalHeading.innerText(), '1. Antes da chegada');
+  const arrival = page.locator('section[aria-labelledby="pre-arrival-title"]');
+  assert.match(await arrival.innerText(), /Conferir chaves, fechaduras, senha de acesso e plano alternativo de entrada/);
+  assert.match(await arrival.innerText(), /Verificar enxoval limpo/);
+  await noOverflow(page, `checklist antes da chegada ${width}px`);
   const home = origin + '/temas/airbnb-e-temporada.html';
   const path = '/anfitrioes/checklists-anfitrioes.html#safety-title';
   await page.goto(home);
