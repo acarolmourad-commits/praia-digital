@@ -1133,6 +1133,17 @@ async function seasonalComparisonFromHome(page, width) {
   const link = more.getByRole('link', {name:'Compare um mês de alta procura com um de baixa',exact:true});
   await link.waitFor({state:'visible'});
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
+  const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
+  assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [2, 3, 4, 1][i], [4, 3, 4, 1][i]])) {
+    const group = more.getByRole('list', {name:label,exact:true});
+    assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
+    assert.equal(await group.getByRole('link').count(), linkCount, label + ': original links retained');
+  }
+  const firstLink = more.getByRole('link', {name:'Veja como calcular o preço e estimar a margem',exact:true});
+  await more.locator('summary').focus();
+  await page.keyboard.press('Tab');
+  assert(await firstLink.evaluate(a => a === document.activeElement), 'Tab moves from disclosure summary to its first original link');
   await noOverflow(page, 'home seasonal comparison shortcut ' + width);
   const rental = more.getByRole('link', {name:'compare temporada e aluguel anual',exact:true});
   const rentalPath = '/apps/temporada-ou-anual/#pd-app-title';
