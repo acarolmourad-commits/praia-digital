@@ -540,13 +540,21 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, shortcut, destination, `home → Central Stays ${width}px; JS: ${activeJs}`);
   const calculator = page.locator('#calculadora:target');
   await calculator.getByRole('heading',{name:'Calculadora de cenário mensal',exact:true}).waitFor({state:'visible'});
-  await page.waitForFunction(() => {
-    const heading = document.querySelector('#calculadora:target #calculator-title');
-    const header = document.querySelector('.pd-site-header');
-    if (!heading || !header) return false;
-    const title = heading.getBoundingClientRect();
-    return title.top >= header.getBoundingClientRect().bottom && title.bottom <= innerHeight;
+  // Poll from Node so the browser can finish the anchor scroll even with page JavaScript off.
+  const readGeometry = () => page.evaluate(() => {
+    const heading = document.querySelector('#calculator-title').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return {top: heading.top, bottom: heading.bottom, headerBottom: header?.bottom ?? null,
+      viewportHeight: innerHeight, scrollY, scrollMargin: getComputedStyle(document.querySelector('#calculadora')).scrollMarginTop};
   });
+  const headingInView = rect => rect.headerBottom !== null && rect.top >= rect.headerBottom && rect.bottom <= rect.viewportHeight;
+  let geometry = await readGeometry();
+  const deadline = Date.now() + 3000;
+  while (!headingInView(geometry) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    geometry = await readGeometry();
+  }
+  assert(headingInView(geometry), `Central Stays title obscured at ${width}px (JS: ${activeJs}): ${JSON.stringify(geometry)}`);
   const nights = calculator.getByRole('spinbutton',{name:'Noites ocupadas no mês',exact:true});
   assert.ok(await nights.isVisible());
   if (activeJs) {
