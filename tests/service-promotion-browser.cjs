@@ -332,6 +332,50 @@ assert.equal(await groupBack.getAttribute('href'),groupPath);
 await groupBack.press('Enter');
 await lodging.waitForURL('https://praia.digital'+groupPath);
 await lodging.close();
+const stays=await context.newPage();
+await stays.goto('https://praia.digital/anfitrioes/central-stays.html');
+await stays.getByRole('link',{name:'Calcular cenário ↓',exact:true}).press('Enter');
+await stays.waitForURL('**/anfitrioes/central-stays.html#calculadora');
+const monthly=stays.getByRole('region',{name:'Calculadora de cenário mensal',exact:true});
+const booked=monthly.getByRole('spinbutton',{name:'Noites ocupadas no mês',exact:true});
+const calculateMonthly=monthly.getByRole('button',{name:'Calcular estimativa',exact:true});
+const monthlyError=monthly.locator('#nights-error');
+const monthlyResults=monthly.locator('#calc-result');
+assert.equal(await monthlyError.getAttribute('role'),'status');
+assert.equal(await booked.getAttribute('aria-describedby'),'nights-error');
+async function expectMonthly(gross,fees,net){
+ assert.ok(await monthlyResults.isVisible());
+ assert.equal(await monthlyError.textContent(),'');
+ assert.equal(await booked.getAttribute('aria-invalid'),null);
+ const values=await monthlyResults.locator('strong').allTextContents();
+ assert.deepEqual(values.map(text=>text.replace(/\s+/g,'')),[gross,fees,net]);
+}
+await expectMonthly('R$5.250,00','R$787,50','R$3.262,50');
+for (const [value, feedback] of [
+ ['',/Se nenhuma, digite 0/], ['15.5',/número inteiro/], ['32',/de 0 a 31/], ['-1',/de 0 a 31/],
+]) {
+ await booked.fill(value);
+ assert.equal(await booked.inputValue(),value);
+ assert.equal(await monthlyResults.isVisible(),false);
+ assert.ok(await monthlyError.isVisible());
+ assert.equal(await booked.getAttribute('aria-invalid'),'true');
+ assert.match(await monthlyError.innerText(),feedback);
+ await calculateMonthly.press('Enter');
+ assert.equal(await monthlyResults.isVisible(),false);
+ assert.ok(await booked.evaluate(input=>input===document.activeElement));
+}
+await booked.fill('0');
+await expectMonthly('R$0,00','R$0,00','-R$1.200,00');
+await booked.fill('31');
+await expectMonthly('R$10.850,00','R$1.627,50','R$8.022,50');
+await booked.fill('');
+await monthly.getByRole('spinbutton',{name:'Diária média (R$)',exact:true}).fill('400');
+assert.equal(await monthlyResults.isVisible(),false);
+await booked.fill('1');
+await expectMonthly('R$400,00','R$60,00','-R$860,00');
+assert.ok(await stays.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Central Stays horizontal overflow');
+console.log(`Central Stays monthly calculator passed at ${width}px: fractional, range, empty, keyboard focus, hide stale results, restore 0/31`);
+await stays.close();
 const kit=await context.newPage();
 await kit.goto('https://praia.digital/servicos-ia.html');
 const commerce=kit.locator('#segmentos article').filter({has:kit.getByRole('heading',{name:'Comércio e marketplaces',exact:true})});
