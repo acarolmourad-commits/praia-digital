@@ -529,6 +529,31 @@ async function seasonalOperationsFromHome(page, width) {
   console.log(`${width}px: home → roteiro ilustrativo da temporada → Central Stays → voltar`);
 }
 
+async function monthlyStaysFromHome(page, width, activeJs = true) {
+  const home = origin + '/';
+  const destination = '/anfitrioes/central-stays.html#calculadora';
+  await page.goto(home);
+  const card = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const shortcut = card.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
+  assert.equal(await page.locator(`a[href="${destination}"]`).count(), 1);
+  await noOverflow(page, `home da Central Stays ${width}px`);
+  await followTopicWithKeyboard(page, shortcut, destination, `home → Central Stays ${width}px; JS: ${activeJs}`);
+  const calculator = page.locator('#calculadora:target');
+  await calculator.getByRole('heading',{name:'Calculadora de cenário mensal',exact:true}).waitFor({state:'visible'});
+  const nights = calculator.getByRole('spinbutton',{name:'Noites ocupadas no mês',exact:true});
+  assert.ok(await nights.isVisible());
+  if (activeJs) {
+    await nights.fill('1');
+    assert.match(await calculator.locator('#gross').innerText(), /R\$\s*350,00/);
+    assert.match(await calculator.locator('#net').innerText(), /-R\$\s*902,50/);
+  }
+  await noOverflow(page, `calculadora mensal da Central Stays ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert.ok(await shortcut.isVisible());
+  console.log(`${width}px: home → calculadora mensal da Central Stays → voltar (JS: ${activeJs})`);
+}
+
 async function hostSafetyFromHome(page, width) {
   await page.goto(origin + '/');
   const arrivalPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
@@ -2590,6 +2615,7 @@ async function houseListing(page,width){
         console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
         await postLeaseFromHome(page, width, false);
         await occupancyFromHostingTopic(page, width, false);
+        await monthlyStaysFromHome(page, width, false);
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
           await separateServicesAnchorFromRevisor(page, width, false);
@@ -2675,6 +2701,7 @@ async function houseListing(page,width){
         await revisitInspection(page, width);
         await inspectionQuestionGuide(page, width);
         await hostSafetyFromHome(page, width);
+        await monthlyStaysFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
         await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
