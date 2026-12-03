@@ -910,7 +910,7 @@ async function seasonalComparisonFromHome(page, width) {
   assert.match(await target.innerText(), /não como entrada direta desse cálculo/);
   await page.goto(origin + '/');
   await more.locator('summary').press('Enter');
-  const correction = more.getByRole('link', {name:'veja como corrigir o alerta de ocupação',exact:true});
+  const correction = more.getByRole('link', {name:'Veja como corrigir o preenchimento',exact:true});
   await correction.waitFor({state:'visible'});
   const correctionPath = '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade';
   await followTopicWithKeyboard(page, correction, correctionPath, 'home → corrigir alerta de ocupação');
