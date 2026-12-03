@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
   <link rel="stylesheet" href="/assets/css/roi-temporada.css?v=20261111-1">
   <script defer src="/js/roi-temporada-core.js?v=20261202-valor-minimo"></script>
-  <script defer src="/js/roi-temporada-ui.js?v=20261111-1"></script>
+  <script defer src="/js/roi-temporada-ui.js?v=5bd1de665310"></script>
 </head>
 <body data-pd-app="simulador-roi-temporada">
 <a class="pd-skip skip-link" href="#pd-app-title">Ir para a ferramenta</a>
@@ -58,7 +58,7 @@
           <div class="roi-field"><label for="ir">Provisão tributária simulada (%)</label><input type="number" inputmode="decimal" id="ir" value="15" min="0" max="100" step="any" required aria-describedby="ir-help ir-error"><p class="roi-help" id="ir-help">Percentual sobre o saldo positivo após despesas. Não reproduz o carnê-leão nem valida deduções.</p><p class="roi-error" id="ir-error"></p></div>
           <div class="roi-field"><label for="cidade">Cidade (identificação opcional)</label><select id="cidade" aria-describedby="cidade-help"><option value="">Sem cidade informada</option><option>Bertioga</option><option>São Sebastião</option><option>Ilhabela</option><option>Ubatuba</option><option>Caraguatatuba</option><option>Guarujá</option><option>Praia Grande</option><option>Santos</option><option>São Vicente</option><option>Itanhaém</option><option>Mongaguá</option><option>Peruíbe</option><option>Outra</option></select><p class="roi-help" id="cidade-help">Identifica seu cenário. Não aplica referências locais.</p></div>
         </div>
-        <button class="roi-button" type="submit">Calcular rentabilidade</button>
+        <button class="roi-button" type="submit" disabled>Calcular rentabilidade</button>
         <p id="roi-status" role="status" aria-live="polite" aria-atomic="true"></p>
       </form>
       <section id="result" class="roi-result" aria-labelledby="roi-result-title" hidden>
