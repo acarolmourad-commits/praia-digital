@@ -361,6 +361,33 @@ async function buyingAppsFromHome(page, width) {
   const nextInputs = await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value])));
   assert.deepEqual(nextInputs, { ...initialInputs, estado: '0.85' }, 'only the state of conservation changes');
   await noOverflow(page, `estimador com seleção e resultado ${width}px`);
+  const estimateBeforeChecklist = await result.locator('#valor').innerText();
+  const rangeBeforeChecklist = await result.locator('#range').innerText();
+  const sourceUrl = page.url();
+  const checklistPath = '/apps/checklist-vistoria/#groups';
+  const checklist = result.getByRole('link', {name:'Abra os itens do Checklist de Vistoria (abre em nova aba)',exact:true});
+  assert.equal(await checklist.getAttribute('href'), checklistPath);
+  assert.equal(await checklist.getAttribute('target'), '_blank');
+  assert.equal(await checklist.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await checklist.locator('xpath=..').innerText(), /Mantenha esta simulação aberta.*só o que conferir na visita.*não são transferidos/s);
+  assert.equal(await page.evaluate(() => localStorage.getItem('pd-vistoria-v1')), null, 'the fresh test context has no saved visit');
+  await page.keyboard.press('Tab');
+  assert(await checklist.evaluate(el => el === document.activeElement), 'result leads directly to the checklist link by Tab');
+  const [visit] = await Promise.all([page.waitForEvent('popup'), checklist.press('Enter')]);
+  await visit.waitForURL(origin + checklistPath);
+  const visitItems = visit.locator('#groups:target');
+  await visitItems.getByRole('button').first().waitFor({state:'visible'});
+  assert.equal(await visitItems.locator('button[aria-pressed="true"]').count(), 0);
+  assert.equal(visit.url(), origin + checklistPath);
+  assert(await visit.evaluate(() => window.opener === null));
+  assert.equal(page.url(), sourceUrl);
+  assert(await result.isVisible());
+  assert.equal(await result.locator('#valor').innerText(), estimateBeforeChecklist);
+  assert.equal(await result.locator('#range').innerText(), rangeBeforeChecklist);
+  assert.deepEqual(await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value]))), nextInputs, 'the original estimate and inputs remain in the original tab');
+  await noOverflow(visit, `Checklist após Estimador ${width}px`);
+  await visit.close();
+  console.log(`${width}px: Estimador → Checklist em nova aba sem alterar a simulação`);
   const areaHelp = form.locator('#area-ajuda').getByRole('link',{name:'Veja qual medida usar antes de estimar',exact:true});
   await area.focus();
   await page.keyboard.press('Tab');
@@ -376,6 +403,21 @@ async function buyingAppsFromHome(page, width) {
   });
   await noOverflow(page, 'guia de metragem ' + width);
   console.log(`${width}px: home → Comprar e investir → Comparador e Estimador por teclado, sem transbordo`);
+}
+
+async function valueEstimatorWithoutJs(page, width) {
+  await page.goto(origin + '/apps/valor-imovel/');
+  const result = page.locator('section#res');
+  assert(await result.isHidden());
+  assert(await result.locator('a[href="/apps/checklist-vistoria/#groups"]').isHidden());
+  const fallback = page.getByRole('link', {name:'Consultar a tabela de referências históricas',exact:true});
+  assert.match(await fallback.locator('xpath=..').innerText(), /Sem ele, o formulário não calcula/);
+  assert.equal(await fallback.getAttribute('href'), '#tabela-nota');
+  await fallback.focus();
+  assert(await fallback.evaluate(el => el === document.activeElement), 'the native table fallback receives keyboard focus');
+  await Promise.all([page.waitForURL(origin + '/apps/valor-imovel/#tabela-nota'), page.keyboard.press('Enter')]);
+  assert.match(await page.locator('#tabela-nota:target').innerText(), /não comprovam preços atuais/);
+  await noOverflow(page, 'estimador sem JavaScript ' + width);
 }
 
 async function financingPracticeFromHome(page, width) {
@@ -2261,6 +2303,7 @@ async function houseListing(page,width){
           await financingExamplesFromTheme(page, width, false);
           await separatePurchaseBudgetFromHome(page, width, false);
           await retiredListingFromHome(page, width, false);
+          await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
           await checklistExportFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
