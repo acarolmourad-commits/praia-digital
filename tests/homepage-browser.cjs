@@ -1165,6 +1165,27 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   await lab.getByRole('heading', {name:'Experimente o fluxo',exact:true}).waitFor({state:'visible'});
   assert.match(await lab.innerText(), /Sem conexão com produção/);
   if (!activeJs) assert.match(await lab.locator('noscript').innerText(), /Ative JavaScript para executar a demonstração/);
+  const calculator = lab.getByRole('link',{name:'abra a Calculadora de Precificação Shopee e TikTok Shop (abre em nova aba)',exact:true});
+  assert.equal(await calculator.getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  assert.equal(await calculator.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await calculator.locator('xpath=..').innerText(), /saldo aqui conta unidades, não margem por pedido.*reserva fictícia não é transferida/s);
+  let recorded;
+  if (activeJs) {
+    await lab.getByLabel('Quantidade',{exact:true}).fill('2');
+    await lab.getByRole('button',{name:'Reservar unidades',exact:true}).press('Enter');
+    const reservation = lab.locator('#orders li');
+    await reservation.waitFor({state:'visible'});
+    recorded = await reservation.innerText();
+    assert.match(recorded, /2 un\..*Reservado/);
+    assert.match(await lab.locator('#event-count').innerText(), /^1 /);
+  }
+  const [calculatorPage] = await Promise.all([page.waitForEvent('popup'), calculator.press('Enter')]);
+  await calculatorPage.waitForURL(origin + '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  await calculatorPage.locator('h1#pd-app-title:target').waitFor({state:'visible'});
+  assert.equal(await calculatorPage.getByLabel('Custo do produto (R$)',{exact:true}).inputValue(), '', 'the demo does not populate the calculator');
+  assert.equal(page.url(), origin + '/ia/marketplaces/piloto/#laboratorio');
+  if (activeJs) assert.equal(await lab.locator('#orders li').innerText(), recorded, 'the simulated reservation stays in the original tab');
+  await calculatorPage.close();
 }
 
 async function catalogObjectivesFromHome(page, width) {
