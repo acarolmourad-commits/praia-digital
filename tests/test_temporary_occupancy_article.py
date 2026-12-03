@@ -42,6 +42,8 @@ class TemporaryOccupancyArticleTests(unittest.TestCase):
         self.assertEqual(page.metas["description"], page.metas["og:description"])
         self.assertEqual(page.metas["description"], schema["description"])
         self.assertEqual(schema["datePublished"], "2026-09-14")
+        self.assertEqual(schema["dateModified"], "2026-12-03")
+        self.assertIn('<time datetime="2026-12-03">', HTML)
         self.assertIn(URL, (ROOT / "sitemap.xml").read_text(encoding="utf-8"))
 
     def test_explicit_example_uses_consistent_denominators(self):
@@ -60,7 +62,26 @@ class TemporaryOccupancyArticleTests(unittest.TestCase):
         links = ArticleMetadata().links
         self.assertIn("https://www.airdna.co/vacation-rental-data/app/br/sao-paulo", links)
         self.assertIn("https://airbtics.com/annual-airbnb-revenue-in-sao-sebastiao-brazil-pt", links)
+        tool = "/anfitrioes/central-priceplabs.html#ocupacao-do-periodo"
+        self.assertIn(tool, links)
+        tool_path, fragment = tool.split("#")
+        self.assertEqual((ROOT / tool_path.lstrip("/")).read_text(encoding="utf-8").count(f'id="{fragment}"'), 1)
         for path in ("/guias/conferencia-calendarios-temporada.html", "/apps/simulador-roi-temporada/", "/contato.html"):
             self.assertIn(path, links)
             target = ROOT / path.lstrip("/")
             self.assertTrue((target / "index.html" if path.endswith("/") else target).is_file())
+
+    def test_public_entry_labels_match_the_article(self):
+        expected = {
+            "blog/index.html": ["Como medir a ocupação de temporada", "Método de ocupação de temporada"],
+            "casa-condominio-fechado-bertioga.html": ["📊 Veja como calcular a ocupação do seu imóvel de temporada →"],
+            "ferramentas/calculadora-roi-temporada.html": ["Como medir as noites disponíveis"],
+            "guias/aluguel-temporada-airbnb-litoral-sp.html": ["Como medir a ocupação"],
+        }
+        for path, labels in expected.items():
+            with self.subTest(path=path):
+                html = (ROOT / path).read_text(encoding="utf-8")
+                actual = re.findall(r'<a\b[^>]*\bhref="/' + re.escape(SLUG) + r'"[^>]*>([^<]+)</a>', html)
+                self.assertEqual([label.strip() for label in actual], labels)
+        self.assertIn("Método por imóvel, com exemplo fictício; sem médias por cidade",
+                      (ROOT / "guias/aluguel-temporada-airbnb-litoral-sp.html").read_text(encoding="utf-8"))
