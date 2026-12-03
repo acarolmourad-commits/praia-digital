@@ -1028,6 +1028,27 @@ async function checklistExportFromHome(page, width, activeJs = true) {
   console.log(`${width}px: Home → opções do checklist por teclado (JS ${activeJs})`);
 }
 
+async function inventoryLabFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const link = more.getByRole('link', {name:'teste com um produto fictício',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await link.isHidden());
+  await more.locator('summary').press('Enter');
+  await link.waitFor({state:'visible'});
+  const tiktok = more.getByRole('link', {name:'Simule a margem de um pedido com comissão de afiliado',exact:true});
+  assert.equal(await tiktok.getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  await tiktok.focus();
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el=>el===document.activeElement), 'the marketplace links are adjacent in the Tab order');
+  await noOverflow(page, 'home inventory shortcut ' + width);
+  await followTopicWithKeyboard(page, link, '/ia/marketplaces/piloto/#laboratorio', 'home → laboratório de estoque fictício');
+  const lab = page.locator('#laboratorio:target');
+  await lab.getByRole('heading', {name:'Experimente o fluxo',exact:true}).waitFor({state:'visible'});
+  assert.match(await lab.innerText(), /Sem conexão com produção/);
+  if (!activeJs) assert.match(await lab.locator('noscript').innerText(), /Ative JavaScript para executar a demonstração/);
+}
+
 async function seasonalComparisonFromHome(page, width) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
@@ -1428,6 +1449,7 @@ async function homepage(page, width) {
     console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
     await incomeCalculatorFromHome(page, width);
     await checklistExportFromHome(page, width);
+    if (width === 390) await inventoryLabFromHome(page, width);
     await seasonalComparisonFromHome(page, width);
   }
   // Older fragment links still land on the corresponding native topic link.
@@ -1809,6 +1831,7 @@ async function houseListing(page,width){
           await retiredListingFromHome(page, width, false);
           await incomeCalculatorFromHome(page, width, false);
           await checklistExportFromHome(page, width, false);
+          await inventoryLabFromHome(page, width, false);
           await seasonalComparisonFromHome(page, width);
         }
         await page.close();
