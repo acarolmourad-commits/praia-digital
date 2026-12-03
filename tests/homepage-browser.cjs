@@ -515,7 +515,15 @@ async function visitNotesFromHome(page, width) {
   await page.waitForURL(home);
   assert(await report.isVisible());
   assert.equal(await page.locator('#temas .topic-card').count(), 8);
-  console.log(`${width}px: home → Relatório do imóvel → nota fictícia → voltar`);
+  const previewExample = card.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
+  assert.match(await previewExample.locator('xpath=..').innerText(), /Em um exemplo fictício/);
+  await followTopicWithKeyboard(page, previewExample, '/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa', 'home → exemplo de retorno da prévia');
+  const caseSection = page.locator('section[aria-labelledby="relatorio-voltar-da-previa"]');
+  await caseSection.getByRole('heading', {name:'Volte da prévia e continue de onde parou',exact:true}).and(page.locator('h2#relatorio-voltar-da-previa:target')).waitFor({state:'visible'});
+  assert.equal(await caseSection.getByRole('link', {name:'abra os campos de evidências do Relatório do Imóvel',exact:true}).getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
+  assert.match(await caseSection.innerText(), /fechar ou recarregar.*não é salvo automaticamente/s);
+  await noOverflow(page, 'exemplo de retorno da prévia ' + width);
+  console.log(`${width}px: home → Relatório do imóvel → voltar → exemplo de retorno da prévia`);
 }
 
 async function postLeaseFromHome(page, width, scripts = true) {
@@ -1413,7 +1421,8 @@ async function homepage(page, width) {
   const visitNotes = appHighlight.getByRole('link', { name: 'registre as dúvidas no Relatório do imóvel', exact: true });
   const listingGuide = appHighlight.getByRole('link', { name: 'Prepare e revise um anúncio de imóvel', exact: true });
   const areaExample = appHighlight.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
-  for (const next of [visitLink, visitNotes, listingGuide, areaExample, networkCase, reviewLink]) {
+  const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
+  for (const next of [visitLink, visitNotes, previewExample, listingGuide, areaExample, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
