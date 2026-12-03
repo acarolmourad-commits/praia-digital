@@ -39,20 +39,20 @@ const deadline = setTimeout(() => { console.error('Report download test timed ou
         return label.top >= Math.max(0, headerBottom) && bounds.bottom <= innerHeight;
       });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-      const review = page.getByRole('link', {name:'Compare os anúncios com a ficha de referência',exact:true});
+      const review = page.getByRole('link', {name:'Compare os anúncios com a ficha de referência (abre em nova aba)',exact:true});
       assert.equal(await review.getAttribute('href'), '/apps/revisor-anuncios/#input-heading');
-      await review.press('Enter');
-      await page.waitForURL('**/apps/revisor-anuncios/#input-heading');
-      const reviewHeading = page.locator('#input-heading:target');
+      const [reviewPage] = await Promise.all([page.waitForEvent('popup'), review.press('Enter')]);
+      await reviewPage.waitForURL('**/apps/revisor-anuncios/#input-heading');
+      const reviewHeading = reviewPage.locator('#input-heading:target');
       assert.equal(await reviewHeading.innerText(), 'Ficha e versões do anúncio');
-      await page.waitForFunction(() => {
+      await reviewPage.waitForFunction(() => {
         const heading = document.querySelector('#input-heading:target');
         if (!heading) return false;
         const bounds = heading.getBoundingClientRect();
         return bounds.top >= 0 && bounds.bottom <= innerHeight;
       });
-      await page.goBack();
-      await page.waitForURL('**/apps/relatorio-imovel/#pending');
+      await reviewPage.close();
+      assert.equal(new URL(page.url()).hash, '#pending');
       await page.getByRole('link', {name:'Conferir a pauta de retorno'}).press('Enter');
       await page.waitForURL('**/#pauta-de-retorno');
       const copy = page.getByRole('button', {name:'Copiar pauta completa'});
