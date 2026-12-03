@@ -89,6 +89,41 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   });
   await noOverflow(page, `custos de aquisição ${width}px`);
   console.log(`${width}px: Custos de Compra → campo de aquisição, teclado e foco (JS ${activeJs})`);
+  const incomePath = '/apps/renda-para-financiar/#pd-app-title';
+  const income = page.locator('#res a[href="' + incomePath + '"]');
+  assert.equal(await income.count(), 1);
+  const result = page.locator('#res');
+  if (!activeJs) {
+    assert(await result.isHidden());
+    assert(await income.isHidden(), 'no shortcut without a comparison when JavaScript is off');
+    return;
+  }
+  await result.waitFor({state:'visible'});
+  assert(await income.isVisible(), 'the initial example is a valid result with a shortcut');
+  const price = page.locator('#valor');
+  const compare = page.getByRole('button', {name:'Comparar patrimônios',exact:true});
+  await page.waitForFunction(() => !document.querySelector('#rent-buy-form button[type="submit"]').disabled);
+  await price.fill('0');
+  assert(await result.isHidden() && await income.isHidden(), 'editing clears the stale comparison');
+  await compare.press('Enter');
+  await page.locator('#error-summary').waitFor({state:'visible'});
+  assert.equal(await price.getAttribute('aria-invalid'), 'true');
+  assert(await result.isHidden() && await income.isHidden(), 'an invalid comparison has no shortcut');
+  const fictitiousPrice = '610000';
+  await price.fill(fictitiousPrice);
+  await compare.press('Enter');
+  await result.waitFor({state:'visible'});
+  assert(await income.isVisible(), 'a valid custom comparison has the shortcut');
+  assert.equal(await income.innerText(), 'abra Renda para Financiar');
+  const hint = income.locator('xpath=..');
+  assert.match(await hint.innerText(), /informe manualmente.*entrada em percentual.*prazo em meses/);
+  assert.match(await hint.innerText(), /apenas principal e juros, sem seguros, tarifas, correção do saldo ou outros compromissos/);
+  await followTopicWithKeyboard(page, income, incomePath, 'comparação patrimonial → renda indicativa');
+  assert.match(await page.locator('h1#pd-app-title:target').innerText(), /Renda para Financiar/);
+  const incomingPrice = page.locator('#valor');
+  assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
+  assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
+  await noOverflow(page, 'renda indicativa após comparação ' + width);
 }
 
 async function financingExamplesFromTheme(page, width, activeJs = true) {
