@@ -72,7 +72,13 @@ class HomeAppRoutes(unittest.TestCase):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         extra = home.split('<details class="home-app-more">', 1)[1].split("</details>", 1)[0]
         self.assertRegex(extra, r"<summary>[^<]+</summary>")
-        self.assertIn('href="/apps/?objetivo=planejar#buscar-apps"', extra)
+        cost_tool = '/apps/custo-de-compra/#valor'
+        self.assertEqual(extra.count(f'href="{cost_tool}"'), 1)
+        self.assertIn(f'<a href="{cost_tool}">Some os custos de compra informados</a>', extra)
+        self.assertIn('href="/apps/guia-de-uso.html#comprar"', home)
+        self.assertIn('href="/apps/#objetivos-apps"', home)
+        cost_page = (ROOT / 'apps/custo-de-compra/index.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(cost_page).elements if attrs.get('id') == 'valor'], ['input'])
         self.assertIn('href="/apps/?objetivo=comparar#buscar-apps"', extra)
         self.assertIn('href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html"', extra)
 
