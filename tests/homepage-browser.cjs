@@ -591,6 +591,38 @@ async function visitNotesFromHome(page, width) {
   console.log(`${width}px: home → Relatório do imóvel → voltar → exemplo de retorno da prévia`);
 }
 
+async function visitQuestionFromHome(page, width, scripts = true) {
+  const mode = scripts ? '' : ' sem JavaScript';
+  const home = origin + '/';
+  const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
+  await page.goto(home);
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const previous = card.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
+  const next = card.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.match(await next.locator('xpath=..').innerText(), /Ficou dúvida sobre a vaga\?/);
+  await noOverflow(page, 'atalho para registrar a dúvida da vistoria na home ' + width + mode);
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement), 'Tab leva do exemplo da prévia ao exemplo de vistoria');
+  await followTopicWithKeyboard(page, next, guidePath, 'home → pergunta sobre a vaga' + mode);
+  const target = page.locator('#encaminhar-perguntas:target');
+  const heading = target.getByRole('heading', {name:'O que encaminhar ao proprietário depois da visita?',exact:true});
+  await heading.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const title = document.getElementById('encaminhar-perguntas-titulo');
+    const nav = document.querySelector('.pd-site-header');
+    return title && nav && title.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+  }, null, {timeout:8000});
+  assert.match(await target.innerText(), /A vaga vista na visita pertence a esta unidade\?.*origem da informação/s);
+  assert.equal(await target.getByRole('link', {name:'pendências da vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#pendencias-da-vistoria');
+  await noOverflow(page, 'exemplo de pergunta sobre a vaga ' + width + mode);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert(await next.isVisible());
+  console.log(`${width}px: home → pergunta sobre a vaga → voltar${mode}`);
+}
+
 async function postLeaseFromHome(page, width, scripts = true) {
   const mode = scripts ? '' : ' sem JS';
   await page.goto(origin + '/');
@@ -1879,7 +1911,8 @@ async function homepage(page, width) {
   const listingGuide = appHighlight.getByRole('link', { name: 'Prepare e revise um anúncio de imóvel', exact: true });
   const areaExample = appHighlight.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
   const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
-  for (const next of [visitLink, visitNotes, previewExample, listingGuide, areaExample, networkCase, reviewLink]) {
+  const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
+  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, listingGuide, areaExample, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -2567,6 +2600,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await visitQuestionFromHome(page, width, false);
           await retiredListingFromHome(page, width, false);
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
@@ -2637,6 +2671,7 @@ async function houseListing(page,width){
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
+        await visitQuestionFromHome(page, width);
         await revisitInspection(page, width);
         await inspectionQuestionGuide(page, width);
         await hostSafetyFromHome(page, width);
