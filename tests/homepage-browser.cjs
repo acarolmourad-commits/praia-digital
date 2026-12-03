@@ -124,8 +124,10 @@ async function financingExamplesFromTheme(page, width, activeJs = true) {
     await propertyValue.fill(inputs.valor);
     assert.equal(await propertyValue.getAttribute('aria-describedby'), null);
     assert(await incomeError.isHidden());
-    await calculateIncome.press('Enter');
+    const incomeUrl = page.url();
+    await period.press('Enter');
     await incomeError.waitFor({state:'visible'});
+    assert.equal(page.url(), incomeUrl, 'Enter in a numeric input does not navigate');
     assert.match(await incomeError.innerText(), /Informe prazo inteiro/);
     assert(await period.evaluate(el=>el===document.activeElement));
     assert.equal(await period.getAttribute('aria-describedby'), 'erro');
@@ -133,8 +135,12 @@ async function financingExamplesFromTheme(page, width, activeJs = true) {
     assert(await page.locator('#res').isHidden());
     await period.fill(inputs.prazo);
     assert.equal(await period.getAttribute('aria-describedby'), null);
-    await calculateIncome.press('Enter');
+    const percentage = page.locator('#pct');
+    await percentage.press('Control+Enter');
+    assert(await page.locator('#res').isHidden(), 'modified Enter does not calculate');
+    await percentage.press('Enter');
     await page.locator('#res').waitFor({state:'visible'});
+    assert.equal(page.url(), incomeUrl, 'calculation remains on the current page');
     assert(await incomeError.isHidden());
     baselines = await Promise.all(['#sac1','#price'].map(async id=>cents(await page.locator(id).innerText())));
     assert(baselines.every(v=>Number.isFinite(v)&&v>0));
