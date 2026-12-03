@@ -412,7 +412,10 @@ async function valueEstimatorWithoutJs(page, width) {
   assert(await result.locator('a[href="/apps/checklist-vistoria/#groups"]').isHidden());
   const fallback = page.getByRole('link', {name:'Consultar a tabela de referências históricas',exact:true});
   assert.match(await fallback.locator('xpath=..').innerText(), /Sem ele, o formulário não calcula/);
-  await followTopicWithKeyboard(page, fallback, '/apps/valor-imovel/#tabela-nota', 'Estimador sem JS → referências históricas');
+  assert.equal(await fallback.getAttribute('href'), '#tabela-nota');
+  await fallback.focus();
+  assert(await fallback.evaluate(el => el === document.activeElement), 'the native table fallback receives keyboard focus');
+  await Promise.all([page.waitForURL(origin + '/apps/valor-imovel/#tabela-nota'), page.keyboard.press('Enter')]);
   assert.match(await page.locator('#tabela-nota:target').innerText(), /não comprovam preços atuais/);
   await noOverflow(page, 'estimador sem JavaScript ' + width);
 }
