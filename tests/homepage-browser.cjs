@@ -408,6 +408,21 @@ async function postLeaseFromHome(page, width, scripts = true) {
     await pending.fill('Quando começou o desalinhamento?');
     assert.equal(await pending.inputValue(), 'Quando começou o desalinhamento?');
   }
+  const reverse = evidence.getByRole('link',{name:'veja um exemplo fictício de manutenção não emergencial (abre em nova aba)',exact:true});
+  assert.equal(await reverse.getAttribute('href'), demo + maintenance);
+  assert.equal(await reverse.getAttribute('target'),'_blank');
+  assert.match(await reverse.getAttribute('rel'), /\bnoopener\b/);
+  const [exampleTab] = await Promise.all([page.waitForEvent('popup'), reverse.press('Enter')]);
+  try {
+    await exampleTab.waitForURL(origin + demo + maintenance);
+    const example = exampleTab.locator(maintenance + ':target');
+    await example.getByRole('heading', {name:'Como resumir um pedido de manutenção não emergencial', exact:true}).waitFor({state:'visible'});
+    assert(await exampleTab.evaluate(() => window.opener === null));
+    assert.equal(page.url(), origin + '/apps/relatorio-imovel/#evidencias-da-visita');
+  } finally {
+    await exampleTab.close();
+  }
+  assert.equal(await pending.inputValue(), scripts ? 'Quando começou o desalinhamento?' : '');
   await noOverflow(page, 'Relatório no fluxo pós-locação ' + width + mode);
   console.log(`${width}px: home → tema Profissionais → duas demonstrações e Relatório${mode}`);
 }
