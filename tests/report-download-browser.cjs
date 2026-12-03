@@ -23,7 +23,33 @@ const deadline = setTimeout(() => { console.error('Report download test timed ou
       checklist.setDefaultTimeout(15000);
       const errors = [];
       checklist.on('pageerror', e => errors.push(e.message));
+      await checklist.addInitScript(() => {
+        if (location.pathname !== '/apps/checklist-vistoria/') return;
+        Object.defineProperty(window, 'localStorage', {
+          configurable: true,
+          get() { throw new DOMException('Disabled in the test', 'SecurityError'); },
+        });
+      });
       await checklist.goto('https://praia.digital/apps/checklist-vistoria/#pendencias-da-vistoria');
+      await checklist.getByText(/Modo sessão: não foi possível ler o armazenamento/).waitFor({state:'visible'});
+      const marked = checklist.locator('#groups').getByRole('button', {name:/Problema.*Vagas de garagem conforme anúncio/});
+      await marked.press('Enter');
+      assert.equal(await marked.getAttribute('aria-pressed'), 'true');
+      const stepsLink = checklist.getByRole('link', {name:'Veja como levar suas observações para o relatório do imóvel (abre em nova aba)',exact:true});
+      const directReport = checklist.getByRole('link', {name:'abra os campos do Relatório do imóvel (abre em nova aba)',exact:true});
+      assert.match(await stepsLink.locator('xpath=..').innerText(), /as marcações não são importadas/);
+      for (const [link, relative, anchor] of [[stepsLink, '/apps/guia-de-uso.html#vistoria-para-relatorio', 'vistoria-para-relatorio'], [directReport, '/apps/relatorio-imovel/#evidencias-da-visita', 'evidencias-da-visita']]) {
+        assert.equal(await link.getAttribute('href'), relative);
+        assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+        const [nextPage] = await Promise.all([checklist.waitForEvent('popup'), link.press('Enter')]);
+        await nextPage.waitForURL('https://praia.digital'+relative);
+        await nextPage.locator('#'+anchor+':target').waitFor({state:'visible'});
+        if (link === directReport) assert.equal(await nextPage.locator('#pending').inputValue(), '');
+        assert.equal(await marked.getAttribute('aria-pressed'), 'true');
+        assert.match(await checklist.locator('#visit-problems-list').innerText(), /Vagas de garagem conforme anúncio/);
+        await nextPage.close();
+      }
+      assert.equal(checklist.url(), 'https://praia.digital/apps/checklist-vistoria/#pendencias-da-vistoria');
       const openReport = checklist.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)',exact:true});
       const [page] = await Promise.all([checklist.waitForEvent('popup'), openReport.press('Enter')]);
       page.setDefaultTimeout(15000);
