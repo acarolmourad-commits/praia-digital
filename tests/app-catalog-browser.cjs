@@ -628,6 +628,9 @@ try{for(const width of [360,768,1280]){
   assert.ok(await page.locator('#form-calculo').isVisible());
   await overflow();
   const nextSteps=page.getByRole('navigation',{name:'Compare o próximo cenário da temporada'});
+  assert.match(await nextSteps.innerText(), /Exercício fictício:.*12 noites reservadas.*quatro estadias de três noites.*seis estadias de duas/s);
+  assert.match(await nextSteps.innerText(), /Custos operacionais anuais.*sem contá-las de novo.*Diária média — ADR.*não some a taxa de limpeza.*manualmente.*não como receita recebida/s);
+  assert.ok(await page.getByLabel('Custo de limpeza por reserva (R$)',{exact:true}).isVisible());
   for(const [ordinal,[name,target]] of [
     [/Projetar receita/, '/apps/simulador-roi-temporada/'],
     [/Comparar temporada/, '/apps/temporada-ou-anual/'],
@@ -640,6 +643,11 @@ try{for(const width of [360,768,1280]){
     await nextSteps.getByRole('link',{name}).press('Enter');
     assert.equal(new URL(page.url()).pathname,target);
     assert.ok(await page.locator('h1').isVisible(), target);
+    if(ordinal===0){
+      assert.ok(await page.getByLabel('Custos operacionais anuais (R$)',{exact:true}).isVisible());
+      assert.ok(await page.getByLabel('Diária média — ADR (R$)',{exact:true}).isVisible());
+      assert.match(await page.locator('#adr-help').innerText(), /sem somar uma taxa de limpeza cobrada à parte/);
+    }
   }
   await context.close();
   const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width,height:900}});
