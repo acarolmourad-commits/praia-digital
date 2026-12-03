@@ -1134,6 +1134,16 @@ async function seasonalComparisonFromHome(page, width) {
   await link.waitFor({state:'visible'});
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
   await noOverflow(page, 'home seasonal comparison shortcut ' + width);
+  const rental = more.getByRole('link', {name:'compare temporada e aluguel anual',exact:true});
+  const rentalPath = '/apps/temporada-ou-anual/#pd-app-title';
+  assert.match(await rental.locator('xpath=..').innerText(), /Para um mesmo mês hipotético, compare temporada e aluguel anual/);
+  await followTopicWithKeyboard(page, rental, rentalPath, 'home → temporada ou aluguel anual');
+  const rentalHeading = page.locator('h1#pd-app-title:target');
+  await rentalHeading.waitFor({state:'visible'});
+  assert.match(await rentalHeading.innerText(), /Temporada ou Aluguel Anual/);
+  assert.equal(await page.locator('#rental-comparison-form label[for="anual"]').innerText(), 'Receita bruta do contrato anual neste mês (R$)');
+  await page.goto(origin + '/');
+  await more.locator('summary').press('Enter');
   await followTopicWithKeyboard(page, link, path, 'home → months of seasonality');
   const target = page.locator('#meses-de-temporada:target');
   await target.getByRole('heading', {name:'Separe um mês de alta procura de um mês de baixa',exact:true}).waitFor({state:'visible'});
