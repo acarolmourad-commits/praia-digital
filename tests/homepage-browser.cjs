@@ -1523,6 +1523,9 @@ async function homepage(page, width) {
     await card.focus();
     assert.equal(await card.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
     assert((await card.boundingBox()).height >= 44);
+    if (route.href === '/temas/encontrar-imovel.html') {
+      assert.equal(await card.locator('p').innerText(), 'Defina critérios de busca ou consulte o checklist da visita.');
+    }
     if (route.href === '/temas/profissionais-e-empresas.html') {
       assert.match(await card.innerText(), /preparar e revisar anúncios na Oficina gratuita/);
     }
@@ -1534,6 +1537,11 @@ async function homepage(page, width) {
     await page.waitForURL(origin + route.href);
     assert.equal(await page.locator('h1').innerText(), route.title);
     await noOverflow(page, route.href + ' ' + width);
+    if (route.href === '/temas/encontrar-imovel.html') {
+      const buyer = page.locator('#imoveis');
+      assert.equal(await buyer.getByRole('link', {name:'Veja um exercício fictício de perfil de compra',exact:true}).getAttribute('href'), '/blog/assistente-virtual-compradores-litoral-2026.html#exercicio-perfil-de-compra');
+      assert.equal(await buyer.getByRole('link', {name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#perguntas-da-visita');
+    }
     if (route.href === '/temas/profissionais-e-empresas.html') {
       const theme = origin + route.href;
       if (width === 320 || width === 390) {
@@ -2090,7 +2098,9 @@ async function houseListing(page,width){
         await page.goto(origin + '/');
         const buyerTheme = '/temas/encontrar-imovel.html';
         const buyerExercise = '/blog/assistente-virtual-compradores-litoral-2026.html#exercicio-perfil-de-compra';
-        await page.locator('.topic-card[href="' + buyerTheme + '"]').press('Enter');
+        const buyerCard = page.locator('.topic-card[href="' + buyerTheme + '"]');
+        assert.equal(await buyerCard.locator('p').innerText(), 'Defina critérios de busca ou consulte o checklist da visita.');
+        await buyerCard.press('Enter');
         await page.waitForURL(origin + buyerTheme);
         const exercise = page.locator('#imoveis').getByRole('link',{name:'Veja um exercício fictício de perfil de compra',exact:true});
         assert.equal(await exercise.getAttribute('href'), buyerExercise);
