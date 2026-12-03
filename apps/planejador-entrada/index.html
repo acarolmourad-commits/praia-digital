@@ -56,7 +56,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <label for="mensal">Aporte ao final de cada mês (R$)</label><input id="mensal" type="number" min="0" max="1000000000" step="0.01" value="2500">
 <label for="rend">Rendimento efetivo mensal hipotético (% a.m.)</label><input id="rend" type="number" min="0" max="100" step="0.01" value="0">
 <p>Limites técnicos: valores monetários até R$ 1 bilhão, entrada de 0% a 100%, rendimento de 0% a 100% ao mês e horizonte de 1.200 meses. Esses limites não representam condições de mercado. Este modelo não simula perdas ou taxas negativas.</p>
-<button type="submit" id="calcular">Planejar minha entrada</button><p id="erro" role="alert" hidden></p>
+<button type="submit" id="calcular" disabled>Planejar minha entrada</button><p id="erro" role="alert" hidden></p>
 <noscript><p>Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.</p></noscript>
 <div class="res" id="res" role="region" aria-labelledby="resultado-planejamento" aria-live="polite" tabindex="-1" hidden>
 <h2 id="resultado-planejamento">Resultado do planejamento</h2>
@@ -86,7 +86,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <p>O planejador estima quanto tempo falta para juntar a entrada. Para comparar parcelas e juros sobre o saldo financiado, use o <a href="/apps/calculadora-financiamento/">simulador SAC e Price</a>. Confira também os <a href="/apps/custo-de-compra/">custos de compra</a>. Para outro tipo de planejamento, consulte a <a href="/apps/calculadora-consorcio/">calculadora de consórcio</a>, sem presumir data de contemplação.</p>
 <p>Explore também o <a href="/bairros/">índice de bairros</a>, <a href="/bairros/santos/index.html">Santos</a>, <a href="/bairros/guaruja/index.html">Guarujá</a> e <a href="/bairros/sao-sebastiao/index.html">São Sebastião</a>.</p>
 </div></main>
-<script src="/apps/planejador-entrada/calculadora.js?v=66e6cf233744"></script>
+<script src="/apps/planejador-entrada/calculadora.js?v=d5306f90c701"></script>
 
 <!-- Praia Digital Apps: rede de interlinks -->
 
