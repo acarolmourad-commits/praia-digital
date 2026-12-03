@@ -1040,6 +1040,30 @@ async function occupancyFromHostingTopic(page, width, activeJs = true) {
   console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
 }
 
+async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const guidePath = '/apps/guia-de-uso.html#comprar';
+  const routes = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo'});
+  await followTopicWithKeyboard(page, routes.getByRole('link', {name:'Planejar a compra',exact:true}), guidePath, 'home → guia de orçamento');
+  const step = page.locator('#comprar:target .guide-steps li').filter({has:page.getByRole('heading', {name:'Monte o orçamento completo',exact:true})});
+  assert.match(await step.innerText(), /“Meta da entrada”.*mesmo preço de referência.*“Soma dos custos informados”/s);
+  assert.match(await step.innerText(), /sem lançar os custos de compra no campo de entrada.*marque-o como pendente e confira com os responsáveis/s);
+  await noOverflow(page, 'guia de orçamento ' + width);
+  await followTopicWithKeyboard(page, step.getByRole('link', {name:'Planejador de entrada',exact:true}), '/apps/planejador-entrada/', 'guia → Planejador de entrada');
+  assert.equal((await page.locator('#meta').locator('xpath=../th').textContent()).trim(), 'Meta da entrada');
+  if (activeJs) {
+    await page.locator('#valor').fill('500000');
+    await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).press('Enter');
+    await page.locator('#meta').waitFor({state:'visible'});
+  }
+  await page.goto(origin + guidePath);
+  await followTopicWithKeyboard(page, step.getByRole('link', {name:'Calculador de custos de compra',exact:true}), '/apps/custo-de-compra/', 'guia → custos de compra');
+  assert.match(await page.locator('#total').locator('xpath=../strong').textContent(), /^Soma dos custos informados:$/);
+  assert.equal(await page.locator('#valor').inputValue(), '', 'the costs app does not receive the previous reference price');
+  await noOverflow(page, 'custos de compra separados ' + width);
+  console.log(`${width}px: home → guia separa entrada e custos em dois apps (JS ${activeJs})`);
+}
+
 async function downPaymentResultFocus(page, width) {
   await page.goto(origin + '/apps/guia-de-uso.html#comprar');
   const path = '/apps/planejador-entrada/';
@@ -1311,6 +1335,7 @@ async function homepage(page, width) {
     await postLeaseFromHome(page, width);
     if (width === 390) {
       await financingExamplesFromTheme(page, width);
+      await separatePurchaseBudgetFromHome(page, width);
       await retiredListingFromHome(page, width);
     }
     await buyingAppsFromHome(page, width);
@@ -1734,6 +1759,7 @@ async function houseListing(page,width){
           await parkingAndCheckinFromHostingTopic(page, width);
           await beddingQuestion(page, width);
           await financingExamplesFromTheme(page, width, false);
+          await separatePurchaseBudgetFromHome(page, width, false);
           await retiredListingFromHome(page, width, false);
           await incomeCalculatorFromHome(page, width, false);
           await checklistExportFromHome(page, width, false);
