@@ -303,6 +303,20 @@ async function buyingAppsFromHome(page, width) {
   const nextInputs = await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value])));
   assert.deepEqual(nextInputs, { ...initialInputs, estado: '0.85' }, 'only the state of conservation changes');
   await noOverflow(page, `estimador com seleção e resultado ${width}px`);
+  const areaHelp = form.locator('#area-ajuda').getByRole('link',{name:'Veja qual medida usar antes de estimar',exact:true});
+  await area.focus();
+  await page.keyboard.press('Tab');
+  assert(await areaHelp.evaluate(el=>el===document.activeElement), 'the field is followed by its area guide link');
+  await followTopicWithKeyboard(page, areaHelp, '/apps/guia-de-uso.html#conferir-metragem', 'Estimador → qual metragem usar');
+  const areaGuide = page.locator('aside#conferir-metragem:target');
+  await areaGuide.getByRole('heading',{name:'Qual metragem usar para comparar dois imóveis?',exact:true}).waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const target = document.querySelector('#conferir-metragem');
+    const rect = target.querySelector('h3').getBoundingClientRect();
+    const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return document.activeElement===target && rect.top>=headerBottom && rect.bottom<=innerHeight;
+  });
+  await noOverflow(page, 'guia de metragem ' + width);
   console.log(`${width}px: home → Comprar e investir → Comparador e Estimador por teclado, sem transbordo`);
 }
 
