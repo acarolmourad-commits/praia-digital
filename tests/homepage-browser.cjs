@@ -1394,6 +1394,15 @@ async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, step.getByRole('link', {name:'Calculador de custos de compra',exact:true}), '/apps/custo-de-compra/', 'guia → custos de compra');
   assert.match(await page.locator('#total').locator('xpath=../strong').textContent(), /^Soma dos custos informados:$/);
   assert.equal(await page.locator('#valor').inputValue(), '', 'the costs app does not receive the previous reference price');
+  const otherCosts = page.getByLabel('Outros custos informados, ainda não incluídos acima (R$)', {exact:true});
+  const otherHelp = page.locator('#outros-ajuda');
+  const calculateCosts = page.getByRole('button', {name:'Somar custos informados',exact:true});
+  assert.equal(await otherHelp.count(), 1);
+  assert.equal(await otherHelp.innerText(), 'Inclua só custos pontuais da aquisição que ainda não foram informados. Mantenha IPTU e condomínio no orçamento recorrente.');
+  assert.equal(await otherCosts.getAttribute('aria-describedby'), 'outros-ajuda');
+  await page.locator('#banco').focus();
+  await page.keyboard.press('Tab');
+  assert(await otherCosts.evaluate(el => el === document.activeElement));
   await noOverflow(page, 'custos de compra separados ' + width);
   const plannerPath = '/apps/planejador-entrada/#pd-app-title';
   const plannerLink = page.locator('main').getByRole('link', {name:'planejador de entrada',exact:true});
@@ -1402,9 +1411,16 @@ async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
   let closingCosts;
   const money = value => Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
   if (activeJs) {
-    const sample = {valor:referencePrice, itbi:'2500', escritura:'1000', registro:'1500', banco:'600', outros:'400'};
+    const sample = {valor:referencePrice, itbi:'2500', escritura:'1000', registro:'1500', banco:'600'};
     for (const [id, value] of Object.entries(sample)) await page.locator('#' + id).fill(value);
-    await page.getByRole('button', {name:'Somar custos informados',exact:true}).press('Enter');
+    await calculateCosts.press('Enter');
+    await page.locator('#erro').waitFor({state:'visible'});
+    assert(await otherCosts.evaluate(el => el === document.activeElement));
+    assert.equal(await otherCosts.getAttribute('aria-describedby'), 'outros-ajuda erro');
+    await otherCosts.fill('400');
+    assert(await page.locator('#erro').isHidden());
+    assert.equal(await otherCosts.getAttribute('aria-describedby'), 'outros-ajuda');
+    await calculateCosts.press('Enter');
     await page.locator('#total').waitFor({state:'visible'});
     closingCosts = money(await page.locator('#total').innerText());
     assert.equal(closingCosts, 6000);
