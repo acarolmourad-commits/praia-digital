@@ -1330,7 +1330,42 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const target = page.locator('#meses-de-temporada:target');
   await target.getByRole('heading', {name:'Separe um mês de alta procura de um mês de baixa',exact:true}).waitFor({state:'visible'});
   assert.equal(await target.locator('a[href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo"]').count(), 1);
-  assert.match(await target.innerText(), /não como entrada direta desse cálculo/);
+  const seasonalText = await target.innerText();
+  assert.match(seasonalText, /não como entrada direta desse cálculo/);
+  assert.match(seasonalText, /12 meses da mesma acomodação.*calendário menos os bloqueios.*inclui as noites que foram reservadas.*não há percentual para usar/s);
+  assert.match(seasonalText, /Recorte fictício:.*13 de 30 noites, cerca de 43,3%, não 45%.*não para o ano.*em vez de presumir zero.*não transferem valores/s);
+  await noOverflow(page, 'guia de ocupação anual ' + width);
+  if (!activeJs || width === 390) {
+    const centralPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+    await followTopicWithKeyboard(page, target.getByRole('link', {name:'calculadora de ocupação do período',exact:true}), centralPath, 'guia de temporada → ocupação');
+    const section = page.locator('#ocupacao-do-periodo:target');
+    const result = section.locator('#periodo-resultado');
+    const submit = section.getByRole('button', {name:'Calcular ocupação do período',exact:true});
+    if (activeJs) {
+      for (const [blocked, reserved, available, percentage] of [[10, 8, 20, '40%'], [20, 5, 10, '50%']]) {
+        await section.getByLabel('Noites do período', {exact:true}).fill('30');
+        await section.getByLabel('Noites bloqueadas', {exact:true}).fill(String(blocked));
+        await section.getByLabel('Noites reservadas', {exact:true}).fill(String(reserved));
+        await submit.press('Enter');
+        assert.equal(await result.textContent(), 'Noites disponíveis para venda: ' + available + '. Noites reservadas: ' + reserved + '. Ocupação do período: ' + percentage + '.');
+      }
+      await section.getByLabel('Noites reservadas', {exact:true}).fill('0');
+      await section.getByLabel('Noites bloqueadas', {exact:true}).fill('30');
+      await submit.press('Enter');
+      assert.match(await result.textContent(), /A ocupação fica sem base de cálculo/);
+    } else {
+      assert(await submit.isDisabled());
+      assert.match(await section.locator('noscript p').innerText(), /subtraia as noites bloqueadas do total.*porcentagem fica indefinida/s);
+    }
+    await page.goto(origin + path);
+    await followTopicWithKeyboard(page, target.getByRole('link', {name:'Simulador de ROI de temporada',exact:true}), '/apps/simulador-roi-temporada/#roi-form-title', 'guia de temporada → ROI anual');
+    const annualNights = page.getByLabel('Noites disponíveis por ano', {exact:true});
+    const occupancy = page.getByLabel('Ocupação das noites disponíveis (%)', {exact:true});
+    assert.equal(await annualNights.inputValue(), await annualNights.getAttribute('value'));
+    assert.equal(await occupancy.inputValue(), await occupancy.getAttribute('value'));
+    await noOverflow(page, 'ROI anual sem transferência ' + width);
+    console.log(width + 'px: home → guia de ocupação → Central e ROI (JS ' + activeJs + ')');
+  }
   await page.goto(origin + '/');
   await more.locator('summary').press('Enter');
   const correction = more.getByRole('link', {name:'Veja como corrigir o preenchimento',exact:true});
