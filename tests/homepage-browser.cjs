@@ -1466,12 +1466,13 @@ async function homepage(page, width) {
   const cardContact = page.locator('#guias article.card').filter({has:page.getByRole('heading', {name:'Dúvidas sobre serviços',exact:true})}).getByRole('link', {name:'Abrir rascunho de e-mail →',exact:true});
   const footerContact = page.getByRole('link', {name:'Falar com a equipe por e-mail',exact:true});
   assert.match(await cardContact.locator('xpath=..').innerText(), /O link abre um rascunho; nada é enviado automaticamente/);
-  for (const [link, subject] of [[cardContact, 'Central Stays - dúvidas sobre serviços'], [footerContact, 'Central Stays - apoio profissional']]) {
+  const contactSubject = 'Contato — Central Stays: ferramentas para anfitriões | Praia Digital';
+  for (const [link, body] of [[cardContact, "Olá, acessei a Central Stays da Praia Digital e quero informações sobre os serviços."], [footerContact, "Olá, quero conhecer os serviços para anfitriões da Praia Digital."]]) {
     assert(await link.isVisible());
     const email = new URL(await link.getAttribute('href'));
     assert.equal(email.protocol, 'mailto:');
     assert.equal(email.pathname, 'comercial@praia.digital');
-    assert.deepEqual([...email.searchParams], [['subject', subject]]);
+    assert.deepEqual([...email.searchParams], [['subject', contactSubject], ['body', body]]);
     assert.equal(await link.getAttribute('target'), null);
   }
   const faqQuestion = page.locator('#faq details').filter({has:page.getByText('Como contratar um serviço?', {exact:true})});
