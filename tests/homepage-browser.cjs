@@ -1549,6 +1549,31 @@ async function occupancyFromHostingTopic(page, width, activeJs = true) {
   console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
 }
 
+async function estimatorVisitCaseFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const purchase = more.locator('ul[aria-labelledby="home-paths-compra"]');
+  const casePath = '/cases.html#caso-estimador-vistoria';
+  const next = purchase.getByRole('link', {name:'Veja como abrir a vistoria sem perder a simulação',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await page.locator('a[href="' + casePath + '"]').isHidden());
+  await more.locator('summary').press('Enter');
+  const first = purchase.getByRole('link', {name:'Veja no exercício fictício como comparar cidades e estimar um imóvel',exact:true});
+  assert.equal(await first.getAttribute('href'), '/cases.html#caso-cidade-e-imovel-ficticio');
+  assert.equal(await page.locator('a[href="' + casePath + '"]').count(), 1);
+  await next.waitFor({state:'visible'});
+  await first.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement), 'the new case follows the first purchase exercise');
+  await noOverflow(page, 'home → caso da vistoria ' + width);
+  await followTopicWithKeyboard(page, next, casePath, 'home → caso do Estimador ' + width);
+  const target = page.locator('#caso-estimador-vistoria:target');
+  await target.getByRole('heading', {name:'Do Estimador à vistoria sem perder a simulação',exact:true}).waitFor({state:'visible'});
+  assert.match(await target.innerText(), /outra aba.*aba original.*não são transferidos/s);
+  assert.equal(await target.getByRole('link', {name:'Conferir o percurso no Estimador de Valor',exact:true}).getAttribute('href'), '/apps/valor-imovel/');
+  console.log(`${width}px: home → caso da vistoria sem perder a simulação (JS ${activeJs})`);
+}
+
 async function estimatorVisitCaseFromGuide(page, width, activeJs = true) {
   await page.goto(origin + '/apps/guia-de-uso.html#comprar');
   const step = page.locator('#comprar:target .guide-steps li').filter({
@@ -2034,6 +2059,7 @@ async function homepage(page, width) {
     assert.match(await target.innerText(), /Exercício com dados fictícios/);
     await noOverflow(page, `exercício fictício de compra ${width}px`);
     console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
+    await estimatorVisitCaseFromHome(page, width);
     await incomeCalculatorFromHome(page, width);
     await checklistExportFromHome(page, width);
     if (width === 390) {
@@ -2423,6 +2449,7 @@ async function houseListing(page,width){
           await financingExamplesFromTheme(page, width, false);
           await separatePurchaseBudgetFromHome(page, width, false);
           await estimatorVisitCaseFromGuide(page, width, false);
+          await estimatorVisitCaseFromHome(page, width, false);
           await retiredListingFromHome(page, width, false);
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
