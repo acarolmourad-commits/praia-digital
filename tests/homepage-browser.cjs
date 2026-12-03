@@ -927,6 +927,36 @@ async function marketplaceAffiliateSwitch(page, width) {
     assert.match(dialogs[1], /afiliado de 0 a 100%/);
     assert.equal(await result.isVisible(), false);
     console.log(`${width}px: comissão TikTok oculta não bloqueia Shopee`);
+    await platform.selectOption('shopee');
+    const salePrice = page.getByLabel('Preço de venda (R$)', {exact:true});
+    const saleDetail = result.getByRole('row').filter({hasText:'Preço de venda'});
+    const platformFee = page.locator('#kTaxa');
+    await salePrice.fill('79.99');
+    await calculate.press('Enter');
+    await result.waitFor({state:'visible'});
+    assert.match(await saleDetail.innerText(), /R\$ 79,99/);
+    assert.equal(await platformFee.innerText(), 'R$ 20,50');
+
+    await salePrice.fill('79.999');
+    assert(await salePrice.evaluate(el=>el.validity.stepMismatch));
+    await calculate.press('Enter');
+    assert(await result.isHidden(), 'a sub-cent price must not show a rounded or stale result');
+    assert.equal(await page.locator('#detalheBody tr').count(), 0);
+    assert.equal(await platformFee.textContent(), '');
+    assert.equal(await salePrice.getAttribute('aria-invalid'), 'true');
+    assert.equal(await salePrice.getAttribute('aria-describedby'), 'calc-status');
+    assert(await salePrice.evaluate(el=>el===document.activeElement));
+    assert.match(await page.locator('#calc-status').innerText(), /preço de venda em centavos.*Nenhum resultado foi calculado/);
+    assert.equal(dialogs.length, 2, 'Shopee explains invalid price inline; TikTok dialogs are unchanged');
+
+    await salePrice.fill('80.00');
+    assert.equal(await salePrice.getAttribute('aria-invalid'), null);
+    assert.equal(await salePrice.getAttribute('aria-describedby'), null);
+    await calculate.press('Enter');
+    await result.waitFor({state:'visible'});
+    assert.match(await saleDetail.innerText(), /R\$ 80,00/);
+    assert.equal(await platformFee.innerText(), 'R$ 27,20');
+    console.log(`${width}px: Shopee rejeita fração de centavo e preserva ambas as faixas`);
   } finally {
     page.off('dialog', recordDialog);
   }
