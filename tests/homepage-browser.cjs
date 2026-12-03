@@ -1191,7 +1191,7 @@ async function catalogObjectivesFromHome(page, width) {
   assert.match(await page.locator('h1#pd-app-title').innerText(), /Shopee|Precificação/i);
 }
 
-async function seasonalComparisonFromHome(page, width) {
+async function seasonalComparisonFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
   assert.equal(await more.getAttribute('open'), null);
@@ -1220,6 +1220,37 @@ async function seasonalComparisonFromHome(page, width) {
   await rentalHeading.waitFor({state:'visible'});
   assert.match(await rentalHeading.innerText(), /Temporada ou Aluguel Anual/);
   assert.equal(await page.locator('#rental-comparison-form label[for="anual"]').innerText(), 'Receita bruta do contrato anual neste mês (R$)');
+  let gross = 0, sold = 0;
+  const amount = text => Number(text.replace(/[^\d,]/g, '').replace(',', '.'));
+  if (activeJs) {
+    for (const [nights, diary] of [[2, 100], [6, 500]]) {
+      await page.locator('#diaria').fill(String(diary));
+      await page.locator('#noites').fill(String(nights));
+      await page.getByRole('button', {name:'Comparar modelos',exact:true}).press('Enter');
+      await page.locator('#bt').waitFor({state:'visible'});
+      gross += amount(await page.locator('#bt').innerText());
+      sold += nights;
+    }
+    assert.equal(gross, 3200);
+  }
+  const adrPath = '/apps/simulador-roi-temporada/#adr';
+  const adrLink = page.getByRole('link', {name:'campo Diária média — ADR no Simulador de ROI',exact:true});
+  const method = page.getByRole('heading', {name:'Limitações e próximos passos',exact:true}).locator('xpath=..');
+  assert.match(await method.innerText(), /sem a limpeza cobrada à parte.*noites ocupadas.*Não faça a média simples/s);
+  await followTopicWithKeyboard(page, adrLink, adrPath, 'comparador mensal → diária média anual');
+  const adr = page.getByLabel('Diária média — ADR (R$)', {exact:true});
+  assert(await adr.evaluate(el => el.matches(':target') && el === document.activeElement));
+  assert.equal(await adr.inputValue(), await adr.getAttribute('value'), 'the link does not transfer values');
+  if (activeJs) {
+    // The fictitious year has no other bookings: the two simulated months contribute the eight occupied nights.
+    await adr.fill(String(gross / sold));
+    await page.locator('#noites').fill('16');
+    await page.locator('#ocup').fill(String(sold / 16 * 100));
+    await page.getByRole('button', {name:'Calcular rentabilidade',exact:true}).press('Enter');
+    await page.locator('#rBruta').waitFor({state:'visible'});
+    assert.equal(amount(await page.locator('#rBruta').innerText()), gross);
+  }
+  await noOverflow(page, 'diária média anual ' + width);
   await page.goto(origin + '/');
   await more.locator('summary').press('Enter');
   await followTopicWithKeyboard(page, link, path, 'home → months of seasonality');
@@ -2101,7 +2132,7 @@ async function houseListing(page,width){
           await inventoryLabFromHome(page, width, false);
           await roiKeyboardWithoutReload(page, width, false);
           await downPaymentWithoutJs(page);
-          await seasonalComparisonFromHome(page, width);
+          await seasonalComparisonFromHome(page, width, false);
           await catalogObjectivesFromHome(page, width);
         }
         await page.close();
