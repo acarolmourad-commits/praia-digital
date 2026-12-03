@@ -1,9 +1,8 @@
-/* Litoral Prime Imóveis — dataset inicial + busca + CTA WhatsApp */
+/* Litoral Prime Imóveis — dataset inicial + busca + contato por e-mail */
 (function () {
-  const WHATSAPP_NUMBER = '5511954346288';
 
-  function waLink(message) {
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message || '')}`;
+  function contactEmailLink(message) {
+    return `mailto:comercial@praia.digital?subject=Consulta%20sobre%20im%C3%B3vel&body=${encodeURIComponent(message || '')}`;
   }
 
   const detailUrl = (p) => p.slug.startsWith('../')
@@ -20,18 +19,100 @@
         <p class="property-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
           <meta itemprop="priceCurrency" content="BRL">
           <meta itemprop="price" content="${priceNumber(p.price)}">
-          <link itemprop="availability" href="https://schema.org/InStock">
+          ${p.availabilityUnconfirmed ? '' : '<link itemprop="availability" href="https://schema.org/InStock">'}
           <span>${escapeHtml(p.price)}</span>
         </p>
         <p class="property-meta">${p.bedrooms != null && p.bedrooms !== '' ? `${escapeHtml(p.bedrooms)} quartos · ` : ''}${escapeHtml(p.area)}</p>
         <p class="property-meta">${escapeHtml((p.tags||[]).join(', '))}</p>
-        ${p.contactEmail ? `<a class="btn-secondary" href="mailto:${escapeHtml(p.contactEmail)}?subject=${encodeURIComponent('Interesse: ' + p.title)}">Consultar por e-mail</a>` : `<a class="btn-whatsapp" href="${waLink(`Olá! Tenho interesse no imóvel: ${p.title} — ${p.price} — ${p.locationLabel || p.city}. ${new URL(detailUrl(p), 'https://praia.digital/').href} Pode me enviar mais detalhes?`)}" target="_blank" rel="noopener">Conversar no WhatsApp</a>`}
+        ${p.detailsOnly ? '' : (p.contactEmail ? `<a class="btn-secondary" href="mailto:${escapeHtml(p.contactEmail)}?subject=${encodeURIComponent('Interesse: ' + p.title)}">Consultar por e-mail</a>` : `<a class="btn-whatsapp" href="${contactEmailLink(`Olá! Tenho interesse no imóvel: ${p.title} — ${p.price} — ${p.locationLabel || p.city}. ${new URL(detailUrl(p), 'https://praia.digital/').href} Pode me enviar mais detalhes?`)}" target="_blank" rel="noopener">Consultar por e-mail</a>`)}
         <a class="btn-secondary" href="${detailUrl(p)}">Ver detalhes</a>
       </div>
     </article>
   `;
   
   const properties = [
+{
+  "id": 24,
+  "title": "Apartamento mobiliado de 65 m² na Chácara Vista Linda, Bertioga",
+  "slug": "apartamento-chacara-vista-linda-65m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Chácara Vista Linda",
+  "type": "Venda",
+  "price": "R$ 298.000",
+  "bedrooms": "2",
+  "area": "65 m² de área útil",
+  "image": "https://praia.digital/assets/apartamento-chacara-vista-linda-65m2/01.webp",
+  "tags": [
+    "Mobiliado",
+    "Sacada",
+    "1 vaga"
+  ],
+  "description": "Apartamento mobiliado à venda por R$ 298.000 na Chácara Vista Linda, em Bertioga. São 65 m² de área útil, dois quartos, um banheiro, uma vaga e sacada.",
+  "contactEmail": "comercial@praia.digital",
+  "availabilityUnconfirmed": true
+},
+{
+  "id": 23,
+  "title": "Apartamento de 77 m² na Vista Linda com sacada e vista para o mar",
+  "slug": "apartamento-vista-linda-77m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Vista Linda",
+  "type": "Venda",
+  "price": "R$ 425.000",
+  "bedrooms": "2",
+  "area": "77 m²",
+  "image": "https://praia.digital/assets/apartamento-vista-linda-77m2/01-vista-mar.webp",
+  "tags": [
+    "Porteira fechada",
+    "Condomínio frente mar",
+    "Sacada com vista para o mar",
+    "1 vaga fixa",
+    "Aceita financiamento bancário"
+  ],
+  "description": "Apartamento de 77 m² à venda por R$ 425.000 na Vista Linda, em Bertioga. Dois quartos, sacada com vista para o mar e uma vaga fixa. Venda com os móveis incluídos. Aceita financiamento bancário.",
+  "contactEmail": "comercial@praia.digital"
+},
+{
+  "id": 22,
+  "title": "Apartamento de 2 dormitórios no Vicente de Carvalho II (SAOC)",
+  "slug": "apartamento-vicente-carvalho-ii-saoc-45m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Vicente de Carvalho II (SAOC)",
+  "type": "Venda",
+  "price": "R$ 235.000",
+  "bedrooms": "2",
+  "area": "45 m² de área útil",
+  "image": "https://praia.digital/assets/apartamento-vicente-carvalho-ii-saoc-45m2/01-ambiente-duas-janelas.webp",
+  "tags": [
+    "2 dormitórios",
+    "1 banheiro",
+    "Sala integrada à cozinha",
+    "Sem financiamento bancário"
+  ],
+  "description": "Apartamento à venda por R$ 235.000 no Vicente de Carvalho II (SAOC), em Bertioga. 45 m² de área útil, 2 dormitórios, 1 banheiro e sala integrada à cozinha. Não aceita financiamento bancário.",
+  "availabilityUnconfirmed": true,
+  "detailsOnly": true
+},
+{
+  "id": 21,
+  "title": "Casa tipo sobrado com 2 dormitórios no Indaiá",
+  "slug": "sobrado-indaia-94m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Indaiá",
+  "type": "Venda",
+  "price": "R$ 1.500.000",
+  "bedrooms": "2",
+  "area": "94,36 m² construídos",
+  "image": "https://praia.digital/assets/sobrado-indaia-94m2/01-varanda-terrea-jardim.webp",
+  "tags": [
+    "Sobrado",
+    "1 banheiro e 1 lavabo",
+    "Varanda com churrasqueira",
+    "Quintal"
+  ],
+  "description": "Sobrado à venda em Indaiá, Bertioga, por R$ 1.500.000. São 2 dormitórios, 94,36 m² construídos, 92,96 m² de terreno e varanda com churrasqueira.",
+  "availabilityUnconfirmed": true
+},
 {
   "id": 20,
   "title": "Casa com edícula no Indaiá: 7 quartos e 5 suítes",
@@ -179,7 +260,7 @@
         "slug": "apartamento-indaia-88m2",
         "city": "Bertioga",
         "type": "Venda",
-        "price": "R$ 950.000",
+        "price": "R$ 850.000",
         "bedrooms": "2",
         "area": "88 m² úteis",
         "image": "https://praia.digital/assets/apartamento-indaia-88m2/IMG_0142.jpeg",
@@ -189,9 +270,10 @@
                 "2 vagas",
                 "100% mobiliado",
                 "Vista para o mar",
-                "Lazer no condomínio"
+                "Lazer no condomínio",
+                "Preço à vista"
         ],
-        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 950.000. Fotos reais e cenários ilustrativos."
+        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 850.000,00 à vista. Fotos reais e cenários ilustrativos."
 },
       {
         "id": 12,

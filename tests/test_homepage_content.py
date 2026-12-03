@@ -10,6 +10,16 @@ class Tags(HTMLParser):
     def handle_starttag(self,tag,attrs): self.tags.append((tag,dict(attrs)))
 class HomepageContent(unittest.TestCase):
     def setUp(self): self.html=(ROOT/'index.html').read_text(); self.tags=Tags(self.html).tags
+    def test_profile_demo_destinations(self):
+        demo = ROOT / 'assets/ferramentas/recomendacao-automatica-imoveis-litoral-2026.html'
+        links = {attrs.get('href') for tag, attrs in Tags(demo.read_text()).tags if tag == 'a'}
+        self.assertTrue({'/imoveis.html', '/parcerias-litoral-paulista.html', '/apps/',
+                         '/apps/comparador-cidades/#ranking-title'} <= links)
+        for broken in ('imoveis', 'parcerias-litoral-paulista.html'):
+            self.assertNotIn(broken, links)
+        comparator = Tags((ROOT / 'apps/comparador-cidades/index.html').read_text())
+        self.assertTrue(any(attrs.get('id') == 'ranking-title' for _, attrs in comparator.tags))
+
     def test_search_and_landmark(self):
         form=next(a for t,a in self.tags if t=='form' and a.get('id')=='smartsearch')
         self.assertEqual(form['action'],'/imoveis.html'); self.assertEqual(form['method'],'get')
@@ -19,8 +29,11 @@ class HomepageContent(unittest.TestCase):
     def test_navigation_paths_and_products(self):
         ids={a['id'] for t,a in self.tags if 'id' in a}
         for ident in ['imoveis','analise','central-airbnb-booking','produtos-comparacao']: self.assertIn(ident,ids)
-        for slug in ['airbnb-booking','pricelabs']: self.assertIn('/interesse.html?produto='+slug,self.html)
-        for price in ['R$ 39 / imóvel / mês','R$ 97 / pacote','R$ 499 / anúncio / plataforma','R$ 79/mês','R$ 249/mês','R$ 799/mês']: self.assertIn(price,self.html)
+        details=(ROOT/'temas/airbnb-e-temporada.html').read_text()
+        for slug in ['airbnb-booking','pricelabs']: self.assertIn('/interesse.html?produto='+slug,details)
+        self.assertNotRegex(self.html, r'R\$\s*\d')
+        for path in ['/entrega-kit-temporada.html', '/entrega-descricoes-ia.html', '/servicos/anuncios-airbnb-booking.html', '/planos.html']:
+            self.assertIn(f'href="{path}"', details)
         self.assertNotIn('Resultados de quem já usa',self.html)
         catalog=(ROOT/'imoveis.html').read_text()
         self.assertNotIn('<h3>Case real</h3>',catalog)
@@ -47,9 +60,10 @@ class HomepageContent(unittest.TestCase):
         self.assertIn('Ele não representa o preço de gestão contínua',pl)
         self.assertIn('/interesse.html?produto=pricelabs',pl)
     def test_academy_purpose_and_evidence(self):
-        self.assertIn('62 kits e 8 trilhas',self.html)
-        self.assertIn('compra assistida por contato',self.html)
-        self.assertIn('PDF/DOCX',self.html)
+        academy=(ROOT/'temas/academy.html').read_text()
+        self.assertIn('62 kits e 8 trilhas',academy)
+        self.assertIn('compra assistida por contato',academy)
+        self.assertIn('PDF/DOCX',academy)
         self.assertIn('href="/education/kits-2026.html"',self.html)
         self.assertIn('href="/cidades/index.html">Cidades',self.html)
         self.assertNotIn('href="/cidades/bertioga.html">Cidades',self.html)
@@ -64,14 +78,128 @@ class HomepageContent(unittest.TestCase):
             self.assertEqual(sum(t=='link' and a.get('rel')=='canonical' for t,a in tags),1,file)
             self.assertTrue(any(t=='meta' and a.get('name')=='viewport' for t,a in tags),file)
 
+class TopicNavigation(unittest.TestCase):
+    def test_home_topics_are_unique_indexable_and_reachable(self):
+        from urllib.parse import urlsplit, unquote
+        home=Tags((ROOT/'index.html').read_text()).tags
+        routes=[a['href'] for t,a in home if t=='a' and a.get('class')=='topic-card']
+        self.assertEqual(len(routes),8)
+        self.assertEqual(len(set(routes)),8)
+        sitemap=(ROOT/'sitemap.xml').read_text()
+        for route in routes:
+            text=(ROOT/route.lstrip('/')).read_text()
+            tags=Tags(text).tags
+            ids=[a['id'] for t,a in tags if 'id' in a]
+            self.assertEqual(len(ids),len(set(ids)),route)
+            self.assertEqual(sum(t=='h1' for t,a in tags),1,route)
+            canonical=[a['href'] for t,a in tags if t=='link' and a.get('rel')=='canonical']
+            self.assertEqual(canonical,['https://praia.digital'+route])
+            self.assertIn('<loc>'+canonical[0]+'</loc>',sitemap)
+            self.assertNotRegex(text,r'noindex|github\.com/')
+            for blob in re.findall(r'<script type="application/ld\+json">(.*?)</script>',text,re.S): json.loads(blob)
+            self.assertTrue(any(t=='a' and a.get('href')=='/#temas' for t,a in tags))
+            for t,a in tags:
+                if t!='a': continue
+                url=urlsplit(a.get('href',''))
+                if url.scheme or url.netloc: continue
+                dest=ROOT/url.path.lstrip('/') if url.path else ROOT/route.lstrip('/')
+                if dest.is_dir(): dest=dest/'index.html'
+                self.assertTrue(dest.is_file(),a.get('href'))
+                if url.fragment and dest.suffix=='.html':
+                    self.assertIn(unquote(url.fragment),{x.get('id') for _,x in Tags(dest.read_text()).tags},a.get('href'))
+
 class IllustrativeCases(unittest.TestCase):
+    def test_cases_page_jump_links_focus_each_group_heading(self):
+        page = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        navigation = page.split('<nav class="cases-jumps" aria-label="Nesta página">', 1)[1].split('</nav>', 1)[0]
+        links = [a['href'] for tag, a in Tags(navigation).tags if tag == 'a']
+        self.assertEqual(links, ['#casos-tecnicos', '#cenarios-ilustrativos'])
+        tags = Tags(page).tags
+        for link in links:
+            targets = [(tag, a.get('tabindex')) for tag, a in tags if a.get('id') == link[1:]]
+            self.assertEqual(targets, [('h2', '-1')])
+        self.assertLess(page.index('id="casos-tecnicos"'), page.index('id="evolucao-aplicativos"'))
+        self.assertLess(page.index('id="evolucao-aplicativos"'), page.index('id="cenarios-ilustrativos"'))
+
+    def test_attendance_demo_case_separates_demo_from_commercial_contact(self):
+        index = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-atendimento-demonstracao'
+        self.assertEqual(index.count(f'id="{case_id}"'), 1)
+        self.assertLess(index.index(f'id="{case_id}"'), index.index('Cenários hipotéticos de aplicação', index.index('<main')))
+        section = index.split(f'id="{case_id}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Caso técnico da própria Praia Digital', section)
+        links = [a['href'] for tag, a in Tags(section).tags if tag == 'a']
+        self.assertEqual(links, ['/ia/ia-atendimento.html#chatbot'])
+        for statement in ('sem consultar sistemas nem enviar mensagens à equipe',
+                          'abre um rascunho separado', 'não comprova implantação de IA em clientes'):
+            self.assertIn(statement, section)
+        target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        tags = Tags(target).tags
+        self.assertEqual(sum(a.get('id') == 'chatbot' for _, a in tags), 1)
+        self.assertTrue(any(tag == 'a' and a.get('href', '').startswith('mailto:comercial@praia.digital?subject=')
+                            for tag, a in tags))
+
+    def test_estimate_to_inspection_case_uses_public_tool(self):
+        cases = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        section = cases.split('id="caso-perguntas-vistoria"', 1)[1].split('</section>', 1)[0]
+        links = [a.get('href') for tag, a in Tags(section).tags if tag == 'a']
+        self.assertEqual(links.count('/apps/valor-imovel/'), 1)
+        self.assertIn('/apps/checklist-vistoria/#perguntas-da-visita', links)
+        self.assertIn('simulação com os dados de exemplo', section)
+        estimator = (ROOT / 'apps/valor-imovel/index.html').read_text(encoding='utf-8')
+        result = estimator.split('id="res"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/apps/checklist-vistoria/#groups"', result)
+
+    def test_captacao_routes_use_neutral_metadata_and_safe_legacy_links(self):
+        from xml.etree import ElementTree
+        old_name = 'case-imobiliaria-porto-da-lua-35-leads-2026.html'
+        migrations = {
+            '/cases/': ('exemplo-captacao-imobiliaria-seo-local.html', ('main',)),
+            '/blog/': ('como-contar-contatos-qualificados-campanha-local.html',
+                       ('skip-link', 'main', 'pd-ads-top', 'pd-ads-inarticle',
+                        'pd-ads-footer', 'tambem-veja', 'disclaimer')),
+        }
+        sitemap = ElementTree.parse(ROOT / 'sitemap.xml')
+        indexed = [e.text for e in sitemap.getroot().findall('.//{*}loc')]
+        search = [item['url'] for item in json.loads((ROOT / 'data/content-search.json').read_text())]
+        origin = 'https://praia.digital'
+        for folder, (file, anchors) in migrations.items():
+            new = folder + file
+            old = folder + old_name
+            with self.subTest(new=new):
+                doc = (ROOT / new.lstrip('/')).read_text()
+                self.assertNotIn(old_name, doc)
+                self.assertNotRegex(doc, r'Porto da Lua|35\s+(?:leads|contatos)')
+                tags = Tags(doc).tags
+                canonical = [a['href'] for tag, a in tags if tag == 'link' and a.get('rel') == 'canonical']
+                social = [a['content'] for tag, a in tags if tag == 'meta' and a.get('property') == 'og:url']
+                self.assertEqual(canonical, [origin + new])
+                self.assertEqual(social, [origin + new])
+                schema = json.loads(re.search(r'<script type="application/ld\+json">\s*(.*?)</script>', doc, re.S)[1])
+                self.assertEqual(schema['url'], origin + new)
+                self.assertEqual(indexed.count(origin + new), 1)
+                self.assertEqual(search.count(new), 1)
+                self.assertNotIn(origin + old, indexed)
+                self.assertNotIn(old, search)
+                stub = (ROOT / old.lstrip('/')).read_text()
+                self.assertIn('<meta name="robots" content="noindex, follow">', stub)
+                self.assertIn(f'<link rel="canonical" href="{origin}{new}">', stub)
+                links = [a['href'] for tag, a in Tags(stub).tags if tag == 'a']
+                self.assertEqual(links, [new] + [f'{new}#{section}' for section in anchors])
+                for section in anchors:
+                    self.assertEqual([a.get('id') for _, a in tags].count(section), 1)
+                allowed = ', '.join(f"'#{section}'" for section in anchors)
+                self.assertIn(f"const target = '{new}';", stub)
+                self.assertIn(f"const fragments = new Set([{allowed}]);", stub)
+                self.assertIn("location.replace(target + (fragments.has(location.hash) ? location.hash : ''));", stub)
+
     def test_examples_are_methods_not_outcomes(self):
         index=(ROOT/'cases.html').read_text(encoding='utf-8')
-        cards=index.split('<h2>Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
-        routes=re.findall(r'href="(cases/case-[^"]+\.html)"',cards)
+        cards=index.split('<h2 id="cenarios-ilustrativos" tabindex="-1">Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
+        routes=re.findall(r'href="(cases/(?:case-[^"]+|exemplo-captacao-imobiliaria-seo-local)\.html)"',cards)
         self.assertEqual(len(routes),5)
         self.assertEqual(len(set(routes)),5)
-        self.assertIn('cases/case-imobiliaria-porto-da-lua-35-leads-2026.html',routes)
+        self.assertIn('cases/exemplo-captacao-imobiliaria-seo-local.html',routes)
         invented=r'(?:35\s+leads|(?:25|28|30|35|40|60|70)\s*%|(?:15|30|90)\s+dias|(?:4|6)\s+semanas|12\s+visitas|\bROI\s+positivo\b|\bprocesso acelerado\b)'
         self.assertNotRegex(cards,invented)
         self.assertEqual(cards.count('Métrica a observar:'),5)
@@ -95,9 +223,10 @@ class IllustrativeCases(unittest.TestCase):
                 self.assertEqual(articles[0]['headline'],titles[0])
                 self.assertEqual(articles[0]['url'],canonical[0])
                 self.assertTrue(articles[0]['description'].startswith('Exemplo ilustrativo'))
-                self.assertTrue(any(q.get('name')=='Qual o conteúdo desta página?'
-                    and q.get('acceptedAnswer',{}).get('text')==articles[0]['description']
-                    for s in schemas if s.get('@type')=='FAQPage' for q in s.get('mainEntity',[])))
+                self.assertCountEqual([s.get('@type') for s in schemas], ['Article', 'Organization'])
+                summary=[x['content'] for tag,x in tags if tag=='meta' and x.get('name')=='description']
+                self.assertEqual(summary,[articles[0]['description']])
+                self.assertIn('não representa resultado de cliente real.', doc)
                 # Ignore legacy slugs in hrefs/canonical and JSON URL fields, not human-readable claims.
                 text=re.sub(r'https://praia\.digital/cases/[^"<\s]+','',doc)
                 self.assertNotRegex(text,invented)
@@ -141,25 +270,34 @@ class HomepageSocialPreview(unittest.TestCase):
 
 class HomepageAppJourneys(unittest.TestCase):
     def setUp(self):
-        self.html=(ROOT/'index.html').read_text()
+        self.html=(ROOT/'temas/aplicativos.html').read_text()
         self.tags=Tags(self.html).tags
 
-    def test_restored_home_anchors_resolve_network_backlinks(self):
+    def test_restored_home_anchors_and_current_network_backlinks_resolve(self):
         from urllib.parse import urlsplit
-        ids=[a['id'] for t,a in self.tags if 'id' in a]
+        ids=[a['id'] for t,a in Tags((ROOT/'index.html').read_text()).tags if 'id' in a]
+        themed_ids=[a['id'] for t,a in self.tags if 'id' in a]
         for anchor in ['apps','jornadas-apps']:
             self.assertEqual(ids.count(anchor),1,anchor)
-        checked=0
+        destination='/temas/aplicativos.html#jornadas-apps'
+        self.assertEqual(themed_ids.count('jornadas-apps'),1)
+        breadcrumbs=[]
         pages=[ROOT/'apps/index.html',*sorted((ROOT/'apps').glob('*/index.html'))]
         for page in pages:
-            for tag,attrs in Tags(page.read_text()).tags:
+            source=page.read_text()
+            for tag,attrs in Tags(source).tags:
                 if tag!='a': continue
                 url=urlsplit(attrs.get('href',''))
                 if url.netloc not in ('','praia.digital'): continue
                 if url.path in ('','/') and url.fragment in ('apps','jornadas-apps'):
                     self.assertIn(url.fragment,ids,str(page))
-                    checked+=1
-        self.assertGreater(checked,0)
+                if url.path=='/temas/aplicativos.html' and url.fragment:
+                    self.assertIn(url.fragment,themed_ids,str(page))
+            if page.parent != ROOT/'apps' and '<nav class="pd-network-nav"' in source:
+                nav=source.split('<nav class="pd-network-nav"',1)[1].split('</nav>',1)[0]
+                if f'href="{destination}"' in nav:
+                    breadcrumbs.append(page)
+        self.assertEqual(len(breadcrumbs),10)
 
     def test_journeys_link_every_public_app_with_canonical_paths(self):
         links={a.get('href') for t,a in self.tags if t=='a'}
@@ -220,22 +358,24 @@ class AppCatalogKeyboard(unittest.TestCase):
             if t=='a' and href.startswith('#'):self.assertIn(href[1:],ids)
 
 class HomepageSeasonalSpotlight(unittest.TestCase):
-    def test_black_friday_is_editorial_and_points_to_existing_page(self):
+    def test_summer_spotlight_is_editorial_and_points_to_existing_page(self):
         html=(ROOT/'index.html').read_text()
-        block=re.search(r'<section id="especial-black-friday".*?</section>',html,re.S).group(0)
+        block=re.search(r'<section[^>]*id="especial-black-friday".*?</section>',html,re.S).group(0)
         self.assertEqual(html.count('id="especial-black-friday"'),1)
         self.assertIn('aria-labelledby="black-friday-title"',block)
         self.assertIn('id="black-friday-title"',block)
-        self.assertIn('href="/compras/black-friday.html"',block)
-        self.assertTrue((ROOT/'compras/black-friday.html').is_file())
-        self.assertIn('não descontos confirmados',block)
+        self.assertIn('href="/compras/verao.html"',block)
+        self.assertTrue((ROOT/'compras/verao.html').is_file())
+        self.assertIn('aria-describedby="aviso-afiliados-verao"',block)
+        self.assertIn('id="aviso-afiliados-verao"',block)
+        self.assertNotIn('/compras/black-friday.html',block)
         self.assertIn('links de afiliados',block)
-        self.assertIn('podemos receber comissão por compras qualificadas',block)
+        self.assertIn('podemos receber comissão por compras qualificadas',block.lower())
         self.assertNotRegex(block,r'R\$|\d+%|cupom|menor preço')
 
 class PilotDiscovery(unittest.TestCase):
     def test_pilot_links_are_explicit_simulation_not_an_extra_app(self):
-        home=(ROOT/'index.html').read_text()
+        home=(ROOT/'temas/aplicativos.html').read_text()
         catalog=(ROOT/'apps/index.html').read_text()
         home_block=re.search(r'<aside class="pd-practice".*?</aside>',home,re.S).group()
         catalog_block=re.search(r'<nav class="pd-catalog-cards" aria-label="Outros recursos">.*?</nav>',catalog,re.S).group()

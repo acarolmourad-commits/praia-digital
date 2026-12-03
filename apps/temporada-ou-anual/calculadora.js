@@ -16,7 +16,7 @@
  const get=id=>root.document.getElementById(id),ids=Object.keys(fields);
  function clear(){get('res').hidden=true;get('erro').hidden=true;get('erro').textContent='';ids.forEach(id=>get(id).removeAttribute('aria-invalid'));}
  ids.forEach(id=>{get(id).addEventListener('input',clear);get(id).addEventListener('change',clear);});
- get('calcular').addEventListener('click',()=>{
+ function compare(){
   clear();const r=calculate(Object.fromEntries(ids.map(id=>[id,get(id).value])));
   if(r.error){get('erro').textContent=r.error;get('erro').hidden=false;get(r.field).setAttribute('aria-invalid','true');get(r.field).focus();return;}
   const fmt=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -24,5 +24,13 @@
   get('yt').textContent=r.seasonRatio.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';get('ya').textContent=r.annualRatio.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
   get('dica').textContent=r.outcome==='tie'?'Os saldos do mês são iguais na precisão exibida.':r.outcome==='season'?'A temporada tem saldo maior neste mês hipotético, considerando apenas as despesas informadas.':'O contrato anual tem saldo maior neste mês hipotético, considerando apenas as despesas informadas.';
   get('res').hidden=false;
- });
+ }
+ const form=get('rental-comparison-form'), button=get('calcular');
+ if(form){
+  form.addEventListener('submit',event=>{event.preventDefault();compare();});
+  button.disabled=false;
+ }else{
+  // Previously cached HTML uses a button outside a form.
+  button.addEventListener('click',compare);
+ }
 })(typeof window==='undefined'?globalThis:window);

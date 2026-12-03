@@ -1,0 +1,100 @@
+"""Regression: the homepage connects to the existing public guide and apps."""
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Tags(HTMLParser):
+    def __init__(self, source):
+        super().__init__()
+        self.elements = []
+        self.feed(source)
+
+    def handle_starttag(self, tag, attrs):
+        self.elements.append((tag, dict(attrs)))
+
+
+class HomeAppRoutes(unittest.TestCase):
+    def test_four_home_choices_land_in_guide_sections_with_working_app_links(self):
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(home.count('id="roteiros-apps-home"'), 1)
+        nav = home.split('id="roteiros-apps-home"', 1)[1].split("</nav>", 1)[0]
+        self.assertIn('aria-label="Roteiros dos aplicativos por objetivo"', nav)
+        choices = {
+            "comprar": ["/apps/planejador-entrada/", "/apps/custo-de-compra/"],
+            "locar": ["/apps/simulador-roi-temporada/", "/apps/temporada-ou-anual/"],
+            "anunciar": ["/apps/oficina-ia-imobiliaria/", "/apps/revisor-anuncios/"],
+            "vender": ["/apps/calculadora-precificacao-shopee/"],
+        }
+        self.assertEqual(re.findall(r'href="([^"]+)"', nav),
+                         [f"/apps/guia-de-uso.html#{slug}" for slug in choices])
+        guide = (ROOT / "apps/guia-de-uso.html").read_text(encoding="utf-8")
+        for slug, apps in choices.items():
+            self.assertEqual(guide.count(f'id="{slug}"'), 1, slug)
+            section = guide.split(f'id="{slug}"', 1)[1].split("</section>", 1)[0]
+            actual = {a.get("href") for tag, a in Tags(section).elements if tag == "a"}
+            for app in apps:
+                self.assertIn(app, actual)
+                self.assertTrue((ROOT / app.lstrip("/") / "index.html").is_file())
+
+    def test_home_promotes_the_published_area_confirmation_example_once(self):
+        case_path = '/cases/rede-aplicativos-praia-digital.html'
+        dest = 'oficina-metragem-a-confirmar'
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        self.assertEqual(home.count(f'href="{case_path}#{dest}"'), 1)
+        highlight = home.split('id="roteiros-apps-home"', 1)[1].split('</article>', 1)[0]
+        self.assertIn('Metragem sem tipo informado?', highlight)
+        self.assertIn(f'href="{case_path}#{dest}"', highlight.split('<details', 1)[0])
+        self.assertIn(f'href="{case_path}#aplicacao"', highlight)
+        case = (ROOT / case_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual(case.count(f'id="{dest}"'), 1)
+        section = case.split(f'<section aria-labelledby="{dest}">', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/apps/oficina-ia-imobiliaria/#listing"', section)
+
+    def test_host_highlight_links_to_calendar_discrepancy_case_once(self):
+        case_path = '/cases.html'
+        anchor = 'caso-divergencia-ical'
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        slug = f'{case_path}#{anchor}'
+        self.assertEqual(home.count(f'href="{slug}"'), 1)
+        card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
+        self.assertIn('Calendários divergentes?', card)
+        self.assertIn(f'href="{slug}"', card)
+        self.assertIn('href="/apps/guia-de-uso.html#ficha-de-chegada"', card)
+        portfolio = (ROOT / case_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual(portfolio.count(f'id="{anchor}"'), 1)
+        self.assertIn('Da divergência do calendário à próxima conferência', portfolio)
+
+    def test_secondary_links_remain_available_without_javascript(self):
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        extra = home.split('<details class="home-app-more">', 1)[1].split("</details>", 1)[0]
+        self.assertRegex(extra, r"<summary>[^<]+</summary>")
+        cost_tool = '/apps/custo-de-compra/#valor'
+        self.assertEqual(extra.count(f'href="{cost_tool}"'), 1)
+        self.assertIn(f'<a href="{cost_tool}">Some os custos de compra informados</a>', extra)
+        self.assertIn('href="/apps/guia-de-uso.html#comprar"', home)
+        self.assertIn('href="/apps/#objetivos-apps"', home)
+        cost_page = (ROOT / 'apps/custo-de-compra/index.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(cost_page).elements if attrs.get('id') == 'valor'], ['input'])
+        self.assertIn('href="/apps/?objetivo=comparar#buscar-apps"', extra)
+        self.assertIn('href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html"', extra)
+
+
+    def test_home_links_to_attendance_demo_without_replacing_examples(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        href = '/ia/ia-atendimento.html#chatbot'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        block = next(block for block in home.split('<p class="hub-links">')[1:]
+                     if block.startswith('<strong>Hospedagem:')).split('</p>', 1)[0]
+        links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
+        self.assertEqual(links, ['/ia/ia-atendimento.html#triagem-grupo-evento',
+                                 '/servicos/ia-para-imobiliarias.html#teste-um-anuncio', href])
+        self.assertIn('com respostas prontas, sem enviar mensagens', block)
+        target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, a in Tags(target).elements if a.get('id') == 'chatbot'], ['section'])
+
+if __name__ == "__main__":
+    unittest.main()
