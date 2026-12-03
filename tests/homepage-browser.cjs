@@ -540,6 +540,13 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, shortcut, destination, `home → Central Stays ${width}px; JS: ${activeJs}`);
   const calculator = page.locator('#calculadora:target');
   await calculator.getByRole('heading',{name:'Calculadora de cenário mensal',exact:true}).waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#calculadora:target #calculator-title');
+    const header = document.querySelector('.pd-site-header');
+    if (!heading || !header) return false;
+    const title = heading.getBoundingClientRect();
+    return title.top >= header.getBoundingClientRect().bottom && title.bottom <= innerHeight;
+  });
   const nights = calculator.getByRole('spinbutton',{name:'Noites ocupadas no mês',exact:true});
   assert.ok(await nights.isVisible());
   if (activeJs) {
