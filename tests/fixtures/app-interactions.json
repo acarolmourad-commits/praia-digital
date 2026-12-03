@@ -109,7 +109,7 @@
   "apps/custo-de-compra/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/custo-de-compra/calculadora.js\">",
+      "<script src=\"/apps/custo-de-compra/calculadora.js?v=5d8e8446e19d\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
