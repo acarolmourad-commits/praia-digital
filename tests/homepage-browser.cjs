@@ -1159,6 +1159,30 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   if (!activeJs) assert.match(await lab.locator('noscript').innerText(), /Ative JavaScript para executar a demonstração/);
 }
 
+async function catalogObjectivesFromHome(page, width) {
+  await page.goto(origin + '/');
+  const homeRoutes = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo',exact:true});
+  assert.equal(await homeRoutes.getByRole('link').count(), 4, 'the four guide links are kept');
+  const shortcut = page.getByRole('link', {name:'Veja os aplicativos por objetivo no catálogo',exact:true});
+  assert(await shortcut.isVisible(), 'the catalogue is reachable without opening the disclosure');
+  await noOverflow(page, 'home catalogue shortcut ' + width);
+  await followTopicWithKeyboard(page, shortcut, '/apps/#objetivos-apps', 'home → escolha de objetivo');
+  const objectives = page.locator('#objetivos-apps:target');
+  assert(await objectives.evaluate(el => el === document.activeElement));
+  assert.deepEqual(await objectives.getByRole('link').allTextContents(), [
+    'Planejar a compra', 'Comparar cenários', 'Preparar e revisar anúncios', 'Organizar vendas em marketplaces',
+  ]);
+  await page.keyboard.press('Tab');
+  assert(await objectives.getByRole('link').first().evaluate(el => el === document.activeElement));
+  const goal = '/apps/#grupo-marketplaces';
+  await Promise.all([page.waitForURL(origin + goal), objectives.getByRole('link', {name:'Organizar vendas em marketplaces',exact:true}).press('Enter')]);
+  const group = page.locator('section[aria-labelledby="grupo-marketplaces"]');
+  assert(await group.locator('h2#grupo-marketplaces:target').isVisible());
+  const destination = '/apps/calculadora-precificacao-shopee/';
+  await followTopicWithKeyboard(page, group.locator('a.card[href="' + destination + '"]'), destination, 'objetivo → app de precificação');
+  assert.match(await page.locator('h1#pd-app-title').innerText(), /Shopee|Precificação/i);
+}
+
 async function seasonalComparisonFromHome(page, width) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
@@ -1665,6 +1689,7 @@ async function homepage(page, width) {
       await roiKeyboardWithoutReload(page, width, true);
     }
     await seasonalComparisonFromHome(page, width);
+    await catalogObjectivesFromHome(page, width);
   }
   // Older fragment links still land on the corresponding native topic link.
   for (const anchor of ['apps','jornadas-apps','rede-apps','central-airbnb-booking']) {
@@ -2050,6 +2075,7 @@ async function houseListing(page,width){
           await roiKeyboardWithoutReload(page, width, false);
           await downPaymentWithoutJs(page);
           await seasonalComparisonFromHome(page, width);
+          await catalogObjectivesFromHome(page, width);
         }
         await page.close();
         for (const route of routes) {
