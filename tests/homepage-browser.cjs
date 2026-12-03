@@ -1433,7 +1433,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 5, 5, 1][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 5, 6, 1][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -1457,9 +1457,31 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/apps/?objetivo=comparar#buscar-apps',
     '/apps/temporada-ou-anual/#pd-app-title',
     '/apps/guia-de-uso.html#meses-de-temporada',
+    '/apps/simulador-roi-temporada/#roi-form-title',
     occupationPath,
     '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
   ]);
+  const roiPath = '/apps/simulador-roi-temporada/#roi-form-title';
+  const annual = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
+  assert.equal(await page.locator('a[href="' + roiPath + '"]').count(), 1);
+  assert.match(await annual.locator('xpath=..').innerText(), /Dois meses não representam o ano inteiro/);
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert(await annual.evaluate(el=>el===document.activeElement), 'the annual ROI link follows the monthly example');
+  await followTopicWithKeyboard(page, annual, roiPath, 'home → cenário anual de temporada');
+  const roiHeading = page.locator('#roi-form-title:target');
+  await roiHeading.waitFor({state:'visible'});
+  assert.equal(await roiHeading.innerText(), 'Monte seu cenário');
+  const annualInputs = page.locator('#roi-form');
+  for (const label of ['Noites disponíveis por ano', 'Ocupação das noites disponíveis (%)']) {
+    const input = annualInputs.getByLabel(label, {exact:true});
+    assert.equal(await input.inputValue(), await input.getAttribute('value'), 'no monthly example values are transferred');
+  }
+  if (!activeJs) assert(await annualInputs.getByRole('button', {name:'Calcular rentabilidade',exact:true}).isDisabled());
+  await noOverflow(page, 'ROI anual a partir da home ' + width);
+  console.log(`${width}px: home → formulário de ROI anual por teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const occupation = seasonalGroup.getByRole('link', {name:'Calcule a ocupação de um imóvel no período',exact:true});
   await followTopicWithKeyboard(page, occupation, occupationPath, 'home → ocupação do período');
   const occupancyForm = page.locator('#ocupacao-do-periodo:target');
