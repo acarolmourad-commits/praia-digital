@@ -209,7 +209,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/roi-temporada-core.js?v=20261202-valor-minimo\">",
-      "<script defer src=\"/js/roi-temporada-ui.js?v=20261111-1\">",
+      "<script defer src=\"/js/roi-temporada-ui.js?v=5bd1de665310\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -224,7 +224,7 @@
       "<input type=\"number\" inputmode=\"decimal\" id=\"cond\" value=\"7200\" min=\"0\" step=\"0.01\" required aria-describedby=\"cond-error\">",
       "<input type=\"number\" inputmode=\"decimal\" id=\"ir\" value=\"15\" min=\"0\" max=\"100\" step=\"any\" required aria-describedby=\"ir-help ir-error\">",
       "<select id=\"cidade\" aria-describedby=\"cidade-help\">",
-      "<button class=\"roi-button\" type=\"submit\">"
+      "<button class=\"roi-button\" type=\"submit\" disabled>"
     ]
   },
   "apps/temporada-ou-anual/index.html": {

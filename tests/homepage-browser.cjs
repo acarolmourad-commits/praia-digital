@@ -1028,6 +1028,38 @@ async function checklistExportFromHome(page, width, activeJs = true) {
   console.log(`${width}px: Home → opções do checklist por teclado (JS ${activeJs})`);
 }
 
+async function roiKeyboardWithoutReload(page, width, activeJs) {
+  await page.goto(origin + '/apps/simulador-roi-temporada/#roi-form-title');
+  const initialUrl = page.url();
+  const submit = page.getByRole('button', {name:'Calcular rentabilidade',exact:true});
+  const nights = page.getByLabel('Noites disponíveis por ano', {exact:true});
+  await nights.fill('180');
+  if (!activeJs) {
+    assert(await submit.isDisabled());
+    assert.match(await page.locator('section[aria-labelledby="roi-form-title"] noscript').innerText(), /Ative o JavaScript para calcular/);
+    const navigationRequested = page.waitForEvent('request', {
+      predicate: request => request.isNavigationRequest() && request.resourceType()==='document',
+      timeout: 500,
+    }).then(() => true).catch(error => {
+      if (error.name !== 'TimeoutError') throw error;
+      return false;
+    });
+    await nights.press('Enter');
+    assert.equal(await navigationRequested, false, 'Enter without JS must not request a new document');
+    assert.equal(await nights.inputValue(), '180');
+    assert(await page.locator('#result').isHidden());
+  } else {
+    assert(await submit.isEnabled());
+    await nights.press('Enter');
+    const heading = page.locator('#roi-result-title');
+    await heading.waitFor({state:'visible'});
+    assert(await heading.evaluate(el=>el===document.activeElement));
+    assert.equal(await nights.inputValue(), '180');
+  }
+  assert.equal(page.url(), initialUrl);
+  await noOverflow(page, `ROI sem recarregar ${width}px (JS ${activeJs})`);
+}
+
 async function inventoryLabFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
@@ -1449,7 +1481,10 @@ async function homepage(page, width) {
     console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
     await incomeCalculatorFromHome(page, width);
     await checklistExportFromHome(page, width);
-    if (width === 390) await inventoryLabFromHome(page, width);
+    if (width === 390) {
+      await inventoryLabFromHome(page, width);
+      await roiKeyboardWithoutReload(page, width, true);
+    }
     await seasonalComparisonFromHome(page, width);
   }
   // Older fragment links still land on the corresponding native topic link.
@@ -1832,6 +1867,7 @@ async function houseListing(page,width){
           await incomeCalculatorFromHome(page, width, false);
           await checklistExportFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
+          await roiKeyboardWithoutReload(page, width, false);
           await seasonalComparisonFromHome(page, width);
         }
         await page.close();
