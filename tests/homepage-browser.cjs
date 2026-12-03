@@ -1185,6 +1185,32 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   assert.equal(await calculatorPage.getByLabel('Custo do produto (R$)',{exact:true}).inputValue(), '', 'the demo does not populate the calculator');
   assert.equal(page.url(), origin + '/ia/marketplaces/piloto/#laboratorio');
   if (activeJs) assert.equal(await lab.locator('#orders li').innerText(), recorded, 'the simulated reservation stays in the original tab');
+  let margin;
+  if (activeJs) {
+    await calculatorPage.getByLabel('Custo do produto (R$)',{exact:true}).fill('30');
+    await calculatorPage.getByLabel('Preço de venda (R$)',{exact:true}).fill('72');
+    await calculatorPage.getByRole('button',{name:'Calcular',exact:true}).press('Enter');
+    await calculatorPage.locator('#kMargem').waitFor({state:'visible'});
+    margin = await calculatorPage.locator('#kMargem').innerText();
+    assert.match(margin, /^\d+,\d%$/);
+  }
+  const beforePricing = calculatorPage.locator('section[aria-labelledby="roteiro-precificacao-titulo"]');
+  const lastUnit = beforePricing.getByRole('link', {name:'veja o que combinar antes de testar a reserva (abre em nova aba)',exact:true});
+  assert.equal(await lastUnit.getAttribute('href'), '/ia/marketplaces/piloto/#ultima-unidade');
+  assert.equal(await lastUnit.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(await beforePricing.getByRole('link', {name:'Abrir roteiro de precificação',exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#vender');
+  assert.match(await beforePricing.innerText(), /A margem estimada não confirma estoque.*dados da calculadora não são transferidos/s);
+  await noOverflow(calculatorPage, 'precificação → roteiro de estoque ' + width);
+  const [stockExample] = await Promise.all([calculatorPage.waitForEvent('popup'), lastUnit.press('Enter')]);
+  await stockExample.waitForURL(origin + '/ia/marketplaces/piloto/#ultima-unidade');
+  const caseSection = stockExample.locator('#ultima-unidade:target');
+  await caseSection.getByRole('heading', {name:'Dois pedidos, uma unidade: o que decidir antes do teste',exact:true}).waitFor({state:'visible'});
+  assert.match(await caseSection.innerText(), /não executa os cenários da tabela/);
+  if (activeJs) {
+    assert.equal(await calculatorPage.locator('#kMargem').innerText(), margin, 'opening the exercise preserves the current calculation');
+    assert.equal(await lab.locator('#orders li').innerText(), recorded, 'the first lab tab keeps its reservation');
+  }
+  await stockExample.close();
   await calculatorPage.close();
 }
 
