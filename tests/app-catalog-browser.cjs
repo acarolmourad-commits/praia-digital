@@ -460,12 +460,28 @@ try{for(const width of [360,768,1280]){
     assert.equal(await visibleCards.count(), 16);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }
-  // Re-opening the already selected fragment is a new unfiltered view only
-  // if the user had applied filters; Back restores the earlier local view.
+  // Changing the selector from a different group must produce a reloadable URL
+  // without transferring focus away from the current control.
   await page.goto(marketAnchor);
+  await goal.focus();
   await goal.selectOption('grupo-planejar');
-  await finder.fill(privateTerm);
-  const sameFragmentFiltered = catalogUrl + '?objetivo=planejar#grupo-marketplaces';
+  const changedObjective = catalogUrl + '?objetivo=planejar#buscar-apps';
+  await page.waitForURL(changedObjective);
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'app-goal');
+  assert.equal(await visibleCards.count(), 6);
+  await page.reload();
+  await page.waitForURL(changedObjective);
+  await page.locator('#catalog-search-form').waitFor({state:'visible'});
+  assert.equal(await goal.inputValue(), 'grupo-planejar');
+  assert.equal(await visibleCards.count(), 6);
+
+  // Re-opening the already selected fragment is a new unfiltered view only
+  // if the user had applied compatible filters; Back restores the local view.
+  await page.goto(marketAnchor);
+  await goal.selectOption('grupo-marketplaces');
+  const privateMarketplaceTerm = 'SHÓPEE';
+  await finder.fill(privateMarketplaceTerm);
+  const sameFragmentFiltered = catalogUrl + '?objetivo=marketplaces#grupo-marketplaces';
   assert.equal(page.url(), sameFragmentFiltered);
   assert.equal(await visibleCards.count(), 1);
   await marketplaceNav.press('Enter');
@@ -479,10 +495,10 @@ try{for(const width of [360,768,1280]){
   assert.equal(await page.evaluate(() => history.length), groupHistoryLength, 'reopening an unfiltered group does not add a duplicate history entry');
   await page.goBack();
   await page.waitForURL(sameFragmentFiltered);
-  assert.equal(await goal.inputValue(), 'grupo-planejar');
-  assert.equal(await finder.inputValue(), privateTerm);
+  assert.equal(await goal.inputValue(), 'grupo-marketplaces');
+  assert.equal(await finder.inputValue(), privateMarketplaceTerm);
   assert.equal(await visibleCards.count(), 1);
-  assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), privateTerm), false);
+  assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), privateMarketplaceTerm), false);
   assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
   await page.goForward();
   await page.waitForURL(marketAnchor);
