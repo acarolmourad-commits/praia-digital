@@ -18,6 +18,17 @@
       "Confira o comunicado do Governo de São Paulo de 30/11"
     ]
   },
+  "sp055WorksReference": {
+    "citySlugs": [
+      "itanhaem",
+      "mongagua"
+    ],
+    "context": "Antes de sair, confira avisos e mudanças de acesso para o seu trajeto:",
+    "source": [
+      "https://novolitoral.com.br/obras/",
+      "Obras e desvios na SP-055 (Concessionária Novo Litoral)"
+    ]
+  },
   "cities": [
     {
       "slug": "ubatuba",
