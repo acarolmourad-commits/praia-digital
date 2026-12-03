@@ -233,6 +233,12 @@ async function buyingAppsFromHome(page, width) {
   const topicContent = page.locator('main');
   assert.equal(await topicContent.getByRole('link', {name:'Compare dois aportes mensais no Planejador de Entrada',exact:true}).getAttribute('href'), '/apps/planejador-entrada/#comparar-aportes');
   assert.equal(await topicContent.getByRole('link', {name:'Somar ITBI, escritura e registro informados',exact:true}).getAttribute('href'), '/apps/custo-de-compra/');
+  const fromWealth = '/cases/rede-aplicativos-praia-digital.html#do-patrimonio-a-renda-indicativa';
+  const repeatAssumptions = topicContent.getByRole('link', {name:'veja como repetir as premissas na estimativa de renda',exact:true});
+  assert.equal(await topicContent.locator('p.lead a[href="/apps/guia-de-uso.html#mesmo-cenario-financiamento"]').count(), 1);
+  await followTopicWithKeyboard(page, repeatAssumptions, fromWealth, `tema → premissas da estimativa de renda ${width}px`);
+  assert.equal(await page.locator('h2#do-patrimonio-a-renda-indicativa:target').innerText(), 'Do patrimônio projetado à renda indicativa');
+  await page.goto(origin + topic);
   await followTopicWithKeyboard(page, topicContent.getByRole('link', { name: /Comparador de cidades/ }), cities, `Comparador de cidades ${width}px`);
   const profiles = page.locator('.profiles');
   const seasonal = profiles.getByRole('button', { name: /Renda de temporada/ });
