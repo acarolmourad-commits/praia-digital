@@ -209,7 +209,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/roi-temporada-core.js?v=20261202-valor-minimo\">",
-      "<script defer src=\"/js/roi-temporada-ui.js?v=20261111-1\">",
+      "<script defer src=\"/js/roi-temporada-ui.js?v=5bd1de665310\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
