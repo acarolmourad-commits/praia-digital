@@ -126,7 +126,7 @@
   "apps/planejador-entrada/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/planejador-entrada/calculadora.js?v=66e6cf233744\">",
+      "<script src=\"/apps/planejador-entrada/calculadora.js?v=d5306f90c701\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -136,7 +136,7 @@
       "<input id=\"guardado\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"15000\">",
       "<input id=\"mensal\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"2500\">",
       "<input id=\"rend\" type=\"number\" min=\"0\" max=\"100\" step=\"0.01\" value=\"0\">",
-      "<button type=\"submit\" id=\"calcular\">"
+      "<button type=\"submit\" id=\"calcular\" disabled>"
     ]
   },
   "apps/renda-para-financiar/index.html": {
