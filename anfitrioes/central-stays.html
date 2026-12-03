@@ -86,6 +86,9 @@
     label{display:block;font-weight:700;font-size:.92rem;margin-bottom:.3rem}
     input,select{width:100%;min-height:44px;border:1px solid #bdcdd7;border-radius:.55rem;padding:.65rem .75rem;font:inherit;background:#fff;color:var(--ink)}
     .field{min-width:0}.hint{font-size:.88rem;color:var(--muted)}
+    #nights[aria-invalid="true"]{border-color:#a12117}
+    #nights-error{margin:.35rem 0 0;color:#a12117}
+    #nights-error:empty{margin:0}
     .result{margin-top:1rem;padding:1rem;background:#edf7f6;border-radius:.75rem;border:1px solid #c9e7e4}
     .result strong{font-size:1.15rem}
     .checklist{list-style:none;padding:0;margin:.7rem 0;display:grid;gap:.55rem}
@@ -210,15 +213,17 @@
       <div class="panel">
         <div class="field-grid">
           <div class="field"><label for="nightly">Diária média (R$)</label><input id="nightly" type="number" min="0" step="0.01" value="350"></div>
-          <div class="field"><label for="nights">Noites ocupadas no mês</label><input id="nights" type="number" min="0" max="31" step="1" value="15"></div>
+          <div class="field"><label for="nights">Noites ocupadas no mês</label><input id="nights" type="number" inputmode="numeric" min="0" max="31" step="1" value="15" required aria-describedby="nights-error"><p id="nights-error" class="hint" role="status"></p></div>
           <div class="field"><label for="fees">Comissões e taxas (%)</label><input id="fees" type="number" min="0" max="100" step="0.1" value="15"></div>
           <div class="field"><label for="expenses">Outros custos mensais (R$)</label><input id="expenses" type="number" min="0" step="0.01" value="1200"></div>
         </div>
         <button id="calculate" class="btn btn-primary" type="button" style="margin-top:1rem">Calcular estimativa</button>
-        <div id="calc-result" class="result" aria-live="polite" role="status">
-          <p>Receita bruta estimada: <strong id="gross">R$ 5.250,00</strong></p>
-          <p>Taxas estimadas: <strong id="fee-value">R$ 787,50</strong></p>
-          <p>Resultado após taxas e custos informados: <strong id="net">R$ 3.262,50</strong></p>
+        <div role="status">
+          <div id="calc-result" class="result">
+            <p>Receita bruta estimada: <strong id="gross">R$ 5.250,00</strong></p>
+            <p>Taxas estimadas: <strong id="fee-value">R$ 787,50</strong></p>
+            <p>Resultado após taxas e custos informados: <strong id="net">R$ 3.262,50</strong></p>
+          </div>
         </div>
         <p class="hint">Estimativa simplificada: não inclui automaticamente impostos, financiamento, depreciação, despesas extraordinárias ou custos não informados. Não é promessa de receita, lucro ou ocupação.</p>
       </div>
@@ -321,17 +326,36 @@
       document.getElementById('reset-checklist').addEventListener('click', () => {
         document.querySelectorAll('#checklist input[type="checkbox"]').forEach(item => item.checked = false);
       });
+      const nightsInput = document.getElementById('nights');
+      const nightsError = document.getElementById('nights-error');
+      const calcResult = document.getElementById('calc-result');
       function calculate(){
+        const nights = nightsInput.valueAsNumber;
+        let error = '';
+        if (nightsInput.validity.badInput) error = 'Informe um número inteiro de noites (de 0 a 31).';
+        else if (nightsInput.value === '') error = 'Informe quantas noites ficaram ocupadas. Se nenhuma, digite 0.';
+        else if (!Number.isInteger(nights)) error = 'Informe um número inteiro de noites (de 0 a 31).';
+        else if (nights < 0 || nights > 31) error = 'Informe de 0 a 31 noites ocupadas.';
+        if (nightsError.textContent !== error) nightsError.textContent = error;
+        if (error) {
+          nightsInput.setAttribute('aria-invalid','true');
+          calcResult.hidden = true;
+          return false;
+        }
+        nightsInput.removeAttribute('aria-invalid');
         const nightly = Math.max(0, Number(document.getElementById('nightly').value)||0);
-        const nights = Math.min(31,Math.max(0,Number(document.getElementById('nights').value)||0));
         const rate = Math.min(100,Math.max(0,Number(document.getElementById('fees').value)||0))/100;
         const expenses = Math.max(0,Number(document.getElementById('expenses').value)||0);
         const gross = nightly*nights, fee = gross*rate, net = gross-fee-expenses;
         document.getElementById('gross').textContent = money(gross);
         document.getElementById('fee-value').textContent = money(fee);
         document.getElementById('net').textContent = money(net);
+        calcResult.hidden = false;
+        return true;
       }
-      document.getElementById('calculate').addEventListener('click',calculate);
+      document.getElementById('calculate').addEventListener('click', () => {
+        if (!calculate()) nightsInput.focus();
+      });
       ['nightly','nights','fees','expenses'].forEach(id => document.getElementById(id).addEventListener('input',calculate));
       calculate();
       document.getElementById('diagnose').addEventListener('click', () => {
