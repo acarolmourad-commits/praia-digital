@@ -108,8 +108,34 @@ async function financingExamplesFromTheme(page, width, activeJs = true) {
   let baselines;
   for (const id of ['valor','entrada','taxa','tipoTaxa','prazo','pct']) inputs[id] = await page.locator('#'+id).inputValue();
   if (activeJs) {
-    await page.getByRole('button',{name:'Calcular renda indicativa',exact:true}).press('Enter');
+    const calculateIncome = page.getByRole('button',{name:'Calcular renda indicativa',exact:true});
+    const propertyValue = page.locator('#valor');
+    const period = page.locator('#prazo');
+    const incomeError = page.locator('#erro');
+    await propertyValue.fill('');
+    await period.fill('');
+    await calculateIncome.press('Enter');
+    await incomeError.waitFor({state:'visible'});
+    assert.match(await incomeError.innerText(), /Informe um valor de imóvel/);
+    assert(await propertyValue.evaluate(el=>el===document.activeElement));
+    assert.equal(await propertyValue.getAttribute('aria-invalid'), 'true');
+    assert.equal(await propertyValue.getAttribute('aria-describedby'), 'erro');
+    assert(await page.locator('#res').isHidden());
+    await propertyValue.fill(inputs.valor);
+    assert.equal(await propertyValue.getAttribute('aria-describedby'), null);
+    assert(await incomeError.isHidden());
+    await calculateIncome.press('Enter');
+    await incomeError.waitFor({state:'visible'});
+    assert.match(await incomeError.innerText(), /Informe prazo inteiro/);
+    assert(await period.evaluate(el=>el===document.activeElement));
+    assert.equal(await period.getAttribute('aria-describedby'), 'erro');
+    assert.equal(await propertyValue.getAttribute('aria-describedby'), null);
+    assert(await page.locator('#res').isHidden());
+    await period.fill(inputs.prazo);
+    assert.equal(await period.getAttribute('aria-describedby'), null);
+    await calculateIncome.press('Enter');
     await page.locator('#res').waitFor({state:'visible'});
+    assert(await incomeError.isHidden());
     baselines = await Promise.all(['#sac1','#price'].map(async id=>cents(await page.locator(id).innerText())));
     assert(baselines.every(v=>Number.isFinite(v)&&v>0));
   } else {
