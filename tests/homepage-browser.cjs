@@ -924,6 +924,33 @@ async function parkingAndCheckinFromHostingTopic(page, width) {
   console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
 }
 
+async function incomeCalculatorFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const shortcut = more.getByRole('link', {name:'abra Renda para Financiar',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await shortcut.isHidden(), 'the income shortcut stays inside the disclosure');
+  await more.locator('summary').press('Enter');
+  await shortcut.waitFor({state:'visible'});
+  const planning = more.getByRole('link', {name:'Abra as ferramentas de compra',exact:true});
+  assert.equal(await planning.getAttribute('href'), '/apps/?objetivo=planejar#buscar-apps');
+  await planning.focus();
+  await page.keyboard.press('Tab');
+  assert(await shortcut.evaluate(el => el === document.activeElement), 'the next Tab reaches the income shortcut');
+  const destination = '/apps/renda-para-financiar/#pd-app-title';
+  assert.equal(await shortcut.getAttribute('href'), destination);
+  assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
+  await noOverflow(page, 'home income calculator shortcut ' + width);
+  await Promise.all([page.waitForURL(origin + destination), page.keyboard.press('Enter')]);
+  const heading = page.locator('h1#pd-app-title:target');
+  await heading.waitFor({state:'visible'});
+  assert.match(await heading.innerText(), /Renda para Financiar/);
+  await page.getByRole('button', {name:'Calcular renda indicativa',exact:true}).waitFor({state:'visible'});
+  if (!activeJs) assert.match(await page.locator('noscript p').innerText(), /Ative JavaScript para calcular/);
+  await noOverflow(page, 'income calculator entry ' + width);
+  console.log(`${width}px: Home → Renda para Financiar por teclado (JS ${activeJs})`);
+}
+
 async function checklistExportFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
@@ -1322,6 +1349,7 @@ async function homepage(page, width) {
     assert.match(await target.innerText(), /Exercício com dados fictícios/);
     await noOverflow(page, `exercício fictício de compra ${width}px`);
     console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
+    await incomeCalculatorFromHome(page, width);
     await checklistExportFromHome(page, width);
     await seasonalComparisonFromHome(page, width);
   }
@@ -1701,6 +1729,7 @@ async function houseListing(page,width){
           await beddingQuestion(page, width);
           await financingExamplesFromTheme(page, width, false);
           await retiredListingFromHome(page, width, false);
+          await incomeCalculatorFromHome(page, width, false);
           await checklistExportFromHome(page, width, false);
           await seasonalComparisonFromHome(page, width);
         }
