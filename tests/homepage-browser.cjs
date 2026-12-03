@@ -124,6 +124,14 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
   assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
   await noOverflow(page, 'renda indicativa após comparação ' + width);
+  if (width === 390) {
+    await page.goto(origin + '/cases/rede-aplicativos-praia-digital.html#do-patrimonio-a-renda-indicativa');
+    const tutorial = page.locator('section[aria-labelledby="do-patrimonio-a-renda-indicativa"]');
+    await tutorial.locator('h2#do-patrimonio-a-renda-indicativa:target').waitFor({state:'visible'});
+    assert.match(await tutorial.innerText(), /Do patrimônio projetado à renda indicativa.*Exercício com dados fictícios, não resultado de cliente/s);
+    assert.match(await tutorial.innerText(), /Capital inicial e primeiro mês.*Nenhum dado segue pelo link.*principal e juros.*Nenhuma simulação é proposta ou aprovação de crédito/s);
+    assert.deepEqual(await tutorial.getByRole('link').evaluateAll(links => links.map(a=>a.getAttribute('href'))), ['/apps/alugar-ou-comprar/', incomePath]);
+  }
 }
 
 async function financingExamplesFromTheme(page, width, activeJs = true) {
