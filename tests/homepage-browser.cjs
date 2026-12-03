@@ -1169,6 +1169,27 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   assert.match(await page.locator('main').innerText(), /Não calcula tributos, aplica tabelas de cartório/);
   if (!activeJs) assert.match(await page.locator('main noscript p').innerText(), /Ative JavaScript para calcular/);
   await noOverflow(page, `Orçamento de Compra pela home ${width}px (JS ${activeJs})`);
+
+  await page.goto(origin + '/');
+  const comparisonDestination = '/apps/calculadora-financiamento/#calculator';
+  const comparison = more.getByRole('link', {name:'Compare as parcelas em SAC e Price',exact:true});
+  assert(await comparison.isHidden(), 'the comparison shortcut stays inside the disclosure');
+  await more.locator('summary').press('Enter');
+  await comparison.waitFor({state:'visible'});
+  assert.equal(await page.locator('a[href="' + comparisonDestination + '"]').count(), 1);
+  assert.match(await comparison.locator('xpath=..').innerText(), /Já tem valor do imóvel, entrada, juros e prazo/);
+  await shortcut.focus();
+  await page.keyboard.press('Tab');
+  assert(await comparison.evaluate(el => el === document.activeElement), 'the next Tab after income reaches SAC and Price');
+  assert.equal(await comparison.getAttribute('href'), comparisonDestination);
+  await Promise.all([page.waitForURL(origin + comparisonDestination), page.keyboard.press('Enter')]);
+  const comparisonForm = page.locator('#calculator:target');
+  await comparisonForm.waitFor({state:'visible'});
+  for (const label of ['Valor do imóvel (R$)', 'Entrada (R$)', 'Juros do financiamento (% a.a.)', 'Prazo (meses)']) {
+    await comparisonForm.getByLabel(label, {exact:true}).waitFor({state:'visible'});
+  }
+  if (!activeJs) assert.match(await page.locator('main noscript').innerText(), /JavaScript/);
+  await noOverflow(page, `Home → SAC e Price ${width}px (JS ${activeJs})`);
 }
 
 async function checklistExportFromHome(page, width, activeJs = true) {
@@ -1334,7 +1355,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 3, 5, 1][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 4, 5, 1][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
