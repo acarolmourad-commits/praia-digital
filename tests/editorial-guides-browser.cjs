@@ -61,8 +61,12 @@ async function offlineContext(browser, preview, width) {
 
 async function occupancyArticleFromBlog(page, width) {
   const articlePath = '/dados-ocupacao-temporada-litoral-sp-2026.html';
-  const lead = page.getByRole('link', { name: 'Como medir a ocupação de temporada', exact: true });
-  assert.equal(await lead.count(), 1);
+  const curatedCard = page.locator('main article.card').filter({
+    has: page.getByRole('heading', { name: 'Investimento e Yield', exact: true }),
+  });
+  // The deferred blog search also indexes this label; follow the curated link.
+  const lead = curatedCard.locator('.actions').getByRole('link', { name: 'Como medir a ocupação de temporada', exact: true });
+  assert.equal(await lead.count(), 1, 'one curated occupancy link');
   assert.equal(await lead.getAttribute('href'), articlePath);
   await Promise.all([page.waitForURL(origin + articlePath), lead.press('Enter')]);
   await page.getByRole('heading', {name:'Ocupação de temporada no litoral paulista: como medir as noites disponíveis',exact:true}).waitFor();
