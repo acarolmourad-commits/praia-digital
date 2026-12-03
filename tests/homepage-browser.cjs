@@ -248,16 +248,21 @@ async function financingExamplesFromTheme(page, width, activeJs = true) {
   const form = page.locator('#calculator:target');
   await form.getByRole('heading',{name:'Monte seu financiamento',exact:true}).waitFor({state:'visible'});
   assert.equal(await form.locator('#valor').inputValue(),await form.locator('#valor').getAttribute('value'), 'the other app did not replace the original field value');
+  const submit = form.getByRole('button',{name:'Comparar SAC e Price',exact:true});
+  const financeUrl = page.url();
   if (activeJs) {
+    assert(await submit.isEnabled());
     const entrada = Number(inputs.valor) * Number(inputs.entrada) / 100;
     const first = page.locator('#resultado tbody tr').filter({hasText:'Primeira parcela com encargos'});
     const total = page.locator('#resultado tbody tr').filter({hasText:'Total das parcelas, sem entrada'});
     const cells = async row => (await row.locator('td').allInnerTexts()).slice(1).map(cents);
     for (const [f,v] of Object.entries({valor:inputs.valor,entrada:String(entrada),taxa:inputs.taxa,meses:inputs.prazo,seguros:'0',comprometimento:inputs.pct})) await form.locator('#'+f).fill(v);
     await form.locator('#tipo').selectOption(inputs.tipoTaxa==='efetiva'?'effective':'nominal');
-    const submit = form.getByRole('button',{name:'Comparar SAC e Price',exact:true});
-    await submit.press('Enter');
+    await form.locator('#valor').press('Enter');
     await first.waitFor({state:'visible'});
+    assert.equal(page.url(), financeUrl);
+    assert.equal(await form.locator('#valor').inputValue(), inputs.valor);
+    assert(await page.locator('#result-title').evaluate(el => el === document.activeElement));
     assert.deepEqual(await cells(first),baselines);
     const originalTotal=await cells(total);
     await form.locator('#seguros').fill('40');
@@ -267,7 +272,25 @@ async function financingExamplesFromTheme(page, width, activeJs = true) {
     assert.deepEqual(await cells(total),originalTotal.map(v=>v+4000*Number(inputs.prazo)));
   } else {
     assert.match(await page.locator('main noscript').innerText(), /Ative JavaScript para calcular/);
+    assert(await submit.isDisabled());
+    const priceField = form.locator('#valor');
+    const enteredValue = '567890';
+    assert.notEqual(await priceField.inputValue(), enteredValue, 'use a fictitious value different from the initial one');
+    await priceField.fill(enteredValue);
+    const navigationRequested = page.waitForEvent('request', {
+      predicate: request => request.isNavigationRequest() && request.resourceType() === 'document',
+      timeout: 500,
+    }).then(() => true).catch(error => {
+      if (error.name !== 'TimeoutError') throw error;
+      return false;
+    });
+    await priceField.press('Enter');
+    assert.equal(await navigationRequested, false, 'Enter without JS does not request a document with the entered assumptions');
+    assert.equal(page.url(), financeUrl);
+    assert.equal(await priceField.inputValue(), enteredValue);
+    assert(await page.locator('#resultado').isHidden());
   }
+  await noOverflow(page, `SAC × Price ${width}px${mode}`);
   console.log(`${width}px: Comprar e investir → mesmo cenário em Renda e SAC × Price${mode}`);
 }
 
