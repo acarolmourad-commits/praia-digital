@@ -1463,6 +1463,23 @@ async function homepage(page, width) {
   await page.waitForURL(origin + lodgingReplyPath);
   await page.locator('#msg-pedido-recebido:target').waitFor({state:'visible'});
   assert.match(await page.locator('#texto-pedido-recebido').innerText(), /A reserva ainda não está confirmada/);
+  const cardContact = page.locator('#guias article.card').filter({has:page.getByRole('heading', {name:'Dúvidas sobre serviços',exact:true})}).getByRole('link', {name:'Abrir rascunho de e-mail →',exact:true});
+  const footerContact = page.getByRole('link', {name:'Falar com a equipe por e-mail',exact:true});
+  assert.match(await cardContact.locator('xpath=..').innerText(), /O link abre um rascunho; nada é enviado automaticamente/);
+  for (const [link, subject] of [[cardContact, 'Central Stays - dúvidas sobre serviços'], [footerContact, 'Central Stays - apoio profissional']]) {
+    assert(await link.isVisible());
+    const email = new URL(await link.getAttribute('href'));
+    assert.equal(email.protocol, 'mailto:');
+    assert.equal(email.pathname, 'comercial@praia.digital');
+    assert.deepEqual([...email.searchParams], [['subject', subject]]);
+    assert.equal(await link.getAttribute('target'), null);
+  }
+  const faqQuestion = page.locator('#faq details').filter({has:page.getByText('Como contratar um serviço?', {exact:true})});
+  await faqQuestion.locator('summary').press('Enter');
+  const visibleAnswer = await faqQuestion.locator('p').innerText();
+  assert.match(visibleAnswer, /comercial@praia\.digital/);
+  const faqSchema = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(value => JSON.parse(value)).find(value => value['@type'] === 'FAQPage');
+  assert.equal(faqSchema.mainEntity.find(entry => entry.name === 'Como contratar um serviço?').acceptedAnswer.text, visibleAnswer);
   await page.goBack();
   await page.waitForURL(origin + lodgingPath);
   await page.goBack();
