@@ -1149,13 +1149,16 @@ async function roiKeyboardWithoutReload(page, width, activeJs) {
 async function inventoryLabFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
-  const link = more.getByRole('link', {name:'teste com um produto fictício',exact:true});
+  const marketplace = more.getByRole('list', {name:'Marketplaces',exact:true});
+  const link = marketplace.getByRole('link', {name:'Teste a reserva e o cancelamento de uma unidade fictícia',exact:true});
   assert.equal(await more.getAttribute('open'), null);
   assert(await link.isHidden());
   await more.locator('summary').press('Enter');
   await link.waitFor({state:'visible'});
   const tiktok = more.getByRole('link', {name:'Simule a margem de um pedido com comissão de afiliado',exact:true});
   assert.equal(await tiktok.getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  assert.match(await link.locator('xpath=..').innerText(), /^Vende em dois canais\?.*saldo de estoque\.$/);
+  assert.equal(await tiktok.locator('xpath=..').getByRole('link').count(), 1, 'the stock lab is not presented as TikTok-only');
   await tiktok.focus();
   await page.keyboard.press('Tab');
   assert(await link.evaluate(el=>el===document.activeElement), 'the marketplace links are adjacent in the Tab order');
@@ -1249,7 +1252,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [2, 3, 4, 1][i], [4, 3, 4, 1][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 3, 4, 1][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': original links retained');
