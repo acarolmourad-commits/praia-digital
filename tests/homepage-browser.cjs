@@ -1277,6 +1277,43 @@ async function roiKeyboardWithoutReload(page, width, activeJs) {
   }
   assert.equal(page.url(), initialUrl);
   await noOverflow(page, `ROI sem recarregar ${width}px (JS ${activeJs})`);
+  const guidePath = '/apps/guia-de-uso.html#meses-de-temporada';
+  const next = page.locator('section[aria-labelledby="roi-next-title"]');
+  assert.equal(await next.getByRole('link', {name:'Como comparar temporada e aluguel anual?',exact:true}).getAttribute('href'),
+    '/apps/temporada-ou-anual/');
+  const handoff = next.getByRole('link', {name:'veja como consolidar a ocupação do ano (abre em nova aba)',exact:true});
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.equal(await handoff.getAttribute('href'), guidePath);
+  assert.equal(await handoff.getAttribute('target'), '_blank');
+  assert.match(await handoff.getAttribute('rel'), /\bnoopener\b/);
+  const shown = activeJs ? await page.locator('#rNoites').innerText() : null;
+  const [guide] = await Promise.all([page.context().waitForEvent('page'), handoff.press('Enter')]);
+  try {
+    await guide.waitForURL(origin + guidePath, {waitUntil:'domcontentloaded'});
+    const section = guide.locator('#meses-de-temporada:target');
+    const title = section.getByRole('heading', {name:'Separe um mês de alta procura de um mês de baixa',exact:true});
+    await title.waitFor({state:'visible'});
+    await guide.waitForFunction(() => {
+      const heading = document.getElementById('meses-de-temporada-titulo');
+      const nav = document.querySelector('.pd-site-header');
+      return heading && nav && heading.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+    });
+    assert.match(await section.innerText(), /12 meses da mesma acomodação.*não para o ano.*não transferem valores/s);
+    assert.equal(await section.getByRole('link', {name:'Simulador de ROI de temporada',exact:true}).getAttribute('href'),
+      '/apps/simulador-roi-temporada/#roi-form-title');
+    await noOverflow(guide, 'ROI → guia de ocupação ' + width);
+  } finally {
+    await guide.close();
+  }
+  assert.equal(page.url(), initialUrl);
+  assert.equal(await nights.inputValue(), '180');
+  if (activeJs) {
+    assert(await page.locator('#roi-result-title').isVisible());
+    assert.equal(await page.locator('#rNoites').innerText(), shown);
+  } else {
+    assert(await page.locator('#result').isHidden());
+  }
+  console.log(`${width}px: ROI → guia de ocupação em nova aba, sem perder dados (JS ${activeJs})`);
 }
 
 async function inventoryLabFromHome(page, width, activeJs = true) {
