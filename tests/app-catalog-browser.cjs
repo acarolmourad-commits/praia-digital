@@ -237,6 +237,21 @@ try{for(const width of [360,768,1280]){
   await related.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway'}).press('Enter');
   await page.waitForURL(origin+bookingResource);
   assert.ok(await page.getByRole('heading',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
+  const inventoryLab = '/ia/marketplaces/piloto/';
+  const marketplaceSearch = '/apps/?objetivo=marketplaces#buscar-apps';
+  await page.goto(origin + marketplaceSearch);
+  assert.deepEqual(await appPaths(), [marketPath], 'initial marketplace app is still listed');
+  await finder.fill('estoque');
+  assert.equal(page.url(), origin + marketplaceSearch, 'typing does not add the search term to the address');
+  assert.deepEqual(await appPaths(), [], 'the lab is not one of the 16 apps');
+  assert.deepEqual(await resourcePaths(), [inventoryLab]);
+  assert.ok(await related.getByRole('link', {name:'Experimentar o Laboratório Estoque Vivo',exact:true}).isVisible());
+  assert.match(await page.locator('#app-results').innerText(), /^0 de 16 aplicativos encontrados\. 1 recurso complementar encontrado\.$/);
+  assert.ok(await page.locator('#app-empty').isHidden());
+  assert.ok(await page.locator('#app-only-result').isHidden());
+  await page.goto(origin + '/apps/?objetivo=marketplaces&busca=estoque#buscar-apps');
+  assert.deepEqual(await appPaths(), []);
+  assert.deepEqual(await resourcePaths(), [inventoryLab], 'a link that explicitly includes the term shows the same resource');
   await page.goto(origin+'/apps/#buscar-apps');
   const costPath = '/apps/custo-de-compra/';
   for (const term of ['ITBI', 'escritura', 'registro']) {
