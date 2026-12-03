@@ -1185,6 +1185,8 @@ async function downPaymentResultFocus(page, width) {
   const path = '/apps/planejador-entrada/';
   const planner = page.locator('#comprar').getByRole('link', { name: 'Planejador de entrada', exact: true });
   await followTopicWithKeyboard(page, planner, path, 'Guia → Planejador de entrada ' + width);
+  assert(await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).isEnabled());
+  const initialUrl = page.url();
   const result = page.getByRole('region', { name: 'Resultado do planejamento', exact: true });
   const aporte = page.getByLabel('Aporte ao final de cada mês (R$)', { exact: true });
   const assertVisibleFocus = async () => {
@@ -1214,7 +1216,29 @@ async function downPaymentResultFocus(page, width) {
   assert.equal(await result.count(), 0);
   assert(await aporte.evaluate(el => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'));
   assert(await page.getByRole('alert').isVisible());
+  assert.equal(page.url(), initialUrl, 'a local simulation cannot navigate');
   console.log(`${width}px: Guia → Planejador; Enter foca resultado válido, edição e erro mantêm o campo`);
+}
+
+async function downPaymentWithoutJs(page) {
+  const url = origin + '/apps/planejador-entrada/';
+  await page.goto(url);
+  assert(await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).isDisabled());
+  assert.match(await page.locator('#form-entrada noscript').innerText(), /Ative JavaScript para calcular/);
+  const aporte = page.getByLabel('Aporte ao final de cada mês (R$)', {exact:true});
+  await aporte.fill('5000');
+  const navigationRequested = page.waitForEvent('request', {
+    predicate: request=>request.isNavigationRequest() && request.resourceType()==='document',
+    timeout: 500,
+  }).then(()=>true).catch(error=>{
+    if(error.name!=='TimeoutError') throw error;
+    return false;
+  });
+  await aporte.press('Enter');
+  assert.equal(await navigationRequested, false, 'no new document request without JavaScript');
+  assert.equal(page.url(), url);
+  assert.equal(await aporte.inputValue(), '5000');
+  assert(await page.locator('#res').isHidden());
 }
 
 async function homepage(page, width) {
@@ -1885,6 +1909,7 @@ async function houseListing(page,width){
           await checklistExportFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
           await roiKeyboardWithoutReload(page, width, false);
+          await downPaymentWithoutJs(page);
           await seasonalComparisonFromHome(page, width);
         }
         await page.close();
