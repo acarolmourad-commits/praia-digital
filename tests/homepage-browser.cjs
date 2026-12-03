@@ -693,6 +693,55 @@ async function retiredListingFromHome(page, width, activeJs = true) {
   console.log(`${width}px: anúncio encerrado → guia → evidências e pauta (JS ${activeJs})`);
 }
 
+async function inspectionQuestionGuide(page, width, activeJs = true) {
+  const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
+  const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
+  await page.goto(checklist);
+  const section = page.locator('#pendencias-da-vistoria:target');
+  const next = section.getByRole('link', {name:'Veja como registrar a fonte e encaminhar a pergunta (abre em nova aba)',exact:true});
+  const report = section.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)',exact:true});
+  assert.equal(await report.getAttribute('href'), '/apps/relatorio-imovel/#pending');
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.equal(await next.getAttribute('target'), '_blank');
+  assert.match(await next.getAttribute('rel'), /\bnoopener\b/);
+  const mark = page.locator('#groups').getByRole('button', {name:/Problema Vagas de garagem conforme anúncio/});
+  const marked = section.locator('#visit-problems-list').getByRole('link', {name:/Vagas de garagem conforme anúncio/});
+  if (activeJs) {
+    if (await mark.getAttribute('aria-pressed') !== 'true') await mark.press('Enter');
+    await marked.waitFor({state:'visible'});
+    assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+  } else {
+    assert.equal(await mark.count(), 0);
+  }
+  await report.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement));
+  const [guide] = await Promise.all([page.waitForEvent('popup', {timeout:15000}), page.keyboard.press('Enter')]);
+  try {
+    await guide.waitForURL(origin + guidePath, {waitUntil:'domcontentloaded',timeout:15000});
+    const target = guide.locator('#encaminhar-perguntas:target');
+    const title = target.getByRole('heading', {name:'O que encaminhar ao proprietário depois da visita?',exact:true});
+    await title.waitFor({state:'visible',timeout:15000});
+    await guide.waitForFunction(() => {
+      const heading = document.getElementById('encaminhar-perguntas-titulo');
+      const nav = document.querySelector('.pd-site-header');
+      return heading && nav && heading.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+    }, null, {timeout:8000});
+    assert.match(await target.innerText(), /A vaga vista na visita pertence a esta unidade\?.*origem da informação.*confirmação e a data/s);
+    assert.equal(await target.getByRole('link', {name:'pendências da vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#pendencias-da-vistoria');
+    assert.equal(await target.getByRole('link', {name:'pauta com apenas as pendências',exact:true}).getAttribute('href'), '/apps/relatorio-imovel/#perguntas-para-encaminhar');
+    await noOverflow(guide, 'pendências → exemplo de registro ' + width);
+  } finally {
+    await guide.close();
+  }
+  assert.equal(page.url(), checklist);
+  if (activeJs) {
+    assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+    assert(await marked.isVisible());
+  }
+  console.log(`${width}px: Checklist → exemplo de fonte e pergunta em nova aba (JS ${activeJs})`);
+}
+
 async function revisitInspection(page, width) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const report = origin + '/apps/relatorio-imovel/#pending';
@@ -2517,6 +2566,7 @@ async function houseListing(page,width){
           await separatePurchaseBudgetFromHome(page, width, false);
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
+          await inspectionQuestionGuide(page, width, false);
           await retiredListingFromHome(page, width, false);
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
@@ -2588,6 +2638,7 @@ async function houseListing(page,width){
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
         await revisitInspection(page, width);
+        await inspectionQuestionGuide(page, width);
         await hostSafetyFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
         await summerAndArchive(page, width);
