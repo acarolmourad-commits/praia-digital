@@ -1324,6 +1324,17 @@ async function catalogObjectivesFromHome(page, width) {
   await page.goto(origin + '/');
   const homeRoutes = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo',exact:true});
   assert.equal(await homeRoutes.getByRole('link').count(), 4, 'the four guide links are kept');
+  const sellerGuide = '/apps/guia-de-uso.html#vender';
+  const sellerShortcut = homeRoutes.getByRole('link', {name:'Precificar e simular descontos',exact:true});
+  assert.equal(await page.locator('a[href="' + sellerGuide + '"]').count(), 1, 'no duplicate seller guide shortcuts');
+  await noOverflow(page, 'home seller guide shortcut ' + width);
+  await followTopicWithKeyboard(page, sellerShortcut, sellerGuide, 'home → exercício de desconto');
+  const exercise = page.locator('#vender:target .guide-example p').filter({hasText:'TikTok Shop, exercício fictício:'});
+  await exercise.waitFor({state:'visible'});
+  assert.match(await exercise.innerText(), /sem desconto bancado pela loja.*não são uma confirmação do repasse/s);
+  assert.equal(await exercise.getByRole('link', {name:'calculadora de precificação',exact:true}).getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  await noOverflow(page, 'seller guide from home ' + width);
+  await page.goto(origin + '/');
   const shortcut = page.getByRole('link', {name:'Veja os aplicativos por objetivo no catálogo',exact:true});
   assert(await shortcut.isVisible(), 'the catalogue is reachable without opening the disclosure');
   await noOverflow(page, 'home catalogue shortcut ' + width);
