@@ -1539,6 +1539,12 @@ async function homepage(page, width) {
     await simulation.waitFor({ state: 'visible' });
     assert(await simulation.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle === 'solid'));
     assert.match(await simulation.innerText(), /Parcela do consórcio/);
+    const nominalPrice = await simulation.locator('#rParcF').innerText();
+    const example = {
+      credit: await credit.inputValue(),
+      term: await page.getByLabel('Prazo (meses)', {exact:true}).inputValue(),
+      annualRate: await page.getByLabel('Taxa nominal do financiamento (% a.a., dividida por 12)', {exact:true}).inputValue(),
+    };
     await page.waitForFunction(() => {
       const top = document.getElementById('result').getBoundingClientRect().top;
       const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
@@ -1553,6 +1559,22 @@ async function homepage(page, width) {
     assert(await credit.evaluate(el => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'));
     assert(await page.getByRole('alert').isVisible());
     console.log(`${width}px: consórcio válido recebe foco; editar e erro mantêm foco no campo`);
+    const priceExercise = page.getByRole('link', {name:'Simulador de financiamento SAC × Price',exact:true});
+    assert.match(await priceExercise.locator('xpath=..').innerText(), /Exercício com dados fictícios[\s\S]+Não há transferência de dados/);
+    await followTopicWithKeyboard(page, priceExercise, '/apps/calculadora-financiamento/#pd-app-title', 'Consórcio → reproduzir Price');
+    const financedValue = page.getByLabel('Valor do imóvel (R$)', {exact:true});
+    assert.notEqual(await financedValue.inputValue(), example.credit, 'the app loads its own example');
+    await financedValue.fill(example.credit);
+    await page.getByLabel('Entrada (R$)', {exact:true}).fill('0');
+    await page.getByLabel('Juros do financiamento (% a.a.)', {exact:true}).fill(example.annualRate);
+    await page.getByLabel('Tipo de taxa', {exact:true}).selectOption('nominal');
+    await page.getByLabel('Prazo (meses)', {exact:true}).fill(example.term);
+    await page.getByLabel('Seguros e tarifas mensais (R$)', {exact:true}).fill('0');
+    await page.getByRole('button', {name:'Comparar SAC e Price',exact:true}).press('Enter');
+    const price = page.locator('#resultado').getByRole('row', {name:/Primeira parcela com encargos/}).getByRole('cell').nth(2);
+    await price.waitFor({state:'visible'});
+    const money = value => Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
+    assert.equal(Math.round(money(await price.innerText())), money(nominalPrice), 'Price matches at the Consórcio display precision');
     await page.goto(origin + '/');
     const morePaths = page.locator('details.home-app-more');
     assert.equal(await morePaths.getAttribute('open'), null);
