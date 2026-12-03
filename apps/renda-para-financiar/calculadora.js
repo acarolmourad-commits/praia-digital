@@ -21,11 +21,30 @@
   if(!root.document)return;
   const d=root.document,ids=[...Object.keys(fields),'tipoTaxa'];
   const get=id=>d.getElementById(id);
-  function clear(){get('res').hidden=true;get('erro').hidden=true;get('erro').textContent='';ids.forEach(id=>get(id).removeAttribute('aria-invalid'));}
+  const errorId='erro';
+  let describedField;
+  function descriptions(field){return (field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);}
+  function clear(){
+    get('res').hidden=true;get(errorId).hidden=true;get(errorId).textContent='';
+    ids.forEach(id=>get(id).removeAttribute('aria-invalid'));
+    if(describedField){
+      const remaining=descriptions(describedField).filter(id=>id!==errorId);
+      if(remaining.length)describedField.setAttribute('aria-describedby',remaining.join(' '));
+      else describedField.removeAttribute('aria-describedby');
+      describedField=undefined;
+    }
+  }
   ids.forEach(id=>{get(id).addEventListener('input',clear);get(id).addEventListener('change',clear);});
   get('calcular').addEventListener('click',()=>{
     clear();const result=calculate(Object.fromEntries(ids.map(id=>[id,get(id).value])));
-    if(result.error){get('erro').textContent=result.error;get('erro').hidden=false;get(result.field).setAttribute('aria-invalid','true');get(result.field).focus();return;}
+    if(result.error){
+      get(errorId).textContent=result.error;get(errorId).hidden=false;
+      describedField=get(result.field);
+      describedField.setAttribute('aria-invalid','true');
+      describedField.setAttribute('aria-describedby',[...new Set([...descriptions(describedField),errorId])].join(' '));
+      describedField.focus();
+      return;
+    }
     const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
     for(const [id,key] of Object.entries({sac1:'sac',price:'price',rsac:'rsac',rprice:'rprice'}))get(id).textContent=fmt(result[key]);
     get('dica').textContent=result.financed===0?'Entrada de 100%: não há saldo financiado neste cenário.':'Renda indicativa apenas para principal e juros. Inclua custos e outros compromissos na análise com a instituição.';
