@@ -689,6 +689,37 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
     for (const id of ['periodo-total', 'periodo-bloqueadas', 'periodo-reservadas']) {
       assert.equal(await period.locator('#' + id).inputValue(), '', 'no monthly data prefilled in calendar');
     }
+    const reversePath = '/anfitrioes/central-stays.html#calculadora';
+    const reverse = period.getByRole('link',{name:'abra a calculadora mensal da Central Stays (abre em nova aba)',exact:true});
+    assert.equal(await period.locator('a[href="' + reversePath + '"]').count(),1);
+    assert.equal(await reverse.getAttribute('href'),reversePath);
+    assert.equal(await reverse.getAttribute('target'),'_blank');
+    assert.equal(await reverse.getAttribute('rel'),'noopener noreferrer');
+    assert.match(await reverse.locator('xpath=..').innerText(), /mesmo imóvel e mês.*noites efetivamente ocupadas.*cancelamentos.*não informe o percentual.*Nenhum dado é transferido/s);
+    const sourceResult = period.locator('#periodo-resultado');
+    if (activeJs) {
+      for (const [id,value] of [['periodo-total','30'], ['periodo-bloqueadas','5'], ['periodo-reservadas','10']]) {
+        await period.locator('#' + id).fill(value);
+      }
+      await period.getByRole('button',{name:'Calcular ocupação do período',exact:true}).press('Enter');
+      assert.match(await sourceResult.innerText(), /40%/);
+    }
+    const sourceBefore = await sourceResult.innerText();
+    const [monthly] = await Promise.all([calendar.waitForEvent('popup'), reverse.press('Enter')]);
+    try {
+      await monthly.waitForURL(origin + reversePath);
+      const monthlyForm = monthly.locator('#calculadora:target');
+      await monthlyForm.getByRole('heading',{name:'Calculadora de cenário mensal',exact:true}).waitFor({state:'visible'});
+      const occupied = monthlyForm.getByLabel('Noites ocupadas no mês',{exact:true});
+      assert.equal(await occupied.inputValue(),'15','new calculator keeps its example instead of receiving the calendar counts');
+      assert.equal(new URL(monthly.url()).search,'');
+      assert.ok(await monthly.evaluate(()=>window.opener===null));
+      if (activeJs) {
+        await occupied.fill('8');
+        assert.match(await monthlyForm.locator('#gross').innerText(), /R\$\s*2\.800,00/);
+      } else assert.ok(await monthlyForm.locator('#calc-result').isHidden());
+      assert.equal(await sourceResult.innerText(),sourceBefore);
+    } finally { await monthly.close(); }
     await noOverflow(calendar, `ocupação do período após Central Stays ${width}px`);
   } finally { await calendar.close(); }
   assert.equal(page.url(), origin + destination);
