@@ -1,9 +1,36 @@
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
+async function assertLateArrivalPair(page, width, activeJs) {
+  const url = 'https://praia.digital/anfitrioes/central-stays.html#mensagens';
+  await page.goto(url);
+  const sample = page.locator('details#exemplo-chegada-fora-da-janela');
+  assert.equal(await sample.count(), 1);
+  const summary = sample.locator('summary');
+  assert.equal(await summary.innerText(), 'Exemplo fictício em português e espanhol: chegada após o horário');
+  assert.equal(await sample.getAttribute('open'), null);
+  const previousLink = page.locator('#mensagens .template-list a').last();
+  await previousLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await summary.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Enter');
+  assert.equal(await sample.getAttribute('open'), '');
+  const pt = sample.locator('p[lang="pt-BR"]');
+  const es = sample.locator('p[lang="es"]');
+  assert.match(await pt.innerText(), /23h\. A equipe ainda precisa verificar se poderá receber você nesse horário\. O horário de chegada e a reserva ainda não estão confirmados\./);
+  assert.match(await es.innerText(), /23:00\. El equipo aún debe verificar si podrá recibirte a esa hora\. La hora de llegada y la reserva aún no están confirmadas\./);
+  assert.match(await sample.innerText(), /não envia mensagens nem transmite dados/);
+  assert.equal(await sample.locator('form,input,button,select,textarea,a').count(), 0);
+  assert.equal(page.url(), url);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth+1));
+  await page.keyboard.press('Enter');
+  assert.equal(await sample.getAttribute('open'), null);
+  console.log(`Late arrival PT/ES pending, keyboard and read-only passed at ${width}px (JS ${activeJs})`);
+}
 (async()=>{const browser=await chromium.launch({headless:true});const root=path.resolve(__dirname,'..');const output=path.join(process.env.RUNNER_TEMP||'/tmp','service-promotion-qa');fs.mkdirSync(output,{recursive:true});
 try{for(const width of [390,1280]){const context=await browser.newContext({viewport:{width,height:900}});
-await context.route('**/*',async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=url.pathname==='/apps/checklist-vistoria/'?'/apps/checklist-vistoria/index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});});
+const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=url.pathname==='/apps/checklist-vistoria/'?'/apps/checklist-vistoria/index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
+await context.route('**/*',routeSite);
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
 await journey.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]').press('Enter');
@@ -520,6 +547,16 @@ assert.equal(await metricSource.evaluate(el=>el===document.activeElement),true);
 assert.match(await occupancyOutput.innerText(), /Ocupação do período: 50\s*%/);
 assert.ok(await occupancyCase.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Ocupação reference note overflow at '+width+'px');
 console.log('PriceLabs occupancy definitions passed at '+width+'px (source readable by keyboard, calculation unchanged)');
+const lateArrival = await context.newPage();
+await assertLateArrivalPair(lateArrival, width, true);
+await lateArrival.close();
+if (width === 390) {
+  const withoutJs = await browser.newContext({ javaScriptEnabled:false,viewport:{width:320,height:900} });
+  try {
+    await withoutJs.route('**/*',routeSite);
+    await assertLateArrivalPair(await withoutJs.newPage(),320,false);
+  } finally { await withoutJs.close(); }
+}
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
 const nextMonthly = occupancy.getByRole('link',{name:'abra a calculadora mensal da Central Stays (abre em nova aba)',exact:true});
 assert.equal(await nextMonthly.getAttribute('href'),monthlyPath);
