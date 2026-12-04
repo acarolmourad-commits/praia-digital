@@ -18,6 +18,48 @@ try{for(const width of [360,768,1280]){
   };
   await context.route('**/*',routeSite);
   const page=await context.newPage();
+  const confirmSeasonPath='/apps/guia-de-uso.html#temporada-a-confirmar';
+  const assertSeasonRoute=async page=>{
+    const group=page.getByRole('region',{name:'Comparar cenários',exact:true});
+    const fullGuide=group.getByRole('link',{name:'Roteiro para comparar temporada e aluguel anual',exact:true});
+    assert.equal(await fullGuide.getAttribute('href'),'/apps/guia-de-uso.html#locar');
+    const example=group.getByRole('link',{name:'veja como registrar a temporada a confirmar',exact:true});
+    assert.equal(await example.getAttribute('href'),confirmSeasonPath);
+    assert.equal(await page.locator('a[href="'+confirmSeasonPath+'"]').count(),1);
+    await fullGuide.focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await example.evaluate(a=>a===document.activeElement),true);
+    await page.keyboard.press('Enter');
+    await page.waitForURL(origin+confirmSeasonPath);
+    const focusedExample=page.locator('#temporada-a-confirmar:target:focus');
+    await focusedExample.waitFor({state:'visible'});
+    assert.match(await focusedExample.innerText(),/Exemplo fictício:.*locação por temporada a confirmar/s);
+    assert.deepEqual(await focusedExample.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[
+      '/apps/temporada-ou-anual/#pd-app-title','/apps/simulador-roi-temporada/#roi-form-title','/apps/relatorio-imovel/#evidencias-da-visita'
+    ]);
+    // Read geometry through Playwright; page-side rAF polling can stall with scripting off.
+    const heading=page.locator('#temporada-a-confirmar-titulo');
+    const measure=()=>heading.evaluate(title=>{
+      const r=title.getBoundingClientRect();
+      const header=document.querySelector('.pd-site-header');
+      const headerBottom=header&&['fixed','sticky'].includes(getComputedStyle(header).position)?header.getBoundingClientRect().bottom:0;
+      return {top:r.top,bottom:r.bottom,header:Math.max(0,headerBottom),viewport:innerHeight};
+    });
+    const inView=m=>m.top>=m.header-2 && m.bottom<=m.viewport;
+    let bounds=await measure();
+    for(let i=0;i<20&&!inView(bounds);i++){
+      await new Promise(resolve=>setTimeout(resolve,50));
+      bounds=await measure();
+    }
+    assert.ok(inView(bounds),'Example heading must stay visible below the header: '+JSON.stringify(bounds));
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').getAttribute('href'),'/apps/temporada-ou-anual/#pd-app-title');
+  };
+  if(width===360) await page.setViewportSize({width:320,height:900});
+  await page.goto(origin+'/apps/?objetivo=comparar#grupo-comparar');
+  assert.equal(await page.locator('#app-goal').inputValue(),'grupo-comparar');
+  await assertSeasonRoute(page);
+  if(width===360) await page.setViewportSize({width,height:900});
   await page.goto(origin+'/apps/');
   assert.equal(await page.locator('.pd-site-header').count(),1);
   assert.equal(await page.locator('.pd-catalog-group .card').count(),16);
@@ -784,6 +826,12 @@ try{for(const width of [360,768,1280]){
   await plain.waitForURL(plainPrior);
   assert.ok(await plain.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Calculadora de diária de temporada para Airbnb/}).isVisible());
   assert.ok(await plain.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
+  if(width===360) await plain.setViewportSize({width:320,height:900});
+  await plain.goto(origin+'/apps/');
+  await plain.locator('#objetivos-apps a[href="#grupo-comparar"]').press('Enter');
+  await plain.waitForURL(origin+'/apps/#grupo-comparar');
+  assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
+  await assertSeasonRoute(plain);
   await noJs.close();
   console.log(`Catalog, 16 return journeys and seasonal paths passed at ${width}px`);
 }assert.deepEqual(problems,[],'All app pages must fit the viewport');}
