@@ -112,6 +112,24 @@ const deadline = setTimeout(() => { console.error('Report download test timed ou
       await page.locator('#sources').fill('');
       await page.locator('#nextSteps').fill('');
       await page.locator('#pending').fill('A vaga atende à unidade em visita?');
+      await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+        writeText: () => new Promise((_resolve, reject) => { window.denyAgendaClipboard = () => reject(new Error('denied')); })
+      }}));
+      await copy.press('Enter');
+      await page.keyboard.press('Tab');
+      const continued = page.locator('#report a[href="https://praia.digital/ferramentas/"]');
+      assert.equal(await continued.evaluate(el=>el===document.activeElement),true);
+      await page.evaluate(() => window.denyAgendaClipboard());
+      await page.waitForFunction(() => document.getElementById('agenda-copy-status').textContent === 'Não foi possível copiar. Selecione o texto da pauta para copiá-lo manualmente.');
+      assert.equal(await continued.evaluate(el=>el===document.activeElement),true,'an async rejection must not pull focus back to the agenda');
+      await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+        writeText: () => new Promise(resolve => { window.finishAgendaClipboard = resolve; })
+      }}));
+      await copy.press('Enter');
+      await scope.check();
+      await scope.uncheck();
+      await page.evaluate(async () => { window.finishAgendaClipboard(); await Promise.resolve(); });
+      assert.equal(await page.locator('#agenda-copy-status').textContent(),'','an earlier copy does not report success for a later agenda mode');
       await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}));
       await copy.click();
       assert.equal(await page.locator('#agenda-text').evaluate(el=>el===document.activeElement && el.selectionEnd-el.selectionStart===el.value.length),true);
