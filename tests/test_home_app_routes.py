@@ -85,6 +85,29 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html"', extra)
 
 
+    def test_fictitious_rental_eligibility_example_keeps_manual_confirmation_separate(self):
+        guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        locar = guide.split('<section class="guide-route" id="locar"', 1)[1].split('</section>', 1)[0]
+        anchor = 'temporada-a-confirmar'
+        self.assertEqual(guide.count(f'id="{anchor}"'), 1)
+        example = locar.split(f'id="{anchor}"', 1)[1].split('</aside>', 1)[0]
+        self.assertIn('Exemplo fictício', example)
+        self.assertIn('locação por temporada a confirmar', example)
+        self.assertIn('As calculadoras não consultam a regra nem usam essa anotação.', example)
+        for label in ['Fonte:', 'Data:', 'Pendência:']:
+            self.assertIn(f'<strong>{label}</strong>', example)
+        self.assertNotRegex(example, r'R\$|https?://')
+        routes = {
+            '/apps/temporada-ou-anual/': ('pd-app-title', 'h1'),
+            '/apps/simulador-roi-temporada/': ('roi-form-title', 'h2'),
+            '/apps/relatorio-imovel/': ('evidencias-da-visita', 'fieldset'),
+        }
+        actual = [attrs.get('href') for tag, attrs in Tags(example).elements if tag == 'a']
+        self.assertEqual(actual, [f'{path}#{fragment}' for path, (fragment, _) in routes.items()])
+        for path, (fragment, element) in routes.items():
+            destination = (ROOT / path.lstrip('/') / 'index.html').read_text(encoding='utf-8')
+            self.assertEqual([tag for tag, attrs in Tags(destination).elements if attrs.get('id') == fragment], [element])
+
     def test_home_links_to_attendance_demo_without_replacing_examples(self):
         home = (ROOT / 'index.html').read_text(encoding='utf-8')
         href = '/ia/ia-atendimento.html#chatbot'
