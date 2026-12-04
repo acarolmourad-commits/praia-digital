@@ -293,7 +293,7 @@
     "heading_id": "title",
     "scripts": [
       "<script src=\"core.js\" defer>",
-      "<script src=\"app.js?v=0057b70db92d\" defer>",
+      "<script src=\"app.js?v=b663c8f317a6\" defer>",
       "<script src=\"accommodation.js?v=3458c5edfc1b\" defer>"
     ],
     "controls": [

@@ -347,6 +347,38 @@ for(const width of [390,1280]){
  await page.getByRole('button',{name:'Comparar as versões'}).click();
  assert.equal(await page.locator('#report').isVisible(),true);
  assert.match(await readReportDownload(), /700.000,00/);
+ // Verify the Chromium accessibility tree, not just visual error text.
+ const ax=await context.newCDPSession(page);
+ const description=async selector=>{
+  const {root}=await ax.send('DOM.getDocument');
+  const {nodeId}=await ax.send('DOM.querySelector',{nodeId:root.nodeId,selector});
+  const {nodes}=await ax.send('Accessibility.getPartialAXTree',{nodeId,fetchRelatives:false});
+  return nodes.find(n=>!n.ignored)?.description?.value;
+ };
+ const rooms=page.locator('#v1-rooms'),originalRooms=await rooms.inputValue();
+ await page.locator('#ref-price').fill('valor inválido');
+ await rooms.fill('1,5');
+ await page.locator('#confirmed').check();
+ await page.getByRole('button',{name:'Comparar as versões'}).press('Enter');
+ assert.equal(await page.locator('#ref-price:focus[aria-invalid="true"]').count(),1);
+ assert.match(await description('#ref-price'), /formato brasileiro.*Use formato brasileiro.*1\.234,56/i);
+ assert.doesNotMatch(await description('#ref-price'),/Informe um inteiro/);
+ await page.locator('#v1-area').focus();
+ await page.keyboard.press('Tab');
+ assert.equal(await page.locator('#v1-rooms:focus[aria-invalid="true"]').count(),1);
+ assert.match(await description('#v1-rooms'), /formato brasileiro.*Informe um inteiro/i);
+ assert.doesNotMatch(await description('#v1-rooms'),/1\.234,56/);
+ assert.equal(await page.locator('#review-error-v1-rooms').count(),1);
+ await rooms.fill(originalRooms);
+ assert.equal(await page.locator('#review-error-v1-rooms').count(),0);
+ assert.doesNotMatch(await description('#v1-rooms'),/Informe um inteiro/);
+ assert.match(await description('#v1-rooms'),/formato brasileiro/);
+ await page.locator('#ref-price').fill('700.000,00');
+ await page.locator('#confirmed').check();
+ await page.getByRole('button',{name:'Comparar as versões'}).click();
+ assert.ok(await page.locator('#report').isVisible());
+ await ax.detach();
+ console.log('Comparator field-level accessible error descriptions and recovery passed at '+width+'px');
  await page.locator('#v1-name').fill('Portal A revisado');
  assert.equal(await page.locator('#confirmed').isChecked(),true);
  await page.locator('#ref-mode').selectOption('mensal');

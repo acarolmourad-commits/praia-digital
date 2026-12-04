@@ -236,6 +236,32 @@ test('alterar qualquer dado de referência exige nova confirmação antes de com
   }
 });
 
+test('cada campo inválido tem mensagem própria sem perder a ajuda original', () => {
+  const page = loadPage(); page.init();
+  const get=id=>page.ids.get(id);
+  const confirmation=get('confirmed'), price=get('ref-price'), rooms=get('v1-rooms');
+  price.value='valor inválido'; rooms.value='1,5';
+  page.submit();
+  assert.equal(page.active(),confirmation);
+  assert.equal(confirmation.getAttribute('aria-describedby'),'reconfirmar-ficha review-error-confirmed');
+  assert.equal(price.getAttribute('aria-describedby'),'format-help review-error-ref-price');
+  assert.equal(rooms.getAttribute('aria-describedby'),'format-help review-error-v1-rooms');
+  assert.match(get('review-error-confirmed').textContent,/Confirme que a ficha foi conferida/);
+  assert.match(get('review-error-ref-price').textContent,/Use formato brasileiro/);
+  assert.match(get('review-error-v1-rooms').textContent,/Informe um inteiro/);
+  assert.equal(get('v2-rooms').getAttribute('aria-describedby'),'format-help');
+  confirmation.checked=true;
+  get('review-form').listeners.input[0]({target:confirmation});
+  assert.equal(confirmation.getAttribute('aria-describedby'),'reconfirmar-ficha');
+  for(const input of [price,rooms]){
+    assert.equal(input.getAttribute('aria-invalid'),null);
+    assert.equal(input.getAttribute('aria-describedby'),'format-help');
+  }
+  page.submit();
+  assert.equal(page.active(),price);
+  assert.equal(price.getAttribute('aria-describedby'),'format-help review-error-ref-price');
+});
+
 test('editar identificação ou anúncios preserva a confirmação da ficha e invalida só o relatório', () => {
   for (const id of ['property', 'v1-name', 'v1-price', 'v2-mode']) {
     const page = loadPage(); page.init();

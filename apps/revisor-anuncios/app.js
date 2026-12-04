@@ -12,6 +12,7 @@
   let isDemo = false;
   let currentText = '';
   let copyRequest = 0;
+  const errorDescriptions = new Map();
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -59,8 +60,13 @@
   }
 
   function removeErrors() {
+    for (const [input, describedBy] of errorDescriptions) {
+      input.removeAttribute('aria-invalid');
+      if (describedBy === null) input.removeAttribute('aria-describedby');
+      else input.setAttribute('aria-describedby', describedBy);
+    }
+    errorDescriptions.clear();
     $('errors').hidden = true; $('errors').replaceChildren();
-    document.querySelectorAll('[aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
   }
 
   function invalidate(event) {
@@ -90,9 +96,15 @@
       const list = element('ul'); let firstInput;
       for (const error of result.errors) {
         const fieldLabel = FIELDS.find(f => f.key === error.field)?.label || 'Confirmação';
-        list.append(element('li', `${error.record} — ${fieldLabel}: ${error.message}`));
+        const item = element('li', `${error.record} — ${fieldLabel}: ${error.message}`);
         const id = error.field === 'confirmed' ? 'confirmed' : `${error.record === 'Ficha de referência' ? 'ref' : error.record === 'Versão 1' ? 'v1' : 'v2'}-${error.field}`;
-        const input = $(id); input.setAttribute('aria-invalid', 'true');
+        const input = $(id);
+        item.id = 'review-error-' + id;
+        list.append(item);
+        const describedBy = input.getAttribute('aria-describedby');
+        errorDescriptions.set(input, describedBy);
+        input.setAttribute('aria-describedby', [describedBy, item.id].filter(Boolean).join(' '));
+        input.setAttribute('aria-invalid', 'true');
         if (!firstInput) firstInput = input;
       }
       $('errors').append(list); $('errors').hidden = false;
