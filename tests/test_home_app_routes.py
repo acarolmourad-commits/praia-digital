@@ -117,6 +117,14 @@ class HomeAppRoutes(unittest.TestCase):
         card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
         self.assertIn(f'<a href="{destination}">faça o diagnóstico operacional da Central Stays</a> para definir o próximo passo.', card)
         self.assertIn('href="/anfitrioes/central-stays.html#calculadora"', card)
+        exercise = '/cases/rede-aplicativos-praia-digital.html#ocupacao-e-cenario-mensal'
+        self.assertEqual(home.count(f'href="{exercise}"'), 1)
+        self.assertIn(f'<a href="{exercise}">Veja um exercício fictício para levar as noites ocupadas ao cenário mensal</a>', card)
+        self.assertLess(card.index('#calculadora'), card.index(exercise))
+        self.assertLess(card.index(exercise), card.index('#diagnostico'))
+        case = (ROOT / 'cases/rede-aplicativos-praia-digital.html').read_text(encoding='utf-8')
+        self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(case).elements
+                          if a.get('id') == 'ocupacao-e-cenario-mensal'], [('h3', '-1')])
         self.assertNotIn('/anfitrioes/central-priceplabs.html#checklist', card)
         stays = (ROOT / 'anfitrioes/central-stays.html').read_text(encoding='utf-8')
         self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(stays).elements

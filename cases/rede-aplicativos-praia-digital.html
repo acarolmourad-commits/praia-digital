@@ -14,7 +14,7 @@
   .case-index summary { padding: .5rem 0; cursor: pointer; font-weight: 700; }
   .case-index ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0 1rem; margin: .5rem 0 0; padding: 0; list-style: none; }
   .case-index a { display: block; padding: .5rem 0; }
-  article h2[id], article #retomar-busca-apos-roteiro { scroll-margin-top: 7rem; }
+  article h2[id], article #retomar-busca-apos-roteiro, article #ocupacao-e-cenario-mensal { scroll-margin-top: 7rem; }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Estudo técnico: a rede de aplicativos Praia Digital","datePublished":"2026-11-17","dateModified":"2026-12-01","inLanguage":"pt-BR","mainEntityOfPage":"https://praia.digital/cases/rede-aplicativos-praia-digital.html","author":{"@type":"Organization","name":"Praia Digital","url":"https://praia.digital/"},"publisher":{"@type":"Organization","name":"Praia Digital","url":"https://praia.digital/"}}</script>
 </head><body><a class="skip-link skip" href="#conteudo">Pular para o conteúdo</a><meta name="pd-shared-nav"><main id="conteudo">
@@ -169,7 +169,7 @@
 <h3 id="corrigir-reservas-acima-da-disponibilidade">Como corrigir reservas acima das noites disponíveis</h3>
 <p><strong>Exercício fictício da Praia Digital.</strong> Na <a href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo">calculadora de ocupação do período</a>, informe 30 em “Noites do período”, 8 em “Noites bloqueadas” e 23 em “Noites reservadas”. Restam 22 noites disponíveis para venda, por isso o cálculo não é exibido.</p>
 <p>Ao acionar “Calcular ocupação do período”, o foco volta para “Noites reservadas” e aparece o alerta: “As reservas não podem superar as noites disponíveis para venda.” Pressione Tab: o aviso permanece. Troque as noites reservadas por 11 e calcule de novo. O alerta desaparece e a ocupação do exemplo passa a 50%. O exercício testa a ferramenta; não representa um resultado de cliente nem prevê reservas.</p>
-<h3 id="ocupacao-e-cenario-mensal">Quais noites passam para o cenário mensal?</h3>
+<h3 id="ocupacao-e-cenario-mensal" tabindex="-1">Quais noites passam para o cenário mensal?</h3>
 <p><strong>Exercício fictício.</strong> No mesmo imóvel e mês, há 30 noites no calendário. Seis foram bloqueadas para uso próprio: restam 24 disponíveis para reserva. O histórico inclui 12 noites efetivamente ocupadas, uma cancelada e uma sem comparecimento. Não conte as duas últimas como ocupadas nem como bloqueios neste exemplo.</p>
 <ol>
   <li>Na <a href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo">calculadora de ocupação do período</a>, informe 30 no período, 6 bloqueadas e 12 em “Noites reservadas”, usando só as ocupadas para esta conferência. O resultado é 12 de 24 noites disponíveis, ou 50%. Não use as 30 noites do calendário como denominador.</li>
