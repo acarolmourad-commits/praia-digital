@@ -156,7 +156,7 @@ while (!positioned && Date.now() < lateDeadline) {
 }
 assert.ok(positioned, 'Late checkout heading should receive focus and stay below the header at '+width+'px');
 const lateDetail = lateTitle.locator('xpath=following-sibling::p[3]');
-assert.match(await lateDetail.innerText(), /exemplo fictício.*às 13h.*às 15h.*faltam 60 minutos/s);
+assert.match(await lateDetail.innerText(), /exemplo fictício.*às 13h.*combinada para as 15h.*faltam 60 minutos/s);
 assert.deepEqual(await turnover.locator('#turnover-form input').evaluateAll(inputs=>inputs.map(input=>input.value)),entered);
 assert.match(await answer.innerText(), /Faltam 1 h/);
 assert.deepEqual(await checks.evaluateAll(nodes=>nodes.map(node=>node.checked)),legacyTaskStates);
