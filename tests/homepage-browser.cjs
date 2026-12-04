@@ -1728,6 +1728,40 @@ async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const theme = '/temas/airbnb-e-temporada.html';
   await followTopicWithKeyboard(page, page.locator('#central-airbnb-booking'), theme, 'home → Airbnb e temporada' + mode);
+  const latePath = '/anfitrioes/central-stays.html#exemplo-chegada-fora-da-janela';
+  const lateExample = page.getByRole('link', {name:'veja um exemplo fictício em português e espanhol', exact:true});
+  const pendingModel = page.getByRole('link', {name:'modelo de resposta a um pedido de reserva ainda não confirmado', exact:true});
+  assert.equal(await pendingModel.getAttribute('href'), '/anfitrioes/central-stays.html#msg-pedido-recebido');
+  await pendingModel.focus();
+  await page.keyboard.press('Tab');
+  assert(await lateExample.evaluate(el => el === document.activeElement), 'the late arrival example follows the original model by keyboard');
+  await followTopicWithKeyboard(page, lateExample, latePath, 'temporada → chegada após o horário' + mode);
+  const late = page.locator('details#exemplo-chegada-fora-da-janela:target');
+  const summary = late.locator('summary');
+  await summary.waitFor({state:'visible'});
+  assert.equal(await late.getAttribute('open'), null);
+  let summaryBounds;
+  const geometryDeadline = Date.now() + 3000;
+  do {
+    summaryBounds = await summary.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header');
+      return {top:box.top, bottom:box.bottom, headerBottom:header?.getBoundingClientRect().bottom ?? 0, viewport:innerHeight};
+    });
+    if (summaryBounds.top >= summaryBounds.headerBottom && summaryBounds.bottom <= summaryBounds.viewport) break;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < geometryDeadline);
+  assert(summaryBounds.top >= summaryBounds.headerBottom && summaryBounds.bottom <= summaryBounds.viewport,
+    'the late arrival summary is not covered by the sticky header: ' + JSON.stringify(summaryBounds));
+  if (!(await summary.evaluate(el => el === document.activeElement))) await page.keyboard.press('Tab');
+  assert(await summary.evaluate(el => el === document.activeElement), 'the incoming fragment leads to the example control by keyboard');
+  await page.keyboard.press('Enter');
+  assert.equal(await late.getAttribute('open'), '');
+  assert.match(await late.locator('p[lang="pt-BR"]').innerText(), /o horário de chegada e a reserva ainda não estão confirmados/i);
+  assert.match(await late.locator('p[lang="es"]').innerText(), /la reserva aún no están confirmadas/);
+  await noOverflow(page, 'chegada após o horário ' + width + mode);
+  await page.goBack();
+  await page.waitForURL(origin + theme);
   const demo = '/ia/ia-atendimento.html#triagem-pre-reserva';
   const example = page.getByRole('link', {name:'veja o exemplo fictício de resposta antes da reserva', exact:true});
   await followTopicWithKeyboard(page, example, demo, 'temporada → pergunta de acesso' + mode);
