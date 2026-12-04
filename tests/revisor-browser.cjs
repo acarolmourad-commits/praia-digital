@@ -281,7 +281,31 @@ for(const width of [390,1280]){
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  // Delayed clipboard callbacks must not revive an invalidated report or steal focus.
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(text){return new Promise((resolve,reject)=>{window.pendingCopy={resolve,reject,text};});}}}));
- await page.locator('#copy').click();assert.equal(await page.locator('#copy').isDisabled(),true);
+ const comparatorCopy = page.locator('#copy');
+ const comparatorBox = page.locator('#report-text');
+ const comparatorDetails = comparatorBox.locator('xpath=..');
+ const comparatorStatus = page.locator('#copy-status');
+ const reportTextBefore = await comparatorBox.inputValue();
+ const originalInputs = await page.locator('#review-form input, #review-form select').evaluateAll(nodes=>nodes.map(input=>[input.value,input.checked]));
+ for (const allowed of [false,true]) {
+  await comparatorCopy.press('Enter');
+  assert.equal(await comparatorCopy.getAttribute('aria-disabled'),'true');
+  assert.equal(await comparatorCopy.evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('Tab');
+  assert.equal(await reportDownload.evaluate(el=>el===document.activeElement),true);
+  await page.evaluate(ok=>ok?window.pendingCopy.resolve():window.pendingCopy.reject(new Error('denied')),allowed);
+  assert.equal(await reportDownload.evaluate(el=>el===document.activeElement),true);
+  assert.equal(await comparatorDetails.evaluate(el=>el.open),false);
+  assert.equal(await comparatorCopy.getAttribute('aria-disabled'),null);
+  assert.match(await comparatorStatus.textContent(),allowed?/^Relatório copiado\.$/:/Abra “Ver texto do relatório”.*copie manualmente/);
+  assert.equal(await comparatorBox.inputValue(),reportTextBefore);
+ }
+ assert.equal((await readReportDownload()).trim(),reportTextBefore.trim());
+ await page.evaluate(()=>{window.print=()=>{window.revisorPrints=(window.revisorPrints||0)+1;};});
+ await page.locator('#print').press('Enter');
+ assert.equal(await page.evaluate(()=>window.revisorPrints),1);
+ assert.deepEqual(await page.locator('#review-form input, #review-form select').evaluateAll(nodes=>nodes.map(input=>[input.value,input.checked])),originalInputs);
+ await comparatorCopy.click();assert.equal(await comparatorCopy.isDisabled(),true);
  await page.locator('#ref-price').fill('700.000,00');
  await page.evaluate(()=>window.pendingCopy.resolve());
  assert.equal(await page.locator('#copy-status').textContent(),'');
@@ -299,7 +323,8 @@ for(const width of [390,1280]){
  assert.equal(await page.locator('#copy-status').textContent(),'Relatório copiado.');assert.equal(await page.locator('#copy').isDisabled(),false);
  await page.locator('#copy').click();await page.evaluate(()=>window.pendingCopy.reject(new Error('denied')));
  assert.match(await page.locator('#copy-status').textContent(),/Texto selecionado/);
- assert.equal(await page.locator('#report-text').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('#report-text').evaluate(el=>el===document.activeElement&&el.selectionStart===0&&el.selectionEnd===el.value.length),true);
+ console.log('Comparison report copy passed at '+width+'px: stable focus, manual fallback, download and simulated print');
  // A new report invalidates even a callback whose old text happens to be identical.
  await page.locator('#copy').click();await page.getByRole('button',{name:'Comparar as versões'}).click();
  await page.evaluate(()=>window.pendingCopy.resolve());assert.equal(await page.locator('#copy-status').textContent(),'');

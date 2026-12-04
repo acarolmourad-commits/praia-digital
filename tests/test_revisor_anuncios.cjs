@@ -111,8 +111,11 @@ function loadPage({ failCreate = false, coreAvailable = true, failListenerAt = '
       (this.listeners[type] ||= []).push(handler);
     }
     setAttribute(name, value) { this.attrs[name] = value; }
+    getAttribute(name) { return this.attrs[name] ?? null; }
     removeAttribute(name) { delete this.attrs[name]; }
-    focus() {}
+    closest(tag) { for (let n = this; n; n = n.parent) if (n.tagName === tag) return n; return null; }
+    focus() { document.activeElement = this; }
+    select() { this.selectionStart = 0; this.selectionEnd = this.value.length; }
     reset() { for (const n of nodes) { n.value = ''; n.checked = false; } }
   }
   const root = new Element('root');
@@ -149,7 +152,7 @@ function loadPage({ failCreate = false, coreAvailable = true, failListenerAt = '
     return event;
   }
   const blobs = [];
-  return { ids, nodes, unlocks, disabled, submit, downloads, blobs, revoked, timers,
+  return { ids, nodes, unlocks, disabled, submit, downloads, blobs, revoked, timers, active: () => document.activeElement,
     init() { vm.runInNewContext(code, { document, window: { confirm, PraiaConsistency: coreAvailable ? require('../apps/revisor-anuncios/core.js') : undefined }, navigator, Blob, URL: {createObjectURL(blob) { if (downloadFailure) throw new Error('Download unavailable'); blobs.push(blob); return 'blob:test-' + blobs.length; }, revokeObjectURL(url) { revoked.push(url); }}, setTimeout(fn, ms) { timers.push({fn, ms}); } }); } };
 }
 
@@ -252,16 +255,33 @@ test('resposta atrasada de cópia não confirma relatório alterado nem reabre t
   const page = loadPage({confirm:()=>true,navigator:{clipboard:{writeText:()=>{calls++;return new Promise((yes,no)=>{resolve=yes;reject=no;});}}}});
   page.init(); page.ids.get('example').listeners.click[0](); page.submit();
   const copy=page.ids.get('copy'), status=page.ids.get('copy-status');
-  const pending=copy.listeners.click[0]();assert.equal(copy.disabled,true);
+  const pending=copy.listeners.click[0]();assert.equal(copy.getAttribute('aria-disabled'),'true');assert.equal(copy.disabled,false);
   await copy.listeners.click[0]();assert.equal(calls,1,'cliques repetidos não iniciam outra cópia');
   page.ids.get('review-form').listeners.input[0]();resolve();await pending;
-  assert.equal(status.textContent,'');assert.equal(copy.disabled,false);
+  assert.equal(status.textContent,'');assert.equal(copy.getAttribute('aria-disabled'),null);
   page.submit();const failed=copy.listeners.click[0]();page.ids.get('clear').listeners.click[0]();reject(new Error('denied'));await failed;
   assert.equal(status.textContent,'');assert.equal(page.ids.get('report-text').value,'');
   page.ids.get('example').listeners.click[0]();page.submit();const success=copy.listeners.click[0]();resolve();await success;
-  assert.equal(status.textContent,'Relatório copiado.');assert.equal(copy.disabled,false);
+  assert.equal(status.textContent,'Relatório copiado.');assert.equal(copy.getAttribute('aria-disabled'),null);
 });
 
+
+test('cópia do comparador preserva foco e painel após a pessoa avançar', async () => {
+  let resolve, reject;
+  const page = loadPage({navigator:{clipboard:{writeText:()=>new Promise((yes,no)=>{resolve=yes;reject=no;})}}});
+  page.init();page.ids.get('example').listeners.click[0]();page.submit();
+  const copy=page.ids.get('copy'), status=page.ids.get('copy-status'), next=page.ids.get('download-report');
+  const textarea=page.ids.get('report-text'), details=textarea.closest('details'), report=textarea.value;
+  copy.focus();const refused=copy.listeners.click[0]();next.focus();reject(new Error('denied'));await refused;
+  assert.equal(page.active(),next);assert.equal(details.open,undefined);
+  assert.match(status.textContent,/Abra “Ver texto do relatório”/);assert.equal(textarea.value,report);
+  copy.focus();const copied=copy.listeners.click[0]();next.focus();resolve();await copied;
+  assert.equal(page.active(),next);assert.equal(details.open,undefined);
+  assert.equal(status.textContent,'Relatório copiado.');
+  copy.focus();const fallback=copy.listeners.click[0]();reject(new Error('denied'));await fallback;
+  assert.equal(page.active(),textarea);assert.equal(details.open,true);
+  assert.equal(textarea.selectionEnd,report.length);
+});
 
 test('TXT guarda a comparação vigente e não exporta relatório invalidado ou limpo', async () => {
   const page = loadPage({confirm:()=>true}); page.init();
