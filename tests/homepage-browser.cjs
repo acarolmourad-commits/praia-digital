@@ -735,6 +735,42 @@ async function staysDiagnosticRefresh(page, width, activeJs = true) {
   assert.match(await result.innerText(),/100%/);
   assert.doesNotMatch(await result.innerText(),/Limpeza e vistoria/);
   assert.equal(await stale.textContent(),'');
+  const pricePlan = result.getByRole('link',{name:'Abrir checklist semanal de tarifas e calendário (abre em nova aba)',exact:true});
+  assert.equal(await pricePlan.count(),0,'no link when pricing is not a priority');
+  const pricing = area.getByLabel('Revisão de preços',{exact:true});
+  for (const [value,recommendation] of [['1','Precificação (padronizar)'],['0','Precificação']]) {
+    await pricing.selectOption(value);
+    assert.ok(await result.isHidden());
+    await calculate.press('Enter');
+    await result.waitFor({state:'visible'});
+    assert.equal(await pricePlan.count(),1);
+    assert.ok((await pricePlan.locator('xpath=..').innerText()).startsWith(recommendation + '.'));
+  }
+  const checklistPath = '/anfitrioes/central-priceplabs.html#checklist';
+  assert.equal(await pricePlan.getAttribute('href'),checklistPath);
+  assert.equal(await pricePlan.getAttribute('target'),'_blank');
+  assert.equal(await pricePlan.getAttribute('rel'),'noopener noreferrer');
+  const resultBefore = await result.innerText();
+  const [weekly] = await Promise.all([page.waitForEvent('popup'),pricePlan.press('Enter')]);
+  try {
+    await weekly.waitForURL(origin + checklistPath);
+    const weeklyList = weekly.locator('#checklist:target');
+    await weeklyList.getByRole('heading',{name:'Checklist semanal do anfitrião',exact:true}).waitFor({state:'visible'});
+    assert.equal(await weeklyList.getByRole('checkbox').count(),8);
+    assert.equal(await weeklyList.locator('input:checked').count(),0);
+    assert.equal(new URL(weekly.url()).search,'','no responses in the destination URL');
+    await weekly.waitForFunction(() => {
+      const section = document.querySelector('#checklist:target');
+      const heading = section?.querySelector('h2')?.getBoundingClientRect();
+      const bottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+      return section === document.activeElement && heading && heading.top >= bottom - 1 && heading.bottom <= innerHeight;
+    });
+    await weekly.keyboard.press('Tab');
+    assert.ok(await weeklyList.getByRole('checkbox').first().evaluate(el=>el===document.activeElement));
+  } finally { await weekly.close(); }
+  assert.equal(page.url(),origin + path);
+  assert.equal(await pricing.inputValue(),'0');
+  assert.equal(await result.innerText(),resultBefore,'diagnosis stays on the original tab');
   await noOverflow(page,'diagnóstico da Central Stays ' + width);
 }
 
