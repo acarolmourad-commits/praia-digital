@@ -42,7 +42,7 @@ for (const value of ['', 'avaliacao', 'comprar', 'investir', 'outro']) {
   assert.equal(elements['pagamento-opcional'].hidden, true);
   assert.equal(elements.pagto.disabled, true);
 }
-for (const value of ['airbnb-booking', 'pricelabs', 'anunciar', 'temporada', 'planos', 'automacao']) {
+for (const value of ['airbnb-booking', 'implantacao-airbnb', 'pricelabs', 'anunciar', 'temporada', 'planos', 'automacao']) {
   const { elements } = setup('?produto=' + value);
   assert.equal(elements.produto.value, value);
   assert.equal(elements['pagamento-opcional'].hidden, false);
@@ -87,12 +87,13 @@ Object.assign(interest.elements.pagto, { value: 'Pix' });
 interest.submit(event);
 assert.equal(interest.probe.handoffs.length, 1);
 const wa = new URL(interest.probe.handoffs[0]);
-assert.equal(wa.origin + wa.pathname, 'https://wa.me/5511954346288');
-assert.match(wa.searchParams.get('text'), /Pessoa Sintética.*Cidade: Bertioga.*PriceLabs.*Pix.*teste & revisão.*11900000000/s);
+assert.equal(wa.protocol, 'mailto:');
+assert.equal(wa.pathname, 'comercial@praia.digital');
+assert.match(wa.searchParams.get('body'), /Pessoa Sintética.*Cidade: Bertioga.*PriceLabs.*Pix.*teste & revisão.*11900000000/s);
 assert.deepEqual(interest.probe.requests, []);
 
 const catalog = fs.readFileSync(path.join(root, 'imoveis.html'), 'utf8');
-for (const [page, id, notice] of [[html, 'f', 'aviso-whatsapp'], [catalog, 'contato-form', 'aviso-contato-email']]) {
+for (const [page, id, notice] of [[html, 'f', 'aviso-email'], [catalog, 'contato-form', 'aviso-contato-email']]) {
   const [, markup] = page.split(`<form id="${id}"`);
   const form = markup.split("</form>", 1)[0];
   assert(!/\bname\s*=/.test(form), 'native form fallback must not serialize visitor input');
@@ -125,10 +126,31 @@ assert.deepEqual(contact.requests, []);
 console.log('Synthetic contact submissions: invalid cases do not hand off; each valid case only opens the intended draft, with no background requests.');
 
 const cases = fs.readFileSync(path.join(root, 'cases.html'), 'utf8');
-assert(cases.includes('<title>Exemplos ilustrativos de aplicação'));
-assert(cases.includes('<h1>Exemplos ilustrativos de aplicação'));
+assert(cases.includes('<title>Cases e experiências | Praia Digital</title>'));
+assert(cases.includes('<h1>Cases e experiências no litoral</h1>'));
+const realCase = cases.match(/<section id="experiencia-real-anonimizada"[\s\S]*?<\/section>/)?.[0] || '';
+assert(realCase, 'The anonymized real case section must be present');
+assert(realCase.includes('Nomes, endereço, valores, instituição financeira, datas e documentos foram omitidos.'));
+assert(realCase.includes('href="cases/case-venda-financiada-entrega-formalizada-2026.html"'));
+const realArticle = fs.readFileSync(path.join(root, 'cases', 'case-venda-financiada-entrega-formalizada-2026.html'), 'utf8');
+const anonymousAttribution = 'Este relato descreve uma experiência profissional real e anonimizada. Não é apresentado como resultado de um produto ou serviço da Praia Digital, não é depoimento de cliente e não garante resultados em outras operações.';
+for (const surface of [realCase, realArticle]) {
+  assert(surface.includes(anonymousAttribution), 'Professional experience must not be attributed to a Praia Digital product, service or testimonial');
+  assert.doesNotMatch(surface, /não representa necessariamente uma contratação/i, 'Use an explicit attribution statement');
+}
+assert(realCase.includes('<p>Alinhar o cronograma bancário, as obrigações das partes e as condições de posse.</p>'), 'The challenge should be summarized without additional contract details');
+assert(realCase.includes('<p>Organizar a documentação, acompanhar as etapas do financiamento, alinhar cláusulas com a assessoria jurídica e preparar a formalização da entrega.</p>'), 'The conduct should be summarized without additional contract details');
+assert.doesNotMatch(realCase, /R\$\s?[\d.,]+|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/i, 'The real case must not expose prices or Brazilian personal/company IDs');
+assert.doesNotMatch(realCase, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i, 'The real case must not expose email addresses');
 assert(!/métricas verificáveis|Ver como|Quero um resultado assim|Piloto sem custo inicial|Cases e resultados/.test(cases));
 assert.equal((cases.match(/<div class="metric">Métrica a observar:/g) || []).length, 5);
 assert(cases.includes('<main class="container" id="main">'));
 assert(!cases.includes('SearchAction'));
-console.log('Contact/cases: contextual choices, optional payment, reset/history, labels and illustrative copy passed. No submissions.');
+assert.doesNotMatch(cases, /https?:\/\/github\.com\/[^\s"<>]+\/(?:pulls?|issues|actions)(?:\/|["?#])/i, 'Internal work references must stay out of the public examples page');
+assert.doesNotMatch(cases, /https?:\/\/search\.google\.com\/search-console/i, 'Search Console is an internal control');
+assert.doesNotMatch(cases, /https?:\/\/(?:wa\.me|api\.whatsapp\.com)/i, 'The public contact channel is email');
+const schemas = [...cases.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+const organization = schemas.find(schema => schema['@type'] === 'Organization');
+assert.equal(organization.contactPoint.email, 'comercial@praia.digital');
+assert.equal(organization.contactPoint.telephone, undefined);
+console.log('Contact/cases: contextual choices, optional payment, reset/history, labels, anonymized real case and illustrative copy passed. No submissions.');

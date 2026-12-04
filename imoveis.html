@@ -41,7 +41,7 @@
       "name": "Como solicitar mais informações?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Pelo WhatsApp ou pelo formulário abaixo, que abre um rascunho no seu aplicativo de e-mail."
+        "text": "Nos anúncios com “Consultar por e-mail”, o link abre um rascunho. Revise e envie no seu aplicativo de e-mail. Para um contato geral, use o botão no fim da página."
       }
     },    {
       "@type": "Question",
@@ -55,7 +55,7 @@
       "name": "Como acompanhar meu contato?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Continue a conversa com a equipe pelo WhatsApp para acompanhar sua solicitação."
+        "text": "Se você enviou um e-mail, use a mesma conversa para acompanhar sua solicitação. Abrir o rascunho não envia a mensagem."
       }
     }
   ]
@@ -84,8 +84,9 @@
   "url": "https://praia.digital/"
 }
 </script>
-  </head>
-  <body>
+  <link rel="stylesheet" href="/imoveis/catalogo-editorial.css?v=1">
+</head>
+  <body class="pd-imoveis-page pd-imoveis-active">
   <a id="skip-link" class="skip-link" href="#main">Pular para o conteúdo</a>
   <meta name="pd-shared-nav">
 
@@ -112,12 +113,13 @@
       <div class="imoveis-toolbar" aria-label="Filtros adicionais">
         <label>Tipo de imóvel <select id="categoria-filtro"><option value="">Todos</option><option value="apartamento">Apartamento</option><option value="casa">Casa</option><option value="cobertura">Cobertura</option><option value="terreno">Terreno</option><option value="studio">Studio</option></select></label>
         <label>Quartos (mínimo) <input id="quartos-filtro" type="number" min="0" max="99" step="1" aria-describedby="bedrooms-help"></label>
+        <label>Quartos (máximo) <input id="quartos-max-filtro" type="number" min="0" max="99" step="1" aria-describedby="bedrooms-help"></label>
         <label><span id="preco-label">Orçamento máximo (escolha a finalidade)</span> <input id="preco-filtro" type="number" min="0" step="0.01" aria-describedby="budget-help"></label>
         <button id="limpar-busca" type="button">Limpar filtros</button>
       </div>
       <p id="budget-help">Para filtrar por orçamento, escolha comprar ou alugar. Na locação, o valor é mensal; ao trocar a finalidade, confira o novo orçamento.</p>
-      <p id="bedrooms-help">O filtro considera o total mínimo de quartos. A busca não verifica a quantidade de suítes; confirme essa característica na ficha ou com a equipe.</p>
-      <p>Ao abrir o WhatsApp, revise e envie a mensagem para iniciar o contato. Atualmente, os imóveis cadastrados para divulgação estão somente em Bertioga.</p>
+      <p id="bedrooms-help">Informe um mínimo, um máximo ou os dois. O filtro usa o total de quartos informado no anúncio, não a quantidade de suítes.</p>
+      <p>Quando o cartão oferecer “Consultar por e-mail”, o link abre um rascunho para comercial@praia.digital. Revise e envie a mensagem no seu aplicativo de e-mail. Atualmente, os imóveis cadastrados para divulgação estão somente em Bertioga.</p>
       <p id="search-status" role="status" aria-live="polite"></p>
       <p class="imoveis-helper">Explore os imóveis cadastrados em Bertioga.</p>
       <div id="lista-imoveis" class="imoveis-grid" aria-live="polite">
@@ -167,7 +169,7 @@
         <a class="servico-card" href="blog/documentacao-aluguel-temporada-litoral-checklist-2026.html"><h3>Documentação</h3><p>Checklist para temporada.</p></a>
         <a class="servico-card" href="blog/impostos-compra-imovel-litoral-paulista-2026.html"><h3>Impostos</h3><p>Custos na compra.</p></a>
         <a class="servico-card" href="blog/investir-imoveis-litoral-paulista-2026.html"><h3>Investir no litoral</h3><p>O que analisar antes de comprar.</p></a>
-        <a class="servico-card" href="cases/case-imobiliaria-porto-da-lua-35-leads-2026.html"><h3>Exemplo ilustrativo</h3><p>Cenário hipotético de captação; não representa resultado de cliente.</p></a>
+        <a class="servico-card" href="cases/exemplo-captacao-imobiliaria-seo-local.html"><h3>Exemplo ilustrativo</h3><p>Cenário hipotético de captação; não representa resultado de cliente.</p></a>
       </div>
     </section>
 
@@ -176,7 +178,7 @@
       <h2>Perguntas frequentes</h2>
       <details style="margin-bottom:10px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px 16px">
         <summary style="font-weight:600;cursor:pointer">Como solicitar mais informações?</summary>
-        <p style="margin-top:8px;color:#64748B">Pelo WhatsApp ou pelo formulário abaixo, que abre um rascunho no seu aplicativo de e-mail.</p>
+        <p style="margin-top:8px;color:#64748B">Nos anúncios com “Consultar por e-mail”, o link abre um rascunho. Revise e envie no seu aplicativo de e-mail. Para um contato geral, use o botão no fim da página.</p>
       </details>
       <details style="margin-bottom:10px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px 16px">
         <summary style="font-weight:600;cursor:pointer">Em quais cidades há imóveis no catálogo?</summary>
@@ -184,7 +186,7 @@
       </details>
       <details style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px 16px">
         <summary style="font-weight:600;cursor:pointer">Como acompanhar meu contato?</summary>
-        <p style="margin-top:8px;color:#64748B">Continue a conversa com a equipe pelo WhatsApp para acompanhar sua solicitação.</p>
+        <p style="margin-top:8px;color:#64748B">Se você enviou um e-mail, use a mesma conversa para acompanhar sua solicitação. Abrir o rascunho não envia a mensagem.</p>
       </details>
     </section>
 
@@ -222,8 +224,8 @@
     </section>
 <meta name="pd-shared-footer">
 
-  <script src="js/property-search.js?v=20261116-issue177" defer></script>
-  <script src="js/main.js?v=20261123-contato" defer ></script>
+  <script src="js/property-search.js?v=quartos-max-1" defer></script>
+  <script src="js/main.js?v=quartos-max-1" defer ></script>
   <a class="whatsapp-fab" href="https://wa.me/5511954346288?utm_source=site&utm_medium=whatsapp&utm_campaign=geral" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" style="vertical-align:middle"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.5 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.5.5c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.8.3.2.5.1.7-.1l1-1.2c.2-.3.5-.2.8-.1l2 1c.3.1.5.2.6.4 0 .1 0 .7-.2 1.3z"/></svg></a>
 <script src="https://praia.digital/js/shared.js?v=2.0"></script>
 </body>

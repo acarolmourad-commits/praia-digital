@@ -9,7 +9,7 @@ const root = path.resolve(process.env.HOMEPAGE_PREVIEW_ROOT || path.join(__dirna
 const output = path.resolve(process.env.HOMEPAGE_QA_OUTPUT || '/tmp/praia-homepage-qa');
 const origin = 'https://praia.digital';
 const results = [];
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
 async function offlineContext(browser, width, options = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block', ...options });
@@ -34,29 +34,1076 @@ async function offlineContext(browser, width, options = {}) {
   return { context, sideEffects };
 }
 
+async function followTopicWithKeyboard(page, link, path, description) {
+  assert.equal(await link.count(), 1, description + ': unique link');
+  assert.equal(await link.getAttribute('href'), path, description + ': exact destination');
+  await link.focus();
+  assert(await link.evaluate(el => el === document.activeElement), description + ': keyboard focus');
+  const committed = [];
+  const onNavigation = frame => { if (frame === page.mainFrame()) committed.push(frame.url()); };
+  page.on('framenavigated', onNavigation);
+  try {
+    await Promise.all([
+      page.waitForURL(origin + path, {waitUntil:'domcontentloaded'}),
+      page.keyboard.press('Enter'),
+    ]);
+  } catch (error) {
+    const state = await page.evaluate(() => document.readyState).catch(() => 'unavailable');
+    throw new Error(`${description}: expected ${path}; current ${page.url()}; committed ${JSON.stringify(committed)}; document ${state}`, {cause:error});
+  } finally {
+    page.off('framenavigated', onNavigation);
+  }
+}
+
 async function noOverflow(page, label) {
   const dimensions = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
   assert(dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
-async function blackFriday(page, width) {
+async function appreciationHandoff(page, width, activeJs = true) {
+  await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+  const route = page.locator('#comprar:target').getByRole('link', {name:'Valorização projetada',exact:true});
+  await followTopicWithKeyboard(page, route, '/apps/calculadora-valorizacao/', 'Guia → projeção de valor');
+  const sample = {price:'470000', rate:'-5', years:'4'};
+  let gross;
+  if (activeJs) {
+    await page.locator('#valor').fill(sample.price);
+    await page.locator('#taxa').fill(sample.rate);
+    await page.locator('#anos').fill(sample.years);
+    await page.getByRole('button', {name:'Projetar cenários',exact:true}).press('Enter');
+    await page.locator('#vfImo').waitFor({state:'visible'});
+    gross = (await page.locator('#vfImo').innerText()).replace(/[^\d,]/g, '');
+    assert.match(gross, /\d+,\d{2}/);
+  }
+  const link = page.getByRole('link', {name:'abra o campo de valorização em Alugar ou Comprar',exact:true});
+  assert.match(await link.locator('xpath=..').innerText(), /mesmo horizonte em anos \(não o prazo do financiamento\).*taxa efetiva anual, não a variação acumulada em reais/);
+  await followTopicWithKeyboard(page, link, '/apps/alugar-ou-comprar/#valoriz', 'projeção → hipótese anual');
+  const rate = page.getByLabel('Valorização anual do imóvel (%)', {exact:true});
+  await rate.waitFor({state:'visible'});
+  assert(await rate.evaluate(el => el === document.activeElement && el.matches(':target')));
+  assert.equal(await rate.inputValue(), await rate.getAttribute('value'), 'link does not transfer the scenario');
+  if (activeJs) {
+    await page.locator('#valor').fill(sample.price);
+    await page.getByLabel('Horizonte da comparação (anos)', {exact:true}).fill(sample.years);
+    await rate.fill(sample.rate);
+    await page.getByRole('button', {name:'Comparar patrimônios',exact:true}).press('Enter');
+    await page.getByText('Acompanhar patrimônio ano a ano', {exact:true}).press('Enter');
+    const row = page.locator('#yearly-body tr').last();
+    assert.equal(await row.locator('th').innerText(), sample.years);
+    assert.equal((await row.locator('td').first().innerText()).replace(/[^\d,]/g, ''), gross);
+  }
+  await noOverflow(page, 'valorização → comparação patrimonial ' + width);
+}
+
+async function acquisitionCostsToIncome(page, width, activeJs = true) {
+  const source = '/apps/custo-de-compra/#valor';
+  await page.goto(origin + '/');
+  const routes = page.locator('details.home-app-more');
+  assert.equal(await routes.getAttribute('open'), null);
+  await routes.locator('summary').press('Enter');
+  const purchase = routes.locator('ul[aria-labelledby="home-paths-compra"]');
+  const costs = purchase.getByRole('link', {name:'Some os custos de compra informados',exact:true});
+  assert.match(await costs.locator('xpath=..').innerText(), /use a proporção dos custos, sem incluir a entrada.*estimar a renda em outra aba sem perder o orçamento/s);
+  await noOverflow(page, `home → custos e renda ${width}px`);
+  await followTopicWithKeyboard(page, costs, source, `home → orçamento de compra ${width}px`);
+  await page.locator('#valor:target').waitFor({state:'visible'});
+  const sample = {valor:'700000', itbi:'14000', escritura:'0', registro:'0', banco:'0', outros:'0'};
+  for (const [id, value] of Object.entries(sample)) await page.locator('#' + id).fill(value);
+  const result = page.locator('#res');
+  let priorTotal;
+  if (activeJs) {
+    await page.getByRole('button', {name:'Somar custos informados', exact:true}).press('Enter');
+    await result.waitFor({state:'visible'});
+    priorTotal = await result.locator('#total').innerText();
+  } else {
+    assert(await result.isHidden());
+  }
+  const planning = page.locator('.card').filter({has: page.getByRole('heading', {name:'Continue seu planejamento', exact:true})});
+  const link = planning.getByRole('link', {name:'estime a renda para financiar (abre em nova aba)', exact:true});
+  const target = '/apps/renda-para-financiar/#pd-app-title';
+  assert.equal(await link.getAttribute('href'), target);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.match(await link.getAttribute('rel'), /\bnoopener\b/);
+  assert.match(await link.locator('xpath=..').innerText(), /sem misturar gastos pontuais com a parcela mensal/);
+  assert.equal(await planning.getByText(/Nenhum valor é transferido/).count(), 1);
+  await link.focus();
+  assert(await link.evaluate(el => el === document.activeElement));
+  const [income] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await income.waitForURL(origin + target);
+    const heading = income.locator('h1#pd-app-title:target');
+    await heading.waitFor({state:'visible'});
+    assert.match(await heading.textContent(), /Renda para Financiar/);
+    assert(await income.evaluate(() => window.opener === null));
+    assert.equal(new URL(income.url()).search, '', 'no transfer through query parameters');
+    for (const id of ['valor', 'entrada']) {
+      const field = income.locator('#' + id);
+      assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination uses its own example defaults');
+    }
+    assert.notEqual(await income.locator('#valor').inputValue(), sample.valor);
+    assert(await income.locator('#res').isHidden());
+    await noOverflow(income, `custos de compra → renda ${width}px`);
+  } finally { await income.close(); }
+  assert.equal(page.url(), origin + source);
+  for (const [id, value] of Object.entries(sample)) assert.equal(await page.locator('#' + id).inputValue(), value);
+  if (activeJs) {
+    assert(await result.isVisible());
+    assert.equal(await result.locator('#total').innerText(), priorTotal);
+  } else {
+    assert(await result.isHidden());
+  }
+  await noOverflow(page, `custos de compra após abrir renda ${width}px`);
+  const study = '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento';
+  await page.goto(origin + '/');
+  await routes.locator('summary').press('Enter');
+  const fromHome = purchase.getByRole('link', {name:'veja o exercício para estimar a renda em outra aba sem perder o orçamento', exact:true});
+  await followTopicWithKeyboard(page, fromHome, study, `home → exercício de custos e renda ${width}px`);
+  const exerciseTitle = page.locator('#custos-renda-sem-perder-orcamento:target');
+  await exerciseTitle.waitFor({state:'visible'});
+  assert.match(await exerciseTitle.textContent(), /Dos custos de compra à renda sem perder o orçamento/);
+  const exercise = exerciseTitle.locator('xpath=..');
+  assert.match(await exercise.innerText(), /dados fictícios.*Os dados não são transferidos.*repita as informações manualmente.*não aprovação de crédito/s);
+  const studyLink = exercise.getByRole('link', {name:'abra o campo inicial de Custos de Compra', exact:true});
+  await noOverflow(page, `exercício de custos e renda ${width}px`);
+  await followTopicWithKeyboard(page, studyLink, source, `exercício → orçamento de compra ${width}px`);
+  await page.locator('#valor:target').waitFor({state:'visible'});
+  console.log(`${width}px: Custos de Compra → Renda em nova aba, teclado e sem transferência (JS ${activeJs})`);
+}
+
+async function acquisitionCostsHandoff(page, width, activeJs = true) {
+  const source = '/apps/custo-de-compra/';
+  const target = '/apps/alugar-ou-comprar/#custoCompra';
+  await page.goto(origin + source);
+  if (activeJs) {
+    for (const [id, value] of Object.entries({ valor: '700000', escritura: '0', banco: '0', outros: '0' })) {
+      await page.locator('#' + id).fill(value);
+    }
+    const calculateCosts = page.getByRole('button', {name:'Somar custos informados',exact:true});
+    const itbi = page.locator('#itbi');
+    const registration = page.locator('#registro');
+    const costError = page.locator('#erro');
+    for (const [field, label, value] of [[itbi, /ITBI informado/, '14000'], [registration, /total de registro/, '0']]) {
+      await calculateCosts.press('Enter');
+      await costError.waitFor({state:'visible'});
+      assert.match(await costError.innerText(), label);
+      assert(await field.evaluate(el=>el===document.activeElement));
+      assert.equal(await field.getAttribute('aria-invalid'), 'true');
+      assert.equal(await field.getAttribute('aria-describedby'), 'erro');
+      assert(await page.locator('#res').isHidden());
+      await field.fill(value);
+      assert.equal(await field.getAttribute('aria-describedby'), null);
+      assert(await costError.isHidden());
+    }
+    await calculateCosts.press('Enter');
+    await page.locator('#res').waitFor({state:'visible'});
+    assert(await costError.isHidden());
+    assert.match(await page.locator('#pct').innerText(), /2(?:,0+)?\s*%/);
+  } else {
+    await page.getByText('Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.', { exact: true }).waitFor({ state: 'visible' });
+  }
+  const sourcePage = page;
+  const sourceTotal = activeJs ? await sourcePage.locator('#total').innerText() : null;
+  const link = sourcePage.getByRole('link', { name: 'abra o campo “Custos de aquisição (% do preço)” (abre em nova aba)', exact: true });
+  assert.equal(await link.getAttribute('href'), target);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.match(await link.getAttribute('rel'), /\bnoopener\b/);
+  assert.match(await link.locator('xpath=..').innerText(), /O orçamento fica nesta aba.*transcreva a proporção manualmente/s);
+  await link.focus();
+  assert(await link.evaluate(el => el === document.activeElement));
+  const [comparison] = await Promise.all([sourcePage.waitForEvent('popup'), sourcePage.keyboard.press('Enter')]);
+  page = comparison;
+  try {
+    await page.waitForURL(origin + target);
+    assert(await page.evaluate(() => window.opener === null));
+    assert.equal(new URL(page.url()).search, '', 'no data transferred through the URL');
+    const field = page.getByLabel('Custos de aquisição (% do preço)', { exact: true });
+    await field.waitFor({ state: 'visible' });
+    // On a cross-document fragment, Chromium can reveal the native disclosure
+    // before it assigns focus (including with page JavaScript disabled).
+    await page.locator('#advanced-costs[open] #custoCompra:target:focus').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#advanced-costs[open]').count(), 1);
+    assert(await field.evaluate(el => el === document.activeElement && el.matches(':target')));
+    assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination starts with its own example, not data from the source');
+    await page.waitForFunction(() => {
+      const a = document.getElementById('custoCompra').getBoundingClientRect();
+      const top = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
+      return a.top >= top - 1 && a.bottom <= innerHeight;
+    });
+    await noOverflow(page, `custos de aquisição ${width}px`);
+    console.log(`${width}px: Custos de Compra → campo de aquisição, teclado e foco (JS ${activeJs})`);
+    const incomePath = '/apps/renda-para-financiar/#pd-app-title';
+    const income = page.locator('#res a[href="' + incomePath + '"]');
+    assert.equal(await income.count(), 1);
+    const result = page.locator('#res');
+    if (!activeJs) {
+      assert(await result.isHidden());
+      assert(await income.isHidden(), 'no shortcut without a comparison when JavaScript is off');
+      return;
+    }
+    await result.waitFor({state:'visible'});
+    assert(await income.isVisible(), 'the initial example is a valid result with a shortcut');
+    const price = page.locator('#valor');
+    const compare = page.getByRole('button', {name:'Comparar patrimônios',exact:true});
+    await page.waitForFunction(() => !document.querySelector('#rent-buy-form button[type="submit"]').disabled);
+    await price.fill('0');
+    assert(await result.isHidden() && await income.isHidden(), 'editing clears the stale comparison');
+    await compare.press('Enter');
+    await page.locator('#error-summary').waitFor({state:'visible'});
+    assert.equal(await price.getAttribute('aria-invalid'), 'true');
+    assert(await result.isHidden() && await income.isHidden(), 'an invalid comparison has no shortcut');
+    const fictitiousPrice = '610000';
+    await price.fill(fictitiousPrice);
+    await compare.press('Enter');
+    await result.waitFor({state:'visible'});
+    assert(await income.isVisible(), 'a valid custom comparison has the shortcut');
+    assert.equal(await income.innerText(), 'abra Renda para Financiar');
+    const hint = income.locator('xpath=..');
+    assert.match(await hint.innerText(), /informe manualmente.*entrada em percentual.*prazo em meses/);
+    assert.match(await hint.innerText(), /apenas principal e juros, sem seguros, tarifas, correção do saldo ou outros compromissos/);
+    await followTopicWithKeyboard(page, income, incomePath, 'comparação patrimonial → renda indicativa');
+    assert.match(await page.locator('h1#pd-app-title:target').innerText(), /Renda para Financiar/);
+    const incomingPrice = page.locator('#valor');
+    assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
+    assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
+    await noOverflow(page, 'renda indicativa após comparação ' + width);
+    if (width === 390) {
+      await page.goto(origin + '/cases/rede-aplicativos-praia-digital.html#do-patrimonio-a-renda-indicativa');
+      const tutorial = page.locator('section[aria-labelledby="do-patrimonio-a-renda-indicativa"]');
+      await tutorial.locator('h2#do-patrimonio-a-renda-indicativa:target').waitFor({state:'visible'});
+      assert.match(await tutorial.innerText(), /Do patrimônio projetado à renda indicativa.*Exercício com dados fictícios, não resultado de cliente/s);
+      assert.match(await tutorial.innerText(), /Capital inicial e primeiro mês.*Nenhum dado segue pelo link.*principal e juros.*Nenhuma simulação é proposta ou aprovação de crédito/s);
+      assert.deepEqual(await tutorial.getByRole('link').evaluateAll(links => links.map(a=>a.getAttribute('href'))), ['/apps/alugar-ou-comprar/', incomePath]);
+    }
+  } finally {
+    await comparison.close();
+    assert.equal(sourcePage.url(), origin + source);
+    if (activeJs) {
+      assert.equal(await sourcePage.locator('#valor').inputValue(), '700000');
+      assert.equal(await sourcePage.locator('#itbi').inputValue(), '14000');
+      assert.equal(await sourcePage.locator('#total').innerText(), sourceTotal);
+      assert(await sourcePage.locator('#res').isVisible());
+    }
+  }
+
+}
+
+async function financingExamplesFromTheme(page, width, activeJs = true) {
+  const mode = activeJs ? '' : ' sem JS';
+  await page.goto(origin + '/#analise');
+  await followTopicWithKeyboard(page, page.locator('#analise'), '/temas/comprar-e-investir.html', 'home → Comprar e investir' + mode);
+  const href = '/apps/guia-de-uso.html#mesmo-cenario-financiamento';
+  await followTopicWithKeyboard(page, page.getByRole('link',{name:'Use o mesmo cenário em Renda para Financiar e SAC × Price',exact:true}), href, 'tema → exercício de financiamento' + mode);
+  const tip = page.locator('#mesmo-cenario-financiamento:target');
+  await tip.getByRole('heading',{name:'Da renda indicativa à comparação de parcelas',exact:true}).waitFor({state:'visible'});
+  assert.match(await tip.innerText(), /cenário fictício/);
+  assert.match(await tip.innerText(), /As ferramentas não transferem valores/);
+  await noOverflow(page, 'exercício de financiamento ' + width + mode);
+  await followTopicWithKeyboard(page, tip.getByRole('link',{name:'Renda para Financiar',exact:true}), '/apps/renda-para-financiar/#pd-app-title', 'exercício → Renda para Financiar' + mode);
+  const cents = value => Number(value.replace(/[^0-9]/g,''));
+  const inputs = {};
+  let baselines;
+  for (const id of ['valor','entrada','taxa','tipoTaxa','prazo','pct']) inputs[id] = await page.locator('#'+id).inputValue();
+  if (activeJs) {
+    const calculateIncome = page.getByRole('button',{name:'Calcular renda indicativa',exact:true});
+    const propertyValue = page.locator('#valor');
+    const period = page.locator('#prazo');
+    const incomeError = page.locator('#erro');
+    await propertyValue.fill('');
+    await period.fill('');
+    await calculateIncome.press('Enter');
+    await incomeError.waitFor({state:'visible'});
+    assert.match(await incomeError.innerText(), /Informe um valor de imóvel/);
+    assert(await propertyValue.evaluate(el=>el===document.activeElement));
+    assert.equal(await propertyValue.getAttribute('aria-invalid'), 'true');
+    assert.equal(await propertyValue.getAttribute('aria-describedby'), 'erro');
+    assert(await page.locator('#res').isHidden());
+    await propertyValue.fill(inputs.valor);
+    assert.equal(await propertyValue.getAttribute('aria-describedby'), null);
+    assert(await incomeError.isHidden());
+    const incomeUrl = page.url();
+    await period.press('Enter');
+    await incomeError.waitFor({state:'visible'});
+    assert.equal(page.url(), incomeUrl, 'Enter in a numeric input does not navigate');
+    assert.match(await incomeError.innerText(), /Informe prazo inteiro/);
+    assert(await period.evaluate(el=>el===document.activeElement));
+    assert.equal(await period.getAttribute('aria-describedby'), 'erro');
+    assert.equal(await propertyValue.getAttribute('aria-describedby'), null);
+    assert(await page.locator('#res').isHidden());
+    await period.fill(inputs.prazo);
+    assert.equal(await period.getAttribute('aria-describedby'), null);
+    const percentage = page.locator('#pct');
+    await percentage.press('Control+Enter');
+    assert(await page.locator('#res').isHidden(), 'modified Enter does not calculate');
+    await percentage.press('Enter');
+    await page.locator('#res').waitFor({state:'visible'});
+    assert.equal(page.url(), incomeUrl, 'calculation remains on the current page');
+    assert(await incomeError.isHidden());
+    baselines = await Promise.all(['#sac1','#price'].map(async id=>cents(await page.locator(id).innerText())));
+    assert(baselines.every(v=>Number.isFinite(v)&&v>0));
+  } else {
+    assert.match(await page.locator('noscript p').innerText(), /Ative JavaScript para calcular/);
+  }
+  await page.goBack();
+  await page.waitForURL(origin + href);
+  await followTopicWithKeyboard(page, tip.getByRole('link',{name:'comparador SAC × Price',exact:true}), '/apps/calculadora-financiamento/#calculator', 'exercício → SAC × Price' + mode);
+  const form = page.locator('#calculator:target');
+  await form.getByRole('heading',{name:'Monte seu financiamento',exact:true}).waitFor({state:'visible'});
+  assert.equal(await form.locator('#valor').inputValue(),await form.locator('#valor').getAttribute('value'), 'the other app did not replace the original field value');
+  const submit = form.getByRole('button',{name:'Comparar SAC e Price',exact:true});
+  const financeUrl = page.url();
+  if (activeJs) {
+    assert(await submit.isEnabled());
+    const entrada = Number(inputs.valor) * Number(inputs.entrada) / 100;
+    const first = page.locator('#resultado tbody tr').filter({hasText:'Primeira parcela com encargos'});
+    const total = page.locator('#resultado tbody tr').filter({hasText:'Total das parcelas, sem entrada'});
+    const cells = async row => (await row.locator('td').allInnerTexts()).slice(1).map(cents);
+    for (const [f,v] of Object.entries({valor:inputs.valor,entrada:String(entrada),taxa:inputs.taxa,meses:inputs.prazo,seguros:'0',comprometimento:inputs.pct})) await form.locator('#'+f).fill(v);
+    await form.locator('#tipo').selectOption(inputs.tipoTaxa==='efetiva'?'effective':'nominal');
+    await form.locator('#valor').press('Enter');
+    await first.waitFor({state:'visible'});
+    assert.equal(page.url(), financeUrl);
+    assert.equal(await form.locator('#valor').inputValue(), inputs.valor);
+    assert(await page.locator('#result-title').evaluate(el => el === document.activeElement));
+    assert.deepEqual(await cells(first),baselines);
+    const originalTotal=await cells(total);
+    await form.locator('#seguros').fill('40');
+    await submit.press('Enter');
+    await first.waitFor({state:'visible'});
+    assert.deepEqual(await cells(first),baselines.map(v=>v+4000));
+    assert.deepEqual(await cells(total),originalTotal.map(v=>v+4000*Number(inputs.prazo)));
+  } else {
+    assert.match(await page.locator('main noscript').innerText(), /Ative JavaScript para calcular/);
+    assert(await submit.isDisabled());
+    const priceField = form.locator('#valor');
+    const enteredValue = '567890';
+    assert.notEqual(await priceField.inputValue(), enteredValue, 'use a fictitious value different from the initial one');
+    await priceField.fill(enteredValue);
+    const navigationRequested = page.waitForEvent('request', {
+      predicate: request => request.isNavigationRequest() && request.resourceType() === 'document',
+      timeout: 500,
+    }).then(() => true).catch(error => {
+      if (error.name !== 'TimeoutError') throw error;
+      return false;
+    });
+    await priceField.press('Enter');
+    assert.equal(await navigationRequested, false, 'Enter without JS does not request a document with the entered assumptions');
+    assert.equal(page.url(), financeUrl);
+    assert.equal(await priceField.inputValue(), enteredValue);
+    assert(await page.locator('#resultado').isHidden());
+  }
+  await noOverflow(page, `SAC × Price ${width}px${mode}`);
+  console.log(`${width}px: Comprar e investir → mesmo cenário em Renda e SAC × Price${mode}`);
+}
+
+async function buyingAppsFromHome(page, width) {
+  const home = '/#analise';
+  const topic = '/temas/comprar-e-investir.html';
+  const cities = '/apps/comparador-cidades/';
+  const value = '/apps/valor-imovel/';
+  await page.goto(origin + home);
+  await noOverflow(page, `comprar e investir home ${width}px`);
+  const card = page.getByRole('link', { name: /Comprar e investir Compare cidades/ });
+  assert.equal(await card.locator('p').innerText(), 'Compare cidades, estime o valor de um imóvel e planeje a entrada e os custos de compra.');
+  await followTopicWithKeyboard(page, card, topic, `tema Comprar e investir ${width}px`);
+  await noOverflow(page, `tema Comprar e investir ${width}px`);
+  const topicContent = page.locator('main');
+  assert.equal(await topicContent.getByRole('link', {name:'Compare dois aportes mensais no Planejador de Entrada',exact:true}).getAttribute('href'), '/apps/planejador-entrada/#comparar-aportes');
+  assert.equal(await topicContent.getByRole('link', {name:'Somar ITBI, escritura e registro informados',exact:true}).getAttribute('href'), '/apps/custo-de-compra/');
+  await followTopicWithKeyboard(page, topicContent.getByRole('link', { name: /Comparador de cidades/ }), cities, `Comparador de cidades ${width}px`);
+  const profiles = page.locator('.profiles');
+  const seasonal = profiles.getByRole('button', { name: /Renda de temporada/ });
+  const housing = profiles.getByRole('button', { name: /Morar bem/ });
+  await seasonal.focus();
+  await page.keyboard.press('Tab');
+  assert(await housing.evaluate(el => el === document.activeElement), 'profile buttons use native Tab order');
+  await page.keyboard.press('Enter');
+  assert.equal(await housing.getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('#ranking-status').textContent(), /Comparação atualizada para Morar bem/);
+  const ranking = page.getByRole('region', { name: 'Comparação exploratória por perfil', exact: true });
+  assert.equal(await ranking.count(), 1);
+  const table = ranking.getByRole('region', { name: 'Tabela de cidades por perfil', exact: true });
+  assert.equal(await table.count(), 1);
+  await page.keyboard.press('Tab');
+  assert(await table.evaluate(el => el === document.activeElement), 'the named scroll region is keyboard focusable');
+  assert.equal(await table.getAttribute('aria-describedby'), 'ranking-help');
+  assert.equal(await table.locator('tbody tr').count(), 12);
+  assert.match(await table.innerText(), /São Sebastião/);
+  assert(await table.evaluate(el => el.scrollWidth > el.clientWidth && el.scrollLeft === 0), 'the ranking starts at its first column and has more columns to the right');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.getElementById('comparison-table').parentElement.scrollLeft > 0);
+  assert(await table.evaluate(el => el === document.activeElement), 'scrolling right keeps focus inside the ranking');
+  await noOverflow(page, `comparador após selecionar perfil ${width}px`);
+  await page.goBack();
+  await page.waitForURL(origin + topic);
+  await followTopicWithKeyboard(page, topicContent.getByRole('link', { name: /Valor do imóvel Estimativa/ }), value, `Valor do imóvel ${width}px`);
+  const form = page.locator('#estimador');
+  const city = form.getByLabel('Cidade', { exact: true });
+  const area = form.getByLabel('Área construída (m²)', { exact: true });
+  await city.selectOption({ label: 'São Sebastião (R$6.500/m²)' });
+  await city.focus();
+  await page.keyboard.press('Tab');
+  assert(await area.evaluate(el => el === document.activeElement), 'the area field follows city in native Tab order');
+  await area.fill('83.5');
+  await form.getByRole('button', { name: /Estimar valor/ }).press('Enter');
+  const result = page.locator('#res');
+  await result.waitFor({ state: 'visible' });
+  assert(await result.evaluate(el => el === document.activeElement), 'keyboard focus reaches the estimate');
+  assert.match(await result.locator('#valor').innerText(), /R\$/);
+  const firstEstimate = await result.locator('#valor').innerText();
+  const condition = form.getByLabel('Estado de conservação', { exact: true });
+  assert.equal(await condition.inputValue(), '1.0', 'the exercise starts with Bom');
+  assert.equal(await form.getByLabel('Quartos', { exact: true }).inputValue(), '1.05', 'the example has two bedrooms');
+  assert.equal(await form.getByRole('checkbox', { checked: true }).count(), 0, 'no extras in the exercise');
+  const initialInputs = await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value])));
+  await condition.selectOption({ label: 'Precisa reforma' });
+  await form.getByRole('button', { name: /Estimar valor/ }).press('Enter');
+  await result.waitFor({ state: 'visible' });
+  assert.notEqual(await result.locator('#valor').innerText(), firstEstimate);
+  const nextInputs = await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value])));
+  assert.deepEqual(nextInputs, { ...initialInputs, estado: '0.85' }, 'only the state of conservation changes');
+  await noOverflow(page, `estimador com seleção e resultado ${width}px`);
+  const estimateBeforeChecklist = await result.locator('#valor').innerText();
+  const rangeBeforeChecklist = await result.locator('#range').innerText();
+  const sourceUrl = page.url();
+  const checklistPath = '/apps/checklist-vistoria/#groups';
+  const checklist = result.getByRole('link', {name:'Abra os itens do Checklist de Vistoria (abre em nova aba)',exact:true});
+  assert.equal(await checklist.getAttribute('href'), checklistPath);
+  assert.equal(await checklist.getAttribute('target'), '_blank');
+  assert.equal(await checklist.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await checklist.locator('xpath=..').innerText(), /Mantenha esta simulação aberta.*só o que conferir na visita.*não são transferidos/s);
+  assert.equal(await page.evaluate(() => localStorage.getItem('pd-vistoria-v1')), null, 'the fresh test context has no saved visit');
+  await page.keyboard.press('Tab');
+  assert(await checklist.evaluate(el => el === document.activeElement), 'result leads directly to the checklist link by Tab');
+  const [visit] = await Promise.all([page.waitForEvent('popup'), checklist.press('Enter')]);
+  await visit.waitForURL(origin + checklistPath);
+  const visitItems = visit.locator('#groups:target');
+  await visitItems.getByRole('button').first().waitFor({state:'visible'});
+  assert.equal(await visitItems.locator('button[aria-pressed="true"]').count(), 0);
+  assert.equal(visit.url(), origin + checklistPath);
+  assert(await visit.evaluate(() => window.opener === null));
+  assert.equal(page.url(), sourceUrl);
+  assert(await result.isVisible());
+  assert.equal(await result.locator('#valor').innerText(), estimateBeforeChecklist);
+  assert.equal(await result.locator('#range').innerText(), rangeBeforeChecklist);
+  assert.deepEqual(await form.locator('input, select').evaluateAll(fields => Object.fromEntries(fields.map(field => [field.id, field.type === 'checkbox' ? field.checked : field.value]))), nextInputs, 'the original estimate and inputs remain in the original tab');
+  await noOverflow(visit, `Checklist após Estimador ${width}px`);
+  await visit.close();
+  console.log(`${width}px: Estimador → Checklist em nova aba sem alterar a simulação`);
+  const areaHelp = form.locator('#area-ajuda').getByRole('link',{name:'Veja qual medida usar antes de estimar',exact:true});
+  await area.focus();
+  await page.keyboard.press('Tab');
+  assert(await areaHelp.evaluate(el=>el===document.activeElement), 'the field is followed by its area guide link');
+  await followTopicWithKeyboard(page, areaHelp, '/apps/guia-de-uso.html#conferir-metragem', 'Estimador → qual metragem usar');
+  const areaGuide = page.locator('aside#conferir-metragem:target');
+  await areaGuide.getByRole('heading',{name:'Qual metragem usar para comparar dois imóveis?',exact:true}).waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const target = document.querySelector('#conferir-metragem');
+    const rect = target.querySelector('h3').getBoundingClientRect();
+    const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return document.activeElement===target && rect.top>=headerBottom && rect.bottom<=innerHeight;
+  });
+  await noOverflow(page, 'guia de metragem ' + width);
+  console.log(`${width}px: home → Comprar e investir → Comparador e Estimador por teclado, sem transbordo`);
+}
+
+async function valueEstimatorWithoutJs(page, width) {
+  await page.goto(origin + '/apps/valor-imovel/');
+  const result = page.locator('section#res');
+  assert(await result.isHidden());
+  assert(await result.locator('a[href="/apps/checklist-vistoria/#groups"]').isHidden());
+  const fallback = page.getByRole('link', {name:'Consultar a tabela de referências históricas',exact:true});
+  assert.match(await fallback.locator('xpath=..').innerText(), /Sem ele, o formulário não calcula/);
+  assert.equal(await fallback.getAttribute('href'), '#tabela-nota');
+  await fallback.focus();
+  assert(await fallback.evaluate(el => el === document.activeElement), 'the native table fallback receives keyboard focus');
+  await Promise.all([page.waitForURL(origin + '/apps/valor-imovel/#tabela-nota'), page.keyboard.press('Enter')]);
+  assert.match(await page.locator('#tabela-nota:target').innerText(), /não comprovam preços atuais/);
+  await noOverflow(page, 'estimador sem JavaScript ' + width);
+}
+
+async function financingPracticeFromHome(page, width) {
+  const home = origin + '/temas/academy.html';
+  const path = '/blog/simulado-tti-questoes-gabarito-comentado.html#questao-7';
+  await page.goto(home);
+  const academy = page.locator('#academy');
+  assert.equal(await academy.getByRole('link').count(), 4, 'original three Academy links and one practice link');
+  const feature = academy.getByRole('link', {name:'responda às questões de SAC e Price', exact:true});
+  assert.equal(await feature.getAttribute('href'), path);
+  assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  await noOverflow(page, `home Academy ${width}px`);
+  await feature.press('Enter');
+  await page.waitForURL(origin + path);
+  await page.waitForFunction(() => {
+    const title = document.querySelector('#questao-7').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+    return title.top >= header.bottom && title.bottom < innerHeight;
+  });
+  assert(await page.getByRole('heading', {name:'8. Price', exact:true}).isVisible());
+  const footerReading = page.locator('footer #pdFlBoletim');
+  const bulletinPath = '/docs/inteligencia/boletim-diario.html#acompanhar';
+  const bulletin = footerReading.getByRole('link',{name:'Ver o boletim e como acompanhar por RSS',exact:true});
+  await bulletin.waitFor({state:'visible'});
+  assert.equal(await bulletin.getAttribute('href'), bulletinPath);
+  assert.equal(await footerReading.locator('form,input,button,[onclick]').count(), 0);
+  assert.equal(await page.locator('footer #pdFlForm, footer #pdFlEmail, footer #pdFlNome, footer #pdFlOk').count(), 0);
+  assert.equal(await page.locator('footer a[href*="politica-de-privacidade"]').count(), 1);
+  await noOverflow(page, `rodapé sem cadastro ${width}px`);
+  await bulletin.press('Enter');
+  await page.waitForURL(origin + bulletinPath);
+  const rss = page.locator('#acompanhar:target');
+  assert(await rss.getByRole('heading',{name:'Receba novas edições no seu leitor de RSS',exact:true}).isVisible());
+  assert.equal(await rss.getByRole('link',{name:'Abrir o arquivo RSS (XML)',exact:true}).getAttribute('href'), '/docs/inteligencia/feed.xml');
+  assert.match(await rss.innerText(), /A assinatura por e-mail ainda não está ativa/);
+  await page.goBack();
+  await page.waitForURL(origin + path);
+  await noOverflow(page, `simulado de TTI ${width}px`);
+  await page.locator('#praticar-sac-price').getByRole('link', {name:'Simulador de financiamento: SAC × Price', exact:true}).press('Enter');
+  await page.waitForURL(origin + '/apps/calculadora-financiamento/');
+  assert(await page.getByRole('button', {name:'Comparar SAC e Price', exact:true}).isVisible());
+  await page.goBack();
+  await page.waitForURL(origin + path);
+  await page.goBack();
+  await page.waitForURL(home);
+  console.log(`${width}px: home Academy → questões de TTI → simulador SAC e Price → voltar`);
+}
+
+async function turnoverFromHome(page, width) {
+  const home = origin + '/temas/airbnb-e-temporada.html';
+  const path = '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas';
+  await page.goto(home);
+  const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Calcule quanto tempo sobra entre reservas', exact:true});
+  assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  assert.equal(await feature.getAttribute('href'), path);
+  assert(await feature.isVisible());
+  await feature.press('Enter');
+  await page.waitForURL(origin + path);
+  assert(await page.getByRole('heading', {name:'Planeje o intervalo entre reservas', exact:true}).isVisible());
+  assert(await page.getByRole('button', {name:'Calcular intervalo', exact:true}).isEnabled());
+  await noOverflow(page, `intervalo entre reservas ${width}px`);
+  await page.goBack();
+  assert.equal(page.url(), home);
+  console.log(`${width}px: home → estimativa de intervalo entre reservas → voltar`);
+
+  const checkoutPath = '/anfitrioes/checklists-anfitrioes.html#checkout-title';
+  const checkoutLink = page.locator('#central-airbnb-booking').getByRole('link', {name:'abra as tarefas de check-out e próxima reserva', exact:true});
+  await followTopicWithKeyboard(page, checkoutLink, checkoutPath, `atalho check-out ${width}px`);
+  const checkout = page.getByRole('region', {name:'4. Check-out e próxima reserva', exact:true});
+  const heading = checkout.locator('#checkout-title:target');
+  await heading.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const target = document.getElementById('checkout-title').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return target.top >= (header?.bottom ?? 0) && target.bottom <= innerHeight;
+  });
+  assert(await checkout.getByRole('checkbox',{name:'Confirmar devolução de chaves ou encerramento do acesso digital.'}).isVisible());
+  assert(await checkout.getByRole('checkbox',{name:'Inspecionar ambientes e comparar o inventário com o registro anterior.'}).isVisible());
+  await noOverflow(page, `tarefas de check-out ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  assert.equal(page.url(), home);
+  console.log(`${width}px: tema Airbnb → tarefas de check-out → voltar`);
+}
+
+async function seasonalOperationsFromHome(page, width) {
+  const home = origin + '/temas/airbnb-e-temporada.html';
+  const target = '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html#exemplo-ilustrativo';
+  await page.goto(home);
+  const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Acompanhe ocupação e dúvidas de chegada', exact:true});
+  assert.equal(await feature.getAttribute('href'), target);
+  assert.equal(await page.locator(`a[href="${target}"]`).count(), 1);
+  await noOverflow(page, `recursos de anfitriões ${width}px`);
+  await feature.press('Enter');
+  await page.waitForURL(origin + target);
+  const example = page.locator('[aria-labelledby="exemplo-ilustrativo"]');
+  assert(await example.getByRole('heading', {name:'Exemplo ilustrativo: como testar a rotina de temporada', exact:true}).isVisible());
+  await page.waitForFunction(() => {
+    const title = document.getElementById('exemplo-ilustrativo').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+    return title.top >= header.bottom && title.bottom < innerHeight;
+  });
+  await example.getByRole('link', {name:'modelo da mensagem de chegada na Central Stays', exact:true}).press('Enter');
+  await page.waitForURL(origin + '/anfitrioes/central-stays.html#msg-checkin');
+  assert(await page.locator('#msg-checkin').isVisible());
+  await page.goBack();
+  await page.waitForURL(origin + target);
+  await page.goBack();
+  await page.waitForURL(home);
+  console.log(`${width}px: home → roteiro ilustrativo da temporada → Central Stays → voltar`);
+}
+
+async function monthlyStaysFromHome(page, width, activeJs = true) {
+  const home = origin + '/';
+  const destination = '/anfitrioes/central-stays.html#calculadora';
+  await page.goto(home);
+  const card = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const shortcut = card.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
+  assert.equal(await page.locator(`a[href="${destination}"]`).count(), 1);
+  assert.match(await shortcut.locator('xpath=..').innerText(), /noites efetivamente ocupadas.*campo de noites traz um atalho para conferir o calendário/s);
+  await noOverflow(page, `home da Central Stays ${width}px`);
+  await followTopicWithKeyboard(page, shortcut, destination, `home → Central Stays ${width}px; JS: ${activeJs}`);
+  const calculator = page.locator('#calculadora:target');
+  await calculator.getByRole('heading',{name:'Calculadora de cenário mensal',exact:true}).waitFor({state:'visible'});
+  // Poll from Node so the browser can finish the anchor scroll even with page JavaScript off.
+  const readGeometry = () => page.evaluate(() => {
+    const heading = document.querySelector('#calculator-title').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return {top: heading.top, bottom: heading.bottom, headerBottom: header?.bottom ?? null,
+      viewportHeight: innerHeight, scrollY, scrollMargin: getComputedStyle(document.querySelector('#calculadora')).scrollMarginTop};
+  });
+  const headingInView = rect => rect.headerBottom !== null && rect.top >= rect.headerBottom && rect.bottom <= rect.viewportHeight;
+  let geometry = await readGeometry();
+  const deadline = Date.now() + 3000;
+  while (!headingInView(geometry) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    geometry = await readGeometry();
+  }
+  assert(headingInView(geometry), `Central Stays title obscured at ${width}px (JS: ${activeJs}): ${JSON.stringify(geometry)}`);
+  const nights = calculator.getByRole('spinbutton',{name:'Noites ocupadas no mês',exact:true});
+  assert.ok(await nights.isVisible());
+  if (activeJs) {
+    await nights.fill('1');
+    assert.match(await calculator.locator('#gross').innerText(), /R\$\s*350,00/);
+    assert.match(await calculator.locator('#net').innerText(), /-R\$\s*902,50/);
+  }
+  if (!activeJs) await nights.fill('1');
+  assert.equal(await nights.getAttribute('aria-describedby'), 'nights-help nights-error');
+  const help = calculator.locator('#nights-help');
+  assert.match(await help.innerText(), /mesmo imóvel e mês.*número de noites efetivamente ocupadas, não a porcentagem.*Exclua cancelamentos e reservas em que o hóspede não compareceu.*Nenhum dado é transferido/s);
+  const calendarPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  const calendarLink = help.getByRole('link', {name:'confira o calendário na calculadora de ocupação (abre em nova aba)', exact:true});
+  assert.equal(await calendarLink.getAttribute('href'), calendarPath);
+  assert.equal(await calendarLink.getAttribute('target'), '_blank');
+  assert.match(await calendarLink.getAttribute('rel'), /\bnoopener\b/);
+  assert.equal(await calculator.locator('a[href="' + calendarPath + '"]').count(), 1);
+  const monthlyResult = await calculator.locator('#calc-result').innerText();
+  await nights.focus();
+  await page.keyboard.press('Tab');
+  assert(await calendarLink.evaluate(el => el === document.activeElement));
+  const [calendar] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await calendar.waitForURL(origin + calendarPath);
+    const period = calendar.locator('#ocupacao-do-periodo:target');
+    await period.getByRole('heading', {name:'Qual foi a ocupação do período?', exact:true}).waitFor({state:'visible'});
+    assert(await calendar.evaluate(() => window.opener === null));
+    assert.equal(new URL(calendar.url()).search, '');
+    for (const id of ['periodo-total', 'periodo-bloqueadas', 'periodo-reservadas']) {
+      assert.equal(await period.locator('#' + id).inputValue(), '', 'no monthly data prefilled in calendar');
+    }
+    await noOverflow(calendar, `ocupação do período após Central Stays ${width}px`);
+  } finally { await calendar.close(); }
+  assert.equal(page.url(), origin + destination);
+  assert.equal(await nights.inputValue(), '1');
+  assert.equal(await calculator.locator('#calc-result').innerText(), monthlyResult);
+  await noOverflow(page, `calculadora mensal da Central Stays ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert.ok(await shortcut.isVisible());
+  console.log(`${width}px: home → calculadora mensal da Central Stays → voltar (JS: ${activeJs})`);
+}
+
+async function lateCheckoutFromHome(page, width) {
+  await page.goto(origin + '/');
+  const target = '/cases/rede-aplicativos-praia-digital.html#troca-e-mensagem-de-chegada';
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const planner = card.getByRole('link',{name:'estime o tempo entre reservas',exact:true});
+  const example = card.getByRole('link',{name:'Veja como avaliar o pedido sem confirmar um novo horário',exact:true});
+  assert.equal(await page.locator('a[href="' + target + '"]').count(), 1);
+  await planner.focus();
+  await page.keyboard.press('Tab');
+  assert(await example.evaluate(el => el === document.activeElement));
+  await followTopicWithKeyboard(page, example, target, `home → pedido de saída tardia ${width}px`);
+  const heading = page.locator('h3#troca-e-mensagem-de-chegada:target');
+  assert.equal(await heading.innerText(), 'Da troca no mesmo dia à mensagem de chegada');
+  const section = page.locator('section[aria-labelledby="progresso-do-anfitriao"]');
+  assert.match(await section.innerText(), /Pedido de saída tardia no mesmo exemplo fictício.*faltam 60 minutos.*ainda não confirmado/s);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+}
+
+async function hostSafetyFromHome(page, width) {
+  await lateCheckoutFromHome(page, width);
+  await page.goto(origin + '/');
+  const arrivalPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
+  const card = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const beforeArrival = card.getByRole('link',{name:'confira chaves, acesso e enxoval',exact:true});
+  assert.equal(await card.getByRole('link',{name:'Ver checklist de segurança',exact:true}).getAttribute('href'), '/anfitrioes/checklists-anfitrioes.html#safety-title');
+  await followTopicWithKeyboard(page, beforeArrival, arrivalPath, `home → preparação antes do check-in ${width}px`);
+  const arrivalHeading = page.locator('#pre-arrival-title:target');
+  assert.equal(await arrivalHeading.innerText(), '1. Antes da chegada');
+  const arrival = page.locator('section[aria-labelledby="pre-arrival-title"]');
+  assert.match(await arrival.innerText(), /Conferir chaves, fechaduras, senha de acesso e plano alternativo de entrada/);
+  assert.match(await arrival.innerText(), /Verificar enxoval limpo/);
+  await noOverflow(page, `checklist antes da chegada ${width}px`);
+  const home = origin + '/temas/airbnb-e-temporada.html';
+  const path = '/anfitrioes/checklists-anfitrioes.html#safety-title';
+  await page.goto(home);
+  const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Abra a seção de segurança do checklist', exact:true});
+  assert.equal(await page.locator(`a[href="${path}"]`).count(), 1);
+  assert.equal(await feature.getAttribute('href'), path);
+  assert(await feature.isVisible());
+  await feature.press('Enter');
+  await page.waitForURL(origin + path);
+  const safety = page.locator('section[aria-labelledby="safety-title"]');
+  assert(await safety.getByRole('heading', {name:'3. Segurança e funcionamento', exact:true}).isVisible());
+  assert(await safety.locator('a[href="/blog/alertas-defesa-civil-cep-imovel-temporada-litoral.html#check-in"]').isVisible());
+  assert(await safety.locator('a[href="/blog/balneabilidade-litoral-paulista-como-consultar-cetesb.html#hospedes"]').isVisible());
+  await noOverflow(page, `checklist de segurança dos anfitriões ${width}px`);
+  await page.goBack();
+  assert.equal(page.url(), home);
+  console.log(`${width}px: home → seção de segurança do checklist → voltar`);
+}
+
+async function visitNotesFromHome(page, width) {
+  const home = origin + '/';
+  const path = '/apps/relatorio-imovel/#evidencias-da-visita';
+  await page.goto(home);
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const checklist = card.getByRole('link', {name:'Abra os itens do Checklist de Vistoria', exact:true});
+  assert.equal(await checklist.getAttribute('href'), '/apps/checklist-vistoria/#groups');
+  const report = card.getByRole('link', {name:'registre as dúvidas no Relatório do imóvel', exact:true});
+  await followTopicWithKeyboard(page, report, path, 'home → registro de dúvidas da visita');
+  const evidence = page.locator('fieldset#evidencias-da-visita:target');
+  await evidence.getByLabel('Fontes e datas de confirmação', {exact:true}).waitFor({state:'visible'});
+  const pending = evidence.getByLabel('Pontos a confirmar', {exact:true});
+  await pending.fill('A vaga é vinculada a esta unidade?');
+  assert.equal(await pending.inputValue(), 'A vaga é vinculada a esta unidade?');
+  await noOverflow(page, `registro de dúvidas no relatório ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert(await report.isVisible());
+  assert.equal(await page.locator('#temas .topic-card').count(), 8);
+  const previewExample = card.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
+  assert.match(await previewExample.locator('xpath=..').innerText(), /Em um exemplo fictício/);
+  await followTopicWithKeyboard(page, previewExample, '/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa', 'home → exemplo de retorno da prévia');
+  const caseSection = page.locator('section[aria-labelledby="relatorio-voltar-da-previa"]');
+  await caseSection.getByRole('heading', {name:'Volte da prévia e continue de onde parou',exact:true}).and(page.locator('h2#relatorio-voltar-da-previa:target')).waitFor({state:'visible'});
+  assert.equal(await caseSection.getByRole('link', {name:'abra os campos de evidências do Relatório do Imóvel',exact:true}).getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
+  assert.match(await caseSection.innerText(), /fechar ou recarregar.*não é salvo automaticamente/s);
+  await noOverflow(page, 'exemplo de retorno da prévia ' + width);
+  console.log(`${width}px: home → Relatório do imóvel → voltar → exemplo de retorno da prévia`);
+}
+
+async function visitQuestionFromHome(page, width, scripts = true) {
+  const mode = scripts ? '' : ' sem JavaScript';
+  const home = origin + '/';
+  const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
+  await page.goto(home);
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const previous = card.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
+  const next = card.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.match(await next.locator('xpath=..').innerText(), /Ficou dúvida sobre a vaga\?/);
+  await noOverflow(page, 'atalho para registrar a dúvida da vistoria na home ' + width + mode);
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement), 'Tab leva do exemplo da prévia ao exemplo de vistoria');
+  await followTopicWithKeyboard(page, next, guidePath, 'home → pergunta sobre a vaga' + mode);
+  const target = page.locator('#encaminhar-perguntas:target');
+  const heading = target.getByRole('heading', {name:'O que encaminhar ao proprietário depois da visita?',exact:true});
+  await heading.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const title = document.getElementById('encaminhar-perguntas-titulo');
+    const nav = document.querySelector('.pd-site-header');
+    return title && nav && title.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+  }, null, {timeout:8000});
+  assert.match(await target.innerText(), /A vaga vista na visita pertence a esta unidade\?.*origem da informação/s);
+  assert.equal(await target.getByRole('link', {name:'pendências da vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#pendencias-da-vistoria');
+  await noOverflow(page, 'exemplo de pergunta sobre a vaga ' + width + mode);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert(await next.isVisible());
+  console.log(`${width}px: home → pergunta sobre a vaga → voltar${mode}`);
+}
+
+async function postLeaseFromHome(page, width, scripts = true) {
+  const mode = scripts ? '' : ' sem JS';
+  await page.goto(origin + '/');
+  const topic = page.locator('#profissionais');
+  assert.match(await topic.innerText(), /Veja como organizar um pedido de manutenção não emergencial e registrar o próximo passo no Relatório do imóvel\./);
+  const theme = '/temas/profissionais-e-empresas.html';
+  await followTopicWithKeyboard(page, topic, theme, 'home → tema Profissionais' + mode);
+  const details = page.locator('details#atendimento-pos-locacao');
+  const summary = details.locator('summary');
+  await summary.focus();
+  assert.equal(await summary.evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press('Enter');
+  assert.equal(await details.evaluate(el => el.open), true);
+  assert.match(await details.innerText(), /exemplos fictícios/);
+  assert.match(await details.innerText(), /não abrem chamados, autorizam reparos ou enviam mensagens/);
+  await noOverflow(page, 'pós-locação no tema ' + width + mode);
+  const demo = '/ia/ia-atendimento.html';
+  const dispute = '#triagem-contestacao-vistoria';
+  const maintenance = '#triagem-manutencao-locacao';
+  const disputeLink = details.getByRole('link', {name:'Organizar uma contestação de vistoria', exact:true});
+  await followTopicWithKeyboard(page, disputeLink, demo + dispute, 'pós-locação → contestação' + mode);
+  const disputeTarget = page.locator(dispute + ':target');
+  await disputeTarget.getByRole('heading', {name:'Como organizar uma contestação de vistoria', exact:true}).waitFor({state:'visible'});
+  assert.match(await disputeTarget.innerText(), /Exemplo fictício/);
+  assert.match(await disputeTarget.innerText(), /não aprova contestações nem modifica laudos/);
+  await page.goBack();
+  await page.waitForURL(origin + theme);
+  if (!(await details.evaluate(el => el.open))) await summary.press('Enter');
+  const maintenanceLink = details.getByRole('link', {name:'Resumir um pedido de manutenção não emergencial', exact:true});
+  await followTopicWithKeyboard(page, maintenanceLink, demo + maintenance, 'pós-locação → manutenção' + mode);
+  const maintenanceTarget = page.locator(maintenance + ':target');
+  await maintenanceTarget.getByRole('heading', {name:'Como resumir um pedido de manutenção não emergencial', exact:true}).waitFor({state:'visible'});
+  assert.match(await maintenanceTarget.innerText(), /Exemplo fictício/);
+  assert.match(await maintenanceTarget.innerText(), /canal de emergência da administradora/);
+  assert.match(await maintenanceTarget.innerText(), /O registro é manual e não abre um chamado/);
+  await noOverflow(page, 'demonstração de manutenção ' + width + mode);
+  const report = maintenanceTarget.getByRole('link', {name:'registre o relato e as perguntas no Relatório do imóvel', exact:true});
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#evidencias-da-visita', 'demonstração → Relatório' + mode);
+  const evidence = page.locator('fieldset#evidencias-da-visita:target');
+  const pending = evidence.getByLabel('Pontos a confirmar', {exact:true});
+  await pending.waitFor({state:'visible'});
+  assert.equal(await pending.inputValue(), '', 'nenhum relato foi transferido');
+  if (scripts) {
+    await pending.fill('Quando começou o desalinhamento?');
+    assert.equal(await pending.inputValue(), 'Quando começou o desalinhamento?');
+  }
+  const reverse = evidence.getByRole('link',{name:'veja um exemplo fictício de manutenção não emergencial (abre em nova aba)',exact:true});
+  assert.equal(await reverse.getAttribute('href'), demo + maintenance);
+  assert.equal(await reverse.getAttribute('target'),'_blank');
+  assert.match(await reverse.getAttribute('rel'), /\bnoopener\b/);
+  const [exampleTab] = await Promise.all([page.waitForEvent('popup'), reverse.press('Enter')]);
+  try {
+    await exampleTab.waitForURL(origin + demo + maintenance);
+    const example = exampleTab.locator(maintenance + ':target');
+    await example.getByRole('heading', {name:'Como resumir um pedido de manutenção não emergencial', exact:true}).waitFor({state:'visible'});
+    assert(await exampleTab.evaluate(() => window.opener === null));
+    assert.equal(page.url(), origin + '/apps/relatorio-imovel/#evidencias-da-visita');
+  } finally {
+    await exampleTab.close();
+  }
+  assert.equal(await pending.inputValue(), scripts ? 'Quando começou o desalinhamento?' : '');
+  await noOverflow(page, 'Relatório no fluxo pós-locação ' + width + mode);
+  console.log(`${width}px: home → tema Profissionais → duas demonstrações e Relatório${mode}`);
+}
+
+async function retiredListingFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/#anunciar');
+  const theme = '/temas/anunciar-imovel.html';
+  await followTopicWithKeyboard(page, page.locator('a#anunciar'), theme, 'home → Anunciar meu imóvel');
+  const route = '/apps/guia-de-uso.html#retirada-de-anuncio';
+  await followTopicWithKeyboard(page, page.getByRole('link',{name:'Conferir a retirada de um anúncio já encerrado',exact:true}), route, 'tema → retirada do anúncio');
+  const guide = page.locator('#retirada-de-anuncio:target');
+  await guide.getByRole('heading',{name:'Como confirmar a retirada de um anúncio',exact:true}).waitFor({state:'visible'});
+  assert.equal(await guide.getByRole('link',{name:'revise a pauta de retorno',exact:true}).getAttribute('href'), '/apps/relatorio-imovel/#pauta-de-retorno');
+  const edit = guide.getByRole('link',{name:'campos de evidências do Relatório do imóvel',exact:true});
+  await followTopicWithKeyboard(page, edit, '/apps/relatorio-imovel/#evidencias-da-visita', 'retirada do anúncio → campos editáveis');
+  const evidence = page.locator('#evidencias-da-visita:target');
+  const pending = evidence.getByLabel('Pontos a confirmar',{exact:true});
+  await pending.waitFor({state:'visible'});
+  assert.equal(await pending.inputValue(),'');
+  if (activeJs) {
+    const fictional = 'Canal de exemplo: conferir se o anúncio fictício saiu do catálogo.';
+    await pending.fill(fictional);
+    const agenda = evidence.getByRole('link',{name:'Conferir a pauta de retorno',exact:true});
+    assert.equal(await agenda.getAttribute('href'), '#pauta-de-retorno', 'atalho interno para a pauta');
+    await agenda.focus();
+    assert(await agenda.evaluate(el => el === document.activeElement));
+    await Promise.all([
+      page.waitForURL(origin + '/apps/relatorio-imovel/#pauta-de-retorno'),
+      page.keyboard.press('Enter'),
+    ]);
+    const text = page.locator('#pauta-de-retorno:target').getByLabel('Texto da pauta',{exact:true});
+    await text.waitFor({state:'visible'});
+    assert.equal(await text.getAttribute('readonly'),'');
+    assert((await text.inputValue()).includes(fictional));
+  } else {
+    assert.equal(await pending.isEnabled(),false);
+  }
+  await noOverflow(page,'retirada de anúncio ' + width);
+  console.log(`${width}px: anúncio encerrado → guia → evidências e pauta (JS ${activeJs})`);
+}
+
+async function keyHandoffToReport(page, width, activeJs = true) {
+  const checklist = await page.context().newPage();
+  if (activeJs) await checklist.addInitScript(() => {
+    const getItem = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'pd-vistoria-v1') throw new DOMException('Checklist storage unavailable for this test', 'SecurityError');
+      return getItem.call(this, key);
+    };
+  });
+  try {
+    const handoverPath = '/apps/checklist-vistoria/#entrega-das-chaves';
+    const source = origin + handoverPath;
+    await checklist.goto(origin + '/');
+    const more = checklist.locator('details.home-app-more');
+    assert.equal(await more.getAttribute('open'), null);
+    await more.locator('summary').press('Enter');
+    const steps = more.locator('ul[aria-labelledby="home-paths-checklist"]');
+    assert.equal(await steps.getByRole('link', {name:'Salve o checklist do seu roteiro em texto ou PDF', exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#salvar-conferencias');
+    const handover = steps.getByRole('link', {name:'compare a vistoria de entrada com a de saída', exact:true});
+    await noOverflow(checklist, `home → entrega das chaves ${width}px`);
+    await followTopicWithKeyboard(checklist, handover, handoverPath, `home → entrega das chaves ${width}px`);
+    const heading = checklist.locator('#entrega-das-chaves:target');
+    await heading.waitFor({state:'visible'});
+    assert(await heading.evaluate(el => el === document.activeElement));
+    const section = heading.locator('xpath=..');
+    const mark = checklist.locator('#groups').getByRole('button', {name:/Problema Vagas de garagem conforme anúncio/});
+    const status = checklist.locator('#storage-status');
+    let score;
+    if (activeJs) {
+      await status.waitFor({state:'visible'});
+      assert.match(await status.innerText(), /Modo sessão/);
+      await mark.press('Enter');
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+      score = await checklist.locator('#score').innerText();
+    } else {
+      assert.equal(await mark.count(), 0);
+    }
+    const link = section.getByRole('link', {name:'Relatório do imóvel (abre em nova aba)', exact:true});
+    const destination = '/apps/relatorio-imovel/#evidencias-da-visita';
+    assert.equal(await link.getAttribute('href'), destination);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.match(await link.getAttribute('rel'), /\bnoopener\b/);
+    assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/);
+    assert.match(await link.locator('xpath=..').innerText(), /transcreva manualmente as duas observações/);
+    await link.focus();
+    assert(await link.evaluate(el => el === document.activeElement));
+    const [report] = await Promise.all([checklist.waitForEvent('popup'), checklist.keyboard.press('Enter')]);
+    try {
+      await report.waitForURL(origin + destination);
+      const evidence = report.locator('fieldset#evidencias-da-visita:target');
+      await evidence.waitFor({state:'visible'});
+      assert(await report.evaluate(() => window.opener === null));
+      assert.equal(new URL(report.url()).search, '', 'no checklist data in the destination URL');
+      for (const field of ['#sources', '#pending', '#nextSteps']) assert.equal(await evidence.locator(field).inputValue(), '');
+      await noOverflow(report, `entrega das chaves → Relatório ${width}px`);
+    } finally { await report.close(); }
+    assert.equal(checklist.url(), source);
+    if (activeJs) {
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+      assert.equal(await checklist.locator('#score').innerText(), score);
+    }
+    await noOverflow(checklist, `Checklist após Relatório ${width}px`);
+  } finally { await checklist.close(); }
+}
+
+async function inspectionQuestionGuide(page, width, activeJs = true) {
+  const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
+  const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
+  await page.goto(origin + '/');
+  const source = page.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
+  assert.equal(await page.locator('a[href="/apps/checklist-vistoria/#pendencias-da-vistoria"]').count(), 1);
+  assert.match(await source.locator('xpath=..').innerText(), /Terminou a visita\?.*lista do que falta confirmar/);
+  await followTopicWithKeyboard(page, source, '/apps/checklist-vistoria/#pendencias-da-vistoria', 'home → pendências da vistoria ' + width);
+  const section = page.locator('#pendencias-da-vistoria:target');
+  await section.getByRole('heading', {name:'Itens marcados como problema',exact:true}).waitFor({state:'visible'});
+  const next = section.getByRole('link', {name:'Veja como registrar a fonte e encaminhar a pergunta (abre em nova aba)',exact:true});
+  const report = section.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)',exact:true});
+  assert.equal(await report.getAttribute('href'), '/apps/relatorio-imovel/#pending');
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.equal(await next.getAttribute('target'), '_blank');
+  assert.match(await next.getAttribute('rel'), /\bnoopener\b/);
+  const mark = page.locator('#groups').getByRole('button', {name:/Problema Vagas de garagem conforme anúncio/});
+  const marked = section.locator('#visit-problems-list').getByRole('link', {name:/Vagas de garagem conforme anúncio/});
+  if (activeJs) {
+    if (await mark.getAttribute('aria-pressed') !== 'true') await mark.press('Enter');
+    await marked.waitFor({state:'visible'});
+    assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+  } else {
+    assert.equal(await mark.count(), 0);
+  }
+  await report.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement));
+  const [guide] = await Promise.all([page.waitForEvent('popup', {timeout:15000}), page.keyboard.press('Enter')]);
+  try {
+    await guide.waitForURL(origin + guidePath, {waitUntil:'domcontentloaded',timeout:15000});
+    const target = guide.locator('#encaminhar-perguntas:target');
+    const title = target.getByRole('heading', {name:'O que encaminhar ao proprietário depois da visita?',exact:true});
+    await title.waitFor({state:'visible',timeout:15000});
+    await guide.waitForFunction(() => {
+      const heading = document.getElementById('encaminhar-perguntas-titulo');
+      const nav = document.querySelector('.pd-site-header');
+      return heading && nav && heading.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+    }, null, {timeout:8000});
+    assert.match(await target.innerText(), /A vaga vista na visita pertence a esta unidade\?.*origem da informação.*confirmação e a data/s);
+    assert.equal(await target.getByRole('link', {name:'pendências da vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#pendencias-da-vistoria');
+    assert.equal(await target.getByRole('link', {name:'pauta com apenas as pendências',exact:true}).getAttribute('href'), '/apps/relatorio-imovel/#perguntas-para-encaminhar');
+    await noOverflow(guide, 'pendências → exemplo de registro ' + width);
+  } finally {
+    await guide.close();
+  }
+  assert.equal(page.url(), checklist);
+  if (activeJs) {
+    assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+    assert(await marked.isVisible());
+  }
+  console.log(`${width}px: Checklist → exemplo de fonte e pergunta em nova aba (JS ${activeJs})`);
+}
+
+async function revisitInspection(page, width) {
+  const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
+  const report = origin + '/apps/relatorio-imovel/#pending';
+  await page.goto(origin + '/temas/aplicativos.html#jornadas-apps');
+  await page.getByRole('link', {name:'retome os itens marcados como problema', exact:true}).press('Enter');
+  await page.waitForURL(checklist);
+  const toReport = page.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)', exact:true});
+  const [reportPage] = await Promise.all([page.waitForEvent('popup'), toReport.press('Enter')]);
+  try {
+    await reportPage.waitForURL(report);
+    assert.equal(page.url(), checklist);
+    assert(await reportPage.evaluate(() => window.opener === null));
+    const question = reportPage.getByLabel('Pontos a confirmar', {exact:true});
+    const sample = 'A vaga vista pertence a esta unidade?';
+    await question.fill(sample);
+    const revisit = reportPage.getByRole('link', {name:'Consultar pendências da vistoria (abre em nova aba)', exact:true});
+    assert.equal(await revisit.getAttribute('target'), '_blank');
+    assert.match(await revisit.getAttribute('rel'), /noopener/);
+    await noOverflow(reportPage, `retorno à vistoria ${width}px`);
+    const [inspection] = await Promise.all([reportPage.waitForEvent('popup'), revisit.press('Enter')]);
+    try {
+      await inspection.waitForURL(checklist);
+      assert(await inspection.getByRole('heading', {name:'Itens marcados como problema', exact:true}).isVisible());
+      assert(await inspection.evaluate(() => window.opener === null));
+      assert.equal(reportPage.url(), report);
+      assert.equal(await question.inputValue(), sample);
+    } finally { await inspection.close(); }
+    assert.equal(await question.inputValue(), sample);
+  } finally { await reportPage.close(); }
+  console.log(`${width}px: tema Aplicativos → checklist → relatório → pendências em nova aba; anotação mantida`);
+}
+
+async function summerAndArchive(page, width) {
+  const summer = origin + '/compras/verao.html';
   const special = origin + '/compras/black-friday.html';
   await page.goto(origin + '/#especial-black-friday');
-  const feature = page.locator('#especial-black-friday').getByRole('link', { name: 'Explorar o especial Black Friday' });
-  assert.equal(await feature.getAttribute('href'), '/compras/black-friday.html');
+  const feature = page.locator('#especial-black-friday').getByRole('link', { name: 'Ver o guia de compras de verão' });
+  assert.equal(await feature.getAttribute('href'), '/compras/verao.html');
+  assert.equal(await feature.getAttribute('aria-describedby'), 'aviso-afiliados-verao');
   await page.keyboard.press('Tab');
   await feature.focus();
   assert.deepEqual(await feature.evaluate(el => {
     const style = getComputedStyle(el);
     return [document.activeElement === el, style.outlineStyle, style.outlineColor];
-  }), [true, 'solid', 'rgb(148, 91, 0)'], 'homepage spotlight has the scoped high-contrast focus color');
-  await page.screenshot({ path: path.join(output, `black-friday-focus-${width}.png`) });
+  }), [true, 'solid', 'rgb(172, 101, 0)'], 'homepage spotlight has the scoped high-contrast focus color');
+  await page.screenshot({ path: path.join(output, `summer-focus-${width}.png`) });
   await page.keyboard.press('Enter');
-  await page.waitForURL(special);
+  await page.waitForURL(summer);
+  assert.equal(await page.locator('a[rel~="sponsored"]').count(), 152);
+  assert.match(await page.locator('main p.notice').innerText(), /receber comissão/);
+  await noOverflow(page, `Summer guide ${width}px`);
+  const occasions = page.getByRole('navigation', { name: 'Sugestões por ocasião' });
+  for (const id of ['natal', 'reveillon', 'carnaval-2027']) {
+    await occasions.locator(`a[href="#${id}"]`).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(summer + '#' + id);
+    await page.waitForFunction(target => {
+      const title = document.getElementById(target);
+      const header = document.querySelector('.pd-site-header');
+      return !!title && !!header && title.getBoundingClientRect().top >= header.getBoundingClientRect().bottom;
+    }, id, {timeout: 5000});
+  }
+  await followTopicWithKeyboard(page, page.getByRole('link', { name: 'Arquivo da Black Friday 2026' }),
+    '/compras/black-friday.html', 'summer guide to archive');
+  assert.equal(await page.locator('.hero .buy').getAttribute('href'), '/compras/verao.html');
 
   const disclosure = page.locator('.hero .affiliate-disclosure');
-  const campaign = page.getByRole('link', { name: 'Consultar campanha na Amazon Brasil ↗' });
+  const campaign = page.getByRole('link', { name: 'página de Black Friday da Amazon Brasil (link de afiliado, abre nova aba)' });
   assert(await disclosure.isVisible() && await campaign.isVisible());
   assert.match(await disclosure.innerText(), /pode receber comissão por compras qualificadas/);
   const order = await disclosure.evaluate(el => {
@@ -96,7 +1143,7 @@ async function blackFriday(page, width) {
 
 async function contactPrivacy(browser, page, width) {
   const paths = [
-    { path: '/interesse.html', form: '#f', button: /Continuar no WhatsApp/, notice: /revise e envie por lá/i },
+    { path: '/interesse.html', form: '#f', button: /Continuar por e-mail/, notice: /nada é enviado à equipe automaticamente/i },
     { path: '/imoveis.html', form: '#contato-form', button: 'Abrir rascunho de e-mail', notice: /nada é enviado à equipe automaticamente/i }
   ];
   for (const target of paths) {
@@ -209,6 +1256,1126 @@ async function appCatalog(browser, page, width) {
   } finally { await offline.context.close(); }
 }
 
+async function marketplaceAffiliateSwitch(page, width) {
+  const calculator = '/apps/calculadora-precificacao-shopee/';
+  if (width === 390) {
+    const path = '/cases/rede-aplicativos-praia-digital.html';
+    const hash = '#troca-de-plataforma-marketplace';
+    const theme = '/temas/aplicativos.html';
+    await page.goto(origin + '/#apps');
+    await followTopicWithKeyboard(page,page.locator('a#apps'),theme,'Home → tema Aplicativos');
+    const entryFromTheme = page.getByRole('link',{name:'confira o teste do campo de comissão ao trocar de plataforma',exact:true});
+    const paragraph = page.locator('p').filter({has:entryFromTheme});
+    assert.deepEqual(await paragraph.getByRole('link').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),[
+      calculator, path + hash, path + '#conferir-repasse', '/apps/?busca=Shopee#buscar-apps',
+    ]);
+    await followTopicWithKeyboard(page,entryFromTheme,path + hash,'tema Aplicativos → caso de troca entre canais');
+    await page.getByRole('heading',{name:'Trocar de plataforma sem misturar validações',exact:true}).and(page.locator(hash + ':target')).waitFor({state:'visible'});
+    await page.goto(origin + path);
+    const index = page.getByRole('navigation',{name:'Exemplos por tarefa',exact:true});
+    await index.getByText('Encontrar um exemplo por tarefa',{exact:true}).press('Enter');
+    const entry = index.getByRole('link',{name:'Testar a troca entre Shopee e TikTok Shop',exact:true});
+    assert.equal(await entry.getAttribute('href'),hash);
+    await Promise.all([page.waitForURL(origin + path + hash),entry.press('Enter')]);
+    const title = page.locator(hash + ':target');
+    assert.equal(await title.innerText(),'Trocar de plataforma sem misturar validações');
+    const section = page.locator('section[aria-labelledby="troca-de-plataforma-marketplace"]');
+    assert.match(await section.innerText(), /dados fictícios/);
+    await noOverflow(page, 'caso de troca de plataforma ' + width);
+    await followTopicWithKeyboard(page,section.getByRole('link',{name:'Calculadora de Precificação Shopee e TikTok Shop',exact:true}),calculator,'case → calculadora de precificação');
+  } else {
+    await page.goto(origin + calculator);
+  }
+  const platform = page.getByLabel('Plataforma', { exact: true });
+  const affiliate = page.getByLabel('Comissão de afiliado TikTok (%), se aplicável', { exact: true });
+  const calculate = page.getByRole('button', { name: 'Calcular', exact: true });
+  const result = page.locator('#res');
+  const dialogs = [];
+  const recordDialog = async dialog => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  };
+  page.on('dialog', recordDialog);
+  try {
+    await platform.selectOption('tiktok');
+    await affiliate.waitFor({ state: 'visible' });
+    await page.locator('#custo').fill('41');
+    await page.locator('#preco').fill('69.90');
+    await affiliate.fill('101');
+    await calculate.press('Enter');
+    assert.equal(dialogs.length, 1, 'TikTok rejects the out-of-range commission');
+    assert.match(dialogs[0], /afiliado de 0 a 100%/);
+    assert.equal(await result.isVisible(), false);
+
+    await platform.selectOption('shopee');
+    await affiliate.waitFor({ state: 'hidden' });
+    await calculate.press('Enter');
+    assert.equal(dialogs.length, 1, 'a hidden TikTok commission must not block Shopee');
+    await result.waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#kLucro').innerText(), 'R$ 10,42');
+    assert.doesNotMatch(await page.locator('#detalheBody').innerText(), /Comissão de afiliado/);
+    assert(await calculate.evaluate(el => el === document.activeElement));
+
+    await platform.selectOption('tiktok');
+    await affiliate.waitFor({ state: 'visible' });
+    assert.equal(await affiliate.inputValue(), '101', 'switching platform preserves the typed TikTok value');
+    assert.equal(await result.isVisible(), false, 'switching removes the previous platform result');
+    await calculate.press('Enter');
+    assert.equal(dialogs.length, 2);
+    assert.match(dialogs[1], /afiliado de 0 a 100%/);
+    assert.equal(await result.isVisible(), false);
+    console.log(`${width}px: comissão TikTok oculta não bloqueia Shopee`);
+    await platform.selectOption('shopee');
+    const salePrice = page.getByLabel('Preço de venda (R$)', {exact:true});
+    const saleDetail = result.getByRole('row').filter({hasText:'Preço de venda'});
+    const platformFee = page.locator('#kTaxa');
+    await salePrice.fill('79.99');
+    await calculate.press('Enter');
+    await result.waitFor({state:'visible'});
+    assert.match(await saleDetail.innerText(), /R\$ 79,99/);
+    assert.equal(await platformFee.innerText(), 'R$ 20,50');
+
+    await salePrice.fill('79.999');
+    assert(await salePrice.evaluate(el=>el.validity.stepMismatch));
+    await calculate.press('Enter');
+    assert(await result.isHidden(), 'a sub-cent price must not show a rounded or stale result');
+    assert.equal(await page.locator('#detalheBody tr').count(), 0);
+    assert.equal(await platformFee.textContent(), '');
+    assert.equal(await salePrice.getAttribute('aria-invalid'), 'true');
+    assert.equal(await salePrice.getAttribute('aria-describedby'), 'calc-status');
+    assert(await salePrice.evaluate(el=>el===document.activeElement));
+    assert.match(await page.locator('#calc-status').innerText(), /preço de venda em centavos.*Nenhum resultado foi calculado/);
+    assert.equal(dialogs.length, 2, 'Shopee explains invalid price inline; TikTok dialogs are unchanged');
+
+    await salePrice.fill('80.00');
+    assert.equal(await salePrice.getAttribute('aria-invalid'), null);
+    assert.equal(await salePrice.getAttribute('aria-describedby'), null);
+    await calculate.press('Enter');
+    await result.waitFor({state:'visible'});
+    assert.match(await saleDetail.innerText(), /R\$ 80,00/);
+    assert.equal(await platformFee.innerText(), 'R$ 27,20');
+    console.log(`${width}px: Shopee rejeita fração de centavo e preserva ambas as faixas`);
+  } finally {
+    page.off('dialog', recordDialog);
+  }
+}
+
+async function occupancyCrossFieldErrors(page, width) {
+  const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  await page.goto(origin + occupancy);
+  const total = page.getByLabel('Noites do período', { exact: true });
+  const blocked = page.getByLabel('Noites bloqueadas', { exact: true });
+  const booked = page.getByLabel('Noites reservadas', { exact: true });
+  const calculate = page.getByRole('button', { name: 'Calcular ocupação do período', exact: true });
+  const error = page.locator('#periodo-erro');
+  const result = page.locator('#periodo-resultado');
+
+  async function expectError(field, message) {
+    await calculate.press('Enter');
+    assert.equal(await error.getAttribute('role'), 'alert');
+    assert.equal(await error.innerText(), message);
+    assert.equal(await result.textContent(), '');
+    assert.equal(await field.getAttribute('aria-describedby'), 'periodo-erro');
+    assert.equal(await field.getAttribute('aria-invalid'), 'true');
+    assert(await field.evaluate(el => document.activeElement === el && !el.validity.valid));
+    await page.keyboard.press('Tab');
+    assert.equal(await error.innerText(), message, 'the message does not disappear on blur');
+  }
+
+  await total.fill('30');
+  await blocked.fill('31');
+  await booked.fill('23');
+  await expectError(blocked, 'Os bloqueios não podem superar as noites do período.');
+  await blocked.fill('8');
+  assert.equal(await blocked.getAttribute('aria-invalid'), null);
+  assert.equal(await blocked.getAttribute('aria-describedby'), null);
+  assert.equal(await error.textContent(), '');
+  await expectError(booked, 'As reservas não podem superar as noites disponíveis para venda.');
+  await booked.fill('11');
+  assert.equal(await booked.getAttribute('aria-invalid'), null);
+  assert.equal(await booked.getAttribute('aria-describedby'), null);
+  assert.equal(await error.textContent(), '');
+  await calculate.press('Enter');
+  assert.match(await result.innerText(), /Noites disponíveis para venda: 22.*Noites reservadas: 11.*Ocupação do período: 50\s*%/);
+
+  await total.fill('');
+  await calculate.press('Enter');
+  assert(await total.evaluate(el => !el.validity.valid && el.validity.valueMissing && document.activeElement === el));
+  assert.equal(await result.textContent(), '', 'an edit removes the previous result');
+  await total.fill('30');
+  await blocked.fill('30');
+  await booked.fill('0');
+  await calculate.press('Enter');
+  assert.match(await result.innerText(), /Todas as noites estavam bloqueadas/);
+  assert.equal(await error.textContent(), '');
+  await noOverflow(page, 'occupancy validation ' + width);
+  console.log(`${width}px: occupancy errors persist and recovery preserves calculation and native constraints`);
+}
+
+async function beddingQuestion(page, width) {
+  const pagePath = '/ia/ia-atendimento.html';
+  const theme = '/temas/airbnb-e-temporada.html';
+  await page.goto(origin + '/#central-airbnb-booking');
+  const topic = page.locator('a#central-airbnb-booking');
+  await followTopicWithKeyboard(page, topic, theme, 'home → tema de hospedagem para pergunta de roupa de cama');
+  const promo = page.getByRole('link', {name:'veja três respostas fictícias sobre roupa de cama',exact:true});
+  const context = page.locator('p').filter({has:promo});
+  const existing = context.getByRole('link', {name:'Confira como registrar as comodidades por categoria',exact:true});
+  assert.equal(await existing.getAttribute('href'),'/apps/guia-de-uso.html#comodidade-por-categoria');
+  await followTopicWithKeyboard(page, promo, pagePath + '#triagem-enxoval', 'tema → três respostas fictícias');
+  const publishedExample = page.locator('#triagem-enxoval:target');
+  await publishedExample.getByRole('heading',{name:'Roupa de cama: a resposta depende da acomodação',exact:true}).waitFor({state:'visible'});
+  await page.goto(origin + pagePath);
+  const menu = page.getByRole('link',{name:'Roupa de cama por acomodação',exact:true});
+  assert.equal(await menu.getAttribute('href'),'#triagem-enxoval');
+  await menu.focus();
+  assert(await menu.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + pagePath + '#triagem-enxoval'),page.keyboard.press('Enter')]);
+  const demo = page.locator('#triagem-enxoval:target');
+  await demo.getByRole('heading',{name:'Roupa de cama: a resposta depende da acomodação',exact:true}).waitFor({state:'visible'});
+  assert.match(await demo.innerText(), /Exemplo fictício.*Preciso levar roupa de cama\?/s);
+  const options = demo.getByRole('listitem');
+  assert.equal(await options.count(),3);
+  assert.match(await options.nth(0).innerText(), /Não incluída.*equipe pode verificar se há uma opção externa/s);
+  assert.match(await options.nth(1).innerText(), /Kit inicial incluído.*Ainda precisamos verificar se há troca extra/s);
+  assert.match(await options.nth(2).innerText(), /Acomodação não identificada.*referência do imóvel ou a categoria/s);
+  assert.match(await demo.innerText(), /não consulta nem contrata fornecedores e não envia mensagens/);
+  await noOverflow(page, 'pergunta sobre roupa de cama ' + width);
+  const guide = demo.getByRole('link',{name:'Confira como registrar comodidades por categoria',exact:true});
+  await followTopicWithKeyboard(page, guide, '/apps/guia-de-uso.html#comodidades-por-categoria', 'exemplo de enxoval → guia por categoria');
+  await page.locator('#comodidades-por-categoria:target').getByRole('heading',{name:'A comodidade pertence ao quarto ou à pousada?',exact:true}).waitFor({state:'visible'});
+  console.log(width + 'px: roupa de cama fictícia por acomodação → guia');
+}
+
+async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
+  const mode = activeJs ? '' : ' sem JS';
+  await page.goto(origin + '/');
+  const theme = '/temas/airbnb-e-temporada.html';
+  await followTopicWithKeyboard(page, page.locator('#central-airbnb-booking'), theme, 'home → Airbnb e temporada' + mode);
+  const demo = '/ia/ia-atendimento.html#triagem-pre-reserva';
+  const example = page.getByRole('link', {name:'veja o exemplo fictício de resposta antes da reserva', exact:true});
+  await followTopicWithKeyboard(page, example, demo, 'temporada → pergunta de acesso' + mode);
+  const triage = page.locator('#triagem-pre-reserva:target');
+  await triage.getByRole('heading', {name:'Triagem de uma dúvida antes da reserva', exact:true}).waitFor({state:'visible'});
+  const copy = await triage.innerText();
+  assert.match(copy, /Exemplo fictício/);
+  assert.match(copy, /categoria da acomodação e o ponto de desembarque/);
+  assert.match(copy, /não atesta acessibilidade, não consulta disponibilidade, não faz reservas e não envia mensagens/);
+  assert.equal(await triage.locator('a[href="/anfitrioes/central-stays.html#msg-pedido-recebido"]').count(), 1);
+  const guidePath = '/apps/guia-de-uso.html#acesso-por-categoria';
+  const itinerary = triage.getByRole('link', {name:'Use o roteiro de conferência por acomodação', exact:true});
+  await followTopicWithKeyboard(page, itinerary, guidePath, 'pergunta de acesso → roteiro' + mode);
+  const guide = page.locator('#acesso-por-categoria:target');
+  assert.equal(await guide.getAttribute('tabindex'), '-1');
+  const heading = guide.getByRole('heading', {name:'O anúncio descreve como chegar a cada acomodação?', exact:true});
+  await heading.waitFor({state:'visible'});
+  // Poll from the test runner so this geometry check also works without page JavaScript.
+  let bounds;
+  const deadline = Date.now() + 3000;
+  do {
+    bounds = await heading.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header');
+      return {top:box.top, bottom:box.bottom, headerBottom:header?.getBoundingClientRect().bottom ?? 0, viewport:innerHeight};
+    });
+    if (bounds.top >= bounds.headerBottom && bounds.bottom <= bounds.viewport) break;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  assert(bounds.top >= bounds.headerBottom && bounds.bottom <= bounds.viewport,
+    `título da âncora fora da área visível em ${width}px${mode}: ${JSON.stringify(bounds)}`);
+  await noOverflow(page, 'roteiro de acesso ' + width + mode);
+  const revisor = guide.getByRole('link', {name:'conferência por acomodação do Revisor', exact:true});
+  await followTopicWithKeyboard(page, revisor, '/apps/revisor-anuncios/#conferencia-hospedagem', 'roteiro → Revisor' + mode);
+  const comparison = page.locator('#conferencia-hospedagem:target');
+  await comparison.getByRole('checkbox',{name:/O percurso até a acomodação/}).waitFor({state:'visible'});
+  await page.goBack();
+  await page.waitForURL(origin + guidePath);
+  const report = guide.getByRole('link', {name:'Relatório do imóvel', exact:true});
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#evidencias-da-visita', 'roteiro → Relatório' + mode);
+  const pending = page.locator('#evidencias-da-visita:target').getByLabel('Pontos a confirmar',{exact:true});
+  await pending.waitFor({state:'visible'});
+  assert.equal(await pending.inputValue(),'');
+  console.log(`${width}px: pergunta de acesso antes da reserva → roteiro → Revisor e Relatório${mode}`);
+}
+
+async function separateServicesAnchorFromRevisor(page, width, activeJs = true) {
+  await page.goto(origin + '/apps/revisor-anuncios/');
+  const mode = activeJs ? '' : ' sem JS';
+  const link = page.locator('#conferencia-hospedagem').getByRole('link', {name:'consulte a ficha de serviços',exact:true});
+  await followTopicWithKeyboard(page, link, '/apps/guia-de-uso.html#reservas-separadas', 'Revisor → ficha de serviços' + mode);
+  const target = page.locator('aside#reservas-separadas:target');
+  await target.getByRole('heading', {name:'Quem confirma cada parte da viagem?',exact:true}).waitFor({state:'visible'});
+  assert.equal(await target.getAttribute('tabindex'), '-1');
+  // Poll from the test runner because this must also pass without page JavaScript.
+  const deadline = Date.now() + 3000;
+  let landing;
+  do {
+    landing = await target.evaluate(el => {
+      const title = el.querySelector('h3').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return { focused: document.activeElement === el, top: title.top, bottom: title.bottom,
+        bannerBottom: header.bottom, viewport: innerHeight };
+    });
+    if (landing.focused && landing.top >= landing.bannerBottom && landing.bottom <= landing.viewport) break;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  assert(landing.focused && landing.top >= landing.bannerBottom && landing.bottom <= landing.viewport,
+    `ficha de serviços encoberta ou sem foco em ${width}px${mode}: ${JSON.stringify(landing)}`);
+  const sheet = target.getByRole('link', {name:'ficha de acomodação em texto',exact:true});
+  assert.equal(await sheet.getAttribute('href'), '/downloads/ficha-acomodacao.txt');
+  await page.keyboard.press('Tab');
+  assert(await sheet.evaluate(el => document.activeElement === el), 'first Tab targets the TXT link, without downloading');
+  await noOverflow(page, 'ficha de serviços ' + width + mode);
+}
+
+async function parkingAndCheckinFromHostingTopic(page, width) {
+  await page.goto(origin + '/');
+  const theme = '/temas/airbnb-e-temporada.html';
+  const guidePath = '/apps/guia-de-uso.html#confirmar-vaga';
+  await followTopicWithKeyboard(page, page.locator('#central-airbnb-booking'), theme, 'Home → Airbnb e temporada, chegada');
+  const subject = page.locator('p').filter({has:page.getByRole('link', {name:'Veja um exemplo com estacionamento parceiro',exact:true})});
+  const shortcut = subject.getByRole('link', {name:'compare as orientações de check-in e estacionamento',exact:true});
+  await followTopicWithKeyboard(page, shortcut, guidePath, 'Airbnb e temporada → divergência de chegada');
+  const guide = page.locator('#confirmar-vaga:target');
+  await guide.getByRole('heading', {name:'A vaga de estacionamento está confirmada para a estadia?',exact:true}).waitFor({state:'visible'});
+  assert.equal(await guide.getAttribute('tabindex'), '-1');
+  const copy = await guide.innerText();
+  assert.match(copy, /Exemplo fictício:.*14h e vaga garantida.*16h e vaga por ordem de chegada/s);
+  assert.match(copy, /duas fontes e as datas de consulta.*peça à recepção que confirme o horário e a regra da vaga.*Enquanto a vaga estiver pendente, não a prometa/s);
+  await noOverflow(page, 'conferência de chegada ' + width);
+  const example = guide.locator('p').filter({hasText:'Exemplo fictício:'});
+  const review = example.getByRole('link', {name:'Revisor de anúncios',exact:true});
+  await followTopicWithKeyboard(page, review, '/apps/revisor-anuncios/#conferencia-hospedagem', 'divergência de chegada → Revisor');
+  await page.locator('#conferencia-hospedagem:target').getByLabel('Pendências e próximo passo', {exact:true}).waitFor({state:'visible'});
+  await page.goto(origin + guidePath);
+  const model = guide.getByRole('link', {name:'modelo de instruções de chegada na Central Stays',exact:true});
+  await followTopicWithKeyboard(page, model, '/anfitrioes/central-stays.html#msg-checkin', 'divergência de chegada → modelo de chegada');
+  assert.match(await page.locator('#msg-checkin:target').innerText(), /o check-in é das \[início\] às \[fim\]/);
+  assert.equal(await page.locator('button[data-copy="msg-checkin"]').count(), 1);
+  console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
+}
+
+async function incomeCalculatorFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const shortcut = more.getByRole('link', {name:'abra Renda para Financiar',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await shortcut.isHidden(), 'the income shortcut stays inside the disclosure');
+  await more.locator('summary').press('Enter');
+  await shortcut.waitFor({state:'visible'});
+  const costDestination = '/apps/custo-de-compra/#valor';
+  const planning = more.getByRole('link', {name:'Some os custos de compra informados',exact:true});
+  assert.equal(await planning.getAttribute('href'), costDestination);
+  const exercise = more.getByRole('link', {name:'veja o exercício para estimar a renda em outra aba sem perder o orçamento',exact:true});
+  assert.equal(await exercise.getAttribute('href'), '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento');
+  await planning.focus();
+  await page.keyboard.press('Tab');
+  assert(await exercise.evaluate(el => el === document.activeElement), 'the first Tab reaches the budget exercise');
+  await page.keyboard.press('Tab');
+  assert(await shortcut.evaluate(el => el === document.activeElement), 'the second Tab reaches the income shortcut');
+  const destination = '/apps/renda-para-financiar/#pd-app-title';
+  assert.equal(await shortcut.getAttribute('href'), destination);
+  assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
+  await noOverflow(page, 'home income calculator shortcut ' + width);
+  await Promise.all([page.waitForURL(origin + destination), page.keyboard.press('Enter')]);
+  const heading = page.locator('h1#pd-app-title:target');
+  await heading.waitFor({state:'visible'});
+  assert.match(await heading.innerText(), /Renda para Financiar/);
+  await page.getByRole('button', {name:'Calcular renda indicativa',exact:true}).waitFor({state:'visible'});
+  if (!activeJs) assert.match(await page.locator('noscript p').innerText(), /Ative JavaScript para calcular/);
+  await noOverflow(page, 'income calculator entry ' + width);
+  console.log(`${width}px: Home → Renda para Financiar por teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  assert.equal(await page.getByRole('link', {name:'Planejar a compra',exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#comprar');
+  assert.equal(await page.getByRole('link', {name:'Veja os aplicativos por objetivo no catálogo',exact:true}).getAttribute('href'), '/apps/#objetivos-apps');
+  assert(await planning.isHidden());
+  await more.locator('summary').press('Enter');
+  await planning.waitFor({state:'visible'});
+  assert.match(await planning.locator('xpath=..').innerText(), /Já tem os valores de ITBI e cartório/);
+  await followTopicWithKeyboard(page, planning, costDestination, 'Home → campo inicial do Orçamento de Compra');
+  const reference = page.locator('#valor:target');
+  assert.equal(await page.locator('#valor').count(), 1);
+  await reference.waitFor({state:'visible'});
+  assert.equal(await page.getByLabel('Preço de referência do imóvel (R$), apenas para calcular a proporção', {exact:true}).getAttribute('id'), 'valor');
+  assert.equal(await reference.inputValue(), '');
+  assert.match(await page.locator('main').innerText(), /Não calcula tributos, aplica tabelas de cartório/);
+  if (!activeJs) assert.match(await page.locator('main noscript p').innerText(), /Ative JavaScript para calcular/);
+  await noOverflow(page, `Orçamento de Compra pela home ${width}px (JS ${activeJs})`);
+
+  await page.goto(origin + '/');
+  const comparisonDestination = '/apps/calculadora-financiamento/#calculator';
+  const comparison = more.getByRole('link', {name:'Compare as parcelas em SAC e Price',exact:true});
+  assert(await comparison.isHidden(), 'the comparison shortcut stays inside the disclosure');
+  await more.locator('summary').press('Enter');
+  await comparison.waitFor({state:'visible'});
+  assert.equal(await page.locator('a[href="' + comparisonDestination + '"]').count(), 1);
+  assert.match(await comparison.locator('xpath=..').innerText(), /Já tem valor do imóvel, entrada, juros e prazo/);
+  await shortcut.focus();
+  await page.keyboard.press('Tab');
+  assert(await comparison.evaluate(el => el === document.activeElement), 'the next Tab after income reaches SAC and Price');
+  assert.equal(await comparison.getAttribute('href'), comparisonDestination);
+  await Promise.all([page.waitForURL(origin + comparisonDestination), page.keyboard.press('Enter')]);
+  const comparisonForm = page.locator('#calculator:target');
+  await comparisonForm.waitFor({state:'visible'});
+  for (const label of ['Valor do imóvel (R$)', 'Entrada (R$)', 'Juros do financiamento (% a.a.)', 'Prazo (meses)']) {
+    await comparisonForm.getByLabel(label, {exact:true}).waitFor({state:'visible'});
+  }
+  if (!activeJs) assert.match(await page.locator('main noscript').innerText(), /JavaScript/);
+  await noOverflow(page, `Home → SAC e Price ${width}px (JS ${activeJs})`);
+}
+
+async function checklistExportFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const shortcut = more.getByRole('link', {name:'Salve o checklist do seu roteiro em texto ou PDF',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await shortcut.isHidden(), 'the link stays inside the closed disclosure');
+  await more.locator('summary').press('Enter');
+  await shortcut.waitFor({state:'visible'});
+  await noOverflow(page, 'home checklist export shortcut ' + width);
+  const destination = '/apps/guia-de-uso.html#salvar-conferencias';
+  assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
+  await followTopicWithKeyboard(page, shortcut, destination, 'home → checklist export');
+  const target = page.locator('#salvar-conferencias:target');
+  await target.waitFor({state:'visible'});
+  assert.equal(await target.getAttribute('tabindex'), '-1');
+  if (activeJs) {
+    await target.getByRole('button', {name:'Baixar checklist em texto',exact:true}).waitFor({state:'visible'});
+    await target.getByRole('button', {name:'Imprimir ou salvar em PDF',exact:true}).waitFor({state:'visible'});
+  } else {
+    assert(await target.locator('#guide-actions').isHidden());
+    assert.match(await target.innerText(), /a impressão do navegador inclui os quatro roteiros/);
+  }
+  console.log(`${width}px: Home → opções do checklist por teclado (JS ${activeJs})`);
+}
+
+async function roiKeyboardWithoutReload(page, width, activeJs) {
+  await page.goto(origin + '/apps/simulador-roi-temporada/#roi-form-title');
+  const initialUrl = page.url();
+  const submit = page.getByRole('button', {name:'Calcular rentabilidade',exact:true});
+  const nights = page.getByLabel('Noites disponíveis por ano', {exact:true});
+  await nights.fill('180');
+  if (!activeJs) {
+    assert(await submit.isDisabled());
+    assert.match(await page.locator('section[aria-labelledby="roi-form-title"] noscript').innerText(), /Ative o JavaScript para calcular/);
+    const navigationRequested = page.waitForEvent('request', {
+      predicate: request => request.isNavigationRequest() && request.resourceType()==='document',
+      timeout: 500,
+    }).then(() => true).catch(error => {
+      if (error.name !== 'TimeoutError') throw error;
+      return false;
+    });
+    await nights.press('Enter');
+    assert.equal(await navigationRequested, false, 'Enter without JS must not request a new document');
+    assert.equal(await nights.inputValue(), '180');
+    assert(await page.locator('#result').isHidden());
+  } else {
+    assert(await submit.isEnabled());
+    await nights.press('Enter');
+    const heading = page.locator('#roi-result-title');
+    await heading.waitFor({state:'visible'});
+    assert(await heading.evaluate(el=>el===document.activeElement));
+    assert.equal(await nights.inputValue(), '180');
+  }
+  assert.equal(page.url(), initialUrl);
+  await noOverflow(page, `ROI sem recarregar ${width}px (JS ${activeJs})`);
+  const guidePath = '/apps/guia-de-uso.html#meses-de-temporada';
+  const next = page.locator('section[aria-labelledby="roi-next-title"]');
+  assert.equal(await next.getByRole('link', {name:'Como comparar temporada e aluguel anual?',exact:true}).getAttribute('href'),
+    '/apps/temporada-ou-anual/');
+  const handoff = next.getByRole('link', {name:'veja como consolidar a ocupação do ano (abre em nova aba)',exact:true});
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.equal(await handoff.getAttribute('href'), guidePath);
+  assert.equal(await handoff.getAttribute('target'), '_blank');
+  assert.match(await handoff.getAttribute('rel'), /\bnoopener\b/);
+  const shown = activeJs ? await page.locator('#rNoites').innerText() : null;
+  const [guide] = await Promise.all([page.context().waitForEvent('page'), handoff.press('Enter')]);
+  try {
+    await guide.waitForURL(origin + guidePath, {waitUntil:'domcontentloaded'});
+    const section = guide.locator('#meses-de-temporada:target');
+    const title = section.getByRole('heading', {name:'Separe um mês de alta procura de um mês de baixa',exact:true});
+    await title.waitFor({state:'visible'});
+    await guide.waitForFunction(() => {
+      const heading = document.getElementById('meses-de-temporada-titulo');
+      const nav = document.querySelector('.pd-site-header');
+      return heading && nav && heading.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+    });
+    assert.match(await section.innerText(), /12 meses da mesma acomodação.*não para o ano.*não transferem valores/s);
+    assert.equal(await section.getByRole('link', {name:'Simulador de ROI de temporada',exact:true}).getAttribute('href'),
+      '/apps/simulador-roi-temporada/#roi-form-title');
+    await noOverflow(guide, 'ROI → guia de ocupação ' + width);
+  } finally {
+    await guide.close();
+  }
+  assert.equal(page.url(), initialUrl);
+  assert.equal(await nights.inputValue(), '180');
+  if (activeJs) {
+    assert(await page.locator('#roi-result-title').isVisible());
+    assert.equal(await page.locator('#rNoites').innerText(), shown);
+  } else {
+    assert(await page.locator('#result').isHidden());
+  }
+  console.log(`${width}px: ROI → guia de ocupação em nova aba, sem perder dados (JS ${activeJs})`);
+}
+
+async function inventoryLabFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const marketplace = more.getByRole('list', {name:'Marketplaces',exact:true});
+  const link = marketplace.getByRole('link', {name:'Teste a reserva e o cancelamento de uma unidade fictícia',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await link.isHidden());
+  await more.locator('summary').press('Enter');
+  await link.waitFor({state:'visible'});
+  const tiktok = more.getByRole('link', {name:'Simule a margem de um pedido com comissão de afiliado',exact:true});
+  assert.equal(await tiktok.getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  assert.match(await link.locator('xpath=..').innerText(), /^Vende em dois canais\?.*saldo de estoque\.$/);
+  assert.equal(await tiktok.locator('xpath=..').getByRole('link').count(), 1, 'the stock lab is not presented as TikTok-only');
+  await tiktok.focus();
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el=>el===document.activeElement), 'the marketplace links are adjacent in the Tab order');
+  await noOverflow(page, 'home inventory shortcut ' + width);
+  await followTopicWithKeyboard(page, link, '/ia/marketplaces/piloto/#laboratorio', 'home → laboratório de estoque fictício');
+  const lab = page.locator('#laboratorio:target');
+  await lab.getByRole('heading', {name:'Experimente o fluxo',exact:true}).waitFor({state:'visible'});
+  assert.match(await lab.innerText(), /Sem conexão com produção/);
+  if (!activeJs) assert.match(await lab.locator('noscript').innerText(), /Ative JavaScript para executar a demonstração/);
+  const calculator = lab.getByRole('link',{name:'abra a Calculadora de Precificação Shopee e TikTok Shop (abre em nova aba)',exact:true});
+  assert.equal(await calculator.getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  assert.equal(await calculator.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await calculator.locator('xpath=..').innerText(), /saldo aqui conta unidades, não margem por pedido.*reserva fictícia não é transferida/s);
+  let recorded;
+  if (activeJs) {
+    await lab.getByLabel('Quantidade',{exact:true}).fill('2');
+    await lab.getByRole('button',{name:'Reservar unidades',exact:true}).press('Enter');
+    const reservation = lab.locator('#orders li');
+    await reservation.waitFor({state:'visible'});
+    recorded = await reservation.innerText();
+    assert.match(recorded, /2 un\..*Reservado/);
+    assert.match(await lab.locator('#event-count').innerText(), /^1 /);
+  }
+  const [calculatorPage] = await Promise.all([page.waitForEvent('popup'), calculator.press('Enter')]);
+  await calculatorPage.waitForURL(origin + '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  await calculatorPage.locator('h1#pd-app-title:target').waitFor({state:'visible'});
+  assert.equal(await calculatorPage.getByLabel('Custo do produto (R$)',{exact:true}).inputValue(), '', 'the demo does not populate the calculator');
+  assert.equal(page.url(), origin + '/ia/marketplaces/piloto/#laboratorio');
+  if (activeJs) assert.equal(await lab.locator('#orders li').innerText(), recorded, 'the simulated reservation stays in the original tab');
+  let margin;
+  if (activeJs) {
+    await calculatorPage.getByLabel('Custo do produto (R$)',{exact:true}).fill('30');
+    await calculatorPage.getByLabel('Preço de venda (R$)',{exact:true}).fill('72');
+    await calculatorPage.getByRole('button',{name:'Calcular',exact:true}).press('Enter');
+    await calculatorPage.locator('#kMargem').waitFor({state:'visible'});
+    margin = await calculatorPage.locator('#kMargem').innerText();
+    assert.match(margin, /^\d+,\d%$/);
+  }
+  const beforePricing = calculatorPage.locator('section[aria-labelledby="roteiro-precificacao-titulo"]');
+  const lastUnit = beforePricing.getByRole('link', {name:'veja o que combinar antes de testar a reserva (abre em nova aba)',exact:true});
+  assert.equal(await lastUnit.getAttribute('href'), '/ia/marketplaces/piloto/#ultima-unidade');
+  assert.equal(await lastUnit.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(await beforePricing.getByRole('link', {name:'Abrir roteiro de precificação',exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#vender');
+  assert.match(await beforePricing.innerText(), /A margem estimada não confirma estoque.*dados da calculadora não são transferidos/s);
+  await noOverflow(calculatorPage, 'precificação → roteiro de estoque ' + width);
+  const [stockExample] = await Promise.all([calculatorPage.waitForEvent('popup'), lastUnit.press('Enter')]);
+  await stockExample.waitForURL(origin + '/ia/marketplaces/piloto/#ultima-unidade');
+  const caseSection = stockExample.locator('#ultima-unidade:target');
+  await caseSection.getByRole('heading', {name:'Dois pedidos, uma unidade: o que decidir antes do teste',exact:true}).waitFor({state:'visible'});
+  assert.match(await caseSection.innerText(), /não executa os cenários da tabela/);
+  if (activeJs) {
+    assert.equal(await calculatorPage.locator('#kMargem').innerText(), margin, 'opening the exercise preserves the current calculation');
+    assert.equal(await lab.locator('#orders li').innerText(), recorded, 'the first lab tab keeps its reservation');
+  }
+  await stockExample.close();
+  await calculatorPage.close();
+}
+
+async function catalogObjectivesFromHome(page, width) {
+  await page.goto(origin + '/');
+  const homeRoutes = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo',exact:true});
+  assert.equal(await homeRoutes.getByRole('link').count(), 4, 'the four guide links are kept');
+  const sellerGuide = '/apps/guia-de-uso.html#vender';
+  const sellerShortcut = homeRoutes.getByRole('link', {name:'Precificar e simular descontos',exact:true});
+  assert.equal(await page.locator('a[href="' + sellerGuide + '"]').count(), 1, 'no duplicate seller guide shortcuts');
+  await noOverflow(page, 'home seller guide shortcut ' + width);
+  await followTopicWithKeyboard(page, sellerShortcut, sellerGuide, 'home → exercício de desconto');
+  const exercise = page.locator('#vender:target .guide-example p').filter({hasText:'TikTok Shop, exercício fictício:'});
+  await exercise.waitFor({state:'visible'});
+  assert.match(await exercise.innerText(), /sem desconto bancado pela loja.*não são uma confirmação do repasse/s);
+  assert.equal(await exercise.getByRole('link', {name:'calculadora de precificação',exact:true}).getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
+  await noOverflow(page, 'seller guide from home ' + width);
+  await page.goto(origin + '/');
+  const shortcut = page.getByRole('link', {name:'Veja os aplicativos por objetivo no catálogo',exact:true});
+  assert(await shortcut.isVisible(), 'the catalogue is reachable without opening the disclosure');
+  await noOverflow(page, 'home catalogue shortcut ' + width);
+  await followTopicWithKeyboard(page, shortcut, '/apps/#objetivos-apps', 'home → escolha de objetivo');
+  const objectives = page.locator('#objetivos-apps:target');
+  assert(await objectives.evaluate(el => el === document.activeElement));
+  assert.deepEqual(await objectives.getByRole('link').allTextContents(), [
+    'Planejar a compra', 'Comparar cenários', 'Preparar e revisar anúncios', 'Organizar vendas em marketplaces',
+  ]);
+  await page.keyboard.press('Tab');
+  assert(await objectives.getByRole('link').first().evaluate(el => el === document.activeElement));
+  const goal = '/apps/#grupo-marketplaces';
+  await Promise.all([page.waitForURL(origin + goal), objectives.getByRole('link', {name:'Organizar vendas em marketplaces',exact:true}).press('Enter')]);
+  const group = page.locator('section[aria-labelledby="grupo-marketplaces"]');
+  assert(await group.locator('h2#grupo-marketplaces:target').isVisible());
+  const destination = '/apps/calculadora-precificacao-shopee/';
+  await followTopicWithKeyboard(page, group.locator('a.card[href="' + destination + '"]'), destination, 'objetivo → app de precificação');
+  assert.match(await page.locator('h1#pd-app-title').innerText(), /Shopee|Precificação/i);
+}
+
+async function seasonalComparisonFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  assert.equal(await more.getAttribute('open'), null);
+  await more.locator('summary').press('Enter');
+  const path = '/apps/guia-de-uso.html#meses-de-temporada';
+  const link = more.getByRole('link', {name:'Compare um mês de alta procura com um de baixa',exact:true});
+  await link.waitFor({state:'visible'});
+  assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
+  const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
+  assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 6, 6, 2][i]])) {
+    const group = more.getByRole('list', {name:label,exact:true});
+    assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
+    assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
+  }
+  const checklistGroup = more.getByRole('list', {name:'Cópias do checklist',exact:true});
+  assert.deepEqual(await checklistGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/apps/guia-de-uso.html#salvar-conferencias',
+    '/apps/checklist-vistoria/#entrega-das-chaves',
+  ]);
+  const purchaseGroup = more.getByRole('list', {name:'Orçamento e escolha do imóvel',exact:true});
+  assert.deepEqual(await purchaseGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/apps/custo-de-compra/#valor',
+    '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento',
+    '/apps/renda-para-financiar/#pd-app-title',
+    '/apps/calculadora-financiamento/#calculator',
+    '/cases.html#caso-cidade-e-imovel-ficticio',
+    '/cases.html#caso-estimador-vistoria',
+  ]);
+  const firstLink = more.getByRole('link', {name:'Veja como calcular o preço e estimar a margem',exact:true});
+  await more.locator('summary').focus();
+  await page.keyboard.press('Tab');
+  assert(await firstLink.evaluate(a => a === document.activeElement), 'Tab moves from disclosure summary to its first original link');
+  await noOverflow(page, 'home seasonal comparison shortcut ' + width);
+  const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});
+  const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/apps/?objetivo=comparar#grupo-comparar',
+    '/apps/temporada-ou-anual/#pd-app-title',
+    '/apps/guia-de-uso.html#meses-de-temporada',
+    '/apps/simulador-roi-temporada/#roi-form-title',
+    occupationPath,
+    '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
+  ]);
+  const comparisonCatalogPath = '/apps/?objetivo=comparar#grupo-comparar';
+  const comparisonCatalogLink = seasonalGroup.getByRole('link', {name:'veja as ferramentas de comparação',exact:true});
+  await followTopicWithKeyboard(page, comparisonCatalogLink, comparisonCatalogPath, 'home → aplicativos para comparar');
+  const comparisonHeading = page.locator('h2#grupo-comparar:target');
+  assert.equal(await comparisonHeading.innerText(), 'Comparar cenários');
+  const assertComparison = async (checkFocus) => {
+    await page.waitForFunction(focus => {
+      const heading = document.querySelector('h2#grupo-comparar:target');
+      if (!heading || (focus && document.activeElement !== heading)) return false;
+      const rect = heading.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header');
+      const stickyBottom = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
+        ? header.getBoundingClientRect().bottom : 0;
+      return rect.top >= Math.max(0, stickyBottom) - 1 && rect.bottom <= innerHeight;
+    }, checkFocus);
+    const cards = page.locator('#catalogo-apps .pd-catalog-group .card:visible');
+    assert.equal(await cards.count(), activeJs ? 5 : 16);
+    assert.equal(await page.locator('section[aria-labelledby="grupo-comparar"] .card:visible').count(), 5);
+    if (activeJs) assert.equal(await page.locator('#app-goal').inputValue(), 'grupo-comparar');
+    else assert(await page.locator('#catalog-search-form').isHidden());
+  };
+  await assertComparison(true);
+  await page.keyboard.press('Tab');
+  assert(await page.locator('section[aria-labelledby="grupo-comparar"] .card').first().evaluate(el => el === document.activeElement));
+  await page.reload();
+  await page.waitForURL(origin + comparisonCatalogPath);
+  await assertComparison(false);
+  if (activeJs) {
+    await page.locator('#app-goal').selectOption('grupo-planejar');
+    await page.waitForURL(origin + '/apps/?objetivo=planejar#buscar-apps');
+    assert.equal(await page.locator('#catalogo-apps .pd-catalog-group .card:visible').count(), 6);
+  }
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
+  const roiPath = '/apps/simulador-roi-temporada/#roi-form-title';
+  const annual = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
+  assert.equal(await page.locator('a[href="' + roiPath + '"]').count(), 1);
+  assert.match(await annual.locator('xpath=..').innerText(), /Dois meses não representam o ano inteiro/);
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert(await annual.evaluate(el=>el===document.activeElement), 'the annual ROI link follows the monthly example');
+  await followTopicWithKeyboard(page, annual, roiPath, 'home → cenário anual de temporada');
+  const roiHeading = page.locator('#roi-form-title:target');
+  await roiHeading.waitFor({state:'visible'});
+  assert.equal(await roiHeading.innerText(), 'Monte seu cenário');
+  const readRoiTarget = () => roiHeading.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    const offset = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
+      ? header.getBoundingClientRect().bottom : 0;
+    return {top: rect.top, bottom: rect.bottom, offset, height: innerHeight,
+      focused: el === document.activeElement, margin: parseFloat(getComputedStyle(el).scrollMarginTop)};
+  });
+  const roiTargetReady = ({top, bottom, offset, height, focused, margin}) => focused && margin > 0 && top >= offset - 1 && bottom <= height;
+  let roiTarget = await readRoiTarget();
+  const roiDeadline = Date.now() + 3000;
+  while (!roiTargetReady(roiTarget) && Date.now() < roiDeadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    roiTarget = await readRoiTarget();
+  }
+  assert(roiTargetReady(roiTarget), `ROI heading not focused or obscured at ${width}px (JS: ${activeJs}): ${JSON.stringify(roiTarget)}`);
+  await page.keyboard.press('Tab');
+  assert(await page.locator('#roi-form #valor').evaluate(el => el === document.activeElement), 'the first Tab from the ROI heading reaches the first form field');
+  const annualInputs = page.locator('#roi-form');
+  for (const label of ['Noites disponíveis por ano', 'Ocupação das noites disponíveis (%)']) {
+    const input = annualInputs.getByLabel(label, {exact:true});
+    assert.equal(await input.inputValue(), await input.getAttribute('value'), 'no monthly example values are transferred');
+  }
+  if (!activeJs) assert(await annualInputs.getByRole('button', {name:'Calcular rentabilidade',exact:true}).isDisabled());
+  await noOverflow(page, 'ROI anual a partir da home ' + width);
+  console.log(`${width}px: home → formulário de ROI anual por teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
+  const occupation = seasonalGroup.getByRole('link', {name:'Calcule a ocupação de um imóvel no período',exact:true});
+  await followTopicWithKeyboard(page, occupation, occupationPath, 'home → ocupação do período');
+  const occupancyForm = page.locator('#ocupacao-do-periodo:target');
+  await occupancyForm.getByRole('heading', {name:'Qual foi a ocupação do período?',exact:true}).waitFor({state:'visible'});
+  for (const label of ['Noites do período', 'Noites bloqueadas', 'Noites reservadas']) {
+    assert(await occupancyForm.getByLabel(label, {exact:true}).isVisible());
+  }
+  await noOverflow(page, 'ocupação do período ' + width);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
+  const rental = more.getByRole('link', {name:'compare temporada e aluguel anual',exact:true});
+  const rentalPath = '/apps/temporada-ou-anual/#pd-app-title';
+  assert.match(await rental.locator('xpath=..').innerText(), /Para um mesmo mês hipotético, compare temporada e aluguel anual/);
+  await followTopicWithKeyboard(page, rental, rentalPath, 'home → temporada ou aluguel anual');
+  const rentalHeading = page.locator('h1#pd-app-title:target');
+  await rentalHeading.waitFor({state:'visible'});
+  assert.match(await rentalHeading.innerText(), /Temporada ou Aluguel Anual/);
+  assert.equal(await page.locator('#rental-comparison-form label[for="anual"]').innerText(), 'Receita bruta do contrato anual neste mês (R$)');
+  let gross = 0, sold = 0;
+  const amount = text => Number(text.replace(/[^\d,]/g, '').replace(',', '.'));
+  if (activeJs) {
+    for (const [nights, diary] of [[2, 100], [6, 500]]) {
+      await page.locator('#diaria').fill(String(diary));
+      await page.locator('#noites').fill(String(nights));
+      await page.getByRole('button', {name:'Comparar modelos',exact:true}).press('Enter');
+      await page.locator('#bt').waitFor({state:'visible'});
+      gross += amount(await page.locator('#bt').innerText());
+      sold += nights;
+    }
+    assert.equal(gross, 3200);
+  }
+  const reportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  const reportLink = page.getByRole('link', {name:'Abra Evidências e encaminhamento no Relatório do imóvel (abre em nova aba)',exact:true});
+  assert.equal(await page.locator('a[href="' + reportPath + '"]').count(), 1);
+  assert.equal(await reportLink.getAttribute('href'), reportPath);
+  assert.equal(await reportLink.getAttribute('target'), '_blank');
+  assert.equal(await reportLink.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await reportLink.locator('xpath=..').innerText(), /fonte e a data.*Pontos a confirmar.*nenhum dado é transferido/s);
+  const before = await page.locator('#noites').inputValue();
+  const [report] = await Promise.all([page.waitForEvent('popup'), reportLink.press('Enter')]);
+  try {
+    await report.waitForURL(origin + reportPath);
+    const fields = report.locator('fieldset#evidencias-da-visita:target');
+    await fields.getByText('Evidências e encaminhamento',{exact:true}).waitFor({state:'visible'});
+    for (const name of ['Fontes e datas de confirmação', 'Pontos a confirmar']) {
+      assert.equal(await fields.getByLabel(name,{exact:true}).inputValue(), '', 'no values passed from the comparison');
+    }
+    assert.equal(page.url(), origin + rentalPath);
+    assert.equal(await page.locator('#noites').inputValue(), before);
+    if (activeJs) assert.equal(amount(await page.locator('#bt').innerText()), 3000, 'comparison result preserved');
+    else assert(await page.locator('#res').isHidden());
+  } finally { await report.close(); }
+  const adrPath = '/apps/simulador-roi-temporada/#adr';
+  const adrLink = page.getByRole('link', {name:'campo Diária média — ADR no Simulador de ROI',exact:true});
+  const method = page.getByRole('heading', {name:'Limitações e próximos passos',exact:true}).locator('xpath=..');
+  assert.match(await method.innerText(), /sem a limpeza cobrada à parte.*noites ocupadas.*Não faça a média simples/s);
+  await followTopicWithKeyboard(page, adrLink, adrPath, 'comparador mensal → diária média anual');
+  const adr = page.getByLabel('Diária média — ADR (R$)', {exact:true});
+  assert(await adr.evaluate(el => el.matches(':target') && el === document.activeElement));
+  assert.equal(await adr.inputValue(), await adr.getAttribute('value'), 'the link does not transfer values');
+  if (activeJs) {
+    // The fictitious year has no other bookings: the two simulated months contribute the eight occupied nights.
+    await adr.fill(String(gross / sold));
+    await page.locator('#noites').fill('16');
+    await page.locator('#ocup').fill(String(sold / 16 * 100));
+    await page.getByRole('button', {name:'Calcular rentabilidade',exact:true}).press('Enter');
+    await page.locator('#rBruta').waitFor({state:'visible'});
+    assert.equal(amount(await page.locator('#rBruta').innerText()), gross);
+  }
+  await noOverflow(page, 'diária média anual ' + width);
+  await page.goto(origin + '/');
+  await more.locator('summary').press('Enter');
+  await followTopicWithKeyboard(page, link, path, 'home → months of seasonality');
+  const target = page.locator('#meses-de-temporada:target');
+  await target.getByRole('heading', {name:'Separe um mês de alta procura de um mês de baixa',exact:true}).waitFor({state:'visible'});
+  assert.equal(await target.locator('a[href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo"]').count(), 1);
+  const seasonalText = await target.innerText();
+  assert.match(seasonalText, /não como entrada direta desse cálculo/);
+  assert.match(seasonalText, /12 meses da mesma acomodação.*calendário menos os bloqueios.*inclui as noites que foram reservadas.*não há percentual para usar/s);
+  assert.match(seasonalText, /Recorte fictício:.*13 de 30 noites, cerca de 43,3%, não 45%.*não para o ano.*em vez de presumir zero.*não transferem valores/s);
+  await noOverflow(page, 'guia de ocupação anual ' + width);
+  if (!activeJs || width === 390) {
+    const centralPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+    await followTopicWithKeyboard(page, target.getByRole('link', {name:'calculadora de ocupação do período',exact:true}), centralPath, 'guia de temporada → ocupação');
+    const section = page.locator('#ocupacao-do-periodo:target');
+    const result = section.locator('#periodo-resultado');
+    const submit = section.getByRole('button', {name:'Calcular ocupação do período',exact:true});
+    if (activeJs) {
+      for (const [blocked, reserved, available, percentage] of [[10, 8, 20, '40%'], [20, 5, 10, '50%']]) {
+        await section.getByLabel('Noites do período', {exact:true}).fill('30');
+        await section.getByLabel('Noites bloqueadas', {exact:true}).fill(String(blocked));
+        await section.getByLabel('Noites reservadas', {exact:true}).fill(String(reserved));
+        await submit.press('Enter');
+        assert.equal(await result.textContent(), 'Noites disponíveis para venda: ' + available + '. Noites reservadas: ' + reserved + '. Ocupação do período: ' + percentage + '.');
+      }
+      await section.getByLabel('Noites reservadas', {exact:true}).fill('0');
+      await section.getByLabel('Noites bloqueadas', {exact:true}).fill('30');
+      await submit.press('Enter');
+      assert.match(await result.textContent(), /A ocupação fica sem base de cálculo/);
+    } else {
+      assert(await submit.isDisabled());
+      assert.match(await section.locator('noscript p').innerText(), /subtraia as noites bloqueadas do total.*porcentagem fica indefinida/s);
+    }
+    await page.goto(origin + path);
+    await followTopicWithKeyboard(page, target.getByRole('link', {name:'Simulador de ROI de temporada',exact:true}), '/apps/simulador-roi-temporada/#roi-form-title', 'guia de temporada → ROI anual');
+    const annualNights = page.getByLabel('Noites disponíveis por ano', {exact:true});
+    const occupancy = page.getByLabel('Ocupação das noites disponíveis (%)', {exact:true});
+    assert.equal(await annualNights.inputValue(), await annualNights.getAttribute('value'));
+    assert.equal(await occupancy.inputValue(), await occupancy.getAttribute('value'));
+    await noOverflow(page, 'ROI anual sem transferência ' + width);
+    console.log(width + 'px: home → guia de ocupação → Central e ROI (JS ' + activeJs + ')');
+  }
+  await page.goto(origin + '/');
+  await more.locator('summary').press('Enter');
+  const correction = more.getByRole('link', {name:'Veja como corrigir o preenchimento',exact:true});
+  await correction.waitFor({state:'visible'});
+  const correctionPath = '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade';
+  await followTopicWithKeyboard(page, correction, correctionPath, 'home → corrigir alerta de ocupação');
+  const example = page.locator('h3#corrigir-reservas-acima-da-disponibilidade:target');
+  await page.getByRole('heading', {name:'Como corrigir reservas acima das noites disponíveis',exact:true}).and(example).waitFor({state:'visible'});
+  const practice = example.locator('xpath=following-sibling::p[1]');
+  assert.match(await practice.innerText(), /Exercício fictício/);
+  assert.equal(await practice.getByRole('link').getAttribute('href'), '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo');
+}
+
+async function occupancyFromHostingTopic(page, width, activeJs = true) {
+  const theme = '/temas/airbnb-e-temporada.html';
+  const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  await page.goto(origin + '/#temas');
+  await followTopicWithKeyboard(page, page.locator('.topic-card[href="' + theme + '"]'), theme, 'Home → Airbnb e temporada ' + width);
+  const tools = page.locator('#central-airbnb-booking .hub-links');
+  const link = tools.getByRole('link', { name: 'Calcular a ocupação informando as noites do calendário', exact: true });
+  for (const href of ['/anfitrioes/index.html', '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html',
+    '/apps/simulador-roi-temporada/', '/apps/temporada-ou-anual/']) {
+    assert.equal(await tools.locator('a[href="' + href + '"]').count(), 1);
+  }
+  await noOverflow(page, 'Airbnb e temporada resources ' + width);
+  await followTopicWithKeyboard(page, link, occupancy, 'Airbnb e temporada → ocupação do período ' + width);
+  const section = page.locator('#ocupacao-do-periodo:target');
+  await section.getByRole('heading', { name: 'Qual foi a ocupação do período?', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await section.getByRole('spinbutton').count(), 3);
+  const calculate = section.getByRole('button', { name: 'Calcular ocupação do período', exact: true });
+  if (activeJs) {
+    await calculate.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => !document.getElementById('periodo-calcular').disabled);
+  } else {
+    assert.equal(await calculate.isEnabled(), false);
+    const manual = section.locator('noscript > p');
+    await manual.waitFor({ state: 'visible' });
+    assert.match(await manual.innerText(), /Para fazer a conta, subtraia as noites bloqueadas do total\./);
+  }
+  await noOverflow(page, 'occupancy target ' + width);
+  console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
+  const methodPath = '/dados-ocupacao-temporada-litoral-sp-2026.html';
+  const method = section.getByRole('link', {name:'Veja quais noites entram na taxa de ocupação',exact:true});
+  assert.equal(await page.locator(`a[href="${methodPath}"]`).count(),1);
+  await followTopicWithKeyboard(page, method, methodPath, 'Calculadora → método de ocupação ' + width);
+  await page.getByRole('heading',{name:'Ocupação de temporada no litoral paulista: como medir as noites disponíveis',exact:true}).waitFor({state:'visible'});
+  await page.getByRole('heading',{name:'Exemplo fictício: 12 noites ocupadas em um mês',exact:true}).waitFor({state:'visible'});
+  await noOverflow(page, 'método de ocupação ' + width);
+  const backToCalculator = page.getByRole('link',{name:'abra a calculadora de ocupação do período',exact:true});
+  await followTopicWithKeyboard(page, backToCalculator, occupancy, 'Método → calculadora ' + width);
+  for (const [label,value] of [['Noites do período','30'],['Noites bloqueadas','6'],['Noites reservadas','12']]) {
+    const field = section.getByLabel(label,{exact:true});
+    assert.equal(await field.inputValue(),'','the article does not transfer inputs');
+    if (activeJs) await field.fill(value);
+  }
+  if (activeJs) {
+    await calculate.press('Enter');
+    assert.match(await section.locator('#periodo-resultado').innerText(), /venda: 24.*reservadas: 12.*50\s*%/);
+  }
+  console.log(`${width}px: calculadora → método de ocupação → calculadora (JS: ${activeJs})`);
+}
+
+async function estimatorVisitCaseFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  const purchase = more.locator('ul[aria-labelledby="home-paths-compra"]');
+  const casePath = '/cases.html#caso-estimador-vistoria';
+  const next = purchase.getByRole('link', {name:'Veja como abrir a vistoria sem perder a simulação',exact:true});
+  assert.equal(await more.getAttribute('open'), null);
+  assert(await page.locator('a[href="' + casePath + '"]').isHidden());
+  await more.locator('summary').press('Enter');
+  const first = purchase.getByRole('link', {name:'Veja no exercício fictício como comparar cidades e estimar um imóvel',exact:true});
+  assert.equal(await first.getAttribute('href'), '/cases.html#caso-cidade-e-imovel-ficticio');
+  assert.equal(await page.locator('a[href="' + casePath + '"]').count(), 1);
+  await next.waitFor({state:'visible'});
+  await first.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement), 'the new case follows the first purchase exercise');
+  await noOverflow(page, 'home → caso da vistoria ' + width);
+  await followTopicWithKeyboard(page, next, casePath, 'home → caso do Estimador ' + width);
+  const target = page.locator('#caso-estimador-vistoria:target');
+  await target.getByRole('heading', {name:'Do Estimador à vistoria sem perder a simulação',exact:true}).waitFor({state:'visible'});
+  assert.match(await target.innerText(), /outra aba.*aba original.*não são transferidos/s);
+  assert.equal(await target.getByRole('link', {name:'Conferir o percurso no Estimador de Valor',exact:true}).getAttribute('href'), '/apps/valor-imovel/');
+  console.log(`${width}px: home → caso da vistoria sem perder a simulação (JS ${activeJs})`);
+}
+
+async function estimatorVisitCaseFromGuide(page, width, activeJs = true) {
+  await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+  const step = page.locator('#comprar:target .guide-steps li').filter({
+    has: page.getByRole('heading', {name:'Teste a decisão e documente a inspeção',exact:true}),
+  });
+  assert.equal(await step.getByRole('link', {name:'Checklist de vistoria',exact:true}).getAttribute('href'),
+    '/apps/checklist-vistoria/');
+  const casePath = '/cases.html#caso-estimador-vistoria';
+  const caseLink = step.getByRole('link', {name:'veja como abrir a vistoria sem perder a simulação',exact:true});
+  assert.equal(await page.locator('main a[href="' + casePath + '"]').count(), 1);
+  await followTopicWithKeyboard(page, caseLink, casePath, 'Guia de compra → caso do Estimador');
+  const target = page.locator('#caso-estimador-vistoria:target');
+  await target.getByRole('heading', {name:'Do Estimador à vistoria sem perder a simulação',exact:true}).waitFor({state:'visible'});
+  assert.match(await target.innerText(), /outra aba.*aba original.*não são transferidos/s);
+  assert.match(await target.innerText(), /não uma avaliação de mercado ou um resultado de cliente/);
+  assert.equal(await target.getByRole('link', {name:'Conferir o percurso no Estimador de Valor',exact:true}).getAttribute('href'),
+    '/apps/valor-imovel/');
+  await noOverflow(page, 'guia de compra → caso do Estimador ' + width);
+  console.log(`${width}px: guia de compra → caso do Estimador sem transferir dados (JS ${activeJs})`);
+}
+
+async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const guidePath = '/apps/guia-de-uso.html#comprar';
+  const routes = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo'});
+  await followTopicWithKeyboard(page, routes.getByRole('link', {name:'Planejar a compra',exact:true}), guidePath, 'home → guia de orçamento');
+  const step = page.locator('#comprar:target .guide-steps li').filter({has:page.getByRole('heading', {name:'Monte o orçamento completo',exact:true})});
+  assert.match(await step.innerText(), /“Meta da entrada”.*mesmo preço de referência.*“Soma dos custos informados”/s);
+  assert.match(await step.innerText(), /sem lançar os custos de compra no campo de entrada.*marque-o como pendente e confira com os responsáveis/s);
+  await noOverflow(page, 'guia de orçamento ' + width);
+  await followTopicWithKeyboard(page, step.getByRole('link', {name:'Planejador de entrada',exact:true}), '/apps/planejador-entrada/', 'guia → Planejador de entrada');
+  assert.equal((await page.locator('#meta').locator('xpath=../th').textContent()).trim(), 'Meta da entrada');
+  if (activeJs) {
+    await page.locator('#valor').fill('500000');
+    await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).press('Enter');
+    await page.locator('#meta').waitFor({state:'visible'});
+  }
+  await page.goto(origin + guidePath);
+  await followTopicWithKeyboard(page, step.getByRole('link', {name:'Calculador de custos de compra',exact:true}), '/apps/custo-de-compra/', 'guia → custos de compra');
+  assert.match(await page.locator('#total').locator('xpath=../strong').textContent(), /^Soma dos custos informados:$/);
+  assert.equal(await page.locator('#valor').inputValue(), '', 'the costs app does not receive the previous reference price');
+  const otherCosts = page.getByLabel('Outros custos informados, ainda não incluídos acima (R$)', {exact:true});
+  const otherHelp = page.locator('#outros-ajuda');
+  const calculateCosts = page.getByRole('button', {name:'Somar custos informados',exact:true});
+  assert.equal(await otherHelp.count(), 1);
+  assert.equal(await otherHelp.innerText(), 'Inclua só custos pontuais da aquisição que ainda não foram informados. Mantenha IPTU e condomínio no orçamento recorrente.');
+  assert.equal(await otherCosts.getAttribute('aria-describedby'), 'outros-ajuda');
+  await page.locator('#banco').focus();
+  await page.keyboard.press('Tab');
+  assert(await otherCosts.evaluate(el => el === document.activeElement));
+  await noOverflow(page, 'custos de compra separados ' + width);
+  const plannerPath = '/apps/planejador-entrada/#pd-app-title';
+  const plannerLink = page.locator('main').getByRole('link', {name:'planejador de entrada',exact:true});
+  assert.match(await plannerLink.locator('xpath=..').innerText(), /Soma dos custos informados.*Saldo já reservado para a entrada.*não some os custos ao percentual de entrada/s);
+  const planningCard = page.locator('main .card').filter({has: page.getByRole('heading', {name:'Continue seu planejamento',exact:true})});
+  const noTransferNote = planningCard.locator('p').filter({hasText:'Nenhum valor é transferido entre as ferramentas.'});
+  assert.equal(await noTransferNote.count(), 1, 'the planning card has one shared no-transfer notice');
+  assert(await noTransferNote.isVisible());
+  const referencePrice = '500000', saved = 30000;
+  let closingCosts;
+  const money = value => Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
+  if (activeJs) {
+    const sample = {valor:referencePrice, itbi:'2500', escritura:'1000', registro:'1500', banco:'600'};
+    for (const [id, value] of Object.entries(sample)) await page.locator('#' + id).fill(value);
+    await calculateCosts.press('Enter');
+    await page.locator('#erro').waitFor({state:'visible'});
+    assert(await otherCosts.evaluate(el => el === document.activeElement));
+    assert.equal(await otherCosts.getAttribute('aria-describedby'), 'outros-ajuda erro');
+    await otherCosts.fill('400');
+    assert(await page.locator('#erro').isHidden());
+    assert.equal(await otherCosts.getAttribute('aria-describedby'), 'outros-ajuda');
+    await calculateCosts.press('Enter');
+    await page.locator('#total').waitFor({state:'visible'});
+    closingCosts = money(await page.locator('#total').innerText());
+    assert.equal(closingCosts, 6000);
+  }
+  await followTopicWithKeyboard(page, plannerLink, plannerPath, 'custos → saldo da entrada');
+  await page.locator('h1#pd-app-title:target').waitFor({state:'visible'});
+  const reserve = page.getByLabel('Saldo já reservado para a entrada (R$)', {exact:true});
+  assert.equal(await reserve.inputValue(), '15000', 'the Planner retains its own example, not the cost total');
+  if (activeJs) {
+    await page.locator('#valor').fill(referencePrice);
+    await reserve.fill(String(saved));
+    await reserve.press('Enter');
+    await page.locator('#meta').waitFor({state:'visible'});
+    const target = money(await page.locator('#meta').innerText());
+    const missing = money(await page.locator('#falta').innerText());
+    assert(target > saved && missing > 0);
+    await reserve.fill(String(saved - closingCosts));
+    await reserve.press('Enter');
+    await page.locator('#meta').waitFor({state:'visible'});
+    assert.equal(money(await page.locator('#meta').innerText()), target, 'the target does not include closing costs');
+    assert.equal(money(await page.locator('#falta').innerText()), missing + closingCosts, 'the amount still needed accounts for the part reserved separately');
+  }
+  await noOverflow(page, 'orçamento → Planejador ' + width);
+  console.log(`${width}px: home → guia separa entrada e custos em dois apps (JS ${activeJs})`);
+}
+
+async function downPaymentResultFocus(page, width) {
+  await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+  const path = '/apps/planejador-entrada/';
+  const planner = page.locator('#comprar').getByRole('link', { name: 'Planejador de entrada', exact: true });
+  await followTopicWithKeyboard(page, planner, path, 'Guia → Planejador de entrada ' + width);
+  assert(await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).isEnabled());
+  const initialUrl = page.url();
+  const result = page.getByRole('region', { name: 'Resultado do planejamento', exact: true });
+  const aporte = page.getByLabel('Aporte ao final de cada mês (R$)', { exact: true });
+  const assertVisibleFocus = async () => {
+    await result.waitFor({ state: 'visible' });
+    assert(await result.evaluate(el => el === document.activeElement && el.getAttribute('tabindex') === '-1' &&
+      getComputedStyle(el).outlineStyle === 'solid'));
+    await page.waitForFunction(() => {
+      const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+      const title = document.getElementById('resultado-planejamento').getBoundingClientRect();
+      return title.top >= headerBottom && title.bottom <= innerHeight;
+    });
+  };
+  assert.equal(await result.count(), 0, 'the result does not appear or take focus on load');
+  assert.equal(await page.evaluate(() => document.activeElement.id), '');
+  await aporte.press('Enter');
+  await assertVisibleFocus();
+  assert.equal(await result.locator('#tempo').textContent(), '30 mês(es)');
+  await aporte.fill('5000');
+  assert.equal(await result.count(), 0);
+  assert(await aporte.evaluate(el => el === document.activeElement));
+  await aporte.press('Enter');
+  await assertVisibleFocus();
+  assert.equal(await result.locator('#tempo').textContent(), '15 mês(es)');
+  await noOverflow(page, 'down-payment result ' + width);
+  await aporte.fill('');
+  await aporte.press('Enter');
+  assert.equal(await result.count(), 0);
+  assert(await aporte.evaluate(el => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'));
+  assert(await page.getByRole('alert').isVisible());
+  assert.equal(page.url(), initialUrl, 'a local simulation cannot navigate');
+  console.log(`${width}px: Guia → Planejador; Enter foca resultado válido, edição e erro mantêm o campo`);
+}
+
+async function downPaymentWithoutJs(page) {
+  const url = origin + '/apps/planejador-entrada/';
+  await page.goto(url);
+  assert(await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).isDisabled());
+  assert.match(await page.locator('#form-entrada noscript').innerText(), /Ative JavaScript para calcular/);
+  const aporte = page.getByLabel('Aporte ao final de cada mês (R$)', {exact:true});
+  await aporte.fill('5000');
+  const navigationRequested = page.waitForEvent('request', {
+    predicate: request=>request.isNavigationRequest() && request.resourceType()==='document',
+    timeout: 500,
+  }).then(()=>true).catch(error=>{
+    if(error.name!=='TimeoutError') throw error;
+    return false;
+  });
+  await aporte.press('Enter');
+  assert.equal(await navigationRequested, false, 'no new document request without JavaScript');
+  assert.equal(page.url(), url);
+  assert.equal(await aporte.inputValue(), '5000');
+  assert(await page.locator('#res').isHidden());
+}
+
+async function bedsTriageFromHome(page, width) {
+  await page.goto(origin + '/');
+  const route = '/ia/ia-atendimento.html#triagem-camas-e-berco';
+  const reviewRoute = '/apps/revisor-anuncios/#conferencia-hospedagem';
+  const highlight = page.locator('.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const lodgingNote = highlight.locator('small').filter({has:page.locator('a[href="' + reviewRoute + '"]')});
+  const review = lodgingNote.getByRole('link', {name:'Confira a capacidade da acomodação no site e no canal de reservas', exact:true});
+  const demo = lodgingNote.getByRole('link', {name:'Veja um exemplo fictício sobre camas e berço', exact:true});
+  assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, route]);
+  assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+  await review.focus();
+  await page.keyboard.press('Tab');
+  assert(await demo.evaluate(el => el === document.activeElement));
+  await noOverflow(page, 'capacidade e camas na home ' + width);
+  await followTopicWithKeyboard(page, demo, route, 'home → camas e berço ' + width);
+  const example = page.locator('#triagem-camas-e-berco:target:focus');
+  await example.getByRole('heading', {name:'Camas e berço para um grupo', exact:true}).waitFor({state:'visible'});
+  assert.match(await example.innerText(), /Exemplo fictício.*O limite anunciado não informa o tipo nem a quantidade de camas.*não confirma disponibilidade, não faz reservas nem envia mensagens/s);
+  await noOverflow(page, 'demonstração de camas e berço ' + width);
+}
+
+async function visitTriageFromHome(page, width) {
+  await page.goto(origin + '/');
+  const demos = page.locator('#temas .hub-links');
+  const visitPath = '/ia/ia-atendimento.html#triagem-visita-sem-referencia';
+  const chatPath = '/ia/ia-atendimento.html#chatbot';
+  const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
+  assert.deepEqual(await demos.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, chatPath,
+  ]);
+  const listing = demos.locator('a[href="' + listingPath + '"]');
+  const visit = demos.getByRole('link', {name:'veja a triagem de visita sem referência', exact:true});
+  const chat = demos.getByRole('link', {name:'Experimente uma conversa de demonstração', exact:true});
+  await listing.focus();
+  await page.keyboard.press('Tab');
+  assert(await visit.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await chat.evaluate(el => el === document.activeElement));
+  await noOverflow(page, `exemplos de atendimento na home ${width}px`);
+  await followTopicWithKeyboard(page, visit, visitPath, `home → triagem de visita ${width}px`);
+  const example = page.locator('#triagem-visita-sem-referencia:target');
+  await example.getByRole('heading', {name:'Pedido de visita sem identificar o imóvel', exact:true}).waitFor({state:'visible'});
+  assert(await example.evaluate(el => el === document.activeElement));
+  assert.match(await example.innerText(), /Exemplo fictício.*não confirma disponibilidade, não agenda visitas nem envia mensagens/s);
+  await noOverflow(page, `triagem de visita ${width}px`);
+  await page.goto(origin + '/');
+  const rentalRulePath = '/apps/guia-de-uso.html#temporada-a-confirmar';
+  const rentalRule = demos.getByRole('link', {name:'Veja o que confirmar com o condomínio antes de anunciar', exact:true});
+  assert.equal(await page.locator('a[href="' + rentalRulePath + '"]').count(), 1);
+  await demos.getByRole('link', {name:'Triagem fictícia de grupos: pedido não é reserva', exact:true}).focus();
+  await page.keyboard.press('Tab');
+  assert(await rentalRule.evaluate(el => el === document.activeElement));
+  await followTopicWithKeyboard(page, rentalRule, rentalRulePath, `home → temporada a confirmar ${width}px`);
+  const ruleExample = page.locator('#temporada-a-confirmar:target');
+  await ruleExample.getByRole('heading', {name:'A simulação está pronta, mas a temporada ainda depende de confirmação', exact:true}).waitFor({state:'visible'});
+  assert(await ruleExample.evaluate(el => el === document.activeElement));
+  assert.match(await ruleExample.innerText(), /Exemplo fictício:.*locação por temporada a confirmar/s);
+  await noOverflow(page, `temporada a confirmar ${width}px`);
+}
+
+async function listingExerciseFromHome(page) {
+  const route = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes';
+  const example = page.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
+  const previous = page.getByRole('link', {name:'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact:true});
+  assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await example.evaluate(el => el === document.activeElement));
+  await followTopicWithKeyboard(page, example, route, 'home → exercício fictício de venda e temporada');
+  const destination = page.locator('h2#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes:target');
+  assert.equal(await destination.innerText(), 'Exercício: uma base fictícia e três condições diferentes');
+  assert.match(await destination.locator('xpath=..').innerText(), /não são uma oferta/i);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -218,38 +2385,369 @@ async function homepage(page, width) {
   assert.equal(await page.locator('h1').count(), 1);
   assert.equal(await page.locator('#produtos-comparacao').count(), 1);
   assert.equal(await page.locator('#planos-praia-digital').count(), 0, 'legacy plan injection must not duplicate comparison');
-  assert.equal(await page.locator('section#apps').count(), 1, 'one curated app journey section');
-  assert.equal(await page.locator('[id=apps]').count(), 1, 'no duplicated app anchor');
-  const journeys = page.locator('#jornadas-apps');
-  assert.equal(await journeys.locator('article').count(), 4);
-  const cards = await journeys.locator('article').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
-  assert.equal(cards[0] === cards[1], width <= 640, 'journeys stack on mobile');
-  const firstApp = journeys.locator('.app-steps a').first();
-  await firstApp.focus();
-  assert.equal(await firstApp.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
-  assert((await firstApp.boundingBox()).height >= 44, 'touch target');
-  await page.locator('section#apps').screenshot({path:path.join(output,`app-journeys-${width}.png`)});
-  await page.keyboard.press('Enter');
-  await page.waitForURL(origin + '/apps/comparador-cidades/');
-  for (const anchor of ['apps', 'jornadas-apps']) {
-    await page.goto(origin + '/#' + anchor);
-    await journeys.waitFor();
-    await page.waitForFunction(() => {
-      const title = document.querySelector('#apps-titulo').getBoundingClientRect();
-      return title.top >= document.querySelector('.pd-site-header').getBoundingClientRect().bottom && title.bottom < innerHeight;
-    });
-    await page.screenshot({path:path.join(output,`app-anchor-${anchor}-${width}.png`)});
+  const topics = page.locator('.topic-card');
+  assert.equal(await topics.count(), 8);
+  const highlights = page.locator('.highlight-grid > .highlight');
+  assert.equal(await page.locator('.highlight-grid > *').count(), 4);
+  for (const path of ['/apps/guia-de-uso.html', '/anfitrioes/checklists-anfitrioes.html#safety-title', '/compras/verao.html']) {
+    assert.equal(await highlights.locator('a[href="' + path + '"]').count(), 1, `preserve the existing highlight for ${path}`);
   }
-  await page.locator('#produtos-comparacao summary').focus();
+  const anonymizedCase = highlights.filter({ has: page.getByRole('heading', { name: 'Venda financiada com entrega formalizada', exact: true }) });
+  assert.equal(await anonymizedCase.count(), 1);
+  const anonymizedTag = anonymizedCase.locator('.tag');
+  await anonymizedTag.waitFor({ state: 'visible' });
+  assert.equal((await anonymizedTag.textContent()).trim(), 'Caso real anonimizado');
+  await anonymizedCase.getByText('Relato anonimizado; não é promessa de resultado nem depoimento atribuído à plataforma.', { exact: true }).waitFor({ state: 'visible' });
+  const anonymizedPath = '/cases/case-venda-financiada-entrega-formalizada-2026.html';
+  const anonymizedLink = anonymizedCase.getByRole('link', { name: /Ler case profissional/ });
+  assert.equal(await anonymizedLink.getAttribute('href'), anonymizedPath);
+  await anonymizedLink.press('Enter');
+  await page.waitForURL(origin + anonymizedPath);
+  await page.getByRole('heading', { name: 'Venda residencial financiada: da negociação à entrega formalizada', exact: true, level: 1 }).waitFor({ state: 'visible' });
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+  const appHighlight = page.locator('.highlight').filter({ has: page.getByRole('heading', { name: 'Da simulação à próxima decisão', exact: true }) });
+  const visitPath = '/apps/checklist-vistoria/#groups';
+  assert.equal(await appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true }).getAttribute('href'), '/apps/guia-de-uso.html');
+  const visitLink = appHighlight.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria', exact: true });
+  assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
+  assert.equal(await visitLink.getAttribute('href'), visitPath);
+  await visitLink.press('Enter');
+  await page.waitForURL(origin + visitPath);
+  const visitItems = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
+  await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+  await listingExerciseFromHome(page);
+  const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
+  const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
+  assert.equal(await page.locator('a[href="' + reviewPath + '"]').count(), 1);
+  const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
+  const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
+  await existingGuide.focus();
+  const visitNotes = appHighlight.getByRole('link', { name: 'registre as dúvidas no Relatório do imóvel', exact: true });
+  const listingGuide = appHighlight.getByRole('link', { name: 'Prepare e revise um anúncio de imóvel', exact: true });
+  const areaExample = appHighlight.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
+  const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
+  const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
+  const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
+  const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
+  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, areaExample, listingExercise, networkCase, reviewLink]) {
+    await page.keyboard.press('Tab');
+    assert.equal(await next.evaluate(el => el === document.activeElement), true);
+  }
   await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#produtos-comparacao details').evaluate(el=>el.open),true);
-  assert.match(await page.locator('#academy').innerText(), /62 kits e 8 trilhas/);
-  assert.match(await page.locator('#academy').innerText(), /compra assistida/);
-  await page.locator('#academy').scrollIntoViewIfNeeded();
-  await page.screenshot({path:path.join(output,`academy-${width}.png`)});
-  assert.equal(await page.locator('#analise a[href="/apps/"]').count(), 1);
-  assert.match(await page.locator('#produtos-comparacao').innerText(), /39\s*\/\s*imóvel\s*\/\s*mês/);
-  assert.match(await page.locator('#produtos-comparacao').innerText(), /499\s*\/\s*anúncio\s*\/\s*plataforma/);
+  await page.waitForURL(origin + reviewPath);
+  const review = page.locator('#conferencia-hospedagem:target');
+  await review.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
+  assert.match(await review.locator('#conferencia-hospedagem-ajuda').innerText(), /conferência manual, sem acessar os canais/);
+  const catalogPath = '/apps/?objetivo=preparar#grupo-preparar';
+  const returnCatalog = review.getByRole('link', { name: 'Abrir catálogo de preparação de anúncios', exact: true });
+  assert.equal(await review.locator('a[href="' + catalogPath + '"]').count(), 1);
+  const originalGuide = review.getByRole('link', { name: 'Voltar ao roteiro de conferência', exact: true });
+  const originalReport = review.getByRole('link', { name: 'Conferir a pauta de retorno no Relatório do imóvel', exact: true });
+  await originalGuide.focus();
+  for (const next of [originalReport, returnCatalog]) {
+    await page.keyboard.press('Tab');
+    assert.equal(await next.evaluate(el => el === document.activeElement), true);
+  }
+  await page.keyboard.press('Enter');
+  await page.waitForURL(origin + catalogPath);
+  await page.waitForFunction(() => document.getElementById('app-goal')?.value === 'grupo-preparar');
+  assert.ok(await page.locator('#grupo-preparar:target').isVisible());
+  assert.equal(await page.locator('.pd-catalog-group:visible').count(), 1);
+  await page.goto(origin + '/');
+  const lodgingPath = '/ia/ia-atendimento.html#triagem-grupo-evento';
+  const lodgingDemo = page.locator('#temas').getByRole('link', {name:'Triagem fictícia de grupos: pedido não é reserva', exact:true});
+  assert.equal(await page.locator('a[href="' + lodgingPath + '"]').count(), 1);
+  assert.equal(await lodgingDemo.getAttribute('href'), lodgingPath);
+  await lodgingDemo.press('Enter');
+  await page.waitForURL(origin + lodgingPath);
+  const lodgingSection = page.locator('#triagem-grupo-evento:target');
+  await lodgingSection.getByRole('heading', {name:'Pedido de hospedagem para um grupo de evento', exact:true}).waitFor({state:'visible'});
+  assert.match(await lodgingSection.innerText(), /Exemplo fictício/);
+  const lodgingReplyPath = '/anfitrioes/central-stays.html#msg-pedido-recebido';
+  const lodgingReply = lodgingSection.getByRole('link', {name:'abra o modelo de resposta a um pedido ainda não confirmado', exact:true});
+  assert.equal(await lodgingReply.getAttribute('href'), lodgingReplyPath);
+  await lodgingReply.press('Enter');
+  await page.waitForURL(origin + lodgingReplyPath);
+  await page.locator('#msg-pedido-recebido:target').waitFor({state:'visible'});
+  assert.match(await page.locator('#texto-pedido-recebido').innerText(), /A reserva ainda não está confirmada/);
+  const cardContact = page.locator('#guias article.card').filter({has:page.getByRole('heading', {name:'Dúvidas sobre serviços',exact:true})}).getByRole('link', {name:'Abrir rascunho de e-mail →',exact:true});
+  const footerContact = page.getByRole('link', {name:'Falar com a equipe por e-mail',exact:true});
+  assert.match(await cardContact.locator('xpath=..').innerText(), /O link abre um rascunho; nada é enviado automaticamente/);
+  const contactSubject = 'Contato — Central Stays: ferramentas para anfitriões | Praia Digital';
+  for (const [link, body] of [[cardContact, "Olá, acessei a Central Stays da Praia Digital e quero informações sobre os serviços."], [footerContact, "Olá, quero conhecer os serviços para anfitriões da Praia Digital."]]) {
+    assert(await link.isVisible());
+    const email = new URL(await link.getAttribute('href'));
+    assert.equal(email.protocol, 'mailto:');
+    assert.equal(email.pathname, 'comercial@praia.digital');
+    assert.deepEqual([...email.searchParams], [['subject', contactSubject], ['body', body]]);
+    assert.equal(await link.getAttribute('target'), null);
+  }
+  const faqQuestion = page.locator('#faq details').filter({has:page.getByText('Como contratar um serviço?', {exact:true})});
+  await faqQuestion.locator('summary').press('Enter');
+  const visibleAnswer = await faqQuestion.locator('p').innerText();
+  assert.match(visibleAnswer, /comercial@praia\.digital/);
+  const faqSchema = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(value => JSON.parse(value)).find(value => value['@type'] === 'FAQPage');
+  assert.equal(faqSchema.mainEntity.find(entry => entry.name === 'Como contratar um serviço?').acceptedAnswer.text, visibleAnswer);
+  await page.goBack();
+  await page.waitForURL(origin + lodgingPath);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+  assert.equal(await page.locator('main article[aria-labelledby="roteiro-destino"]').count(), 0, 'long-form content moved out of home');
+  const routes = await topics.evaluateAll(nodes => nodes.map(n => ({href:n.getAttribute('href'),title:n.querySelector('h3').textContent})));
+  for (const route of routes) {
+    const card = page.locator('.topic-card[href="' + route.href + '"]');
+    await card.focus();
+    assert.equal(await card.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+    assert((await card.boundingBox()).height >= 44);
+    if (route.href === '/temas/encontrar-imovel.html') {
+      assert.equal(await card.locator('p').innerText(), 'Defina critérios de busca ou consulte o checklist da visita.');
+    }
+    if (route.href === '/temas/profissionais-e-empresas.html') {
+      assert.match(await card.innerText(), /preparar e revisar anúncios na Oficina gratuita/);
+    }
+    if (route.href === '/temas/aplicativos.html') {
+      assert.match(await card.innerText(), /Planeje a entrada, simule o retorno da temporada ou revise um anúncio/);
+      assert.equal(await card.locator('.topic-action').innerText(), 'Ver ferramentas e roteiros');
+    }
+    await card.press('Enter');
+    await page.waitForURL(origin + route.href);
+    assert.equal(await page.locator('h1').innerText(), route.title);
+    await noOverflow(page, route.href + ' ' + width);
+    if (route.href === '/temas/encontrar-imovel.html') {
+      const buyer = page.locator('#imoveis');
+      assert.equal(await buyer.getByRole('link', {name:'Veja um exercício fictício de perfil de compra',exact:true}).getAttribute('href'), '/blog/assistente-virtual-compradores-litoral-2026.html#exercicio-perfil-de-compra');
+      assert.equal(await buyer.getByRole('link', {name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#perguntas-da-visita');
+    }
+    if (route.href === '/temas/profissionais-e-empresas.html') {
+      const theme = origin + route.href;
+      if (width === 320 || width === 390) {
+        const stockPath = '/ia/marketplaces/piloto/#ultima-unidade';
+        const stock = page.getByRole('link', { name: 'abra o roteiro com dados fictícios', exact: true });
+        assert.equal(await page.getByRole('link', { name: 'Conheça o Estoque Vivo', exact: true }).getAttribute('href'), '/ia/marketplaces/#estoque-vivo');
+        await followTopicWithKeyboard(page, stock, stockPath, `roteiro de estoque fictício ${width}px`);
+        const stockDemo = page.locator('#ultima-unidade:target');
+        await stockDemo.getByRole('heading', { name: 'Dois pedidos, uma unidade: o que decidir antes do teste', exact: true }).waitFor({state:'visible'});
+        assert.match(await stockDemo.innerText(), /produto fictício/);
+        await noOverflow(page, `roteiro de estoque fictício ${width}px`);
+        await page.goBack();
+        await page.waitForURL(theme);
+        console.log(`${width}px: home → Profissionais → roteiro de estoque fictício por teclado e retorno`);
+        const reviewer = '/apps/revisor-anuncios/#input-heading';
+        const link = page.getByRole('link', {name:'compare as duas contagens no Revisor de anúncios', exact:true});
+        assert.equal(await link.getAttribute('href'), reviewer);
+        await link.press('Enter');
+        await page.waitForURL(origin + reviewer);
+        const title = page.getByRole('heading', {name:'Ficha e versões do anúncio', exact:true, level:2})
+          .and(page.locator('#input-heading:target'));
+        await title.waitFor({state:'visible'});
+        const headingLayout = (diagnose = false) => {
+          const heading = document.querySelector('#input-heading:target');
+          const header = document.querySelector('.pd-site-header');
+          if (!heading || !header) return diagnose ? {target:!!heading, header:!!header} : false;
+          const rect = heading.getBoundingClientRect();
+          const menuBottom = header.getBoundingClientRect().bottom;
+          const topElement = document.elementFromPoint(rect.left + Math.min(8, rect.width / 2), rect.top + rect.height / 2);
+          const uncovered = heading.contains(topElement);
+          if (diagnose) return {top:rect.top, bottom:rect.bottom, menuBottom, viewport:innerHeight,
+            uncovered, hit:topElement?.tagName, hitId:topElement?.id};
+          return rect.top >= menuBottom && rect.bottom <= innerHeight && uncovered;
+        };
+        try {
+          await page.waitForFunction(headingLayout, false, {timeout:5000});
+        } catch (error) {
+          const layout = await page.evaluate(headingLayout, true);
+          throw new Error(`Revisor heading obstructed at ${width}px: ${JSON.stringify(layout)}`, {cause:error});
+        }
+        await noOverflow(page, `revisor #input-heading ${width}px`);
+        const firstControl = page.getByRole('button', {name:'Carregar exemplo fictício', exact:true});
+        await page.waitForFunction(() => document.querySelector('#example')?.disabled === false);
+        await page.keyboard.press('Tab');
+        assert(await firstControl.evaluate(button => button === document.activeElement),
+          'first Tab after the deep link goes to the comparison section, not the site menu');
+        await page.goBack();
+        await page.waitForURL(theme);
+        console.log(`${width}px: home → Profissionais → Revisor: título visível, sem sobreposição ou transbordo, primeiro Tab e retorno`);
+      }
+      const example = page.getByRole('link', {name:'Veja um exemplo com uma ficha fictícia', exact:true});
+      const workshop = page.getByRole('link', {name:'monte o briefing na Oficina gratuita', exact:true});
+      assert.equal(await example.getAttribute('href'), '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+      assert.equal(await workshop.getAttribute('href'), '/apps/oficina-ia-imobiliaria/#listing');
+      await example.press('Enter');
+      await page.waitForURL(origin + '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+      assert(await page.getByRole('heading', {name:'Teste um anúncio antes de propor um piloto', exact:true}).isVisible());
+      const practice = page.getByRole('region', {name:'Como começamos', exact:true});
+      const fullExercisePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html';
+      const fullExercise = practice.getByRole('link', {name:'Veja como usar uma ficha para venda, aluguel mensal e temporada', exact:true});
+      assert.equal(await page.locator('a[href="' + fullExercisePath + '"]').count(), 1);
+      assert.equal(await fullExercise.getAttribute('href'), fullExercisePath);
+      await fullExercise.press('Enter');
+      await page.waitForURL(origin + fullExercisePath);
+      await page.getByRole('heading', {name:'Uma ficha, três anúncios: venda, locação mensal e temporada', exact:true, level:1}).waitFor({state:'visible'});
+      await page.goBack();
+      await page.waitForURL(origin + '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+      await page.goBack();
+      await page.waitForURL(theme);
+      await workshop.press('Enter');
+      await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
+      const briefingForm = page.getByRole('form', {name:'1. Briefing e revisão de completude', exact:true});
+      await briefingForm.waitFor({state:'visible'});
+      const firstInput = briefingForm.getByLabel('Tipo do imóvel', {exact:true});
+      await page.waitForFunction(() => {
+        const form = document.querySelector('#listing:target');
+        const nav = document.querySelector('.pd-site-header');
+        const input = form?.querySelector('[name="tipo"]');
+        if (!form || !nav || !input || input.disabled || form !== document.activeElement) return false;
+        const range = document.createRange();
+        range.selectNodeContents(input.labels[0]);
+        return range.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom
+          && input.getBoundingClientRect().bottom <= innerHeight;
+      });
+      await page.keyboard.press('Tab');
+      assert.ok(await firstInput.evaluate(input => document.activeElement === input));
+      await page.goBack();
+      await page.waitForURL(theme);
+      const handoffPath = '/apps/oficina-ia-imobiliaria/#result-handoff';
+      const handoffLink = page.getByRole('link', {name:'consulte o Revisor e o Relatório sem fechar a Oficina', exact:true});
+      assert.equal(await page.locator('a[href="' + handoffPath + '"]').count(), 1);
+      assert.equal(await handoffLink.getAttribute('href'), handoffPath);
+      await handoffLink.press('Enter');
+      await page.waitForURL(origin + handoffPath);
+      const handoff = page.locator('#result-handoff:target');
+      await handoff.waitFor({state:'visible'});
+      assert.equal(await handoff.getByRole('link', {name:/abre em nova aba/}).count(), 2);
+      assert.match(await handoff.innerText(), /Nenhum dado passa de um aplicativo para o outro/);
+      await page.waitForFunction(() => {
+        const start = document.querySelector('#result-handoff:target strong');
+        const navBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+        if (!start) return false;
+        const bounds = start.getBoundingClientRect();
+        return bounds.top >= navBottom && bounds.bottom <= innerHeight;
+      });
+      await noOverflow(page, 'oficina handoff ' + width);
+      await page.goBack();
+      await page.waitForURL(theme);
+      const demoPage = '/ia/ia-atendimento.html';
+      const otherBusinesses = page.getByRole('region', {name:'Para outros negócios', exact:true});
+      assert.equal(await otherBusinesses.getByRole('listitem').count(), 3);
+      const demos = [
+        ['triagem-orcamentos', 'Pedir os detalhes que faltam em um orçamento', 'Triagem de um pedido de orçamento'],
+        ['triagem-pre-reserva', 'Conferir uma dúvida de hospedagem antes da reserva', 'Triagem de uma dúvida antes da reserva'],
+        ['disponibilidade-do-kit', 'Calcular quantos kits podem ser montados com os itens', 'Quantos kits poderiam ser montados?'],
+      ];
+      for (const [anchor, label, heading] of demos) {
+        const demoPath = demoPage + '#' + anchor;
+        const link = otherBusinesses.getByRole('link', {name:label, exact:true});
+        assert.equal(await page.locator('a[href="' + demoPath + '"]').count(), 1);
+        assert.equal(await link.getAttribute('href'), demoPath);
+        await link.press('Enter');
+        await page.waitForURL(origin + demoPath);
+        const target = page.locator('#' + anchor + ':target');
+        await target.getByRole('heading', {name:heading, exact:true}).waitFor({state:'visible'});
+        assert.match(await target.innerText(), /[Ee]xemplo fictício/);
+        await page.goBack();
+        await page.waitForURL(theme);
+      }
+      console.log(`${width}px: home → tema Profissionais → Oficina, anúncio e três demonstrações fictícias`);
+    }
+    await page.getByRole('link', {name:'Escolher outro assunto',exact:true}).press('Enter');
+    await page.waitForURL(origin + '/#temas');
+  }
+  if (width === 320 || width === 390) {
+    await postLeaseFromHome(page, width);
+    if (width === 390) {
+      await financingExamplesFromTheme(page, width);
+      await separatePurchaseBudgetFromHome(page, width);
+      await estimatorVisitCaseFromGuide(page, width);
+      await retiredListingFromHome(page, width);
+    }
+    await buyingAppsFromHome(page, width);
+    await acquisitionCostsHandoff(page, width);
+    await acquisitionCostsToIncome(page, width);
+    await appreciationHandoff(page, width);
+    await downPaymentResultFocus(page, width);
+    await page.goto(origin + '/apps/guia-de-uso.html#comprar');
+    const consortiumPath = '/apps/calculadora-consorcio/';
+    const consortium = page.locator('#comprar').getByRole('link', { name: 'Consórcio', exact: true });
+    await followTopicWithKeyboard(page, consortium, consortiumPath, `calculadora de consórcio ${width}px`);
+    const simulate = page.getByRole('button', { name: 'Simular consórcio', exact: true });
+    const simulation = page.getByRole('region', { name: 'Resultado da simulação', exact: true });
+    const credit = page.getByLabel('Crédito desejado (R$)', { exact: true });
+    await simulate.press('Enter');
+    await simulation.waitFor({ state: 'visible' });
+    assert(await simulation.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle === 'solid'));
+    assert.match(await simulation.innerText(), /Parcela do consórcio/);
+    const nominalPrice = await simulation.locator('#rParcF').innerText();
+    const example = {
+      credit: await credit.inputValue(),
+      term: await page.getByLabel('Prazo (meses)', {exact:true}).inputValue(),
+      annualRate: await page.getByLabel('Taxa nominal do financiamento (% a.a., dividida por 12)', {exact:true}).inputValue(),
+    };
+    await page.waitForFunction(() => {
+      const top = document.getElementById('result').getBoundingClientRect().top;
+      const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
+      return top >= headerBottom - 1 && top < innerHeight;
+    });
+    await noOverflow(page, `resultado de consórcio ${width}px`);
+    await credit.fill('0');
+    assert(await simulation.isHidden());
+    assert(await credit.evaluate(el => el === document.activeElement), 'editing keeps the field focus');
+    await simulate.press('Enter');
+    assert(await simulation.isHidden());
+    assert(await credit.evaluate(el => el === document.activeElement && el.getAttribute('aria-invalid') === 'true'));
+    assert(await page.getByRole('alert').isVisible());
+    console.log(`${width}px: consórcio válido recebe foco; editar e erro mantêm foco no campo`);
+    const priceExercise = page.getByRole('link', {name:'Simulador de financiamento SAC × Price',exact:true});
+    assert.match(await priceExercise.locator('xpath=..').innerText(), /Exercício com dados fictícios[\s\S]+Não há transferência de dados/);
+    await followTopicWithKeyboard(page, priceExercise, '/apps/calculadora-financiamento/#pd-app-title', 'Consórcio → reproduzir Price');
+    const financedValue = page.getByLabel('Valor do imóvel (R$)', {exact:true});
+    assert.notEqual(await financedValue.inputValue(), example.credit, 'the app loads its own example');
+    await financedValue.fill(example.credit);
+    await page.getByLabel('Entrada (R$)', {exact:true}).fill('0');
+    await page.getByLabel('Juros do financiamento (% a.a.)', {exact:true}).fill(example.annualRate);
+    await page.getByLabel('Tipo de taxa', {exact:true}).selectOption('nominal');
+    await page.getByLabel('Prazo (meses)', {exact:true}).fill(example.term);
+    await page.getByLabel('Seguros e tarifas mensais (R$)', {exact:true}).fill('0');
+    await page.getByRole('button', {name:'Comparar SAC e Price',exact:true}).press('Enter');
+    const price = page.locator('#resultado').getByRole('row', {name:/Primeira parcela com encargos/}).getByRole('cell').nth(2);
+    await price.waitFor({state:'visible'});
+    const money = value => Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
+    assert.equal(Math.round(money(await price.innerText())), money(nominalPrice), 'Price matches at the Consórcio display precision');
+    await page.goto(origin + '/');
+    const morePaths = page.locator('details.home-app-more');
+    assert.equal(await morePaths.getAttribute('open'), null);
+    await morePaths.locator('summary').press('Enter');
+    const exercisePath = '/cases.html#caso-cidade-e-imovel-ficticio';
+    const exercise = morePaths.getByRole('link', { name: 'Veja no exercício fictício como comparar cidades e estimar um imóvel', exact: true });
+    await exercise.waitFor({ state: 'visible' });
+    await noOverflow(page, `home exercícios de compra ${width}px`);
+    await followTopicWithKeyboard(page, exercise, exercisePath, `exercício fictício de compra ${width}px`);
+    const target = page.locator('#caso-cidade-e-imovel-ficticio:target');
+    await target.getByRole('heading', { name: 'Da escolha de onde pesquisar à estimativa de um imóvel', exact: true }).waitFor({ state: 'visible' });
+    assert.match(await target.innerText(), /Exercício com dados fictícios/);
+    await noOverflow(page, `exercício fictício de compra ${width}px`);
+    console.log(`${width}px: home → descoberta do exercício fictício de compra por teclado`);
+    await estimatorVisitCaseFromHome(page, width);
+    await incomeCalculatorFromHome(page, width);
+    await checklistExportFromHome(page, width);
+    if (width === 390) {
+      await inventoryLabFromHome(page, width);
+      await roiKeyboardWithoutReload(page, width, true);
+    }
+    await seasonalComparisonFromHome(page, width);
+    await catalogObjectivesFromHome(page, width);
+  }
+  // Older fragment links still land on the corresponding native topic link.
+  for (const anchor of ['apps','jornadas-apps','rede-apps','central-airbnb-booking']) {
+    await page.goto(origin + '/#' + anchor);
+    const target = page.locator('#' + anchor);
+    assert.equal(await target.count(), 1);
+    await page.waitForFunction(id => document.getElementById(id).getBoundingClientRect().top >= document.querySelector('.pd-site-header').getBoundingClientRect().bottom - 1, anchor);
+  }
+  await page.goto(origin + '/');
+  await page.screenshot({path:path.join(output,`home-topics-${width}.png`),fullPage:true});
   await noOverflow(page, `home ${width}px`);
   await page.locator('footer').scrollIntoViewIfNeeded();
   await noOverflow(page, `footer ${width}px`);
@@ -330,12 +2828,15 @@ async function searchJourney(page, width) {
   await page.goto(origin+'/imoveis.html?q='+encodeURIComponent('apartamento de 2 quartos até R$ 700 mil em Bertioga'));
   assert.equal(await page.locator('.property-card').count(),0);
   await page.locator('#tipo-filtro').selectOption('Venda');
-  // Both authorized apartments match 2 bedrooms in Bertioga below R$ 700k.
-  assert.equal(await page.locator('.property-card').count(),2);
-  const matchingApartments = await page.locator('.property-card .btn-secondary').evaluateAll(links => links.map(link => link.getAttribute('href')).sort());
+  // Five approved apartments match 2 bedrooms in Bertioga below R$ 700k.
+  assert.equal(await page.locator('.property-card').count(),5);
+  const matchingApartments = await page.locator('.property-card a[href^="imoveis/"]').evaluateAll(links => links.map(link => link.getAttribute('href')).sort());
   assert.deepEqual(matchingApartments, [
     'imoveis/apartamento-bertioga-70m2.html',
-    'imoveis/apartamento-vista-linda-65m2.html'
+    'imoveis/apartamento-chacara-vista-linda-65m2.html',
+    'imoveis/apartamento-vicente-carvalho-ii-saoc-45m2.html',
+    'imoveis/apartamento-vista-linda-65m2.html',
+    'imoveis/apartamento-vista-linda-77m2.html'
   ]);
   await page.locator('#tipo-filtro').selectOption('Aluguel');
   assert.equal(await page.locator('#preco-filtro').inputValue(),'');
@@ -351,7 +2852,7 @@ async function searchJourney(page, width) {
   assert.equal(await page.locator('#preco-filtro').inputValue(),'9000');
   await page.locator('#busca').fill('apartamento em Bertioga');
   assert.equal(await page.locator('#tipo-filtro').inputValue(),'Aluguel');
-  await page.goto(origin+'/');
+  await page.goto(origin+'/temas/comprar-e-investir.html');
   const questions=await page.locator('.ai-q').evaluateAll(links=>links.map(a=>({url:a.href,question:a.textContent.split('"')[1]})));
   assert.equal(new Set(questions.map(q=>q.url)).size,4);
   for(const q of questions){
@@ -391,7 +2892,10 @@ async function contactAndCases(page, width) {
   await page.goto(origin + '/interesse.html?produto=%3Cscript%3Ealert(1)%3C%2Fscript%3E', { waitUntil: 'load' });
   assert.equal(await page.locator('#produto').inputValue(), '', 'unknown context ignored');
   await page.goto(origin + '/cases.html', { waitUntil: 'load' });
-  assert.match(await page.locator('h1').innerText(), /Exemplos ilustrativos/i);
+  await page.getByRole('heading', { name: 'Cases e experiências no litoral', exact: true, level: 1 }).waitFor({ state: 'visible' });
+  const realExperience = page.locator('#experiencia-real-anonimizada');
+  await realExperience.getByText('Caso real anonimizado · experiência profissional', { exact: true }).waitFor({ state: 'visible' });
+  await page.getByRole('heading', { name: 'Cenários hipotéticos de aplicação', exact: true, level: 2 }).waitFor({ state: 'visible' });
   const text = await page.locator('body').innerText();
   const indicators = page.locator('.metric').filter({ hasText: /^Métrica a observar:/i });
   assert.equal(await indicators.count(), 5, 'five illustrative scenarios describe indicators to observe');
@@ -463,7 +2967,11 @@ async function houseListing(page,width){
   assert(wa.startsWith('https://wa.me/5511954346288?text='));
   await page.screenshot({path:path.join(output,`house-${width}.png`)});
   await page.locator('a.back').click();
-  const card=page.locator('.property-card').filter({has:page.locator('a[href="imoveis/casa-terrea-bertioga-675m2.html"]')});
+  await page.waitForURL(url => url.pathname === '/imoveis.html');
+  const card = page.locator('#lista-imoveis .property-card').filter({
+    has: page.locator('a[href="imoveis/casa-terrea-bertioga-675m2.html"]')
+  });
+  await card.first().waitFor({ state: 'visible' });
   assert.equal(await card.count(),1);assert.match(await card.innerText(),/1\.800\.000/);
 }
 
@@ -473,6 +2981,202 @@ async function houseListing(page,width){
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) launch.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   const browser = await chromium.launch(launch);
   try {
+    // Add 320px coverage specifically for the redesigned home and topic pages.
+    // The unchanged listing suite retains its original 375px minimum.
+    const narrow = await offlineContext(browser, 320);
+    try {
+      const page = await narrow.context.newPage();
+      await homepage(page, 320);
+      assert.deepEqual(narrow.sideEffects, []);
+    } finally { await narrow.context.close(); }
+    for (const width of [320,1280]) {
+      const plain = await offlineContext(browser, width, {javaScriptEnabled:false});
+      try {
+        const page = await plain.context.newPage();
+        await page.goto(origin + '/');
+        const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
+        assert.equal(routes.length,8);
+        await acquisitionCostsHandoff(page, width, false);
+        await acquisitionCostsToIncome(page, width, false);
+        await appreciationHandoff(page, width, false);
+        await page.goto(origin + '/');
+        const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
+        const routesByGoal = ['comprar', 'locar', 'anunciar', 'vender'];
+        assert.deepEqual(await shortcuts.getByRole('link').evaluateAll(nodes => nodes.map(n => n.hash)),
+          routesByGoal.map(goal => '#' + goal));
+        await shortcuts.getByRole('link', {name:'Planejar a compra', exact:true}).press('Enter');
+        await page.waitForURL(origin + '/apps/guia-de-uso.html#comprar');
+        await page.locator('#comprar:target').getByRole('link', {name:'Planejador de entrada', exact:true}).waitFor({state:'visible'});
+        await page.goBack();
+        await page.waitForURL(origin + '/');
+        const morePaths = page.locator('details.home-app-more');
+        assert.equal(await morePaths.getAttribute('open'),null);
+        await morePaths.locator('summary').press('Enter');
+        await morePaths.getByRole('link',{name:'Some os custos de compra informados',exact:true}).waitFor({state:'visible'});
+        const buyingExercise = morePaths.getByRole('link', {name:'Veja no exercício fictício como comparar cidades e estimar um imóvel',exact:true});
+        assert.equal(await buyingExercise.getAttribute('href'), '/cases.html#caso-cidade-e-imovel-ficticio');
+        await noOverflow(page, 'app route shortcuts without JavaScript ' + width);
+        const listingPath = '/cases/rede-aplicativos-praia-digital.html#aplicacao';
+        const listing = page.getByRole('link',{name:'Prepare e revise um anúncio de imóvel',exact:true});
+        assert.equal(await listing.getAttribute('href'), listingPath);
+        assert.equal(await page.locator('a[href="/cases.html#rede-asf-links"]').count(),1);
+        await listing.press('Enter');
+        await page.waitForURL(origin + listingPath);
+        const steps = page.locator('section[aria-labelledby="aplicacao"] ol');
+        await page.locator('#aplicacao:target').waitFor({state:'visible'});
+        assert.deepEqual(await steps.getByRole('link').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href'))), [
+          '/apps/oficina-ia-imobiliaria/', '/apps/revisor-anuncios/', '/apps/relatorio-imovel/'
+        ]);
+        await noOverflow(page, 'listing case from homepage without JavaScript ' + width);
+        await page.goBack();
+        await page.waitForURL(origin + '/');
+        await listingExerciseFromHome(page);
+        const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
+        const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
+        assert.equal(await areaExample.getAttribute('href'), areaPath);
+        await areaExample.press('Enter');
+        await page.waitForURL(origin + areaPath);
+        await page.locator('#oficina-metragem-a-confirmar:target').waitFor({ state: 'visible' });
+        const areaSection = page.locator('section[aria-labelledby="oficina-metragem-a-confirmar"]');
+        await areaSection.getByRole('link', { name: 'Oficina de IA Imobiliária', exact: true }).press('Enter');
+        await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
+        await page.locator('#listing:target').waitFor({state:'visible'});
+        await noOverflow(page, 'Oficina example from homepage without JavaScript ' + width);
+        await page.goto(origin + '/');
+        const calendarCase = '/cases.html#caso-divergencia-ical';
+        const hostHighlight = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+        const calendarLink = hostHighlight.getByRole('link',{name:'Veja como registrar a pendência e combinar a próxima checagem',exact:true});
+        assert.equal(await calendarLink.count(),1);
+        assert.equal(await calendarLink.getAttribute('href'), calendarCase);
+        const arrivalLink = hostHighlight.getByRole('link',{name:'Monte as instruções de chegada com os apps',exact:true});
+        await arrivalLink.focus();
+        await page.keyboard.press('Tab');
+        assert.equal(await calendarLink.evaluate(el=>el===document.activeElement),true);
+        await page.keyboard.press('Enter');
+        await page.waitForURL(origin + calendarCase);
+        await page.locator('#caso-divergencia-ical:target').getByRole('heading',{name:'Da divergência do calendário à próxima conferência',exact:true}).waitFor({state:'visible'});
+        await noOverflow(page, 'calendar discrepancy case from home without JavaScript ' + width);
+        await lateCheckoutFromHome(page, width);
+        await page.goto(origin + '/');
+        const groupTopic = page.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]');
+        assert.match(await groupTopic.innerText(), /triagem de pedidos para grupos/);
+        assert.match(await groupTopic.innerText(), /conferência da capacidade anunciada/);
+        await groupTopic.press('Enter');
+        await page.waitForURL(origin + '/temas/airbnb-e-temporada.html');
+        await page.getByRole('link',{name:'Veja como organizar um pedido fictício de hospedagem para evento',exact:true}).press('Enter');
+        await page.waitForURL(origin + '/ia/ia-atendimento.html#triagem-grupo-evento');
+        await page.locator('#triagem-grupo-evento:target').getByRole('heading').waitFor({state:'visible'});
+        await noOverflow(page, 'group triage without JavaScript ' + width);
+        await page.goBack();
+        await page.waitForURL(origin + '/temas/airbnb-e-temporada.html');
+        const capacityPath = '/apps/revisor-anuncios/#exemplo-capacidade';
+        const capacityLink = page.getByRole('link',{name:'Veja um exemplo fictício de conferência manual da capacidade',exact:true});
+        assert.equal(await capacityLink.getAttribute('href'), capacityPath);
+        assert.equal(await page.locator('main a[href="' + capacityPath + '"]').count(), 1);
+        await noOverflow(page, 'theme with capacity example link ' + width);
+        await capacityLink.press('Enter');
+        await page.waitForURL(origin + capacityPath);
+        const capacity = page.locator('#exemplo-capacidade:target');
+        const capacitySummary = capacity.locator('summary');
+        await capacitySummary.waitFor({state:'visible'});
+        await capacitySummary.press('Enter');
+        assert.equal(await capacity.getAttribute('open'), '');
+        assert.match(await capacity.innerText(), /A comparação é manual/);
+        await noOverflow(page, 'capacity example without JavaScript ' + width);
+        await page.goto(origin + '/');
+        const buyerTheme = '/temas/encontrar-imovel.html';
+        const buyerExercise = '/blog/assistente-virtual-compradores-litoral-2026.html#exercicio-perfil-de-compra';
+        const buyerCard = page.locator('.topic-card[href="' + buyerTheme + '"]');
+        assert.equal(await buyerCard.locator('p').innerText(), 'Defina critérios de busca ou consulte o checklist da visita.');
+        await buyerCard.press('Enter');
+        await page.waitForURL(origin + buyerTheme);
+        const exercise = page.locator('#imoveis').getByRole('link',{name:'Veja um exercício fictício de perfil de compra',exact:true});
+        assert.equal(await exercise.getAttribute('href'), buyerExercise);
+        assert.equal(await page.locator('a[href="' + buyerExercise + '"]').count(), 1);
+        await noOverflow(page, 'finding a property with the exercise link ' + width);
+        await exercise.press('Enter');
+        await page.waitForURL(origin + buyerExercise);
+        await page.getByRole('heading',{name:'Exercício fictício: da preferência à pergunta de visita',exact:true}).and(page.locator('#exercicio-perfil-de-compra:target')).waitFor({state:'visible'});
+        await page.goBack();
+        await page.waitForURL(origin + buyerTheme);
+        console.log(`${width}px: home → Encontrar um imóvel → exercício fictício de perfil de compra (sem JavaScript)`);
+        const questionsPath = '/apps/checklist-vistoria/#perguntas-da-visita';
+        const questions = page.locator('#imoveis').getByRole('link',{name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true});
+        assert.equal(await questions.getAttribute('href'), questionsPath);
+        assert.equal(await page.locator('main a[href="' + questionsPath + '"]').count(), 1);
+        await Promise.all([
+          page.waitForURL(origin + questionsPath, {waitUntil:'domcontentloaded'}),
+          questions.press('Enter'),
+        ]);
+        const faq = page.locator('#perguntas-da-visita:target');
+        await faq.getByRole('heading', {name:'Perguntas frequentes',exact:true}).waitFor({state:'visible'});
+        const firstQuestion = faq.locator('summary').filter({hasText:'O que observar durante a visita a um imóvel na praia?'});
+        await firstQuestion.press('Enter');
+        assert.equal(await faq.locator('details[open]').count(), 1);
+        await noOverflow(page, 'inspection questions without JavaScript ' + width);
+        console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
+        await postLeaseFromHome(page, width, false);
+        await occupancyFromHostingTopic(page, width, false);
+        await monthlyStaysFromHome(page, width, false);
+        await visitTriageFromHome(page, width);
+        await bedsTriageFromHome(page, width);
+        if (width === 320) {
+          await accessQuestionFromHostingTopic(page, width, false);
+          await separateServicesAnchorFromRevisor(page, width, false);
+          await parkingAndCheckinFromHostingTopic(page, width);
+          await beddingQuestion(page, width);
+          await financingExamplesFromTheme(page, width, false);
+          await separatePurchaseBudgetFromHome(page, width, false);
+          await estimatorVisitCaseFromGuide(page, width, false);
+          await estimatorVisitCaseFromHome(page, width, false);
+          await inspectionQuestionGuide(page, width, false);
+          await keyHandoffToReport(page, width, false);
+          await visitQuestionFromHome(page, width, false);
+          await retiredListingFromHome(page, width, false);
+          await valueEstimatorWithoutJs(page, width);
+          await incomeCalculatorFromHome(page, width, false);
+          await checklistExportFromHome(page, width, false);
+          await inventoryLabFromHome(page, width, false);
+          await roiKeyboardWithoutReload(page, width, false);
+          await downPaymentWithoutJs(page);
+          await seasonalComparisonFromHome(page, width, false);
+          await catalogObjectivesFromHome(page, width);
+        }
+        await page.close();
+        for (const route of routes) {
+          // Each round trip starts in a fresh document without scroll/focus/history
+          // inherited from the previous topic. The offline context still records side effects.
+          const routePage = await plain.context.newPage();
+          const description = `no-JS ${width}px ${route}`;
+          try {
+            await routePage.goto(origin + '/', {waitUntil:'domcontentloaded'});
+            const card = routePage.locator('.topic-card[href="' + route + '"]');
+            await followTopicWithKeyboard(routePage, card, route, description);
+            const heading = routePage.locator('h1');
+            await heading.waitFor({state:'visible'});
+            assert.equal(await heading.count(), 1, description + ': unique heading');
+            await noOverflow(routePage, description);
+            if (route === '/temas/comprar-e-investir.html') {
+              const costs = '/apps/custo-de-compra/';
+              const shortcut = routePage.getByRole('link', {name:'Somar ITBI, escritura e registro informados', exact:true});
+              assert.equal(await routePage.locator('main a[href="' + costs + '"]').count(), 1);
+              await followTopicWithKeyboard(routePage, shortcut, costs, description + ' → custos');
+              assert.match(await routePage.locator('h1').innerText(), /Orçamento de Custos de Compra/);
+              assert.ok(await routePage.getByRole('button', {name:'Somar custos informados', exact:true}).isVisible());
+              await routePage.goBack({waitUntil:'domcontentloaded'});
+              assert.equal(routePage.url(), origin + route);
+            }
+            const topics = routePage.getByRole('link',{name:'Escolher outro assunto',exact:true});
+            await followTopicWithKeyboard(routePage, topics, '/#temas', description + ' → temas');
+            await routePage.locator('#temas:target').waitFor({state:'visible'});
+            assert.equal(await routePage.locator('.topic-card').count(), 8, description + ': 8 routes after returning');
+          } finally {
+            await routePage.close();
+          }
+        }
+        assert.deepEqual(plain.sideEffects,[]);
+      } finally { await plain.context.close(); }
+    }
     for (const width of [375, 390, 1280]) {
       const { context, sideEffects } = await offlineContext(browser, width);
       const page = await context.newPage();
@@ -486,11 +3190,32 @@ async function houseListing(page,width){
         await contactAndCases(page, width);
         await houseListing(page,width);
         await appCatalog(browser, page, width);
-        await blackFriday(page, width);
         await contactPrivacy(browser, page, width);
+        await marketplaceAffiliateSwitch(page, width);
+        await occupancyCrossFieldErrors(page, width);
+        await occupancyFromHostingTopic(page, width);
+      if (width === 390) {
+        await accessQuestionFromHostingTopic(page, width);
+        await separateServicesAnchorFromRevisor(page, width);
+        await beddingQuestion(page, width);
+        await parkingAndCheckinFromHostingTopic(page, width);
+      }
+        await turnoverFromHome(page, width);
+        await financingPracticeFromHome(page, width);
+        await visitNotesFromHome(page, width);
+        await visitQuestionFromHome(page, width);
+        await revisitInspection(page, width);
+        await inspectionQuestionGuide(page, width);
+        await keyHandoffToReport(page, width);
+        await hostSafetyFromHome(page, width);
+        await monthlyStaysFromHome(page, width);
+        await visitTriageFromHome(page, width);
+        await bedsTriageFromHome(page, width);
+        await seasonalOperationsFromHome(page, width);
+        await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
-        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'Black Friday focus, disclosure, names and seven anchors', 'contact validation and no-JS field privacy', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
+        results.push({ width, status: 'passed', checks: ['app catalog objectives, keyboard, return and no-JS', 'home layout', 'interval between reservations discovery', 'home to report evidence fields', 'inspection revisit without losing report', 'host checklist safety discovery', 'summer guide and Black Friday archive links, disclosure and anchors', 'responsive footer', 'menu escape/repeat', 'single product comparison', 'search parse/zero/positive', 'reload/back/forward/reset', 'legacy query', 'contextual contact', 'optional payment', 'illustrative cases','house catalog/photos/calculators'] });
         console.log(`${width}px: homepage, search, contact and cases passed`);
       } catch (error) {
         results.push({ width, status: 'failed', message: error.message, errors });
@@ -503,3 +3228,4 @@ async function houseListing(page,width){
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
+
