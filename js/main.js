@@ -375,7 +375,7 @@
 
   const search = window.PDPropertySearch;
   let state;
-  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', preco_max:'preco-filtro'};
+  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', quartos_max:'quartos-max-filtro', preco_max:'preco-filtro'};
   const {budgetUnit,withoutBudget}=search || {};
   function initFilters() {
     const citySelect=document.getElementById('cidade-filtro');
@@ -397,6 +397,11 @@
     if(state.unsupportedSuites) {
       document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">A busca por suítes ainda não está disponível. Retire esse requisito da busca para consultar os anúncios por quartos e confirme as suítes com a equipe.</p>';
       document.getElementById('search-status').textContent='Quantidade de suítes não verificada. Nenhum anúncio foi selecionado como correspondente a esse requisito.';
+      return;
+    }
+    if(state.quartos && state.quartos_max !== '' && Number(state.quartos) > Number(state.quartos_max)) {
+      document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">O mínimo de quartos não pode ser maior que o máximo. Ajuste um dos filtros.</p>';
+      document.getElementById('search-status').textContent='Intervalo de quartos inválido.';
       return;
     }
     if(state.preco_max && !state.finalidade) {
@@ -468,6 +473,7 @@
         }
         // A manual selector choice supersedes purpose words in the old query.
         if(key==='finalidade') state.q=state.q.replace(/\b(?:comprar|compra|venda|alugar|aluguel|loca[cç][aã]o)\b/gi,' ').replace(/\s+/g,' ').trim();
+        if(key==='quartos_max') state.q=search.updateMaximumBedroomsQuery(state.q,this.value);
         state[key]=this.value; updateControls(); saveSearch(true);
         if(unitChanged) document.getElementById('search-status').textContent+=' Orçamento limpo: informe o valor para a nova finalidade.';
       });
