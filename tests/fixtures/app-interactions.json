@@ -294,7 +294,7 @@
     "scripts": [
       "<script src=\"core.js\" defer>",
       "<script src=\"app.js?v=0057b70db92d\" defer>",
-      "<script src=\"accommodation.js?v=9edc11dbe5b7\" defer>"
+      "<script src=\"accommodation.js?v=03198a419fde\" defer>"
     ],
     "controls": [
       "<button id=\"example\" type=\"button\" class=\"button secondary\" disabled>",
@@ -320,9 +320,9 @@
       "<button type=\"reset\" class=\"button secondary\">",
       "<textarea id=\"accommodation-text\" rows=\"12\" readonly>",
       "<button id=\"accommodation-copy\" type=\"button\" class=\"button secondary\">",
-      "<textarea id=\"accommodation-pending\" rows=\"5\" readonly>",
+      "<textarea id=\"accommodation-pending\" rows=\"5\" readonly aria-describedby=\"accommodation-pending-help\">",
       "<button id=\"accommodation-first-pending\" type=\"button\" class=\"button secondary\">",
-      "<button id=\"accommodation-copy-pending\" type=\"button\" class=\"button secondary\">"
+      "<button id=\"accommodation-copy-pending\" type=\"button\" class=\"button secondary\" aria-describedby=\"accommodation-pending-help\">"
     ]
   },
   "apps/relatorio-imovel/index.html": {
