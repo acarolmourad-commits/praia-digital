@@ -26,6 +26,8 @@
     [hidden] { display:none!important; }
     a { color:#7ee9ff; }
     :focus-visible { outline:3px solid #7ee9ff; outline-offset:3px; }
+    .skip-link.pd-calculator-skip { position:absolute; top:-100px; left:16px; z-index:6000; background:#fff; color:#0b1220; padding:12px; border-radius:6px; }
+    .skip-link.pd-calculator-skip:focus { position:fixed; top:12px; }
     .grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
     .grid > div { min-width:0; }
     input, select { min-height:46px; font-size:16px; }
@@ -45,12 +47,13 @@
   </style>
 </head>
 <body>
+  <a class="skip-link pd-calculator-skip" href="#form-calculo">Pular para a calculadora</a>
   <div class="wrap">
     <meta name="pd-shared-nav">
     <main id="main">
       <h1>Calculadora de Diária Ideal — Airbnb 2026</h1>
       <p class="lead">Informe seus custos e a ocupação esperada para descobrir a diária mínima e a ideal, em uma simulação simplificada. As referências por cidade são exemplos, não medições do mercado.</p>
-      <form class="card" id="form-calculo" novalidate><div class="grid">
+      <form class="card" id="form-calculo" tabindex="-1" aria-label="Dados para calcular a diária" novalidate><div class="grid">
         <div><label for="cidade">Cidade</label><select id="cidade">
 <option>Santos</option><option>Guarujá</option><option>Praia Grande</option>
 <option>São Vicente</option><option>Mongaguá</option><option>Itanhaém</option>
@@ -76,6 +79,8 @@
       <nav class="card" aria-labelledby="proximos-passos-temporada">
         <h2 id="proximos-passos-temporada">Compare o próximo cenário da temporada</h2>
         <p class="lead">Anote a diária simulada, as noites disponíveis e a ocupação. Os dados não passam automaticamente entre as ferramentas.</p>
+        <p><strong>Exercício fictício:</strong> 12 noites reservadas podem ser quatro estadias de três noites ou seis estadias de duas. Com uma limpeza por estadia, são quatro ou seis limpezas, mesmo com o mesmo número de noites. Aqui, “Custo de limpeza por reserva” é o custo de uma limpeza.</p>
+        <p>No Simulador de ROI, some os custos das limpezas previstas para o ano e inclua o total em “Custos operacionais anuais”, sem contá-las de novo se já estiverem incluídas na gestão. Em “Diária média — ADR”, não some a taxa de limpeza cobrada à parte. Digite os dados manualmente e trate a diária desta calculadora como hipótese, não como receita recebida.</p>
         <ul>
           <li><a href="/apps/simulador-roi-temporada/">Projetar receita, despesas e retorno anual</a> com as premissas do imóvel.</li>
           <li><a href="/apps/temporada-ou-anual/">Comparar temporada com aluguel anual</a> usando o mesmo mês e os mesmos critérios de despesas.</li>

@@ -4,6 +4,10 @@
     result = document.getElementById("resultado"),
     status = document.getElementById("status"),
     ids = ["valor", "entrada", "taxa", "meses", "seguros", "comprometimento"];
+  if (typeof window.PDInvestir?.finance !== "function") {
+    status.textContent = "O cálculo não está disponível agora. A metodologia e as fontes continuam disponíveis abaixo.";
+    return;
+  }
   const money = (v) =>
     v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   function clear() {
@@ -67,4 +71,6 @@
       "Cálculo atualizado. Estimativa, não proposta de crédito.";
     document.getElementById("result-title").focus();
   });
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = false;
 })();
