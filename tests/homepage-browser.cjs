@@ -1735,6 +1735,25 @@ async function occupancyFromHostingTopic(page, width, activeJs = true) {
   }
   await noOverflow(page, 'occupancy target ' + width);
   console.log(`${width}px: Home → Airbnb e temporada → calculadora / instrução manual (JS ${activeJs})`);
+  const methodPath = '/dados-ocupacao-temporada-litoral-sp-2026.html';
+  const method = section.getByRole('link', {name:'Veja quais noites entram na taxa de ocupação',exact:true});
+  assert.equal(await page.locator(`a[href="${methodPath}"]`).count(),1);
+  await followTopicWithKeyboard(page, method, methodPath, 'Calculadora → método de ocupação ' + width);
+  await page.getByRole('heading',{name:'Ocupação de temporada no litoral paulista: como medir as noites disponíveis',exact:true}).waitFor({state:'visible'});
+  await page.getByRole('heading',{name:'Exemplo fictício: 12 noites ocupadas em um mês',exact:true}).waitFor({state:'visible'});
+  await noOverflow(page, 'método de ocupação ' + width);
+  const backToCalculator = page.getByRole('link',{name:'abra a calculadora de ocupação do período',exact:true});
+  await followTopicWithKeyboard(page, backToCalculator, occupancy, 'Método → calculadora ' + width);
+  for (const [label,value] of [['Noites do período','30'],['Noites bloqueadas','6'],['Noites reservadas','12']]) {
+    const field = section.getByLabel(label,{exact:true});
+    assert.equal(await field.inputValue(),'','the article does not transfer inputs');
+    if (activeJs) await field.fill(value);
+  }
+  if (activeJs) {
+    await calculate.press('Enter');
+    assert.match(await section.locator('#periodo-resultado').innerText(), /venda: 24.*reservadas: 12.*50\s*%/);
+  }
+  console.log(`${width}px: calculadora → método de ocupação → calculadora (JS: ${activeJs})`);
 }
 
 async function estimatorVisitCaseFromHome(page, width, activeJs = true) {
