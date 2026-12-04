@@ -36,7 +36,7 @@
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     @media(max-width:640px){.grid{grid-template-columns:1fr}}
     button{background:#0A3D2E;color:#fff;border:none;padding:14px 28px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;width:100%;margin-top:14px}
-    .result[hidden]{display:none}.result{margin-top:16px} #erro{color:#991b1b;margin-top:12px} [aria-invalid="true"]{border:2px solid #b91c1c}
+    .result[hidden]{display:none}.result{margin-top:16px;scroll-margin-top:7rem}.result:focus{outline:3px solid #026c63;outline-offset:4px} #erro{color:#991b1b;margin-top:12px} [aria-invalid="true"]{border:2px solid #b91c1c}
     .rrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #EEE;font-size:15px;flex-wrap:wrap;gap:6px}
     .rrow strong{color:#0A3D2E}
     .save{background:#DCFCE7;color:#14532D;font-weight:800;text-align:center;padding:12px;border-radius:10px;margin-top:12px}
@@ -71,7 +71,7 @@
     <button type="button" id="calcular" onclick="calcular()">Simular consórcio</button>
     <p id="erro" role="alert" hidden></p>
     <noscript><p>Ative JavaScript para simular. Nenhum resultado é produzido sem ele.</p></noscript>
-    <div class="result" id="result" aria-live="polite" hidden>
+    <div class="result" id="result" role="region" aria-label="Resultado da simulação" tabindex="-1" aria-live="polite" hidden>
       <div class="rrow"><span>Parcela do consórcio</span><strong id="rParc"></strong></div>
       <div class="rrow"><span>Total pago (consórcio)</span><strong id="rTotC"></strong></div>
       <div class="rrow"><span>Parcela do financiamento (Price)</span><strong id="rParcF"></strong></div>
@@ -86,6 +86,7 @@
     <h2 style="font-size:17px;margin-bottom:10px">Compare contratos, custos e prazo de acesso ao imóvel</h2>
     <p>Os valores iniciais são exemplos editáveis. Esta simulação soma crédito e taxa administrativa e compara esse total com um financiamento Price simplificado. Não projeta reajustes, fundo de reserva, seguros, custo de oportunidade ou data de contemplação.</p>
     <p class="note">A diferença nominal calculada não representa economia garantida. O lance informado é exibido separadamente e não altera o cálculo das parcelas.</p>
+    <p><strong>Exercício com dados fictícios:</strong> no <a href="/apps/calculadora-financiamento/#pd-app-title">Simulador de financiamento SAC × Price</a>, use o “Crédito desejado” como “Valor do imóvel” e informe zero para entrada, seguros e tarifas, só para reproduzir este cenário. Repita o prazo em meses e selecione o tipo de taxa nominal com o mesmo percentual anual. Compare “Primeira parcela com encargos”, na coluna Price, com “Parcela do financiamento (Price)” daqui. O Consórcio mostra reais inteiros; o outro app mostra centavos. Não há transferência de dados nem cálculo do custo completo de uma proposta.</p>
   </div>
   <div class="card">
     <h2 style="font-size:17px;margin-bottom:10px">Perguntas para revisar sua proposta</h2>
@@ -146,7 +147,9 @@ function calcular(){
   document.getElementById('rTotF').textContent = fmt(totF);
   document.getElementById('rLance').textContent = fmt(C*lance/100);
   document.getElementById('rSave').textContent = 'Diferença nominal (financiamento menos consórcio): ' + fmt(totF - totalC) + '. Não inclui todos os custos e reajustes.';
-  document.getElementById('result').hidden = false;
+  const result = document.getElementById('result');
+  result.hidden = false;
+  result.focus();
 }
 </script>
 

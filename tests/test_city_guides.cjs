@@ -193,3 +193,20 @@ for(const c of data.cities){
  assert(!notice.includes('R$')&&!/266401|266802/.test(notice),c.slug);
 }
 console.log('Siga Fácil: launch and conditional transition inside Referências locais, on three cities only.');
+
+const works='https://novolitoral.com.br/obras/';
+const worksReference=data.sp055WorksReference;
+assert.deepEqual(worksReference, {
+ citySlugs:['itanhaem','mongagua'],
+ context:'Antes de sair, confira avisos e mudanças de acesso para o seu trajeto:',
+ source:[works,'Obras e desvios na SP-055 (Concessionária Novo Litoral)']
+});
+const worksParagraph=`<p class="src">${worksReference.context} <a href="${works}">${worksReference.source[1]}</a>.</p>`;
+for(const {slug} of data.cities) {
+ const html=read(`cidades/${slug}.html`), worksCount=worksReference.citySlugs.includes(slug)?1:0;
+ const visit=html.match(/<section id="visita">([\s\S]*?)<\/section>/)?.[1];
+ assert.equal(html.split(works).length-1,worksCount,slug+': only intended guides link to CNL');
+ assert.equal(visit?.split(worksParagraph).length-1,worksCount,slug+': permanent link within Referências locais');
+}
+assert(!read('cidades/index.html').includes(works));
+console.log('Permanent SP-055 link scoped to the Itanhaém and Mongaguá visitor sections.');

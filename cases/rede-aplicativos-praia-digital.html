@@ -41,10 +41,12 @@
       <li><a href="#contato-na-ficha">Testar o contato de uma ficha</a></li>
       <li><a href="#marcacao-por-teclado">Registrar uma vistoria pelo teclado</a></li>
       <li><a href="#ficha-ou-checklist">Escolher entre a ficha em branco e o checklist preenchido</a></li>
+      <li><a href="#checklist-copia-anterior">Saber quando baixar outra cópia do checklist</a></li>
       <li><a href="#hospedagem-e-traslado">Conferir hospedagem e traslado de um grupo</a></li>
       <li><a href="#diagnostico-hospedagem">Preparar a vistoria da hospedagem</a></li>
       <li><a href="#noites-disponiveis">Comparar calendários de temporada</a></li>
       <li><a href="#conferir-repasse">Conferir o repasse de um pedido</a></li>
+      <li><a href="#troca-de-plataforma-marketplace">Testar a troca entre Shopee e TikTok Shop</a></li>
       <li><a href="#guia-calculadora-shopee">Ler o guia da Shopee e testar a calculadora</a></li>
       <li><a href="#estoque-ultima-unidade">Conferir uma disputa pela última unidade</a></li>
     </ul>
@@ -155,10 +157,18 @@
   <p>Para repetir a conferência, abra a galeria como visitante. Conte as fotos, avance até a terceira e compare o cômodo com a descrição. No <a href="/apps/checklist-vistoria/">Checklist de vistoria</a>, anote o que viu. Use o <a href="/apps/revisor-anuncios/">Revisor de anúncios</a> para conferir os dados da ficha e leve a URL, a posição da foto e a data da consulta ao <a href="/apps/relatorio-imovel/">Relatório do imóvel</a>. A conferência das imagens é visual.</p>
   <p><a href="https://github.com/acarolmourad-commits/praia-digital/pull/310">Publicação inicial com cinco fotos</a> · <a href="https://github.com/acarolmourad-commits/praia-digital/pull/311">Inclusão da foto do dormitório e verificação da ordem</a></p>
 </section>
+<section aria-labelledby="do-patrimonio-a-renda-indicativa">
+  <h2 id="do-patrimonio-a-renda-indicativa">Do patrimônio projetado à renda indicativa</h2>
+  <p><strong>Exercício com dados fictícios, não resultado de cliente.</strong> Em <a href="/apps/alugar-ou-comprar/">Alugar ou Comprar</a>, aumente apenas o “Valor do imóvel (R$)” do exemplo e escolha “Comparar patrimônios”. No resultado, em “Capital inicial e primeiro mês”, acione “abra Renda para Financiar”.</p>
+  <p>A calculadora de <a href="/apps/renda-para-financiar/#pd-app-title">Renda para Financiar</a> abre com seu próprio exemplo. Nenhum dado segue pelo link. Para comparar as premissas em comum, digite o mesmo preço e mantenha a taxa e sua convenção. Divida a entrada em reais pelo preço e multiplique por 100 para obter o percentual; multiplique o prazo em anos por 12 para obter os meses. No primeiro app, você compara patrimônios; no segundo, estima a renda indicativa apenas para principal e juros. Nenhuma simulação é proposta ou aprovação de crédito.</p>
+</section>
 <section aria-labelledby="ocupacao-pelo-calendario">
 <h2 id="ocupacao-pelo-calendario">O que muda quando seis noites ficaram bloqueadas?</h2>
 <p>Neste calendário fictício, um anfitrião separou seis noites de um período de 30 para uso próprio. Recebeu reservas para 12 das 24 noites que colocou à venda. A <a href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo">calculadora do período</a> mostra ocupação de 50%. Se liberasse as seis noites e mantivesse as mesmas 12 reservadas, o resultado seria 40%.</p>
 <p>No <a href="/apps/simulador-roi-temporada/#ocup">Simulador de ROI</a>, o anfitrião pode comparar hipóteses anuais depois de consultar a baixa e a alta temporada. A <a href="/ferramentas/calculadora-ocupacao-airbnb-2026.html">calculadora de meta</a> responde quanto da disponibilidade seria necessário ocupar para alcançar o objetivo informado.</p>
+<h3 id="corrigir-reservas-acima-da-disponibilidade">Como corrigir reservas acima das noites disponíveis</h3>
+<p><strong>Exercício fictício da Praia Digital.</strong> Na <a href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo">calculadora de ocupação do período</a>, informe 30 em “Noites do período”, 8 em “Noites bloqueadas” e 23 em “Noites reservadas”. Restam 22 noites disponíveis para venda, por isso o cálculo não é exibido.</p>
+<p>Ao acionar “Calcular ocupação do período”, o foco volta para “Noites reservadas” e aparece o alerta: “As reservas não podem superar as noites disponíveis para venda.” Pressione Tab: o aviso permanece. Troque as noites reservadas por 11 e calcule de novo. O alerta desaparece e a ocupação do exemplo passa a 50%. O exercício testa a ferramenta; não representa um resultado de cliente nem prevê reservas.</p>
 </section>
 <section aria-labelledby="noites-disponiveis">
 <h2 id="noites-disponiveis">Como os bloqueios do calendário entram na simulação</h2>
@@ -189,7 +199,9 @@
   <h3 id="troca-e-mensagem-de-chegada">Da troca no mesmo dia à mensagem de chegada</h3>
   <p>Na <a href="/#destaques-titulo">página inicial</a>, o destaque “Prepare a chegada dos hóspedes” abre a <a href="/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas">estimativa de intervalo entre reservas</a>. Depois de confirmar com a equipe a janela de check-in, abra o <a href="/anfitrioes/central-stays.html#msg-checkin">modelo de mensagem de chegada na Central Stays</a> para combinar o horário e explicar como avisar sobre atrasos.</p>
   <p>No exemplo fictício do planejador, a janela das 11h às 15h tem quatro horas. Limpeza, vistoria e margem somam três horas, deixando uma hora de folga.</p>
-  <p>Verificamos os três destinos no site. A estimativa ajuda a planejar, mas não confirma que o imóvel estará pronto. O modelo não preenche nem envia a mensagem automaticamente. Este é um relato de melhoria das ferramentas da Praia Digital, não um resultado de cliente.</p>
+  <p><strong>Pedido de saída tardia no mesmo exemplo fictício:</strong> o hóspede pede para sair às 13h em vez de 11h, e a próxima chegada está combinada para as 15h. Na estimativa, troque só o horário de saída. Sobram duas horas para três horas de preparação: faltam 60 minutos.</p>
+  <p>Em <a href="/apps/relatorio-imovel/#pending">Pontos a confirmar do Relatório do imóvel</a>, registre “Pedido de saída às 13h recebido; ainda não confirmado”. Em “Próximos passos”, indique quem vai conferir o intervalo e retornar. Mantenha os horários combinados enquanto a equipe verifica uma alternativa. Refaça a estimativa antes de comunicar qualquer mudança.</p>
+  <p>Confira os links do roteiro no site. A estimativa ajuda a planejar, mas não confirma que o imóvel estará pronto. O modelo não preenche nem envia a mensagem automaticamente. Este é um relato de melhoria das ferramentas da Praia Digital, não um resultado de cliente.</p>
 </section>
 <section aria-labelledby="conferir-alteracao">
   <h2 id="conferir-alteracao">Como conferir uma alteração de preço anunciado</h2>
@@ -256,6 +268,12 @@
 </ol>
 <p>Na própria <a href="/suporte-marketplaces.html">central de vendedores da Praia Digital</a>, a busca por “comissão” leva à orientação sobre taxas e à calculadora. O <a href="/apps/guia-de-uso.html#vender">roteiro para vendedores</a> reúne o checklist. A equipe verificou essa navegação com teclado e as 13 perguntas com JavaScript desativado no <a href="https://github.com/acarolmourad-commits/praia-digital/pull/295">registro público da melhoria</a>.</p>
 </section>
+<section aria-labelledby="troca-de-plataforma-marketplace">
+<h2 id="troca-de-plataforma-marketplace" tabindex="-1">Trocar de plataforma sem misturar validações</h2>
+<p><strong>Melhoria interna da Praia Digital.</strong> Uma comissão de afiliado inválida no TikTok Shop impedia o cálculo da Shopee, mesmo com o campo oculto. Agora a calculadora da Shopee não usa nem valida esse campo. Ao voltar ao TikTok Shop, o valor digitado reaparece e continua sujeito à validação.</p>
+<p><strong>Como conferimos com dados fictícios:</strong> na <a href="/apps/calculadora-precificacao-shopee/">Calculadora de Precificação Shopee e TikTok Shop</a>, preencha os demais campos do pedido e digite uma comissão de afiliado fora do intervalo aceito no TikTok Shop. O app sinaliza o erro. Mude para Shopee e calcule: o campo fica oculto e a simulação funciona sem a comissão. Volte ao TikTok Shop: o valor reaparece e a calculadora volta a sinalizar o erro.</p>
+<p>Esse teste verifica a troca de plataforma na ferramenta. Não verifica tarifas comerciais, vendas nem resultado de clientes.</p>
+</section>
 <section aria-labelledby="guia-calculadora-shopee">
 <h2 id="guia-calculadora-shopee" tabindex="-1">Do guia de preços da Shopee à calculadora, e de volta</h2>
 <p><strong>Melhoria interna da Praia Digital.</strong> O guia não tinha um atalho de teclado para o conteúdo. Na primeira versão do atalho, o menu fixo cobria parte do título. Agora o salto leva o foco ao artigo e mantém o título visível.</p>
@@ -289,6 +307,12 @@
   <p>No teste do guia, duas das 12 conferências estavam marcadas. Ao desmarcar o checklist, o texto baixado passou a mostrar 12 itens a conferir. A opção “Desfazer limpeza” recupera a seleção anterior. Para repetir, marque dois itens diferentes, abra os <a href="/apps/guia-de-uso.html#salvar-conferencias">controles do checklist</a> e use a tecla Enter para desmarcar e depois desfazer. Confira o contador antes de baixar a versão que vai compartilhar.</p>
   <p>A ficha em branco tem download direto, inclusive com JavaScript desativado. O checklist gerado inclui as marcações do guia no momento do download. Depois de esclarecer uma dúvida, a equipe pode registrar a fonte e a data no <a href="/apps/relatorio-imovel/">Relatório do imóvel</a>.</p>
 </section>
+<section aria-labelledby="checklist-copia-anterior">
+  <h2 id="checklist-copia-anterior" tabindex="-1">O checklist baixado não muda junto com a tela</h2>
+  <p><strong>Melhoria da própria Praia Digital.</strong> O Guia de Uso continuava mostrando o aviso de arquivo preparado mesmo depois de trocar o roteiro da exportação. Agora, se você trocar o roteiro ou mudar uma marcação incluída no arquivo, o guia avisa que é preciso baixar uma nova cópia. Marcar um item de outro roteiro não muda o aviso da cópia salva.</p>
+  <p><strong>Como conferir:</strong> nos <a href="/apps/guia-de-uso.html#salvar-conferencias">controles para guardar o checklist</a>, escolha “Planejar uma compra” em “Roteiros para salvar” e use “Baixar checklist em texto”. Depois escolha “Comparar locações”. O guia avisa que a seleção mudou. Baixe novamente para guardar o roteiro de locação; o arquivo de compra que você já baixou não é alterado.</p>
+  <p>Testamos o percurso pelo teclado em três larguras de tela, com marcações fictícias. O guia não envia nem atualiza arquivos compartilhados.</p>
+</section>
 <section aria-labelledby="pauta-de-visita">
   <h2 id="pauta-de-visita">Da visita às perguntas para o proprietário</h2>
   <p>Em <time datetime="2026-11-30">30 de novembro de 2026</time>, o caminho a partir da página inicial passou a incluir este exercício pelo tema <a href="/temas/encontrar-imovel.html#imoveis">Encontrar um imóvel</a>. Abra o <a href="/blog/assistente-virtual-compradores-litoral-2026.html#exercicio-perfil-de-compra">exercício fictício de perfil de compra</a>: vaga coberta é uma preferência; a altura livre da entrada da garagem continua pendente até ser confirmada com o responsável.</p>
@@ -299,6 +323,11 @@
   <p>Para experimentar com dados fictícios, carregue o exemplo do relatório e abra a pauta. A identificação do exemplo acompanha o texto. Ao limpar o formulário, a pauta também é apagada. Para guardar uma cópia em papel, experimente imprimir o relatório com apenas uma pergunta preenchida. Em A4, o rodapé acompanha a pergunta na mesma folha. Relatórios mais longos podem ocupar várias páginas.</p>
   <p>Para guardar a revisão completa, use <a href="/apps/relatorio-imovel/#guardar-relatorio">Baixar relatório em texto</a>. O arquivo reúne os 17 campos, mantém as perguntas em aberto e identifica o exemplo fictício. Experimente alterar uma pergunta antes de baixar: a cópia deve refletir o texto atual. Confira os dados que deseja compartilhar e a data de referência registrada por quem preencheu. O horário da exportação indica quando o arquivo foi gerado. <a href="https://github.com/acarolmourad-commits/praia-digital/pull/344">Veja a implementação e a verificação do download</a>.</p>
   <p>Na verificação da pauta, a equipe preencheu uma pergunta fictícia sobre a vaga e um contato de teste. Ao acionar “Copiar pauta completa” pelo teclado, a cópia continha a pergunta e deixava de fora o contato. O <a href="https://github.com/acarolmourad-commits/praia-digital/blob/d8a01e83690ed4d53595c4c678b1b87d8505be16/tests/report-download-browser.cjs">teste público da cópia e da impressão</a> registra esse resultado. Para aplicar o mesmo cuidado a outros documentos, consulte <a href="/apps/guia-de-uso.html#qual-arquivo-guardar">qual arquivo guardar em cada etapa</a>.</p>
+</section>
+<section aria-labelledby="relatorio-voltar-da-previa">
+  <h2 id="relatorio-voltar-da-previa" tabindex="-1">Volte da prévia e continue de onde parou</h2>
+  <p>Exercício com dados fictícios no aplicativo da Praia Digital. Para reproduzir, <a href="/apps/relatorio-imovel/#evidencias-da-visita">abra os campos de evidências do Relatório do Imóvel</a>. Em “Pontos a confirmar”, escreva: <q>Confirmar se o interfone da entrada funciona.</q> Selecione “Ir para a prévia do relatório” e confira se a pergunta aparece.</p>
+  <p>No fim da prévia, escolha “Voltar ao preenchimento”. O foco retorna a “Preencha o relatório”, e a pergunta continua preenchida na mesma página. O atalho não aparece na impressão. Antes de fechar ou recarregar, <a href="/apps/relatorio-imovel/#guardar-relatorio">guarde uma cópia em texto ou PDF</a>: o preenchimento não é salvo automaticamente.</p>
 </section>
 <section aria-labelledby="marcacao-por-teclado">
   <h2 id="marcacao-por-teclado">Como identificar a vaga de garagem na lista de botões</h2>
@@ -315,6 +344,11 @@
 <h2 id="custos-e-parcelas">Onde registrar o ITBI e onde comparar as parcelas</h2>
 <p>Quem tem em mãos uma guia de ITBI e um orçamento de escritura pode <a href="/apps/?busca=ITBI#buscar-apps">buscar ITBI no catálogo</a>. O atalho leva a <a href="/apps/custo-de-compra/">Custos de Compra</a>. A ferramenta soma os valores que a pessoa informa para montar seu orçamento de fechamento.</p>
 <p>Ao <a href="/apps/?busca=SAC#buscar-apps">buscar SAC</a>, aparecem duas ferramentas. O <a href="/apps/calculadora-financiamento/">Simulador de Financiamento</a> compara as parcelas de SAC e Price com os mesmos dados. Em <a href="/apps/alugar-ou-comprar/">Alugar ou Comprar?</a>, a pessoa escolhe um dos sistemas para comparar o patrimônio ao fim do prazo com o de quem aluga e investe. Os três cartões descrevem a decisão que cada ferramenta ajuda a tomar.</p>
+</section>
+<section aria-labelledby="custos-renda-sem-perder-orcamento">
+<h2 id="custos-renda-sem-perder-orcamento" tabindex="-1">Dos custos de compra à renda sem perder o orçamento</h2>
+<p><strong>Exercício ilustrativo da Praia Digital, com dados fictícios.</strong> Na home, abra “Mais caminhos pelos aplicativos” e siga o atalho de custos de compra. Para começar por aqui, <a href="/apps/custo-de-compra/#valor">abra o campo inicial de Custos de Compra</a>. Depois de preencher o exemplo, use “estime a renda para financiar”, em “Continue seu planejamento”.</p>
+<p>O simulador de renda abre em outra aba com os próprios valores iniciais; o orçamento permanece aberto com o que foi preenchido. Os dados não são transferidos. Para conferir o mesmo cenário, repita as informações manualmente. O teste verifica o percurso por teclado, não aprovação de crédito nem resultado de cliente.</p>
 </section>
 <section aria-labelledby="atalho-resultado-unico">
 <h2 id="atalho-resultado-unico">Encontrar a calculadora pelo nome</h2>

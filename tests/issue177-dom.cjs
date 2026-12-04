@@ -39,7 +39,7 @@ function qrHarness(){
 }
 function catalogueHarness(query=''){
   const els={};
-  for(const id of ['lista-imoveis','search-status','busca','preco-label','limpar-busca','preco-filtro','quartos-filtro','cidade-filtro','tipo-filtro','categoria-filtro']) els[id]=new Element(id,/(cidade|tipo|categoria)-filtro/.test(id)?'SELECT':'INPUT');
+  for(const id of ['lista-imoveis','search-status','busca','preco-label','limpar-busca','preco-filtro','quartos-filtro','quartos-max-filtro','cidade-filtro','tipo-filtro','categoria-filtro']) els[id]=new Element(id,/(cidade|tipo|categoria)-filtro/.test(id)?'SELECT':'INPUT');
   let ready;
   const location={href:'https://praia.digital/imoveis.html'+query,search:query};
   const ctx={URL,URLSearchParams,Option:function(text,value){return {text,value};},location,history:{replaceState(_a,_b,u){location.href=String(u);location.search=u.search;},pushState(_a,_b,u){location.href=String(u);location.search=u.search;}},document:{getElementById:id=>els[id],addEventListener:(e,fn)=>{if(e==='DOMContentLoaded')ready=fn;}},window:{PDPropertySearch:search,addEventListener(){}},console};
@@ -98,6 +98,52 @@ test('suite queries display limitation and never present unverified matches, inc
   h.edit('comprar casa em Bertioga com 2 quartos até R$ 600 mil');
   assert.match(h.els['search-status'].textContent,/^1 imóvel/);
   h.els['limpar-busca'].fire('click');assert.match(h.els['lista-imoveis'].innerHTML,/property-card/);
+});
+test('maximum bedrooms survives homepage query, filter edits, URL restoration and budget changes',()=>{
+  const h=catalogueHarness('?finalidade=Venda&q=casa+em+Bertioga+at%C3%A9+2+quartos+at%C3%A9+R%24+2+milh%C3%B5es');
+  const max=h.els['quartos-max-filtro'];
+  const min=h.els['quartos-filtro'];
+  const grid=h.els['lista-imoveis'];
+  assert.equal(max.value,'2');assert.equal(min.value,'');
+  assert.match(grid.innerHTML,/casa-condominio-fechado-bertioga\.html/);
+  assert.doesNotMatch(grid.innerHTML,/[3-9] quartos ·/);
+  min.value='3';min.fire('change');
+  assert.match(h.els['search-status'].textContent,/Intervalo de quartos inválido/);
+  assert.doesNotMatch(grid.innerHTML,/property-card/);
+  min.value='';min.fire('change');
+  max.value='1';max.fire('change');
+  assert.match(h.els.busca.value,/até 1 quarto/);
+  assert.doesNotMatch(grid.innerHTML,/2 quartos ·/);
+  const query=new URL(h.ctx.location.href).search;
+  for(const value of ['-1','1.5','100']) {
+    max.value=value;max.fire('change');
+    assert.equal(new URL(h.ctx.location.href).search,query,value);
+  }
+  max.value='1e1';max.fire('change');
+  assert.equal(max.value,'10');
+  assert.equal(new URL(h.ctx.location.href).searchParams.get('quartos_max'),'10');
+  assert.equal(catalogueHarness(new URL(h.ctx.location.href).search).els['quartos-max-filtro'].value,'10');
+  const reopened=catalogueHarness(query);
+  assert.equal(reopened.els['quartos-max-filtro'].value,'1');
+  reopened.els['tipo-filtro'].value='Aluguel';reopened.els['tipo-filtro'].fire('change');
+  assert.equal(reopened.els['quartos-max-filtro'].value,'1');
+  assert.equal(reopened.els['preco-filtro'].value,'');
+  assert.match(reopened.els.busca.value,/até 1 quarto/);
+});
+test('catalogue contact copy matches email draft behavior and keeps the general CTA channel-neutral',()=>{
+  const page=read('imoveis.html');
+  const faq=page.split('<section id="faq"',2)[1].split('</section>',1)[0];
+  const answers=new Map([...faq.matchAll(/<summary[^>]*>([^<]+)<\/summary>\s*<p[^>]*>([^<]+)<\/p>/g)].map(m=>[m[1],m[2]]));
+  const schema=[...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).find(item=>item['@type']==='FAQPage');
+  for(const question of ['Como solicitar mais informações?','Como acompanhar meu contato?']){
+    const field=schema.mainEntity.find(item=>item.name===question);
+    assert.equal(field.acceptedAnswer.text,answers.get(question));
+  }
+  assert.match(answers.get('Como solicitar mais informações?'),/Consultar por e-mail.*abre um rascunho.*Para um contato geral, use o botão no fim da página/);
+  assert.doesNotMatch(answers.get('Como solicitar mais informações?'),/WhatsApp/i);
+  assert.match(answers.get('Como acompanhar meu contato?'),/mesma conversa.*Abrir o rascunho não envia/);
+  assert.match(page,/Consultar por e-mail”, o link abre um rascunho para comercial@praia\.digital/);
+  assert.match(page,/<a href="https:\/\/wa\.me\/[^"]+"[^>]*>Falar no WhatsApp agora<\/a>/);
 });
 test('catalogue and detail email drafts include title, price, URL and correct destination',()=>{
   const {ctx}=catalogueHarness();const p=ctx.catalogue.properties.find(p=>p.id===9);

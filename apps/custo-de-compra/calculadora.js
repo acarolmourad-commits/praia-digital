@@ -13,11 +13,30 @@
  if(typeof module==='object'&&module.exports)module.exports={calculate};
  if(!root.document)return;
  const get=id=>root.document.getElementById(id),ids=Object.keys(labels);
- function clear(){get('res').hidden=true;get('erro').hidden=true;get('erro').textContent='';ids.forEach(id=>get(id).removeAttribute('aria-invalid'));}
+ const errorId='erro';
+ let describedField;
+ function descriptions(field){return (field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);}
+ function clear(){
+  get('res').hidden=true;get(errorId).hidden=true;get(errorId).textContent='';
+  ids.forEach(id=>get(id).removeAttribute('aria-invalid'));
+  if(describedField){
+   const remaining=descriptions(describedField).filter(id=>id!==errorId);
+   if(remaining.length)describedField.setAttribute('aria-describedby',remaining.join(' '));
+   else describedField.removeAttribute('aria-describedby');
+   describedField=undefined;
+  }
+ }
  ids.forEach(id=>{get(id).addEventListener('input',clear);get(id).addEventListener('change',clear);});
  get('calcular').addEventListener('click',()=>{
   clear();const r=calculate(Object.fromEntries(ids.map(id=>[id,get(id).value])));
-  if(r.error){get('erro').textContent=r.error;get('erro').hidden=false;get(r.field).setAttribute('aria-invalid','true');get(r.field).focus();return;}
+  if(r.error){
+   get(errorId).textContent=r.error;get(errorId).hidden=false;
+   describedField=get(r.field);
+   describedField.setAttribute('aria-invalid','true');
+   describedField.setAttribute('aria-describedby',[...new Set([...descriptions(describedField),errorId])].join(' '));
+   describedField.focus();
+   return;
+  }
   get('total').textContent=r.total.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   get('pct').textContent=r.ratio.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
   get('res').hidden=false;

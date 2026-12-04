@@ -260,7 +260,7 @@
         "slug": "apartamento-indaia-88m2",
         "city": "Bertioga",
         "type": "Venda",
-        "price": "R$ 950.000",
+        "price": "R$ 850.000",
         "bedrooms": "2",
         "area": "88 m² úteis",
         "image": "https://praia.digital/assets/apartamento-indaia-88m2/IMG_0142.jpeg",
@@ -270,9 +270,10 @@
                 "2 vagas",
                 "100% mobiliado",
                 "Vista para o mar",
-                "Lazer no condomínio"
+                "Lazer no condomínio",
+                "Preço à vista"
         ],
-        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 950.000. Fotos reais e cenários ilustrativos."
+        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 850.000,00 à vista. Fotos reais e cenários ilustrativos."
 },
       {
         "id": 12,
@@ -374,7 +375,7 @@
 
   const search = window.PDPropertySearch;
   let state;
-  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', preco_max:'preco-filtro'};
+  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', quartos_max:'quartos-max-filtro', preco_max:'preco-filtro'};
   const {budgetUnit,withoutBudget}=search || {};
   function initFilters() {
     const citySelect=document.getElementById('cidade-filtro');
@@ -396,6 +397,11 @@
     if(state.unsupportedSuites) {
       document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">A busca por suítes ainda não está disponível. Retire esse requisito da busca para consultar os anúncios por quartos e confirme as suítes com a equipe.</p>';
       document.getElementById('search-status').textContent='Quantidade de suítes não verificada. Nenhum anúncio foi selecionado como correspondente a esse requisito.';
+      return;
+    }
+    if(state.quartos && state.quartos_max !== '' && Number(state.quartos) > Number(state.quartos_max)) {
+      document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">O mínimo de quartos não pode ser maior que o máximo. Ajuste um dos filtros.</p>';
+      document.getElementById('search-status').textContent='Intervalo de quartos inválido.';
       return;
     }
     if(state.preco_max && !state.finalidade) {
@@ -467,7 +473,14 @@
         }
         // A manual selector choice supersedes purpose words in the old query.
         if(key==='finalidade') state.q=state.q.replace(/\b(?:comprar|compra|venda|alugar|aluguel|loca[cç][aã]o)\b/gi,' ').replace(/\s+/g,' ').trim();
-        state[key]=this.value; updateControls(); saveSearch(true);
+        let value=this.value;
+        if(key==='quartos_max' && value!=='') {
+          const numeric=Number(value);
+          if(!Number.isInteger(numeric) || numeric<0 || numeric>99) return;
+          value=String(numeric); // Normalize valid number-input forms (e.g. 1e1).
+        }
+        if(key==='quartos_max') state.q=search.updateMaximumBedroomsQuery(state.q,value);
+        state[key]=value; updateControls(); saveSearch(true);
         if(unitChanged) document.getElementById('search-status').textContent+=' Orçamento limpo: informe o valor para a nova finalidade.';
       });
       document.getElementById('limpar-busca').addEventListener('click',function(){ state={q:'',...search.parse('')}; updateControls(); saveSearch(true); input.focus(); });

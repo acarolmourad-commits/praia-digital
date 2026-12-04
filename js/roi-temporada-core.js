@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const rules = {
-    valor: { label: 'Valor do imóvel', min: 0, exclusive: true },
+    valor: { label: 'Valor do imóvel', min: 0.01 },
     adr: { label: 'Diária média', min: 0 },
     ocup: { label: 'Ocupação', min: 0, max: 100 },
     noites: { label: 'Noites disponíveis', min: 0, max: 365, integer: true },

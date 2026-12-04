@@ -4,6 +4,29 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..'),built=process.env.CITY_PREVIEW_ROOT;
 const data=require('../data/city-guides.json'),output=path.join(root,'.audit/city-guides/browser');
 const origin='https://praia.digital',mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+async function worksLinkByKeyboard(page, slug, javaScriptEnabled) {
+ const clause=page.getByRole('navigation',{name:'Nesta página',exact:true}).getByRole('link',{name:'Referências locais',exact:true});
+ const works=page.locator('#visita').getByRole('link',{name:'Obras e desvios na SP-055 (Concessionária Novo Litoral)',exact:true});
+ const official='https://novolitoral.com.br/obras/';
+ assert.equal(await works.getAttribute('href'),official);
+ await clause.focus();
+ await Promise.all([page.waitForURL(url=>url.hash==='#visita'),page.keyboard.press('Enter')]);
+ await page.keyboard.press('Tab');
+ assert(await works.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')),slug+': next Tab reaches the CNL link');
+ assert(await works.evaluate(el=>[...el.getClientRects()].every(rect=>{
+  const point=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+  return rect.width>0 && rect.height>0 && !!point && el.contains(point);
+ })),slug+': focused external link is not obscured');
+ // Intercept the target: validate navigation without sending a request outside the test.
+ await page.route(official,route=>route.fulfill({status:204}),{times:1});
+ const [response]=await Promise.all([
+  page.waitForResponse(res=>res.url()===official && res.request().isNavigationRequest()),
+  page.keyboard.press('Enter')
+ ]);
+ assert.equal(response.request().method(),'GET');
+ assert.equal(response.request().frame(),page.mainFrame());
+ console.log(`${page.viewportSize().width}px: ${slug} → referência oficial de obras da SP-055 por teclado (JS ${javaScriptEnabled})`);
+}
 (async()=>{
  fs.mkdirSync(output,{recursive:true});
  console.log('Launching offline city guide browser checks');
@@ -33,6 +56,7 @@ const origin='https://praia.digital',mime={'.html':'text/html; charset=utf-8','.
     page.keyboard.press('Enter')
    ]);
    assert.equal(new URL(page.url()).hash,'#conteudo');
+   if(data.sp055WorksReference.citySlugs.includes(c.slug)) await worksLinkByKeyboard(page,c.slug,true);
    await page.locator('summary').first().click();assert(await page.locator('details').first().getAttribute('open')!==null);
    if(['bertioga','cubatao','iguape','ilha-comprida'].includes(c.slug)){
     await page.evaluate(()=>scrollTo(0,0));
@@ -139,7 +163,12 @@ const origin='https://praia.digital',mime={'.html':'text/html; charset=utf-8','.
  });
  console.log('Checking city guides without JavaScript');
  const page=await ctx.newPage();page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(30000);await page.goto(origin+'/cidades/');assert.equal(await page.locator('.city-card').count(),16);
- await page.goto(origin+'/cidades/bertioga.html');assert.equal(await page.locator('h1').count(),1);assert(await page.locator('#fontes').isVisible());await ctx.close();
+ await page.goto(origin+'/cidades/bertioga.html');assert.equal(await page.locator('h1').count(),1);assert(await page.locator('#fontes').isVisible());
+ for(const slug of data.sp055WorksReference.citySlugs){
+  await page.goto(origin+`/cidades/${slug}.html`);
+  await worksLinkByKeyboard(page,slug,false);
+ }
+ await ctx.close();
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({results,noJavaScript:true},null,2));console.log(`${results.length} city/viewport flows and no-JavaScript guides passed.`);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
