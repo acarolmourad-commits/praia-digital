@@ -2458,6 +2458,33 @@ async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
   console.log(`${width}px: home → guia separa entrada e custos em dois apps (JS ${activeJs})`);
 }
 
+async function openPurchaseCostsFromPlanner(page) {
+  const sourceUrl = page.url();
+  const group = page.locator('section[aria-labelledby="comparar-aportes"]');
+  const target = '/apps/custo-de-compra/';
+  const link = group.getByRole('link', {name:'Custos de compra (abre em nova aba)', exact:true});
+  assert.equal(await group.locator('a[href="' + target + '"]').count(), 1);
+  assert.equal(await link.getAttribute('href'), target);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await link.locator('xpath=..').innerText(), /Nenhum valor é transferido/);
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el => el === document.activeElement), 'native order reaches Costs from the planner');
+  const [costs] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await costs.waitForURL(origin + target);
+    await costs.locator('h1#pd-app-title').waitFor({state:'visible'});
+    assert.equal(new URL(costs.url()).search, '', 'no query transfer');
+    assert(await costs.evaluate(() => window.opener === null));
+    for (const id of ['valor', 'itbi', 'escritura', 'registro', 'banco', 'outros']) {
+      assert.equal(await costs.locator('#' + id).inputValue(), '', 'cost fields start empty: ' + id);
+    }
+    assert(await costs.locator('#res').isHidden());
+  } finally { await costs.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), sourceUrl);
+}
+
 async function downPaymentResultFocus(page, width) {
   await page.goto(origin + '/apps/guia-de-uso.html#comprar');
   const path = '/apps/planejador-entrada/';
@@ -2489,6 +2516,16 @@ async function downPaymentResultFocus(page, width) {
   await assertVisibleFocus();
   assert.equal(await result.locator('#tempo').textContent(), '15 mês(es)');
   await noOverflow(page, 'down-payment result ' + width);
+  const fieldValues = () => page.locator('#form-entrada input').evaluateAll(fields => fields.map(field => field.value));
+  const formBeforeCosts = await fieldValues();
+  assert.deepEqual(formBeforeCosts, ['450000','20','15000','5000','0'], 'only the monthly contribution changed');
+  const rowsBeforeCosts = await result.locator('td').allTextContents();
+  await openPurchaseCostsFromPlanner(page);
+  assert.deepEqual(await fieldValues(), formBeforeCosts);
+  assert(await result.isVisible());
+  assert.deepEqual(await result.locator('td').allTextContents(), rowsBeforeCosts);
+  assert.equal(await result.locator('#tempo').textContent(), '15 mês(es)');
+  console.log(`${width}px: Planejador 30→15 preservado ao abrir Custos vazio por teclado`);
   await aporte.fill('');
   await aporte.press('Enter');
   assert.equal(await result.count(), 0);
@@ -2517,6 +2554,11 @@ async function downPaymentWithoutJs(page) {
   assert.equal(page.url(), url);
   assert.equal(await aporte.inputValue(), '5000');
   assert(await page.locator('#res').isHidden());
+  await page.locator('#comparar-aportes').focus();
+  await openPurchaseCostsFromPlanner(page);
+  assert.equal(await aporte.inputValue(), '5000');
+  assert(await page.locator('#res').isHidden());
+  console.log('Planejador sem JS: Custos abre vazio e conserva o campo original');
 }
 
 async function bedsTriageFromHome(page, width) {
