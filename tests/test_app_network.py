@@ -126,8 +126,13 @@ class NetworkTests(unittest.TestCase):
         self.assertIn('Mantenha os horários combinados enquanto a equipe verifica uma alternativa.', example)
         for href in ('/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas',
                      '/anfitrioes/central-stays.html#msg-checkin',
-                     '/apps/relatorio-imovel/#pauta-de-retorno'):
+                     '/apps/relatorio-imovel/#pending'):
+            path, fragment = href.split('#')
+            target = ROOT / path.lstrip('/')
+            if path.endswith('/'):
+                target /= 'index.html'
             self.assertEqual(Page(example).links.count(href), 1, href)
+            self.assertEqual(Page(target.read_text(encoding='utf-8')).ids.count(fragment), 1, href)
 
     def test_home_has_single_journeys_section(self):
         text=(ROOT/'temas/aplicativos.html').read_text();page=Page(text)
