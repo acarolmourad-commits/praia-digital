@@ -109,6 +109,31 @@ class TopicNavigation(unittest.TestCase):
                     self.assertIn(unquote(url.fragment),{x.get('id') for _,x in Tags(dest.read_text()).tags},a.get('href'))
 
 class IllustrativeCases(unittest.TestCase):
+    def test_availability_technical_case_uses_canonical_tools_and_an_illustrative_scenario(self):
+        index = (ROOT/'cases.html').read_text(encoding='utf-8')
+        start = '<section id="disponibilidade-temporada"'
+        self.assertEqual(index.count(start), 1)
+        self.assertLess(index.index(start), index.index('id="cenarios-ilustrativos"'))
+        card = index.split(start, 1)[1].split('</section>', 1)[0]
+        self.assertIn('aria-labelledby="disponibilidade-temporada-titulo"', card)
+        self.assertIn('<h2 id="disponibilidade-temporada-titulo">', card)
+        self.assertIn('Caso técnico da própria Praia Digital', card)
+        self.assertIn('50% de ocupação hipotética', card)
+        self.assertIn('365 noites disponíveis resultam em 182,5 noites ocupadas estimadas; com 200 noites disponíveis, são 100', card)
+        self.assertIn('não mede demanda, ocupação real ou rentabilidade de clientes', card)
+        self.assertNotIn('R$', card)
+        links = re.findall(r'href="(/[^"]+)"', card)
+        self.assertEqual(links, [
+            '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html',
+            '/apps/simulador-roi-temporada/',
+        ])
+        for href in links:
+            file = ROOT / href.lstrip('/')
+            html = (file/'index.html' if file.is_dir() else file).read_text(encoding='utf-8')
+            canonical = [attrs['href'] for tag, attrs in Tags(html).tags
+                         if tag == 'link' and attrs.get('rel') == 'canonical']
+            self.assertEqual(canonical, ['https://praia.digital' + href])
+        self.assertNotIn('github.com/', card)
     def test_cases_page_jump_links_focus_each_group_heading(self):
         page = (ROOT / 'cases.html').read_text(encoding='utf-8')
         navigation = page.split('<nav class="cases-jumps" aria-label="Nesta página">', 1)[1].split('</nav>', 1)[0]
