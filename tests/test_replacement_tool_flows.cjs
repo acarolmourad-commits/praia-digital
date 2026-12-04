@@ -48,7 +48,7 @@ async function main() {
   chat.context.sendChat();
   assert.equal(chat.nodes.get('chatInput').value, '');
   assert.match(chat.nodes.get('chatWindow').children.at(-2).innerHTML, /&lt;img/);
-  assert.match(chat.nodes.get('chatWindow').children.at(-1).innerHTML, /atendimento personalizado/);
+  assert.match(chat.nodes.get('chatWindow').children.at(-1).innerHTML, /comercial@praia\.digital/);
   chat.context.sendQuick('Ver oportunidades');
   assert.match(chat.nodes.get('chatWindow').children.at(-1).innerHTML, /imoveis\.html/);
 
@@ -93,7 +93,7 @@ async function main() {
   assert.match(season.nodes.get('seasonResult').innerHTML, /copyText\(window\.__seasonText\)/);
   season.set({pPreco:200,pAlta:450,pOcupacao:70,pDespesa:600}); season.context.runSeason('pricing');
   assert.match(season.context.__seasonText, /Receita mensal estimada: R\$ 6\.825/);
-  assert.match(season.context.__seasonText, /Lucro estimado\/mês: R\$ 6\.225/);
+  assert.match(season.context.__seasonText, /Saldo antes de tributos e custos não informados: R\$ 6\.225/);
   assert.doesNotMatch(season.context.__seasonText, /Yield estimado/);
   season.set({pOcupacao:101}); season.context.runSeason('pricing');
   assert.match(season.context.__seasonText, /ocupação entre 0% e 100%/);
@@ -114,10 +114,10 @@ async function main() {
   }
   season.set({pPreco:200,pAlta:450,pOcupacao:100,pDespesa:600}); season.context.runSeason('pricing');
   assert.match(season.context.__seasonText, /Receita mensal estimada: R\$ 9\.750/);
-  assert.match(season.context.__seasonText, /Lucro estimado\/mês: R\$ 9\.150/);
+  assert.match(season.context.__seasonText, /Saldo antes de tributos e custos não informados: R\$ 9\.150/);
   season.set({pOcupacao:0}); season.context.runSeason('pricing');
   assert.match(season.context.__seasonText, /Receita mensal estimada: R\$ 0/);
-  assert.match(season.context.__seasonText, /Lucro estimado\/mês: R\$ -600/);
+  assert.match(season.context.__seasonText, /Saldo antes de tributos e custos não informados: R\$ -600/);
   season.set({pPreco:200.5,pAlta:450.5,pOcupacao:50.5,pDespesa:0}); season.context.runSeason('pricing');
   assert.match(season.context.__seasonText, /Ocupação alvo: 50\.5%/);
   assert.match(season.context.__seasonText, /Receita mensal estimada: R\$ 4\.931/);
@@ -140,20 +140,10 @@ async function main() {
   }
   const automation = loadTool('automacao-imobiliarias.html');
   assert.equal(automation.nodes.has('y'), false, 'Removed footer year must be optional');
-  let prevented = false;
-  const event = {preventDefault() { prevented = true; }};
-  await automation.nodes.get('automacaoLeadForm').listeners.submit(event);
-  assert.equal(prevented, true);
-  assert.equal(automation.context.location.href, '');
-  assert.match(automation.nodes.get('automacaoFeedback').textContent, /Preencha todos os campos/);
-  automation.set({automacaoNome:'Carol & Cia',automacaoImob:'Praia Digital',automacaoCidade:'Santos',automacaoFone:'11999990000'});
-  await automation.nodes.get('automacaoLeadForm').listeners.submit(event);
-  const draft = new URL(automation.context.location.href);
-  assert.equal(draft.protocol, 'mailto:');
-  assert.equal(draft.pathname, 'comercial@praia.digital');
-  assert.match(draft.searchParams.get('body'), /Nome: Carol & Cia\nImobiliária: Praia Digital/);
-  assert.match(automation.nodes.get('automacaoFeedback').textContent, /Rascunho preparado/);
-  assert.match(automation.nodes.get('automacaoFeedback').textContent, /nenhum interesse foi registrado automaticamente/);
+  const automationHtml = fs.readFileSync(path.join(__dirname, '..', 'automacao-imobiliarias.html'), 'utf8');
+  assert(!automation.nodes.has('automacaoLeadForm'), 'Current page intentionally uses a direct email draft, not the retired form');
+  assert.match(automationHtml, /href="mailto:comercial@praia\.digital\?subject=/);
+  assert.equal(automation.context.location.href, '', 'Loading the page must not initiate contact');
   console.log('PASS: five replacement tools and automation inquiry prepare valid drafts without sending.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

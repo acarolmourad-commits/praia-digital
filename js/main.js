@@ -1,9 +1,8 @@
-/* Litoral Prime Imóveis — dataset inicial + busca + CTA WhatsApp */
+/* Litoral Prime Imóveis — dataset inicial + busca + contato por e-mail */
 (function () {
-  const WHATSAPP_NUMBER = '5511954346288';
 
-  function waLink(message) {
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message || '')}`;
+  function contactEmailLink(message) {
+    return `mailto:comercial@praia.digital?subject=Consulta%20sobre%20im%C3%B3vel&body=${encodeURIComponent(message || '')}`;
   }
 
   const detailUrl = (p) => p.slug.startsWith('../')
@@ -15,23 +14,186 @@
       <meta itemprop="name" content="${escapeHtml(p.title)}">
       ${p.image ? `<div class="property-media"><img src="${p.image}" alt="${escapeHtml(p.title)}" loading="lazy" itemprop="image"></div>` : ''}
       <div class="property-info">
-        <h3 class="property-title" itemprop="name">${escapeHtml(p.title)} ${p.score ? `<span style="margin-left:8px;font-size:12px;color:#64748b">#${p.score}</span>` : ''}</h3>
+        <h3 class="property-title" itemprop="name">${escapeHtml(p.title)}</h3>
         <p class="property-meta">${escapeHtml(p.locationLabel || p.city)} · ${escapeHtml(p.type)}</p>
         <p class="property-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
           <meta itemprop="priceCurrency" content="BRL">
           <meta itemprop="price" content="${priceNumber(p.price)}">
-          <link itemprop="availability" href="https://schema.org/InStock">
+          ${p.availabilityUnconfirmed ? '' : '<link itemprop="availability" href="https://schema.org/InStock">'}
           <span>${escapeHtml(p.price)}</span>
         </p>
         <p class="property-meta">${p.bedrooms != null && p.bedrooms !== '' ? `${escapeHtml(p.bedrooms)} quartos · ` : ''}${escapeHtml(p.area)}</p>
         <p class="property-meta">${escapeHtml((p.tags||[]).join(', '))}</p>
-        <a class="btn-whatsapp" href="${waLink(`Olá! Tenho interesse no imóvel: ${escapeHtml(p.title)} — ${escapeHtml(p.locationLabel || p.city)}. Pode me enviar mais detalhes?`)}" target="_blank" rel="noopener">Conversar no WhatsApp</a>
+        ${p.detailsOnly ? '' : (p.contactEmail ? `<a class="btn-secondary" href="mailto:${escapeHtml(p.contactEmail)}?subject=${encodeURIComponent('Interesse: ' + p.title)}">Consultar por e-mail</a>` : `<a class="btn-whatsapp" href="${contactEmailLink(`Olá! Tenho interesse no imóvel: ${p.title} — ${p.price} — ${p.locationLabel || p.city}. ${new URL(detailUrl(p), 'https://praia.digital/').href} Pode me enviar mais detalhes?`)}" target="_blank" rel="noopener">Consultar por e-mail</a>`)}
         <a class="btn-secondary" href="${detailUrl(p)}">Ver detalhes</a>
       </div>
     </article>
   `;
   
   const properties = [
+{
+  "id": 24,
+  "title": "Apartamento mobiliado de 65 m² na Chácara Vista Linda, Bertioga",
+  "slug": "apartamento-chacara-vista-linda-65m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Chácara Vista Linda",
+  "type": "Venda",
+  "price": "R$ 298.000",
+  "bedrooms": "2",
+  "area": "65 m² de área útil",
+  "image": "https://praia.digital/assets/apartamento-chacara-vista-linda-65m2/01.webp",
+  "tags": [
+    "Mobiliado",
+    "Sacada",
+    "1 vaga"
+  ],
+  "description": "Apartamento mobiliado à venda por R$ 298.000 na Chácara Vista Linda, em Bertioga. São 65 m² de área útil, dois quartos, um banheiro, uma vaga e sacada.",
+  "contactEmail": "comercial@praia.digital",
+  "availabilityUnconfirmed": true
+},
+{
+  "id": 23,
+  "title": "Apartamento de 77 m² na Vista Linda com sacada e vista para o mar",
+  "slug": "apartamento-vista-linda-77m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Vista Linda",
+  "type": "Venda",
+  "price": "R$ 425.000",
+  "bedrooms": "2",
+  "area": "77 m²",
+  "image": "https://praia.digital/assets/apartamento-vista-linda-77m2/01-vista-mar.webp",
+  "tags": [
+    "Porteira fechada",
+    "Condomínio frente mar",
+    "Sacada com vista para o mar",
+    "1 vaga fixa",
+    "Aceita financiamento bancário"
+  ],
+  "description": "Apartamento de 77 m² à venda por R$ 425.000 na Vista Linda, em Bertioga. Dois quartos, sacada com vista para o mar e uma vaga fixa. Venda com os móveis incluídos. Aceita financiamento bancário.",
+  "contactEmail": "comercial@praia.digital"
+},
+{
+  "id": 22,
+  "title": "Apartamento de 2 dormitórios no Vicente de Carvalho II (SAOC)",
+  "slug": "apartamento-vicente-carvalho-ii-saoc-45m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Vicente de Carvalho II (SAOC)",
+  "type": "Venda",
+  "price": "R$ 235.000",
+  "bedrooms": "2",
+  "area": "45 m² de área útil",
+  "image": "https://praia.digital/assets/apartamento-vicente-carvalho-ii-saoc-45m2/01-ambiente-duas-janelas.webp",
+  "tags": [
+    "2 dormitórios",
+    "1 banheiro",
+    "Sala integrada à cozinha",
+    "Sem financiamento bancário"
+  ],
+  "description": "Apartamento à venda por R$ 235.000 no Vicente de Carvalho II (SAOC), em Bertioga. 45 m² de área útil, 2 dormitórios, 1 banheiro e sala integrada à cozinha. Não aceita financiamento bancário.",
+  "availabilityUnconfirmed": true,
+  "detailsOnly": true
+},
+{
+  "id": 21,
+  "title": "Casa tipo sobrado com 2 dormitórios no Indaiá",
+  "slug": "sobrado-indaia-94m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Indaiá",
+  "type": "Venda",
+  "price": "R$ 1.500.000",
+  "bedrooms": "2",
+  "area": "94,36 m² construídos",
+  "image": "https://praia.digital/assets/sobrado-indaia-94m2/01-varanda-terrea-jardim.webp",
+  "tags": [
+    "Sobrado",
+    "1 banheiro e 1 lavabo",
+    "Varanda com churrasqueira",
+    "Quintal"
+  ],
+  "description": "Sobrado à venda em Indaiá, Bertioga, por R$ 1.500.000. São 2 dormitórios, 94,36 m² construídos, 92,96 m² de terreno e varanda com churrasqueira.",
+  "availabilityUnconfirmed": true
+},
+{
+  "id": 20,
+  "title": "Casa com edícula no Indaiá: 7 quartos e 5 suítes",
+  "slug": "duas-casas-indaia-432m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Jardim Indaiá",
+  "type": "Venda",
+  "price": "R$ 1.250.000",
+  "bedrooms": "7",
+  "area": "432 m² de terreno · 307,91 m² cadastrados de construção",
+  "image": "https://praia.digital/assets/duas-casas-indaia-432m2/01.webp",
+  "tags": [
+    "Uma única residência",
+    "5 suítes",
+    "Terreno 12 × 36 m",
+    "Cerca de 450 m da praia",
+    "Aceita financiamento"
+  ],
+  "description": "Uma única residência, com casa térrea na frente e edícula ao fundo, sem entradas independentes nem separação de água e energia. 7 quartos e 5 suítes no total. Jardim Indaiá, lado praia da Av. Anchieta. R$ 1.250.000.",
+  "contactEmail": "comercial@praia.digital"
+},
+{
+  "id": 19,
+  "title": "Residencial com 4 kitnets e edícula a 50 m da praia",
+  "slug": "residencial-4-kitnets-864m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Indaiá",
+  "type": "Venda",
+  "price": "R$ 2.000.000",
+  "bedrooms": "",
+  "area": "864 m² de terreno",
+  "image": "https://praia.digital/assets/residencial-4-kitnets-864m2/01.webp",
+  "tags": [
+    "4 kitnets",
+    "4 vagas cobertas",
+    "Edícula com varanda",
+    "50 m da praia"
+  ],
+  "description": "Residencial com 4 kitnets com banheiros independentes, 4 vagas cobertas e edícula ao fundo com varanda coberta. Dois terrenos somando 864 m², a cerca de 50 m da praia. R$ 2.000.000."
+},
+{
+  "id": 18,
+  "title": "Casa térrea com 3 dormitórios no Rio da Praia",
+  "slug": "casa-rio-da-praia-100m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Jardim Rio da Praia",
+  "type": "Venda",
+  "price": "R$ 690.000",
+  "bedrooms": "3",
+  "area": "100 m² construídos",
+  "image": "https://praia.digital/assets/casa-rio-da-praia-100m2/01.webp",
+  "tags": [
+    "Casa térrea",
+    "1 suíte",
+    "2 vagas",
+    "Terreno 196 m²",
+    "Aceita financiamento"
+  ],
+  "description": "Casa térrea no Jardim Rio da Praia, Bertioga: 100 m² construídos, terreno de 196 m², 3 dormitórios, sendo 1 suíte, e 2 vagas. R$ 690.000. Aceita financiamento."
+},
+{
+  "id": 17,
+  "title": "Casa sobrado no Maitinga com piscina e edícula",
+  "slug": "sobrado-maitinga-217m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Maitinga",
+  "type": "Venda",
+  "price": "R$ 900.000",
+  "bedrooms": "5",
+  "area": "217 m² construídos",
+  "image": "https://praia.digital/assets/sobrado-maitinga-217m2/IMG_0360.webp",
+  "tags": [
+    "Maitinga",
+    "3 suítes",
+    "3 vagas",
+    "Piscina",
+    "Terreno 240 m²",
+    "Aceita financiamento"
+  ],
+  "description": "Sobrado no Maitinga, Bertioga, a aproximadamente 200 m da praia: 217 m² construídos, terreno de 240 m², 5 quartos, 3 suítes e 3 vagas. R$ 900.000. Aceita financiamento."
+},
 {
         "id": 16,
         "title": "Apartamento mobiliado na Vista Linda com sacada e vista para o mar",
@@ -98,7 +260,7 @@
         "slug": "apartamento-indaia-88m2",
         "city": "Bertioga",
         "type": "Venda",
-        "price": "R$ 950.000",
+        "price": "R$ 850.000",
         "bedrooms": "2",
         "area": "88 m² úteis",
         "image": "https://praia.digital/assets/apartamento-indaia-88m2/IMG_0142.jpeg",
@@ -108,9 +270,10 @@
                 "2 vagas",
                 "100% mobiliado",
                 "Vista para o mar",
-                "Lazer no condomínio"
+                "Lazer no condomínio",
+                "Preço à vista"
         ],
-        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 950.000. Fotos reais e cenários ilustrativos."
+        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 850.000,00 à vista. Fotos reais e cenários ilustrativos."
 },
       {
         "id": 12,
@@ -169,7 +332,7 @@
 
       {
         "id": 9,
-        "title": "Casa em condomínio fechado - Bertioga",
+        "title": "Casa com 2 quartos em condomínio fechado em Bertioga",
         "slug": "../casa-condominio-fechado-bertioga",
         "city": "Bertioga",
         "type": "Venda",
@@ -178,8 +341,8 @@
         "area": "105m²",
         "score": 95,
         "image": "https://praia.digital/img/bertioga-casa-fachada-externa.webp",
-        "tags": ["100m da praia", "Piscina", "Sauna", "Academia"],
-        "description": "Casa em condomínio fechado a 100m da praia, com piscina, sauna e academia. Imóvel real cadastrado na Praia Digital."
+        "tags": ["Cerca de 100 m da praia", "Piscina compartilhada", "Sauna", "Academia", "Sala de jogos", "2 banheiros", "1 vaga"],
+        "description": "Casa em condomínio fechado em Bertioga: área informada de 105 m², 2 quartos, 2 banheiros e 1 vaga. Piscina, sauna, academia e sala de jogos para uso compartilhado. Condomínio informado: R$ 710/mês, com água e internet inclusas. IPTU informado: R$ 105/mês. Consulte disponibilidade, medidas, valores e condições."
       }
     ];
 
@@ -212,7 +375,7 @@
 
   const search = window.PDPropertySearch;
   let state;
-  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', preco_max:'preco-filtro'};
+  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', quartos_max:'quartos-max-filtro', preco_max:'preco-filtro'};
   const {budgetUnit,withoutBudget}=search || {};
   function initFilters() {
     const citySelect=document.getElementById('cidade-filtro');
@@ -231,6 +394,16 @@
     document.getElementById('preco-label').textContent=state.finalidade==='Aluguel' ? 'Aluguel máximo (R$/mês)' : state.finalidade ? 'Preço de compra máximo (R$)' : 'Orçamento máximo (escolha a finalidade)';
   }
   function showResults() {
+    if(state.unsupportedSuites) {
+      document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">A busca por suítes ainda não está disponível. Retire esse requisito da busca para consultar os anúncios por quartos e confirme as suítes com a equipe.</p>';
+      document.getElementById('search-status').textContent='Quantidade de suítes não verificada. Nenhum anúncio foi selecionado como correspondente a esse requisito.';
+      return;
+    }
+    if(state.quartos && state.quartos_max !== '' && Number(state.quartos) > Number(state.quartos_max)) {
+      document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">O mínimo de quartos não pode ser maior que o máximo. Ajuste um dos filtros.</p>';
+      document.getElementById('search-status').textContent='Intervalo de quartos inválido.';
+      return;
+    }
     if(state.preco_max && !state.finalidade) {
       document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">Escolha comprar ou alugar para aplicar o orçamento informado.</p>';
       document.getElementById('search-status').textContent='Finalidade pendente: preço de compra e aluguel mensal não são comparáveis.';
@@ -300,7 +473,14 @@
         }
         // A manual selector choice supersedes purpose words in the old query.
         if(key==='finalidade') state.q=state.q.replace(/\b(?:comprar|compra|venda|alugar|aluguel|loca[cç][aã]o)\b/gi,' ').replace(/\s+/g,' ').trim();
-        state[key]=this.value; updateControls(); saveSearch(true);
+        let value=this.value;
+        if(key==='quartos_max' && value!=='') {
+          const numeric=Number(value);
+          if(!Number.isInteger(numeric) || numeric<0 || numeric>99) return;
+          value=String(numeric); // Normalize valid number-input forms (e.g. 1e1).
+        }
+        if(key==='quartos_max') state.q=search.updateMaximumBedroomsQuery(state.q,value);
+        state[key]=value; updateControls(); saveSearch(true);
         if(unitChanged) document.getElementById('search-status').textContent+=' Orçamento limpo: informe o valor para a nova finalidade.';
       });
       document.getElementById('limpar-busca').addEventListener('click',function(){ state={q:'',...search.parse('')}; updateControls(); saveSearch(true); input.focus(); });

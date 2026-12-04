@@ -129,18 +129,13 @@ check('investor: recovers after invalid input with a fractional positive price',
 // Exercise the inline onsubmit itself, with the HTML entity decoding a browser
 // performs. No analytics scripts or network APIs are invoked by this fixture.
 const seasonHTML = fs.readFileSync(path.join(__dirname, '..', 'ferramentas-gratuitas/imobiliarias/analise-retorno-temporada-litoral.html'), 'utf8');
-const seasonCode = seasonHTML.match(/\bonsubmit="([^"]+)"/)[1]
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const seasonScript = new vm.Script(`(function(event) { ${seasonCode} })`);
-const seasonFields = { diaria: { value: '' }, dias: { value: '' }, taxa: { value: '' } };
-const seasonResult = { style: {}, textContent: '' };
-const seasonContext = vm.createContext({
-  document: {
-    getElementById(id) { return seasonFields[id]; },
-    querySelector(selector) { assert.equal(selector, '.result'); return seasonResult; },
-  },
-});
-const seasonHandler = seasonScript.runInContext(seasonContext);
+const seasonCode = [...seasonHTML.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(code=>code.includes("getElementById('temporada')"));
+const seasonScript = new vm.Script(seasonCode);
+const seasonFields = { diaria: { value: '' }, dias: { value: '' }, taxa: { value: '' }, calcular: {disabled:true} };
+const seasonResult = { style: {}, textContent: '' };let seasonHandler;
+seasonFields.temporada={addEventListener(event,fn){assert.equal(event,'submit');seasonHandler=fn;}};
+const seasonContext = vm.createContext({document:{getElementById(id){return seasonFields[id];},querySelector(selector){assert.equal(selector,'.result');return seasonResult;}}});
+seasonScript.runInContext(seasonContext);assert.equal(seasonFields.calcular.disabled,false);
 function calculateSeason(values) {
   for (const [id, value] of Object.entries(values)) seasonFields[id].value = String(value);
   let prevented = false;

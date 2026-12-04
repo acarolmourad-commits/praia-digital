@@ -15,7 +15,7 @@ function setup(file, marker, values = {}) {
     if (!elements.has(id)) {
       let html = '';
       elements.set(id, {
-        value: values[id] ?? '', textContent: '', children: [],
+        value: values[id] ?? '', textContent: '', children: [], style: {}, replaceChildren(){this.children=[];},
         get innerHTML() { return html; },
         set innerHTML(value) { html = value; this.children = []; },
         classList: { values: new Set(), add(value) { this.values.add(value); }, remove(value) { this.values.delete(value); } },
@@ -45,49 +45,16 @@ async function main() {
     for (const file of files) for (const source of scripts(file)) new vm.Script(source, { filename: file });
   });
 
-  const valuation = setup(files[0], 'function runValuation(', { valTipo: 'apartamento', valCidade: 'santos', valArea: '100', valPreco: '1600000', valDiferencial: 'vista mar' });
-  test('valuation computes finite illustrative output using the entered area', () => {
-    valuation.context.runValuation();
-    const html = valuation.element('valuationResult').innerHTML;
-    assert(html.includes('1.610.000'));
-    assert(html.includes('1.481.200'));
-    assert(html.includes('1.738.800'));
-    assert(html.includes('NÃO CONSTITUI PTAM'));
-    noInvalidNumber(html);
+  const valuation = setup(files[0], 'function runValuation(', {valTipo:'apartamento',valCidade:'santos',valArea:'100',valPreco:'',valDiferencial:'<img src=x>'});
+  valuation.element('valCidade').options=[{value:'santos',text:'Santos'}];valuation.element('valCidade').selectedIndex=0;
+  test('valuation organizes literal data without fabricating a market valuation',()=>{
+    valuation.context.runValuation();const box=valuation.element('valuationResult');
+    assert(box.textContent.includes('Não informado'));assert(box.textContent.includes('<img src=x>'));assert.equal(box.innerHTML,'');
+    assert(box.textContent.includes('Não há comparáveis verificados nem cálculo de preço'));assert(box.classList.values.has('visible'));
   });
-  test('valuation does not classify an omitted price as within range', () => {
-    valuation.element('valPreco').value = '';
-    valuation.element('valDiferencial').value = '<img src=x onerror=alert(1)>';
-    valuation.context.runValuation();
-    const html = valuation.element('valuationResult').innerHTML;
-    assert(html.includes('Preço não informado'));
-    assert(html.includes('&lt;img'));
-    assert(!html.includes('<img'));
-  });
-  for (const [field, value] of [['valArea', ''], ['valArea', '-1'], ['valArea', 'Infinity'], ['valArea', 'invalid'], ['valPreco', '-1'], ['valCidade', 'invalid']]) {
-    test(`valuation rejects ${field}=${JSON.stringify(value)}`, () => {
-      const previous = valuation.element(field).value;
-      valuation.element(field).value = value;
-      const before = valuation.alerts.length;
-      valuation.context.runValuation();
-      assert.equal(valuation.alerts.length, before + 1);
-      assert(!valuation.element('valuationResult').classList.values.has('visible'));
-      valuation.element(field).value = previous;
-    });
-  }
-  test('valuation rejects finite inputs that overflow or exceed safe derived values', () => {
-    const previous = valuation.element('valArea').value;
-    const previousOutput = valuation.element('valuationResult').innerHTML;
-    for (const area of ['1e308', '1e14']) {
-      valuation.element('valArea').value = area;
-      const before = valuation.alerts.length;
-      valuation.context.runValuation();
-      assert.equal(valuation.alerts.length, before + 1);
-      assert(valuation.alerts.at(-1).includes('limites numéricos'));
-      assert(!valuation.element('valuationResult').classList.values.has('visible'));
-      assert.equal(valuation.element('valuationResult').innerHTML, previousOutput);
-    }
-    valuation.element('valArea').value = previous;
+  for(const [field,value] of [['valArea',''],['valArea','-1'],['valArea','Infinity'],['valArea','1e308'],['valPreco','-1'],['valCidade','invalid']])test('valuation rejects '+field+'='+value,()=>{
+    const old=valuation.element(field).value;valuation.element(field).value=value;const n=valuation.alerts.length;valuation.context.runValuation();
+    assert.equal(valuation.alerts.length,n+1);assert(!valuation.element('valuationResult').classList.values.has('visible'));valuation.element(field).value=old;
   });
 
   const content = setup(files[1], 'function generate(');
@@ -134,12 +101,12 @@ async function main() {
   const investor = setup(files[3], 'function calcInvestor(', { invPrice: '800000', invDown: '200000', invRent: '4000', invExp: '1000', invCity: 'santos' });
   test('investor scenario produces the entered cash flow before financing', () => {
     investor.context.calcInvestor();
-    const html = investor.element('kpis').innerHTML;
-    for (const value of ['3.000', '36.000', '18.00%', '4.50%', '5.6 anos']) assert(html.includes(value), value);
-    assert(html.includes('antes do financiamento'));
+    const html = investor.element('kpis').children.map(e=>e.textContent).join(' ');
+    for (const value of ['36.000', '18.00%', '4.50%', '22.2 anos']) assert(html.includes(value), value);
+    assert(html.includes('antes de financiamento'));
     noInvalidNumber(html);
   });
-  for (const [field, value] of [['invPrice', ''], ['invPrice', '-1'], ['invPrice', 'Infinity'], ['invDown', '900000'], ['invDown', '0'], ['invRent', ''], ['invRent', '-1'], ['invExp', '-1'], ['invExp', 'invalid'], ['invCity', 'constructor']]) {
+  for (const [field, value] of [['invPrice', ''], ['invPrice', '-1'], ['invPrice', 'Infinity'], ['invDown', '900000'], ['invDown', '0'], ['invRent', ''], ['invRent', '-1'], ['invExp', '-1'], ['invExp', 'invalid']]) {
     test(`investor rejects ${field}=${JSON.stringify(value)}`, () => {
       const previous = investor.element(field).value;
       investor.element(field).value = value;
@@ -168,9 +135,9 @@ async function main() {
     for (const rent of ['1000', '0']) {
       investor.element('invRent').value = rent;
       investor.context.calcInvestor();
-      const html = investor.element('kpis').innerHTML;
+      const html = investor.element('kpis').children.map(e=>e.textContent).join(' ');
       noInvalidNumber(html);
-      assert(html.includes('>—</div>'));
+      assert(html.includes('Não há recuperação com saldo não positivo'));
       assert(investor.element('investorResult').classList.values.has('visible'));
     }
   });

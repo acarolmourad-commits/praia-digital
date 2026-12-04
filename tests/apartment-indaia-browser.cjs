@@ -8,12 +8,16 @@ for(const width of [390,1440]){
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto('https://praia.digital/imoveis/apartamento-indaia-88m2.html');
  assert.equal(await page.locator('h1').count(),1);
+ assert.match(await page.locator('.hero .price').innerText(),/850\.000,00 à vista/);
+ assert.equal(await page.locator('#price').inputValue(),'850000');
+ assert.match(await page.locator('#rental-results').innerText(),/4,22/);
+ assert.match(await page.locator('#value-results').innerText(),/985\.382,96/);
  assert.match(await page.locator('#rental-results').innerText(),/65.700/);assert.match(await page.locator('#rental-results').innerText(),/35.835/);
  await page.locator('#occupancy').fill('0');assert.match(await page.locator('#rental-results').innerText(),/13.440/);assert.match(await page.locator('#rental-results').innerText(),/Não há retorno/);
  await page.locator('#occupancy').fill('101');assert.ok((await page.locator('#rental-error').innerText()).length>0);assert.equal(await page.locator('#rental-results').innerText(),'');
  await page.locator('#occupancy').fill('30');await page.locator('#rental-form button').click();await page.locator('#rental-form button').click();assert.match(await page.locator('#rental-results').innerText(),/35.835/);
- await page.locator('#price').fill('1000000');assert.match(await page.locator('#value-results').innerText(),/1.159.274/);await page.locator('#price').fill('950000');
- await page.locator('#rate').fill('-3');assert.match(await page.locator('#value-results').innerText(),/815.797/);await page.locator('#rate').fill('3');
+ await page.locator('#price').fill('1000000');assert.match(await page.locator('#value-results').innerText(),/1.159.274/);await page.locator('#price').fill('850000');
+ await page.locator('#rate').fill('-3');assert.match(await page.locator('#value-results').innerText(),/729.923/);await page.locator('#rate').fill('3');
  for(const img of await page.locator('img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
  assert.equal(await page.locator('img').count(),29);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.locator('.faq summary').first().click();assert.equal(await page.locator('.faq details').first().getAttribute('open'),'');await page.locator('.faq summary').first().click();
