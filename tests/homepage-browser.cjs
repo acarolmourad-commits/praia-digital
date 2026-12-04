@@ -1918,6 +1918,27 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     }
     assert.equal(gross, 3200);
   }
+  const reportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  const reportLink = page.getByRole('link', {name:'Abra Evidências e encaminhamento no Relatório do imóvel (abre em nova aba)',exact:true});
+  assert.equal(await page.locator('a[href="' + reportPath + '"]').count(), 1);
+  assert.equal(await reportLink.getAttribute('href'), reportPath);
+  assert.equal(await reportLink.getAttribute('target'), '_blank');
+  assert.equal(await reportLink.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await reportLink.locator('xpath=..').innerText(), /fonte e a data.*Pontos a confirmar.*nenhum dado é transferido/s);
+  const before = await page.locator('#noites').inputValue();
+  const [report] = await Promise.all([page.waitForEvent('popup'), reportLink.press('Enter')]);
+  try {
+    await report.waitForURL(origin + reportPath);
+    const fields = report.locator('fieldset#evidencias-da-visita:target');
+    await fields.getByText('Evidências e encaminhamento',{exact:true}).waitFor({state:'visible'});
+    for (const name of ['Fontes e datas de confirmação', 'Pontos a confirmar']) {
+      assert.equal(await fields.getByLabel(name,{exact:true}).inputValue(), '', 'no values passed from the comparison');
+    }
+    assert.equal(page.url(), origin + rentalPath);
+    assert.equal(await page.locator('#noites').inputValue(), before);
+    if (activeJs) assert.equal(amount(await page.locator('#bt').innerText()), 3000, 'comparison result preserved');
+    else assert(await page.locator('#res').isHidden());
+  } finally { await report.close(); }
   const adrPath = '/apps/simulador-roi-temporada/#adr';
   const adrLink = page.getByRole('link', {name:'campo Diária média — ADR no Simulador de ROI',exact:true});
   const method = page.getByRole('heading', {name:'Limitações e próximos passos',exact:true}).locator('xpath=..');
