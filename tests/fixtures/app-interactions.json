@@ -320,9 +320,9 @@
       "<button type=\"reset\" class=\"button secondary\">",
       "<textarea id=\"accommodation-text\" rows=\"12\" readonly>",
       "<button id=\"accommodation-copy\" type=\"button\" class=\"button secondary\">",
-      "<textarea id=\"accommodation-pending\" rows=\"5\" readonly>",
+      "<textarea id=\"accommodation-pending\" rows=\"5\" readonly aria-describedby=\"accommodation-pending-help\">",
       "<button id=\"accommodation-first-pending\" type=\"button\" class=\"button secondary\">",
-      "<button id=\"accommodation-copy-pending\" type=\"button\" class=\"button secondary\">"
+      "<button id=\"accommodation-copy-pending\" type=\"button\" class=\"button secondary\" aria-describedby=\"accommodation-pending-help\">"
     ]
   },
   "apps/relatorio-imovel/index.html": {
