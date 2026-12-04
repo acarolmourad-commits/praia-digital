@@ -7,8 +7,8 @@ const root = path.resolve(__dirname, '..');
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const file of ['index.html', 'cidades/bertioga.html']) {
-      for (const width of [375, 768, 1080, 1280]) {
+    for (const file of ['index.html', 'cidades/bertioga.html', 'apps/index.html']) {
+      for (const width of file === 'apps/index.html' ? [320] : [320, 375, 768, 1080, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
         await page.route('**/*', route => route.abort());
         await page.setContent(fs.readFileSync(path.join(process.env.NAV_PREVIEW_ROOT || root, file), 'utf8'));
@@ -67,6 +67,39 @@ const root = path.resolve(__dirname, '..');
           assert.equal(await header.locator('.pd-site-label').first().getAttribute('aria-expanded'), 'true');
           await page.locator('main').click({ position: { x: 5, y: 100 } });
           assert.equal(await header.locator('.pd-site-label').first().getAttribute('aria-expanded'), 'false');
+        }
+        if (width === 320) {
+          const label = menu.locator('.pd-site-label').first();
+          const link = menu.locator('.pd-site-submenu').first().locator('a').first();
+          const search = header.locator('.pd-site-search');
+          await toggle.focus();
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('Tab');
+          assert(await label.evaluate(el => el === document.activeElement));
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('Tab');
+          assert(await link.evaluate(el => el === document.activeElement));
+          await page.setViewportSize({width:320,height:700});
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+          assert.equal(await label.getAttribute('aria-expanded'), 'true');
+          assert(await link.isVisible());
+          assert(await link.evaluate(el => el === document.activeElement));
+          await page.setViewportSize({width:1280,height:700});
+          await page.waitForFunction(() => document.activeElement === document.querySelector('.pd-site-label') &&
+            document.querySelector('.pd-site-label').getAttribute('aria-expanded') === 'false');
+          assert(await label.isVisible());
+          await page.setViewportSize({width:320,height:700});
+          await page.waitForFunction(() => document.activeElement === document.querySelector('.pd-site-toggle'));
+          assert(await toggle.isVisible());
+          assert.equal(await menu.isVisible(), false);
+          await search.focus();
+          await page.setViewportSize({width:1280,height:700});
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          assert(await search.evaluate(el => el === document.activeElement), 'visible Search keeps focus');
+          await page.setViewportSize({width:320,height:900});
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          assert(await search.evaluate(el => el === document.activeElement), 'visible Search keeps focus returning to mobile');
         }
         const bounds = await header.boundingBox();
         assert(bounds.width <= width, 'header overflows viewport');

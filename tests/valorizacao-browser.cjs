@@ -1,3 +1,4 @@
+const {checkAppLinkTargets} = require('./check-app-link-targets.cjs');
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..');
@@ -15,9 +16,22 @@ await page.locator('#taxa').fill('-100');assert.equal(await page.locator('#cenar
 for(const [id,value] of [['taxa','-200'],['cdi','-200'],['anos','1.5'],['valor','0'],['anos','51']]){const old=await page.locator('#'+id).inputValue();await page.locator('#'+id).fill(value);await click();assert(await page.locator('#res').isHidden());assert(await page.locator('#erro').isVisible());await page.locator('#'+id).fill(old);await click();}
 await page.locator('#cdi').fill('-100');await click();assert((await page.locator('#dica').textContent()).includes('mesmo valor'));
 await page.locator('#cenario').selectOption('0');await page.locator('#cdi').fill('0');await click();await click();assert((await page.locator('#dica').textContent()).includes('mesmo valor'));assert(!/NaN|Infinity/.test(await page.locator('#res').innerText()));
+const annualized=page.getByRole('heading',{level:3,name:'Quanto um imóvel valoriza por ano?'});
+assert.equal(await annualized.count(),1);
+assert(await annualized.isVisible());
+assert.equal(await annualized.getAttribute('id'),'quanto-um-imovel-valoriza-por-ano');
+const formulaCard=annualized.locator('..');
+assert.match(await formulaCard.innerText(),/hipótese escolhida por você, não uma previsão\./);
+assert.match(await formulaCard.innerText(),/21% no período, equivalente a 10% ao ano/);
+await page.locator('#valor').fill('300000');
+await page.locator('#taxa').fill('10');
+await page.locator('#anos').fill('2');
+await click();
+assert.match(await page.locator('#vfImo').innerText(),/363\.000,00/);
+assert.match(await page.locator('#gImo').innerText(),/63\.000,00/);
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
 const body=await page.locator('body').innerText();for(const text of ['15,2%','Médio litoral','13,5%','Faixa típica','Regra prática:','maior valorização 12m'])assert(!body.includes(text));
-const links=await page.locator('a[href^="/"]').evaluateAll(es=>es.map(e=>e.getAttribute('href').split('#')[0]));for(const l of links){let p=path.join(root,l);if(l.endsWith('/'))p=path.join(p,'index.html');assert(fs.existsSync(p),l);}
+await checkAppLinkTargets(page, root);
 await page.close();
 }await browser.close();console.log('PASS valorizacao desktop/mobile, negative/zero rates, tie, presets, invalid/stale results and links');
 })().catch(e=>{console.error(e);process.exit(1)});

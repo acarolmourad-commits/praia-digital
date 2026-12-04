@@ -53,7 +53,7 @@ class Indaia84(unittest.TestCase):
         self.assertEqual(canonicals, [URL])
         for phrase in ['84 m²', 'R$ 960.000', '2 quartos', '1 suíte', '2 vagas', 'vista parcial para o mar', 'quadra do mar', 'Condomínio e IPTU não informados']:
             self.assertIn(phrase, self.text)
-        for phrase in ['IMG_0207', 'IMG_0208', 'IMG_0209', 'libfile_', 'frente-mar', 'pé na areia', '100% mobiliado', '88 m²', '950.000', '5º andar', 'Aceita financiamento']:
+        for phrase in ['IMG_0207', 'IMG_0208', 'IMG_0209', 'libfile_', 'frente-mar', 'pé na areia', '100% mobiliado', '88 m²', '850.000', '950.000', '5º andar', 'Aceita financiamento']:
             self.assertNotIn(phrase, self.text)
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', self.text, re.S)[1])['@graph']
         apartment = next(x for x in graph if x['@type'] == 'Apartment')
@@ -107,7 +107,7 @@ class Indaia84(unittest.TestCase):
         self.assertEqual(len(new), 1)
         self.assertEqual((new[0]['id'], new[0]['price'], new[0]['area']), (14, 'R$ 960.000', '84 m² úteis'))
         old = next(p for p in records if p['id'] == 13)
-        self.assertEqual((old['slug'], old['price'], old['area']), ('apartamento-indaia-88m2', 'R$ 950.000', '88 m² úteis'))
+        self.assertEqual((old['slug'], old['price'], old['area']), ('apartamento-indaia-88m2', 'R$ 850.000', '88 m² úteis'))
         self.assertTrue((ROOT/'imoveis/apartamento-indaia-88m2.html').is_file())
         self.assertEqual((ROOT/'sitemap.xml').read_text().count(URL), 1)
         self.assertIn('js/main.js?v=', (ROOT/'imoveis.html').read_text())
