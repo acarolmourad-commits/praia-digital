@@ -97,8 +97,17 @@ async function appreciationHandoff(page, width, activeJs = true) {
 }
 
 async function acquisitionCostsToIncome(page, width, activeJs = true) {
-  const source = '/apps/custo-de-compra/';
-  await page.goto(origin + source);
+  const source = '/apps/custo-de-compra/#valor';
+  await page.goto(origin + '/');
+  const routes = page.locator('details.home-app-more');
+  assert.equal(await routes.getAttribute('open'), null);
+  await routes.locator('summary').press('Enter');
+  const purchase = routes.locator('ul[aria-labelledby="home-paths-compra"]');
+  const costs = purchase.getByRole('link', {name:'Some os custos de compra informados',exact:true});
+  assert.match(await costs.locator('xpath=..').innerText(), /estimar a renda em outra aba, sem perder o orçamento preenchido/);
+  await noOverflow(page, `home → custos e renda ${width}px`);
+  await followTopicWithKeyboard(page, costs, source, `home → orçamento de compra ${width}px`);
+  await page.locator('#valor:target').waitFor({state:'visible'});
   const sample = {valor:'700000', itbi:'14000', escritura:'0', registro:'0', banco:'0', outros:'0'};
   for (const [id, value] of Object.entries(sample)) await page.locator('#' + id).fill(value);
   const result = page.locator('#res');
