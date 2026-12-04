@@ -1886,7 +1886,11 @@ async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
   await noOverflow(page, 'custos de compra separados ' + width);
   const plannerPath = '/apps/planejador-entrada/#pd-app-title';
   const plannerLink = page.locator('main').getByRole('link', {name:'planejador de entrada',exact:true});
-  assert.match(await plannerLink.locator('xpath=..').innerText(), /Soma dos custos informados.*Saldo já reservado para a entrada.*Nenhum valor é transferido/s);
+  assert.match(await plannerLink.locator('xpath=..').innerText(), /Soma dos custos informados.*Saldo já reservado para a entrada.*não some os custos ao percentual de entrada/s);
+  const planningCard = page.locator('main .card').filter({has: page.getByRole('heading', {name:'Continue seu planejamento',exact:true})});
+  const noTransferNote = planningCard.locator('p').filter({hasText:'Nenhum valor é transferido entre as ferramentas.'});
+  assert.equal(await noTransferNote.count(), 1, 'the planning card has one shared no-transfer notice');
+  assert(await noTransferNote.isVisible());
   const referencePrice = '500000', saved = 30000;
   let closingCosts;
   const money = value => Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
