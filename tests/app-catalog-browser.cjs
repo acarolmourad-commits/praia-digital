@@ -44,6 +44,50 @@ try{for(const width of [360,768,1280]){
   if(width===360) await page.setViewportSize({width:320,height:900});
   await assertSplitGroupCase(page);
   if(width===360) await page.setViewportSize({width,height:900});
+  const checklistResumePath='/apps/checklist-vistoria/#retomar-vistoria';
+  const preparationPath='/apps/?objetivo=preparar#grupo-preparar';
+  const assertChecklistResume=async tab=>{
+    const group=tab.getByRole('region',{name:'Preparar e revisar anúncios',exact:true});
+    const guide=group.getByRole('link',{name:'Roteiro para preparar e revisar um anúncio',exact:true});
+    const link=group.getByRole('link',{name:'abra o progresso para retomar a vistoria',exact:true});
+    assert.equal(await guide.getAttribute('href'),'/apps/guia-de-uso.html#anunciar');
+    assert.equal(await group.locator('a.card[href="/apps/checklist-vistoria/"]').count(),1);
+    assert.equal(await tab.locator('a[href="'+checklistResumePath+'"]').count(),1);
+    assert.match(await link.locator('..').innerText(),/Se este navegador guardou suas marcações/);
+    await guide.focus();
+    await tab.keyboard.press('Tab');
+    assert.ok(await link.evaluate(a=>a===document.activeElement));
+    await tab.keyboard.press('Enter');
+    await tab.waitForURL(origin+checklistResumePath);
+    const heading=tab.locator('#retomar-vistoria:target:focus');
+    await heading.waitFor({state:'visible'});
+    assert.equal(await heading.innerText(),'Progresso do registro');
+    const measure=()=>heading.evaluate(el=>{
+      const r=el.getBoundingClientRect(),h=document.querySelector('.pd-site-header');
+      return {top:r.top,bottom:r.bottom,header:h&&['fixed','sticky'].includes(getComputedStyle(h).position)?h.getBoundingClientRect().bottom:0,viewport:innerHeight};
+    });
+    const visible=v=>v.top>=Math.max(0,v.header)-2&&v.bottom<=v.viewport;
+    let bounds=await measure();
+    for(let i=0;i<20&&!visible(bounds);i++){
+      await new Promise(resolve=>setTimeout(resolve,50)); bounds=await measure();
+    }
+    assert.ok(visible(bounds),'A âncora de progresso deve ficar legível: '+JSON.stringify(bounds));
+  };
+  if(width===360) await page.setViewportSize({width:320,height:900});
+  await page.goto(origin+'/apps/checklist-vistoria/');
+  await page.locator('#vistoria-0_0-ok').press('Enter');
+  assert.equal(await page.locator('#vistoria-0_0-ok').getAttribute('aria-pressed'),'true');
+  await page.goto(origin+preparationPath);
+  assert.equal(await page.locator('#app-goal').inputValue(),'grupo-preparar');
+  await assertChecklistResume(page);
+  assert.equal(await page.locator('#vistoria-0_0-ok').getAttribute('aria-pressed'),'true');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('#visit-next:focus').getAttribute('href'),'#vistoria-0_1-ok');
+  await page.keyboard.press('Enter');
+  await page.waitForURL(origin+'/apps/checklist-vistoria/#vistoria-0_1-ok');
+  assert.equal(await page.locator('#vistoria-0_1-ok:target:focus').count(),1);
+  await page.evaluate(()=>localStorage.removeItem('pd-vistoria-v1')); // Only the synthetic test scenario.
+  if(width===360) await page.setViewportSize({width,height:900});
   const confirmSeasonPath='/apps/guia-de-uso.html#temporada-a-confirmar';
   const assertSeasonRoute=async page=>{
     const group=page.getByRole('region',{name:'Comparar cenários',exact:true});
@@ -896,6 +940,12 @@ try{for(const width of [360,768,1280]){
   await plain.waitForURL(origin+'/apps/#grupo-comparar');
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
   await assertSeasonRoute(plain);
+  await plain.goto(origin+'/apps/');
+  await plain.locator('#objetivos-apps a[href="#grupo-preparar"]').press('Enter');
+  await plain.waitForURL(origin+'/apps/#grupo-preparar');
+  await assertChecklistResume(plain);
+  assert.ok(await plain.locator('#visit-startup').isVisible());
+  assert.ok(await plain.locator('#visit-next').isHidden());
   await plain.goto(origin+roiPath);
   assert.ok(await plain.getByRole('button',{name:'Calcular rentabilidade',exact:true}).isDisabled());
   const roiNoScript=plain.locator('main noscript p');
