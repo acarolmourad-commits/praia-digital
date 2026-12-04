@@ -298,6 +298,15 @@
   }
   openLinkedAgenda();
   window.addEventListener('hashchange', openLinkedAgenda);
+  form.querySelector('a[href="#pauta-de-retorno"]').addEventListener('click', event => {
+    // A same-fragment navigation does not trigger hashchange after the panel is closed.
+    if (window.location.hash !== '#pauta-de-retorno' || event.defaultPrevented ||
+        event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    agendaPanel.open = true;
+    agendaPanel.querySelector('summary').focus({preventScroll:true});
+    agendaPanel.scrollIntoView({block:'start'});
+  });
   document.getElementById('startup-status').hidden = true;
 })();
 </script>
