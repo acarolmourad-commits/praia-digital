@@ -1115,6 +1115,50 @@ async function retiredListingFromHome(page, width, activeJs = true) {
     await text.waitFor({state:'visible'});
     assert.equal(await text.getAttribute('readonly'),'');
     assert((await text.inputValue()).includes(fictional));
+    const panel = page.locator('#pauta-de-retorno:target');
+    const summary = panel.locator('summary');
+    const option = panel.getByRole('checkbox', {name:'Mostrar apenas os pontos a confirmar',exact:true});
+    const fields = page.locator('#evidencias-da-visita');
+    const reportLink = fields.getByRole('link',{name:'Conferir a pauta de retorno',exact:true});
+    const source = fields.getByLabel('Fontes e datas de confirmação',{exact:true});
+    const note = 'Fonte inteiramente fictícia: captura de demonstração.';
+    await source.fill(note);
+    await option.check();
+    await summary.press('Enter');
+    assert.equal(await panel.evaluate(node => node.open), false);
+    await fields.getByLabel('Pontos a confirmar',{exact:true}).fill(fictional + ' Registrar a data.');
+    const snapshot = await reportLink.evaluate(link => {
+      const observed = [];
+      const spy = event => { observed.push(event.defaultPrevented); event.preventDefault(); };
+      document.addEventListener('click', spy);
+      try {
+        for (const modifier of ['altKey','ctrlKey','metaKey','shiftKey']) {
+          link.dispatchEvent(new MouseEvent('click', {bubbles:true,cancelable:true,button:0,[modifier]:true}));
+        }
+      } finally { document.removeEventListener('click', spy); }
+      return observed;
+    });
+    assert.deepEqual(snapshot, [false, false, false, false], 'modified clicks retain browser defaults');
+    assert.equal(await panel.evaluate(node => node.open), false);
+    const current = page.url();
+    const historyBefore = await page.evaluate(() => history.length);
+    await reportLink.press('Enter');
+    assert.equal(await panel.evaluate(node => node.open), true);
+    assert(await summary.evaluate(node => node === document.activeElement));
+    await page.waitForFunction(() => {
+      const target = document.querySelector('#pauta-de-retorno summary').getBoundingClientRect();
+      const sticky = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+      return target.top >= sticky - 1 && target.bottom <= innerHeight;
+    });
+    assert.equal(page.url(), current);
+    assert.equal(await page.evaluate(() => history.length), historyBefore);
+    assert.equal(await option.isChecked(), true);
+    assert.equal(await source.inputValue(), note);
+    assert.match(await text.inputValue(), /Registrar a data\./);
+    assert.doesNotMatch(await text.inputValue(), /Fonte inteiramente fictícia/);
+    await page.keyboard.press('Tab');
+    assert(await panel.getByRole('link',{name:'Voltar aos campos de fontes e pendências',exact:true}).evaluate(node => node === document.activeElement));
+    console.log(`${width}px: voltar à pauta no mesmo hash reabre o painel sem perder foco, filtro ou campos`);
   } else {
     assert.equal(await pending.isEnabled(),false);
   }
