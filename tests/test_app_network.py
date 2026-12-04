@@ -112,6 +112,23 @@ class NetworkTests(unittest.TestCase):
         self.assertIn('Copiar pauta completa', report)
         self.assertIn('Copiar pauta completa', example)
 
+    def test_same_day_turnover_keeps_late_checkout_pending(self):
+        cases = (ROOT / 'cases/rede-aplicativos-praia-digital.html').read_text(encoding='utf-8')
+        slug = 'troca-e-mensagem-de-chegada'
+        self.assertEqual(Page(cases).ids.count(slug), 1)
+        example = cases.split(f'id="{slug}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Pedido de saída tardia no mesmo exemplo fictício', example)
+        self.assertIn('às 13h em vez de 11h', example)
+        self.assertIn('próxima chegada está combinada para as 15h', example)
+        self.assertIn('faltam 60 minutos', example)
+        self.assertEqual((15 - 13) * 60 - 3 * 60, -60)
+        self.assertIn('Pedido de saída às 13h recebido; ainda não confirmado', example)
+        self.assertIn('Mantenha os horários combinados enquanto a equipe verifica uma alternativa.', example)
+        for href in ('/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas',
+                     '/anfitrioes/central-stays.html#msg-checkin',
+                     '/apps/relatorio-imovel/#pauta-de-retorno'):
+            self.assertEqual(Page(example).links.count(href), 1, href)
+
     def test_home_has_single_journeys_section(self):
         text=(ROOT/'temas/aplicativos.html').read_text();page=Page(text)
         self.assertEqual(page.ids.count('jornadas-apps'),1)
