@@ -19,7 +19,7 @@
     return query.replace(maximumBedrooms, () => {
       if (replaced || maximum === '') return ' ';
       replaced = true;
-      return 'até ' + maximum + ' quartos';
+      return 'até ' + maximum + (Number(maximum) === 1 ? ' quarto' : ' quartos');
     }).replace(/\s+/g, ' ').trim();
   }
   function parse(query) {
