@@ -836,10 +836,20 @@ async function keyHandoffToReport(page, width, activeJs = true) {
     };
   });
   try {
-    const source = origin + '/apps/checklist-vistoria/#entrega-das-chaves';
-    await checklist.goto(source);
+    const handoverPath = '/apps/checklist-vistoria/#entrega-das-chaves';
+    const source = origin + handoverPath;
+    await checklist.goto(origin + '/');
+    const more = checklist.locator('details.home-app-more');
+    assert.equal(await more.getAttribute('open'), null);
+    await more.locator('summary').press('Enter');
+    const steps = more.locator('ul[aria-labelledby="home-paths-checklist"]');
+    assert.equal(await steps.getByRole('link', {name:'Salve o checklist do seu roteiro em texto ou PDF', exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#salvar-conferencias');
+    const handover = steps.getByRole('link', {name:'compare a vistoria de entrada com a de saída', exact:true});
+    await noOverflow(checklist, `home → entrega das chaves ${width}px`);
+    await followTopicWithKeyboard(checklist, handover, handoverPath, `home → entrega das chaves ${width}px`);
     const heading = checklist.locator('#entrega-das-chaves:target');
     await heading.waitFor({state:'visible'});
+    assert(await heading.evaluate(el => el === document.activeElement));
     const section = heading.locator('xpath=..');
     const mark = checklist.locator('#groups').getByRole('button', {name:/Problema Vagas de garagem conforme anúncio/});
     const status = checklist.locator('#storage-status');
@@ -1670,11 +1680,16 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 5, 6, 1][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 5, 6, 2][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
   }
+  const checklistGroup = more.getByRole('list', {name:'Cópias do checklist',exact:true});
+  assert.deepEqual(await checklistGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/apps/guia-de-uso.html#salvar-conferencias',
+    '/apps/checklist-vistoria/#entrega-das-chaves',
+  ]);
   const purchaseGroup = more.getByRole('list', {name:'Orçamento e escolha do imóvel',exact:true});
   assert.deepEqual(await purchaseGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/custo-de-compra/#valor',
