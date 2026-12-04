@@ -1,0 +1,244 @@
+/* Homepage only. The compact topic pages keep their own existing styles. */
+.portal-home {
+  --ink: #102b38;
+  --ink2: #41565d;
+  --sea: #006d66;
+  --sea-d: #004e49;
+  --line: #d6e1dc;
+  --sand: #eff3ef;
+  --bg: #f5f7f5;
+  --home-white: #fff;
+  --home-mint: #b5efda;
+  background: var(--bg);
+}
+
+.portal-home .wrap { max-width: 1250px; }
+.portal-home :focus-visible { outline: 3px solid #0b7669; outline-offset: 4px; }
+.portal-home :is(.hero,footer) :focus-visible { outline-color: var(--home-mint); }
+.portal-home .home-search-panel :focus-visible { outline-color: #0b7669; }
+/* Keep the established high-contrast keyboard cue on the seasonal spotlight. */
+.portal-home #especial-black-friday :focus-visible { outline-color: #ac6500; }
+
+.portal-home .hero {
+  padding: clamp(2rem, 4.2vw, 3.8rem) 0 clamp(1.45rem, 3.5vw, 2.7rem);
+  background: radial-gradient(ellipse at 86% -10%, #244854, transparent 65%), var(--ink);
+}
+
+.portal-home .home-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.36fr) minmax(0, .75fr);
+  align-items: center;
+  gap: clamp(1rem, 4.5vw, 4rem);
+}
+.portal-home .eyebrow, .portal-home .kicker {
+  font-size: .77rem;
+  font-weight: 760;
+  letter-spacing: .095em;
+}
+.portal-home .eyebrow { color: var(--home-mint); }
+.portal-home .eyebrow::before, .portal-home .kicker::before {
+  content: "";
+  display: inline-block;
+  width: 1.25rem;
+  height: 2px;
+  margin-inline-end: .55rem;
+  vertical-align: .26em;
+  background: currentColor;
+}
+.portal-home .hero h1 {
+  max-width: 19ch;
+  font-size: clamp(2.5rem, 5.1vw, 4.35rem);
+  line-height: 1.03;
+  letter-spacing: -.052em;
+  text-wrap: balance;
+}
+.portal-home .hero .sub {
+  max-width: 53ch;
+  margin-top: 1rem;
+  color: #dbe9e9;
+  font-size: clamp(1rem, 1.65vw, 1.18rem);
+}
+.portal-home .home-hero-visual { position: relative; }
+.portal-home .home-hero-visual p { margin-top: .42rem; color: #b7cfce; font-size: .76rem; text-align: right; }
+.portal-home .home-coastline {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 20px #0b212a55);
+}
+
+.portal-home .home-search-panel {
+  margin-top: clamp(1.2rem, 2.6vw, 1.9rem);
+  padding: clamp(.9rem, 2vw, 1.25rem);
+  background: var(--home-white);
+  color: var(--ink);
+  border: 1px solid #c8d9d2;
+  border-radius: 1rem;
+  box-shadow: 0 12px 32px #081d2752;
+}
+.portal-home .home-search-title { margin-bottom: .7rem; font-weight: 760; }
+.portal-home .search {
+  max-width: none;
+  margin-top: 0;
+  padding: 0;
+  grid-template-columns: minmax(9rem, .7fr) minmax(0, 2.35fr) minmax(9rem, auto);
+  gap: .7rem;
+}
+.portal-home .search label { font-weight: 700; }
+.portal-home .search select,
+.portal-home .search input {
+  border-color: #718c86;
+  border-radius: .55rem;
+  min-height: 48px;
+  font-weight: 450;
+}
+.portal-home .search input::placeholder { color: #5a6870; }
+.portal-home .search-hint { max-width: none; color: var(--ink2); line-height: 1.45; }
+.portal-home .search-hint:not(:empty) { margin-top: .55rem; }
+.portal-home #home-search-status:not(:empty) { color: var(--sea-d); font-weight: 650; }
+.portal-home .btn { min-height: 48px; border-radius: .55rem; }
+.portal-home .hero .topic-jump {
+  margin-top: .55rem;
+  color: var(--home-mint);
+  font-size: .95rem;
+  font-weight: 680;
+}
+.portal-home .topic-jump::after {
+  content: "";
+  width: .43em;
+  height: .43em;
+  margin-left: .48rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-.1em);
+}
+
+.portal-home main > section { padding-block: clamp(2.4rem, 5vw, 4.4rem); }
+.portal-home #temas { padding-block-start: clamp(2.2rem, 4.3vw, 3.6rem); }
+.portal-home h2 {
+  font-size: clamp(1.6rem, 3.25vw, 2.65rem);
+  line-height: 1.12;
+  letter-spacing: -.039em;
+  text-wrap: balance;
+}
+.portal-home .lead { max-width: 65ch; margin-bottom: 0; }
+.portal-home .topic-grid { gap: 1px; background: var(--line); padding: 1px; border-radius: .9rem; overflow: clip; }
+.portal-home .topic-card {
+  position: relative;
+  min-height: 100%;
+  padding: 1.25rem;
+  gap: .45rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--home-white);
+  transition: background-color .16s;
+}
+.portal-home .topic-card:focus-visible { z-index: 1; outline-offset: -3px; }
+.portal-home .topic-card:hover { background: #eef8f4; box-shadow: none; }
+.portal-home .topic-card h3 { margin-top: .13rem; font-size: 1.16rem; }
+.portal-home .topic-card p { max-width: none; line-height: 1.48; }
+.portal-home .home-topic-mark {
+  display: inline-grid;
+  place-items: center;
+  align-self: flex-start;
+  width: 2rem;
+  height: 2rem;
+  background: #e6f1ec;
+  color: var(--sea-d);
+  border-radius: .55rem;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .025em;
+}
+.portal-home .topic-action {
+  display: flex;
+  align-items: center;
+  gap: .48rem;
+  padding-top: .45rem;
+  text-decoration: none;
+}
+.portal-home .topic-action::after {
+  content: "";
+  width: .48em;
+  height: .48em;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg) translateY(.08em);
+}
+.portal-home .topic-card:is(:hover,:focus-visible) .topic-action { text-decoration: underline; }
+.portal-home #temas .hub-links {
+  margin-top: 1.2rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: #ecf3ee;
+  line-height: 1.7;
+  font-size: .95rem;
+}
+.portal-home #temas .hub-links a { display: inline; font-weight: 650; }
+
+.portal-home .highlights { border-block: 1px solid #dfe8e3; }
+.portal-home .highlight-grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: .9rem;
+  margin-top: 1.25rem;
+}
+.portal-home .highlight {
+  padding: clamp(1rem, 2.8vw, 1.65rem);
+  border-radius: .9rem;
+}
+.portal-home .highlight:first-child { grid-row: span 2; }
+.portal-home .highlight h3 { font-size: clamp(1.12rem, 2.1vw, 1.45rem); letter-spacing: -.025em; }
+.portal-home .highlight p { margin-bottom: .6rem; line-height: 1.5; }
+.portal-home .highlight .tag {
+  font-size: .73rem;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+  color: var(--sea-d);
+  background: #e4f0eb;
+}
+.portal-home .highlight small { padding-top: .55rem; margin-top: .45rem; border-top: 1px solid var(--line); }
+.portal-home .highlight :is(small,p) a { display: inline; }
+.portal-home .highlight .home-app-routes a { background: #f3f8f5; }
+.portal-home .home-app-more summary { padding-block: .65rem; }
+.portal-home .contact-strip .wrap { gap: 1rem; }
+.portal-home .contact-strip h2 { margin-bottom: .4rem; }
+.portal-home .contact-strip p { color: var(--ink2); }
+.portal-home footer { background: #102b38; color: #d7e4e5; }
+.portal-home footer a { color: #d7e4e5; }
+.portal-home footer .cols { grid-template-columns: minmax(0, 1.5fr) repeat(5,minmax(0,1fr)); gap: clamp(.75rem, 2vw, 1.5rem); }
+
+@media (max-width: 1000px) {
+  .portal-home footer .cols { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
+@media (max-width: 720px) {
+  .portal-home .home-hero-grid, .portal-home .search, .portal-home .highlight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal-home .home-hero-visual { display: none; }
+  .portal-home .hero h1 { max-width: 20ch; }
+  .portal-home .highlight:first-child { grid-row: auto; }
+}
+
+@media (max-width: 480px) {
+  .portal-home .wrap { padding-inline: 16px; }
+  .portal-home .hero { padding-block: 1.5rem 1.15rem; }
+  .portal-home .hero .eyebrow { margin-bottom: .55rem; font-size: .69rem; letter-spacing: .06em; }
+  .portal-home .hero h1 { max-width: 19ch; font-size: clamp(2.15rem, 9.3vw, 2.55rem); }
+  .portal-home .hero .sub { margin-top: .7rem; line-height: 1.5; }
+  .portal-home .home-search-panel { margin-top: 1.05rem; }
+  .portal-home .home-search-title { margin-bottom: .45rem; }
+  .portal-home .search { gap: .55rem; }
+  .portal-home .topic-card {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: .8rem;
+    padding: 1rem;
+  }
+  .portal-home .topic-card .home-topic-mark { grid-row: span 3; }
+  .portal-home .topic-card h3, .portal-home .topic-card p, .portal-home .topic-action { grid-column: 2; }
+  .portal-home footer .cols { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .portal-home footer .cols > div:first-child { grid-column: 1 / -1; }
+}

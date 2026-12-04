@@ -81,7 +81,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(len(skipped),4)
 
     def test_new_guides_are_reachable_from_related_hubs(self):
-        sources={'ficha-comparacao-bairros-litoral':['index.html','cidades/index.html','bairros/index.html'],
+        sources={'ficha-comparacao-bairros-litoral':['temas/guias-e-mercado.html','cidades/index.html','bairros/index.html'],
                  'auditoria-fotos-descricao-temporada':['blog/index.html','meu-imovel.html','servicos/anuncios-airbnb-booking.html'],
                  'conferencia-calendarios-temporada':['blog/index.html','meu-imovel.html','ferramentas/index.html']}
         for slug,pages in sources.items():
