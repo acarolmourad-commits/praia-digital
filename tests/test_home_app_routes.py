@@ -95,6 +95,21 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertEqual(portfolio.count(f'id="{anchor}"'), 1)
         self.assertIn('Da divergência do calendário à próxima conferência', portfolio)
 
+    def test_home_links_to_two_hypothetical_seasonal_months_once(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        exercise = '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada'
+        self.assertEqual(home.count(f'href="{exercise}"'), 1)
+        seasonal = home.split('aria-labelledby="home-paths-locacoes"', 1)[1].split('</ul>', 1)[0]
+        self.assertIn(f'<a href="{exercise}">Experimente variar de 18 para 6 noites ocupadas</a>', seasonal)
+        self.assertIn('São exemplos fictícios, não uma previsão.', seasonal)
+        self.assertIn('href="/apps/temporada-ou-anual/#pd-app-title"', seasonal)
+        case = (ROOT / 'cases/rede-aplicativos-praia-digital.html').read_text(encoding='utf-8')
+        self.assertEqual(case.count('id="alta-e-baixa-temporada"'), 1)
+        section = case.split('aria-labelledby="alta-e-baixa-temporada"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('18 noites ocupadas e depois com 6', section)
+        self.assertIn('href="/apps/temporada-ou-anual/"', section)
+
+
     def test_home_links_to_checklist_problem_summary_once(self):
         home = (ROOT / 'index.html').read_text(encoding='utf-8')
         target = '/apps/checklist-vistoria/#pendencias-da-vistoria'
