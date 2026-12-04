@@ -2295,7 +2295,25 @@ async function bedsTriageFromHome(page, width) {
 
 async function visitTriageFromHome(page, width) {
   await page.goto(origin + '/');
-  const demos = page.locator('#temas .hub-links');
+  const demos = page.getByRole('list', {name:'Atalhos por assunto',exact:true});
+  const groups = demos.getByRole('listitem');
+  assert.deepEqual(await groups.locator('strong').allTextContents(), ['Hospedagem:', 'Imobiliárias:', 'Atendimento:']);
+  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 2, 1]);
+  const geometry = await groups.evaluateAll(items => items.map(item => ({
+    x:item.getBoundingClientRect().x,
+    y:item.getBoundingClientRect().y,
+    right:item.getBoundingClientRect().right,
+    bottom:item.getBoundingClientRect().bottom,
+  })));
+  for (let i=1; i<geometry.length; i++) {
+    if (width <= 720) {
+      assert.equal(geometry[i].x, geometry[0].x, 'mobile groups share one visual column');
+      assert.ok(geometry[i].y > geometry[i-1].bottom, 'mobile group rows do not overlap');
+    } else {
+      assert.equal(geometry[i].y, geometry[0].y, 'desktop groups share one visual row');
+      assert.ok(geometry[i].x > geometry[i-1].right, 'desktop group columns do not overlap');
+    }
+  }
   const visitPath = '/ia/ia-atendimento.html#triagem-visita-sem-referencia';
   const chatPath = '/ia/ia-atendimento.html#chatbot';
   const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
