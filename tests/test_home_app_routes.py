@@ -157,11 +157,14 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn("(ITBI e cartório, por exemplo).", purchase)
         self.assertIn("use a proporção dos custos, sem incluir a entrada", purchase)
         self.assertIn("Para estimar a renda indicativa com a primeira parcela e o percentual escolhido,", purchase)
+        self.assertIn('<a href="/apps/guia-de-uso.html#mesmo-cenario-financiamento">Compare os dois simuladores com as mesmas premissas em um exercício fictício</a>', purchase)
+        self.assertEqual(home.count('href="/apps/guia-de-uso.html#mesmo-cenario-financiamento"'), 1)
         self.assertEqual(re.findall(r'href="([^"]+)"', purchase), [
             '/apps/custo-de-compra/#valor',
             '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento',
             '/apps/renda-para-financiar/#pd-app-title',
             '/apps/calculadora-financiamento/#calculator',
+            '/apps/guia-de-uso.html#mesmo-cenario-financiamento',
             '/cases.html#caso-cidade-e-imovel-ficticio',
             '/cases.html#caso-estimador-vistoria',
         ])
