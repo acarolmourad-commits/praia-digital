@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="styles.css?v=20261125-datas">
   <script src="core.js" defer></script>
   <script src="app.js?v=0057b70db92d" defer></script>
-  <script src="accommodation.js?v=03198a419fde" defer></script>
+  <script src="accommodation.js?v=3458c5edfc1b" defer></script>
 <link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
 </head>
 <body>
@@ -102,7 +102,8 @@
         </fieldset>
         <label>Pendências e próximo passo<textarea id="accommodation-notes" rows="3" maxlength="2000" placeholder="O que falta confirmar, com qual responsável ou equipe e em qual canal? Evite dados pessoais."></textarea></label>
         <p id="conferencia-hospedagem-ajuda" class="helper">Itens não marcados ficam como pendentes. A ferramenta registra sua conferência manual, sem acessar os canais. Gere e guarde o resumo antes de sair: os dados não ficam salvos. Esta ficha é separada do relatório numérico.</p>
-        <div class="actions"><button id="accommodation-generate" type="button" class="button primary" disabled>Gerar resumo da acomodação</button><button type="reset" class="button secondary">Limpar ficha da acomodação</button></div>
+        <div class="actions"><button id="accommodation-generate" type="button" class="button primary" disabled>Gerar resumo da acomodação</button><button id="accommodation-reset" type="reset" class="button secondary" disabled>Limpar ficha da acomodação</button></div>
+        <noscript><p class="helper">Sem JavaScript, use os campos apenas como rascunho nesta aba. Os botões de gerar resumo e limpar a ficha ficam indisponíveis.</p></noscript>
       </form>
       <div id="accommodation-result" hidden>
         <label for="accommodation-text">Resumo da conferência manual</label>
