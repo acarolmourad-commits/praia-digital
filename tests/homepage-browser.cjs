@@ -96,6 +96,58 @@ async function appreciationHandoff(page, width, activeJs = true) {
   await noOverflow(page, 'valorização → comparação patrimonial ' + width);
 }
 
+async function acquisitionCostsToIncome(page, width, activeJs = true) {
+  const source = '/apps/custo-de-compra/';
+  await page.goto(origin + source);
+  const sample = {valor:'700000', itbi:'14000', escritura:'0', registro:'0', banco:'0', outros:'0'};
+  for (const [id, value] of Object.entries(sample)) await page.locator('#' + id).fill(value);
+  const result = page.locator('#res');
+  let priorTotal;
+  if (activeJs) {
+    await page.getByRole('button', {name:'Somar custos informados', exact:true}).press('Enter');
+    await result.waitFor({state:'visible'});
+    priorTotal = await result.locator('#total').innerText();
+  } else {
+    assert(await result.isHidden());
+  }
+  const planning = page.locator('.card').filter({has: page.getByRole('heading', {name:'Continue seu planejamento', exact:true})});
+  const link = planning.getByRole('link', {name:'estime a renda para financiar (abre em nova aba)', exact:true});
+  const target = '/apps/renda-para-financiar/#pd-app-title';
+  assert.equal(await link.getAttribute('href'), target);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.match(await link.getAttribute('rel'), /\bnoopener\b/);
+  assert.match(await link.locator('xpath=..').innerText(), /sem misturar gastos pontuais com a parcela mensal/);
+  assert.equal(await planning.getByText(/Nenhum valor é transferido/).count(), 1);
+  await link.focus();
+  assert(await link.evaluate(el => el === document.activeElement));
+  const [income] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await income.waitForURL(origin + target);
+    const heading = income.locator('h1#pd-app-title:target');
+    await heading.waitFor({state:'visible'});
+    assert.match(await heading.textContent(), /Renda para Financiar/);
+    assert(await income.evaluate(() => window.opener === null));
+    assert.equal(new URL(income.url()).search, '', 'no transfer through query parameters');
+    for (const id of ['valor', 'entrada']) {
+      const field = income.locator('#' + id);
+      assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination uses its own example defaults');
+    }
+    assert.notEqual(await income.locator('#valor').inputValue(), sample.valor);
+    assert(await income.locator('#res').isHidden());
+    await noOverflow(income, `custos de compra → renda ${width}px`);
+  } finally { await income.close(); }
+  assert.equal(page.url(), origin + source);
+  for (const [id, value] of Object.entries(sample)) assert.equal(await page.locator('#' + id).inputValue(), value);
+  if (activeJs) {
+    assert(await result.isVisible());
+    assert.equal(await result.locator('#total').innerText(), priorTotal);
+  } else {
+    assert(await result.isHidden());
+  }
+  await noOverflow(page, `custos de compra após abrir renda ${width}px`);
+  console.log(`${width}px: Custos de Compra → Renda em nova aba, teclado e sem transferência (JS ${activeJs})`);
+}
+
 async function acquisitionCostsHandoff(page, width, activeJs = true) {
   const source = '/apps/custo-de-compra/';
   const target = '/apps/alugar-ou-comprar/#custoCompra';
@@ -1834,7 +1886,11 @@ async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
   await noOverflow(page, 'custos de compra separados ' + width);
   const plannerPath = '/apps/planejador-entrada/#pd-app-title';
   const plannerLink = page.locator('main').getByRole('link', {name:'planejador de entrada',exact:true});
-  assert.match(await plannerLink.locator('xpath=..').innerText(), /Soma dos custos informados.*Saldo já reservado para a entrada.*Nenhum valor é transferido/s);
+  assert.match(await plannerLink.locator('xpath=..').innerText(), /Soma dos custos informados.*Saldo já reservado para a entrada.*não some os custos ao percentual de entrada/s);
+  const planningCard = page.locator('main .card').filter({has: page.getByRole('heading', {name:'Continue seu planejamento',exact:true})});
+  const noTransferNote = planningCard.locator('p').filter({hasText:'Nenhum valor é transferido entre as ferramentas.'});
+  assert.equal(await noTransferNote.count(), 1, 'the planning card has one shared no-transfer notice');
+  assert(await noTransferNote.isVisible());
   const referencePrice = '500000', saved = 30000;
   let closingCosts;
   const money = value => Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
@@ -2222,6 +2278,7 @@ async function homepage(page, width) {
     }
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
+    await acquisitionCostsToIncome(page, width);
     await appreciationHandoff(page, width);
     await downPaymentResultFocus(page, width);
     await page.goto(origin + '/apps/guia-de-uso.html#comprar');
@@ -2553,6 +2610,7 @@ async function houseListing(page,width){
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
         await acquisitionCostsHandoff(page, width, false);
+        await acquisitionCostsToIncome(page, width, false);
         await appreciationHandoff(page, width, false);
         await page.goto(origin + '/');
         const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
