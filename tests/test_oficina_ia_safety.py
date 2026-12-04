@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import unittest
 import hashlib
+import runpy
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,6 +23,22 @@ class OficinaSafetyTests(unittest.TestCase):
     def setUpClass(cls):
         cls.html = (ROOT / 'apps/oficina-ia-imobiliaria/index.html').read_text()
         cls.tags = Markup(cls.html).tags
+
+    def test_keyboard_bypass_precedes_the_generated_navigation(self):
+        transform = runpy.run_path(str(ROOT / 'scripts/build-navigation.py'))['transform']
+        header = (ROOT / 'partials/header.html').read_text(encoding='utf-8')
+        rendered, included = transform(self.html, header)
+        self.assertTrue(included)
+        tags = Markup(rendered).tags
+        start = next(i for i, (tag, _) in enumerate(tags) if tag == 'body')
+        self.assertEqual(tags[start + 1][0], 'a')
+        skip = tags[start + 1][1]
+        self.assertEqual(skip.get('href'), '#conteudo')
+        self.assertIn('pd-skip', skip.get('class', '').split())
+        targets = [attrs for tag, attrs in tags
+                   if tag == 'main' and attrs.get('id') == 'conteudo']
+        self.assertEqual(len(targets), 1)
+        self.assertEqual(targets[0].get('tabindex'), '-1')
 
     def test_forms_cannot_fall_back_to_get_or_post(self):
         forms = [attrs for tag, attrs in self.tags if tag == 'form']
@@ -48,6 +65,12 @@ class OficinaSafetyTests(unittest.TestCase):
         self.assertEqual(notice[0]['role'], 'status')
         self.assertIn('<noscript>', self.html)
         self.assertIn('href="/blog/briefing-imobiliario-para-ia.html"', self.html)
+
+    def test_core_import_url_changes_with_its_content(self):
+        app = ROOT / 'apps/oficina-ia-imobiliaria/app.mjs'
+        core = app.with_name('core.mjs')
+        version = hashlib.sha256(core.read_bytes()).hexdigest()[:12]
+        self.assertIn(f"from './core.mjs?v={version}'", app.read_text())
 
     def test_module_url_changes_with_its_content(self):
         module = ROOT / 'apps/oficina-ia-imobiliaria/app.mjs'
