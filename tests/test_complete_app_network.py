@@ -45,6 +45,17 @@ class CompleteAppNetworkTests(unittest.TestCase):
                          'não um resultado comercial de cliente'):
             self.assertIn(evidence, case.lower())
 
+    def test_case_distinguishes_sharing_questions_from_full_context(self):
+        study = (ROOT / 'cases/rede-aplicativos-praia-digital.html').read_text(encoding='utf-8')
+        section = study.split('<section aria-labelledby="pauta-de-visita">', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(Links(section).links.count('/apps/relatorio-imovel/#perguntas-para-encaminhar'), 1)
+        self.assertIn('Para encaminhar só a pergunta registrada em “Pontos a confirmar”, use “Mostrar apenas os pontos a confirmar”, revise o texto e escolha “Copiar pendências”.', section)
+        self.assertIn('Se o destinatário também precisar de contexto, volte à pauta completa e selecione manualmente a pergunta e só os trechos necessários.', section)
+        self.assertNotIn('Para encaminhar só a pergunta, selecione o trecho no campo de texto.', section)
+        report = (ROOT / 'apps/relatorio-imovel/index.html').read_text(encoding='utf-8')
+        self.assertEqual(Links(report).ids.count('perguntas-para-encaminhar'), 1)
+        self.assertIn('Fontes e próximos passos não entram nesta cópia.', report)
+
     def test_area_confirmation_example_connects_portfolio_guide_and_published_tools(self):
         study_path = 'cases/rede-aplicativos-praia-digital.html'
         anchor = 'oficina-metragem-a-confirmar'
