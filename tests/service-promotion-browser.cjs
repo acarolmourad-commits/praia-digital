@@ -429,8 +429,51 @@ await monthly.getByRole('spinbutton',{name:'Diária média (R$)',exact:true}).fi
 assert.equal(await monthlyResults.isVisible(),false);
 await booked.fill('1');
 await expectMonthly('R$400,00','R$60,00','-R$860,00');
+const nightly = monthly.getByRole('spinbutton',{name:'Diária média (R$)',exact:true});
+const fees = monthly.getByRole('spinbutton',{name:'Comissões e taxas (%)',exact:true});
+const expenses = monthly.getByRole('spinbutton',{name:'Outros custos mensais (R$)',exact:true});
+for (const [field,id,valid,invalidValues] of [
+ [nightly,'nightly','400',[['',/Use 0/],['-0.01',/maior que zero/],['1.001',/duas casas decimais/]]],
+ [fees,'fees','15',[['',/Use 0/],['-0.1',/0 a 100/],['105',/0 a 100/],['15.15',/uma casa decimal/]]],
+ [expenses,'expenses','1200',[['',/Use 0/],['-1',/maior que zero/],['1.001',/duas casas decimais/]]],
+]) {
+ const feedback = monthly.locator('#'+id+'-error');
+ assert.equal(await field.getAttribute('aria-describedby'),id+'-error');
+ assert.equal(await feedback.getAttribute('role'),'status');
+ for (const [value,message] of invalidValues) {
+  await field.fill(value);
+  assert.equal(await field.inputValue(),value,'Do not replace or clamp the entered value');
+  assert.equal(await field.getAttribute('aria-invalid'),'true');
+  assert.match(await feedback.innerText(),message);
+  assert.ok(await monthlyResults.isHidden(),'Hide the stale result for every invalid field');
+  await calculateMonthly.press('Enter');
+  assert.ok(await field.evaluate(input=>input===document.activeElement));
+  assert.ok(await monthlyResults.isHidden());
+ }
+ await field.fill(valid);
+ assert.equal(await feedback.textContent(),'');
+ assert.equal(await field.getAttribute('aria-invalid'),null);
+ await expectMonthly('R$400,00','R$60,00','-R$860,00');
+}
+await fees.fill('105');
+await nightly.fill('');
+await calculateMonthly.press('Enter');
+assert.ok(await nightly.evaluate(input=>input===document.activeElement),'Focus the first invalid field in order');
+await nightly.fill('350.25');
+await calculateMonthly.press('Enter');
+assert.ok(await fees.evaluate(input=>input===document.activeElement),'Focus the remaining invalid field after correction');
+await fees.fill('100');
+await expenses.fill('0');
+await expectMonthly('R$350,25','R$350,25','R$0,00');
+await fees.fill('0');
+await expectMonthly('R$350,25','R$0,00','R$350,25');
+await nightly.fill('0');
+await expectMonthly('R$0,00','R$0,00','R$0,00');
+assert.equal(await fees.getAttribute('aria-invalid'),null);
+assert.equal(await nightly.getAttribute('aria-invalid'),null);
+assert.equal(await expenses.getAttribute('aria-invalid'),null);
 assert.ok(await stays.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Central Stays horizontal overflow');
-console.log(`Central Stays monthly calculator passed at ${width}px: fractional, range, empty, keyboard focus, hide stale results, restore 0/31`);
+console.log(`Central Stays monthly calculator passed at ${width}px: field errors, range/precision, empty, keyboard focus, stale results, valid zero and negative balance`);
 await stays.close();
 const kit=await context.newPage();
 await kit.goto('https://praia.digital/servicos-ia.html');
