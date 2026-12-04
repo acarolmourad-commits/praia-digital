@@ -281,6 +281,7 @@
       var progress = document.getElementById('progress');
       var progressText = document.getElementById('progress-text');
       var storageStatus = document.getElementById('checklist-storage');
+      var canPersist = true;
       var resetButton = document.getElementById('reset-button');
       var printButton = document.getElementById('print-button');
 
@@ -296,16 +297,21 @@
             return [];
           }
           var saved = JSON.parse(raw);
-          if (!Array.isArray(saved)) throw new Error('Formato de marcação inválido');
+          if (!Array.isArray(saved) || saved.length > boxes.length ||
+              !saved.every(function (value) { return typeof value === 'boolean'; })) {
+            throw new Error('Formato de marcação inválido');
+          }
           showStorageStatus('Foram carregadas as marcações anteriores deste navegador.');
           return saved;
         } catch (error) {
-          showStorageStatus('Não foi possível recuperar as marcações anteriores neste navegador.');
+          canPersist = false;
+          showStorageStatus('Não foi possível recuperar as marcações anteriores. Para proteger a cópia anterior, as alterações só valem nesta página e não serão salvas nesta aba. Use “Imprimir / salvar PDF” para guardar uma cópia ou abra a ferramenta novamente para tentar recuperar as marcações.');
           return [];
         }
       }
 
       function save() {
+        if (!canPersist) return;
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(boxes.map(function (box) {
             return box.checked;
