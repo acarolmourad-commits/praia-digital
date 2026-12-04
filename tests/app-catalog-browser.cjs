@@ -457,8 +457,61 @@ try{for(const width of [360,768,1280]){
   await marketplaceNav.click();
   assert.equal(await visibleCards.count(),16,'Objective links restore hidden targets');
   const catalogUrl = origin + '/apps/';
-  // A regular search-heading anchor does not register the original shared URL
-  // as an objective jump would. Back must still use that URL, and Forward
+  // A clean starting page is distinct from the local search entered after the native heading link.
+  await page.goto(catalogUrl);
+  const readStorage = (tab) => tab.evaluate(() => ({
+    persistent: Object.entries(localStorage).sort(),
+    session: Object.entries(sessionStorage).sort(),
+  }));
+  const beforeSearchStorage = await readStorage(page);
+  const startingCatalogState = await page.evaluate(() => history.state);
+  assert.equal(await finder.inputValue(), '');
+  assert.equal(await visibleCards.count(), 16);
+  const searchHeading = page.getByRole('link',{name:'Buscar ferramenta',exact:true});
+  await searchHeading.press('Enter');
+  const localSearchUrl = catalogUrl + '#buscar-apps-titulo';
+  await page.waitForURL(localSearchUrl);
+  const privateInitialTerm = 'SHÓPEE';
+  const privateApp = '/apps/calculadora-precificacao-shopee/';
+  await finder.fill(privateInitialTerm);
+  assert.deepEqual(await appPaths(), [privateApp]);
+  const editedCatalogState = await page.evaluate(() => history.state);
+  await page.goBack();
+  await page.waitForURL(catalogUrl);
+  assert.equal(await finder.inputValue(), '', 'Back to the clean catalog must not keep the later private search');
+  assert.equal(await goal.inputValue(), '');
+  assert.equal(await visibleCards.count(), 16);
+  await page.goForward();
+  await page.waitForURL(localSearchUrl);
+  assert.equal(await finder.inputValue(), privateInitialTerm);
+  assert.deepEqual(await appPaths(), [privateApp]);
+  assert.equal(new URL(page.url()).search, '');
+  assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
+  for (const state of [startingCatalogState, editedCatalogState]) {
+    assert.deepEqual(Object.keys(state), ['pdAppCatalogEntry'], 'only an opaque key may be serialized');
+    assert.equal(typeof state.pdAppCatalogEntry, 'string');
+    assert(!state.pdAppCatalogEntry.includes(privateInitialTerm));
+  }
+  assert.notEqual(startingCatalogState.pdAppCatalogEntry, editedCatalogState.pdAppCatalogEntry);
+  assert.deepEqual(await readStorage(page), beforeSearchStorage, 'private search does not write either browser storage');
+  const [toolTab] = await Promise.all([
+    context.waitForEvent('page'),
+    onlyResult.click({modifiers:['Control']}),
+  ]);
+  try {
+    await toolTab.waitForURL(origin + privateApp);
+    assert.equal(new URL(toolTab.url()).search, '');
+    const recipientState = await toolTab.evaluate(() => JSON.stringify(history.state));
+    assert(!recipientState?.includes(privateInitialTerm));
+    assert(!JSON.stringify(await readStorage(toolTab)).includes(privateInitialTerm));
+  } finally { await toolTab.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), localSearchUrl);
+  assert.equal(await finder.inputValue(), privateInitialTerm);
+  assert.deepEqual(await appPaths(), [privateApp]);
+  console.log(`${width}px: Back/Forward separa o catálogo inicial da busca local, sem termo transferido à nova aba`);
+  // A regular search-heading anchor keeps the explicit URL intact, including an incoming search.
+  // Back must still use the explicit URL, and Forward
   // must restore the subsequent private edit without putting it in the address.
   const sharedHeadingSearch = catalogUrl + '?objetivo=planejar&busca=entrada#buscar-apps';
   const editedHeadingSearch = catalogUrl + '?objetivo=planejar#buscar-apps-titulo';

@@ -314,4 +314,7 @@
     reset();
     initialGroup.section.querySelector('h2')?.scrollIntoView();
   }
+  // Even the starting view needs a snapshot before a native anchor creates an
+  // entry for a local edit. Only the opaque key is written to browser history.
+  rememberFilters(true);
 })();
