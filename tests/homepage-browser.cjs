@@ -985,8 +985,13 @@ async function keyHandoffToReport(page, width, activeJs = true) {
 async function inspectionQuestionGuide(page, width, activeJs = true) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
-  await page.goto(checklist);
+  await page.goto(origin + '/');
+  const source = page.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
+  assert.equal(await page.locator('a[href="/apps/checklist-vistoria/#pendencias-da-vistoria"]').count(), 1);
+  assert.match(await source.locator('xpath=..').innerText(), /Terminou a visita\?.*lista do que falta confirmar/);
+  await followTopicWithKeyboard(page, source, '/apps/checklist-vistoria/#pendencias-da-vistoria', 'home → pendências da vistoria ' + width);
   const section = page.locator('#pendencias-da-vistoria:target');
+  await section.getByRole('heading', {name:'Itens marcados como problema',exact:true}).waitFor({state:'visible'});
   const next = section.getByRole('link', {name:'Veja como registrar a fonte e encaminhar a pergunta (abre em nova aba)',exact:true});
   const report = section.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)',exact:true});
   assert.equal(await report.getAttribute('href'), '/apps/relatorio-imovel/#pending');
