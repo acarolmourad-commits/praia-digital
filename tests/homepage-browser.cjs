@@ -677,7 +677,27 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
   console.log(`${width}px: home → calculadora mensal da Central Stays → voltar (JS: ${activeJs})`);
 }
 
+async function lateCheckoutFromHome(page, width) {
+  await page.goto(origin + '/');
+  const target = '/cases/rede-aplicativos-praia-digital.html#troca-e-mensagem-de-chegada';
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const planner = card.getByRole('link',{name:'estime o tempo entre reservas',exact:true});
+  const example = card.getByRole('link',{name:'Veja como avaliar o pedido sem confirmar um novo horário',exact:true});
+  assert.equal(await page.locator('a[href="' + target + '"]').count(), 1);
+  await planner.focus();
+  await page.keyboard.press('Tab');
+  assert(await example.evaluate(el => el === document.activeElement));
+  await followTopicWithKeyboard(page, example, target, `home → pedido de saída tardia ${width}px`);
+  const heading = page.locator('h3#troca-e-mensagem-de-chegada:target');
+  assert.equal(await heading.innerText(), 'Da troca no mesmo dia à mensagem de chegada');
+  const section = page.locator('section[aria-labelledby="progresso-do-anfitriao"]');
+  assert.match(await section.innerText(), /Pedido de saída tardia no mesmo exemplo fictício.*faltam 60 minutos.*ainda não confirmado/s);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+}
+
 async function hostSafetyFromHome(page, width) {
+  await lateCheckoutFromHome(page, width);
   await page.goto(origin + '/');
   const arrivalPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
   const card = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
@@ -2930,6 +2950,7 @@ async function houseListing(page,width){
         await page.waitForURL(origin + calendarCase);
         await page.locator('#caso-divergencia-ical:target').getByRole('heading',{name:'Da divergência do calendário à próxima conferência',exact:true}).waitFor({state:'visible'});
         await noOverflow(page, 'calendar discrepancy case from home without JavaScript ' + width);
+        await lateCheckoutFromHome(page, width);
         await page.goto(origin + '/');
         const groupTopic = page.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]');
         assert.match(await groupTopic.innerText(), /triagem de pedidos para grupos/);
