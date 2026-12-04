@@ -58,6 +58,21 @@ async function assertNoNavigation(page, documents, unexpected) {
   assert.deepEqual(unexpected, []);
 }
 
+function assertPublishedSourceReturnInstructions() {
+  const caseHtml = fs.readFileSync(path.join(root, 'cases/rede-aplicativos-praia-digital.html'), 'utf8');
+  const caseSection = caseHtml.match(/<section aria-labelledby="oficina-revisao-sem-fechar">[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert(caseSection.includes('<a href="/apps/oficina-ia-imobiliaria/#result-handoff">escolher o próximo aplicativo</a>'));
+  const title = '<h3 id="oficina-voltar-ao-formulario" tabindex="-1" style="scroll-margin-top:7rem">Volte ao formulário de origem sem perder a revisão</h3>';
+  assert.equal(caseHtml.split(title).length, 2, 'unique documented anchor with visible focus');
+  const exercise = caseSection.split(title, 2)[1];
+  assert(exercise, 'the exercise belongs to the case about keeping the current draft');
+  assert.deepEqual([...exercise.matchAll(/href="([^"]+)"/g)].map(m=>m[1]), ['/apps/oficina-ia-imobiliaria/#listing']);
+  assert.match(exercise, /Exercício fictício.*sem destinatário real.*Montar briefing e prompt.*Voltar aos campos do imóvel.*a nota continua/s);
+  assert.match(exercise, /Preparar modelo de e-mail.*cancele para conferir que o briefing continua.*confirmar, o novo modelo substitui.*Voltar aos campos do modelo de e-mail.*A nota permanece/s);
+  assert.match(exercise, /Voltar aos campos não gera outro texto nem envia mensagens/);
+  console.log('PASS: public instructions explain both local return routes and the replacement confirmation');
+}
+
 async function assertGeneratedSourceReturn(browser, width) {
   const { context, page, documents, unexpected } = await fixture(browser, { width });
   try {
@@ -407,6 +422,7 @@ async function assertResultHandoff(browser, width) {
       console.log('PASS: initialized app — briefing, literal rendering, missing fields, follow-up draft, focus and reset stay local');
     } finally { await context.close(); }
     for (const width of [320, 390, 1280]) await assertCurrentExports(browser, width);
+    assertPublishedSourceReturnInstructions();
     for (const width of [320, 390, 1280]) await assertGeneratedSourceReturn(browser, width);
     for (const width of [320, 1280]) await assertResultHandoff(browser, width);
     const legacy = await fixture(browser, { legacyMarkup: true });

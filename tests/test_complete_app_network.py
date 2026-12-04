@@ -34,6 +34,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
             ('/apps/oficina-ia-imobiliaria/', 'result-handoff'),
             ('/apps/revisor-anuncios/', 'input-heading'),
             ('/apps/relatorio-imovel/', 'evidencias-da-visita'),
+            ('/apps/oficina-ia-imobiliaria/', 'listing'),
         ]
         self.assertEqual(Links(case).links, [path + '#' + fragment for path, fragment in destinations])
         for path, fragment in destinations:
