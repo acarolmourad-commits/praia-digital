@@ -18,6 +18,32 @@ try{for(const width of [360,768,1280]){
   };
   await context.route('**/*',routeSite);
   const page=await context.newPage();
+  const assertSplitGroupCase=async tab=>{
+    const route='/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias';
+    await tab.goto(origin+route);
+    const title=tab.locator('h3#grupo-em-duas-categorias:target');
+    await title.waitFor({state:'visible'});
+    assert.equal(await title.innerText(),'Um grupo dividido entre apartamentos e chalés');
+    assert.equal(await title.getAttribute('tabindex'),'-1');
+    assert.match(await title.locator('xpath=following-sibling::p[1]').innerText(),/Exercício fictício.*mesma chegada e saída.*confirmou os apartamentos; os chalés ainda estão pendentes/s);
+    const steps=title.locator('xpath=following-sibling::ol[1]');
+    for(const [target, selector] of [
+      ['/apps/revisor-anuncios/#conferencia-hospedagem','#conferencia-hospedagem:target'],
+      ['/apps/relatorio-imovel/#pending','#pending:target']
+    ]){
+      const link=steps.locator('a[href="'+target+'"]');
+      await link.focus();
+      assert(await link.evaluate(el=>el===document.activeElement));
+      await tab.keyboard.press('Enter');
+      await tab.waitForURL(origin+target);
+      await tab.locator(selector).waitFor({state:'visible'});
+      await tab.goto(origin+route);
+    }
+    assert(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  };
+  if(width===360) await page.setViewportSize({width:320,height:900});
+  await assertSplitGroupCase(page);
+  if(width===360) await page.setViewportSize({width,height:900});
   const confirmSeasonPath='/apps/guia-de-uso.html#temporada-a-confirmar';
   const assertSeasonRoute=async page=>{
     const group=page.getByRole('region',{name:'Comparar cenários',exact:true});
@@ -825,6 +851,7 @@ try{for(const width of [360,768,1280]){
   const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width,height:900}});
   await noJs.route('**/*',routeSite);
   const plain=await noJs.newPage();
+  await assertSplitGroupCase(plain);
   await plain.goto(origin + '/temas/aplicativos.html');
   await plain.getByRole('link',{name:'Abrir catálogo de aplicativos',exact:true}).press('Enter');
   await plain.waitForURL(origin + '/apps/');
