@@ -2355,7 +2355,8 @@ async function homepage(page, width) {
   const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
   const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
   const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
-  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, listingGuide, areaExample, listingExercise, networkCase, reviewLink]) {
+  const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
+  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, areaExample, listingExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
