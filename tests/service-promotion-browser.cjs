@@ -122,6 +122,49 @@ for(const [label,href,heading] of safetyGuides){
  assert.equal(await turnover.evaluate(()=>localStorage.getItem('praiaDigitalChecklistAnfitriaoV2')),savedChecklist);
 }
 assert(await turnover.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Host checklist horizontal overflow');
+const restrictedChecklist = await context.newPage();
+await restrictedChecklist.addInitScript(() => {
+ window.checklistStorageMode = {read: false, write: false};
+ const get = Storage.prototype.getItem;
+ const set = Storage.prototype.setItem;
+ Storage.prototype.getItem = function (key) {
+  if (key === 'praiaDigitalChecklistAnfitriaoV2' && !window.checklistStorageMode.read) throw new DOMException('test: read unavailable', 'SecurityError');
+  return get.call(this, key);
+ };
+ Storage.prototype.setItem = function (key, value) {
+  if (key === 'praiaDigitalChecklistAnfitriaoV2' && !window.checklistStorageMode.write) throw new DOMException('test: write unavailable', 'QuotaExceededError');
+  return set.call(this, key, value);
+ };
+});
+await restrictedChecklist.goto('https://praia.digital/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
+const storageStatus = restrictedChecklist.locator('#checklist-storage[role="status"]');
+assert.match(await storageStatus.innerText(), /Não foi possível recuperar as marcações anteriores/);
+const restrictedChecks = restrictedChecklist.locator('.task-list input[type=checkbox]');
+assert.equal(await restrictedChecks.count(),33);
+const firstLocal = restrictedChecks.first();
+await firstLocal.press('Space');
+assert.equal(await firstLocal.isChecked(),true);
+assert.equal(await firstLocal.evaluate(el=>el===document.activeElement),true);
+assert.equal(await restrictedChecklist.locator('#progress-text').innerText(),'1 de 33 tarefas');
+assert.match(await storageStatus.innerText(), /Não foi possível salvar.*Imprimir \/ salvar PDF/s);
+assert.equal(await turnover.evaluate(()=>localStorage.getItem('praiaDigitalChecklistAnfitriaoV2')),savedChecklist);
+await restrictedChecklist.evaluate(() => {window.checklistStorageMode.read=true; window.checklistStorageMode.write=true;});
+await restrictedChecks.nth(1).press('Space');
+assert.equal(await firstLocal.isChecked(),true);
+assert.equal(await storageStatus.innerText(),'Alterações salvas neste navegador.');
+await turnover.reload();
+assert.match(await turnover.locator('#checklist-storage').innerText(), /Foram carregadas as marcações anteriores/);
+assert.equal(await checks.nth(0).isChecked(),true);
+assert.equal(await checks.nth(1).isChecked(),true);
+assert.equal(await turnover.locator('#progress-text').innerText(),'2 de 33 tarefas');
+const committedChecklist = await turnover.evaluate(()=>localStorage.getItem('praiaDigitalChecklistAnfitriaoV2'));
+await restrictedChecklist.evaluate(() => {window.checklistStorageMode.write=false;});
+await restrictedChecks.nth(2).press('Space');
+assert.equal(await restrictedChecklist.locator('#progress-text').innerText(),'3 de 33 tarefas');
+assert.match(await storageStatus.innerText(), /Não foi possível salvar/);
+assert.equal(await turnover.evaluate(()=>localStorage.getItem('praiaDigitalChecklistAnfitriaoV2')),committedChecklist);
+assert.ok(await restrictedChecklist.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Checklist storage notice overflow');
+await restrictedChecklist.close();
 await turnover.close();
 for(const [name,url] of [['listing','/servicos/anuncios-airbnb-booking.html'],['editing','/servicos/edicao-anuncios-airbnb-booking.html'],['pricelabs','/anfitrioes/central-priceplabs.html']]){const page=await context.newPage();await page.goto('https://praia.digital'+url);await page.waitForLoadState('domcontentloaded');if(name==='listing')assert.match(await page.locator('section.cta').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);if(name==='pricelabs')assert.equal(await page.locator('.hero .btn-secondary').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 56, 91)');const overflow=await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right>innerWidth+1}).map(el=>({tag:el.tagName,cls:el.className,width:el.getBoundingClientRect().width,text:el.textContent.slice(0,80)})).slice(0,12));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' overflow '+JSON.stringify(overflow));{const map=JSON.parse(fs.readFileSync(path.join(root,'assets/data/service-payment-links.json'),'utf8'));const allowed=Object.values(map.services).map(v=>v.url);for(const href of await page.locator('a[href*="buy.stripe.com"]').evaluateAll(els=>els.map(e=>e.href)))assert.ok(allowed.includes(href));}assert.ok((await page.locator('body').innerText()).includes('499'));await screenshot(page,{path:path.join(output,`${name}-${width}.png`),fullPage:true});if(name==='editing'){await page.locator('a[href="/education/cursos/airbnb-do-zero/amostra.html"]').click();await page.waitForURL('**/amostra.html');assert.match(await page.locator('body').innerText(),/amostra/i);await page.goBack();assert.ok(page.url().endsWith(url));}await page.close();}
 for(const [name,url] of [['legacy-academy','/academy/cursos/airbnb-do-zero/index.html?status=success'],['services-index','/servicos.html'],['pricing-diagnostics','/anfitrioes/diagnosticos-anfitrioes.html']]){
