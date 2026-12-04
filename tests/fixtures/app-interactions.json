@@ -248,13 +248,13 @@
   "apps/checklist-vistoria/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/checklist-vistoria/checklist.js?v=1f174ac37816\">",
+      "<script src=\"/apps/checklist-vistoria/checklist.js?v=6ec80ad11100\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
-      "<button onclick=\"window.print()\">",
-      "<button type=\"button\" id=\"reset\" class=\"ghost\" onclick=\"resetAll()\">",
+      "<button type=\"button\" id=\"visit-print\" disabled onclick=\"window.print()\">",
+      "<button type=\"button\" id=\"reset\" class=\"ghost\" disabled onclick=\"resetAll()\">",
       "<button type=\"button\" id=\"visit-copy\" hidden>",
       "<textarea id=\"visit-copy-text\" rows=\"4\" readonly>"
     ]

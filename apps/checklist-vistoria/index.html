@@ -48,6 +48,7 @@
     .actions{display:flex;gap:10px;margin-top:14px}
     .actions button,.actions a{flex:1;text-align:center;background:#0A3D2E;color:#fff;border:none;padding:13px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none}
     .actions .ghost{background:#fff;color:#0A3D2E;border:1px solid #0A3D2E}
+    .actions button:disabled{opacity:.65;cursor:not-allowed}
     .links{display:grid;gap:10px;margin-top:8px}
     .links a{display:block;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px 16px;text-decoration:none;color:#0F172A;font-weight:600}
     .links a span{color:#0EA5E9}
@@ -98,13 +99,13 @@
     <div class="prog"><i id="bar" style="width:0%;background:#0EA5E9"></i></div>
     <a id="visit-next" hidden>Ir ao primeiro item sem marcação</a>
     <div class="actions">
-      <button onclick="window.print()">🖨️ Imprimir / salvar PDF</button>
-      <button type="button" id="reset" class="ghost" onclick="resetAll()">↺ Recomeçar</button>
+      <button type="button" id="visit-print" disabled onclick="window.print()">🖨️ Imprimir / salvar PDF</button>
+      <button type="button" id="reset" class="ghost" disabled onclick="resetAll()">↺ Recomeçar</button>
     </div>
   </div>
   <p id="storage-status" role="status" aria-live="polite"></p>
   <p>O percentual mostra apenas itens marcados, não qualidade, segurança ou aprovação do imóvel. As marcações não substituem inspeção ou laudo profissional. Ao imprimir ou salvar em PDF, os 26 itens aparecem com a situação de cada um. Guarde uma cópia antes de sair, especialmente no modo sessão.</p>
-  <noscript><p>Ative JavaScript para marcar itens. Nenhuma marcação é registrada sem ele.</p></noscript>
+  <p id="visit-startup">As marcações, o reinício e o PDF com os 26 itens só ficam disponíveis quando o JavaScript do checklist carrega.</p>
   <section class="card" id="pendencias-da-vistoria" aria-labelledby="visit-problems-title">
     <h2 id="visit-problems-title">Itens marcados como problema</h2>
     <p id="visit-problems-empty">Nenhum item foi marcado. A conferência ainda não começou.</p>
@@ -141,7 +142,7 @@
   </div>
 </div>
 <footer>Praia Digital — Tecnologia imobiliária do litoral • <a href="/" style="color:#0EA5E9">praia.digital</a></footer>
-<script src="/apps/checklist-vistoria/checklist.js?v=1f174ac37816"></script>
+<script src="/apps/checklist-vistoria/checklist.js?v=6ec80ad11100"></script>
 
 
 <style>
