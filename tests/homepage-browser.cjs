@@ -1928,7 +1928,23 @@ async function homepage(page, width) {
   assert.equal(await page.locator('#planos-praia-digital').count(), 0, 'legacy plan injection must not duplicate comparison');
   const topics = page.locator('.topic-card');
   assert.equal(await topics.count(), 8);
-  assert.equal(await page.locator('.highlight-grid > *').count(), 3);
+  const highlights = page.locator('.highlight-grid > .highlight');
+  assert.equal(await page.locator('.highlight-grid > *').count(), 4);
+  for (const path of ['/apps/guia-de-uso.html', '/anfitrioes/checklists-anfitrioes.html#safety-title', '/compras/verao.html']) {
+    assert.equal(await highlights.locator('a[href="' + path + '"]').count(), 1, `preserve the existing highlight for ${path}`);
+  }
+  const anonymizedCase = highlights.filter({ has: page.getByRole('heading', { name: 'Venda financiada com entrega formalizada', exact: true }) });
+  assert.equal(await anonymizedCase.count(), 1);
+  assert.equal((await anonymizedCase.locator('.tag').innerText()).trim(), 'Caso real anonimizado');
+  await anonymizedCase.getByText('Relato anonimizado; não é promessa de resultado nem depoimento atribuído à plataforma.', { exact: true }).waitFor({ state: 'visible' });
+  const anonymizedPath = '/cases/case-venda-financiada-entrega-formalizada-2026.html';
+  const anonymizedLink = anonymizedCase.getByRole('link', { name: /Ler case profissional/ });
+  assert.equal(await anonymizedLink.getAttribute('href'), anonymizedPath);
+  await anonymizedLink.press('Enter');
+  await page.waitForURL(origin + anonymizedPath);
+  await page.getByRole('heading', { name: 'Venda residencial financiada: da negociação à entrega formalizada', exact: true, level: 1 }).waitFor({ state: 'visible' });
+  await page.goBack();
+  await page.waitForURL(origin + '/');
   const appHighlight = page.locator('.highlight').filter({ has: page.getByRole('heading', { name: 'Da simulação à próxima decisão', exact: true }) });
   const visitPath = '/apps/checklist-vistoria/#groups';
   assert.equal(await appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true }).getAttribute('href'), '/apps/guia-de-uso.html');
