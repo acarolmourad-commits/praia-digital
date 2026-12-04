@@ -2359,6 +2359,34 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     if (activeJs) assert.equal(amount(await page.locator('#bt').innerText()), 3000, 'comparison result preserved');
     else assert(await page.locator('#res').isHidden());
   } finally { await report.close(); }
+  const rulePath = '/apps/guia-de-uso.html#temporada-a-confirmar';
+  const ruleLink = page.getByRole('link',{name:'veja como registrar essa pendência (abre em nova aba)', exact:true});
+  assert.equal(await page.locator('a[href="' + rulePath + '"]').count(),1);
+  assert.equal(await ruleLink.getAttribute('href'),rulePath);
+  assert.equal(await ruleLink.getAttribute('target'),'_blank');
+  assert.equal(await ruleLink.getAttribute('rel'),'noopener noreferrer');
+  assert.match(await ruleLink.locator('xpath=..').innerText(), /regra do condomínio para esta unidade ainda não foi confirmada.*simulação não confirma a permissão.*cenário fica nesta aba.*dados não são transferidos/s);
+  const premiseIds = ['diaria','noites','taxa','custos','anual','custosAnual'];
+  const premisesBefore = await Promise.all(premiseIds.map(id => page.locator('#'+id).inputValue()));
+  const resultBefore = await page.locator('#res').innerText();
+  await reportLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await ruleLink.evaluate(el=>el===document.activeElement));
+  await noOverflow(page, 'comparador mensal antes de conferir regra do condomínio ' + width);
+  const [ruleGuide] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+  try {
+    await ruleGuide.waitForURL(origin + rulePath);
+    const example = ruleGuide.locator('#temporada-a-confirmar:target:focus');
+    await example.getByRole('heading',{name:'A simulação está pronta, mas a temporada ainda depende de confirmação',exact:true}).waitFor({state:'visible'});
+    assert.match(await example.innerText(), /locação por temporada a confirmar.*Fonte:.*Data:.*Pendência:/s);
+    assert.equal(new URL(ruleGuide.url()).search,'');
+    assert(await ruleGuide.evaluate(()=>window.opener===null));
+    assert.equal(page.url(),origin+rentalPath);
+    assert.deepEqual(await Promise.all(premiseIds.map(id => page.locator('#'+id).inputValue())),premisesBefore);
+    assert.equal(await page.locator('#res').innerText(),resultBefore);
+    assert.equal(await page.locator('#res').isVisible(),activeJs);
+    await noOverflow(ruleGuide, 'regra do condomínio ' + width);
+  } finally { await ruleGuide.close(); }
   const adrPath = '/apps/simulador-roi-temporada/#adr';
   const adrLink = page.getByRole('link', {name:'campo Diária média — ADR no Simulador de ROI',exact:true});
   const method = page.getByRole('heading', {name:'Limitações e próximos passos',exact:true}).locator('xpath=..');
