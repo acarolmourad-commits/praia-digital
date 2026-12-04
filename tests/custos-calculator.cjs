@@ -8,8 +8,19 @@ test('finite max costs, minimum reference, decimals',()=>{const r=c({valor:.01,i
 test('DOM starts blank, errors focused, all edits clear and recovery works',()=>{
  const es={};for(const id of [...Object.keys(base),'res','erro','calcular','total','pct'])es[id]={value:'',hidden:true,textContent:'',events:{},attrs:{},addEventListener(n,f){this.events[n]=f;},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},focus(){this.focused=true;}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../apps/custo-de-compra/calculadora.js'),'utf8'),{document:{getElementById:id=>es[id]}});
+ function key(id, overrides={}){
+  const input=es[id], e={key:'Enter',target:input,currentTarget:input,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...overrides};
+  input.events.keydown(e);
+  return e.defaultPrevented;
+ }
+ for(const alt of [{key:'Tab'},{isComposing:true},{keyCode:229},{repeat:true},{shiftKey:true},{altKey:true},{ctrlKey:true},{metaKey:true},{target:es.calcular}]){
+  assert.equal(key('valor',alt),false);assert.equal(es.erro.hidden,true);
+ }
+ assert.equal(key('valor',{defaultPrevented:true}),true);assert.equal(es.erro.hidden,true);
+ assert.equal(key('outros'),true);assert.equal(es.valor.focused,true);assert.equal(es.erro.hidden,false);
  const click=es.calcular.events.click;click();assert.equal(es.res.hidden,true);assert.equal(es.erro.hidden,false);assert(es.valor.focused);assert.equal(es.valor.getAttribute('aria-describedby'),'erro');
- for(const id of Object.keys(base))es[id].value=String(base[id]);click();assert.equal(es.res.hidden,false);assert.equal(es.valor.getAttribute('aria-describedby'),null);
+ for(const id of Object.keys(base))es[id].value=String(base[id]);assert.equal(key('valor'),true);assert.equal(es.res.hidden,false);assert.equal(es.valor.getAttribute('aria-describedby'),null);
+ for(const id of Object.keys(base)){es[id].events.input();assert.equal(es.res.hidden,true);assert.equal(key(id),true);assert.equal(es.res.hidden,false);}
  for(const id of Object.keys(base))for(const e of ['input','change']){es[id].events[e]();assert.equal(es.res.hidden,true);click();assert.equal(es.res.hidden,false);}
  es.itbi.setAttribute('aria-describedby','itbi-help');es.itbi.value='';click();
  assert.equal(es.itbi.getAttribute('aria-describedby'),'itbi-help erro');assert.equal(es.valor.getAttribute('aria-describedby'),null);

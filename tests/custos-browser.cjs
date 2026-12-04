@@ -11,7 +11,44 @@ await page.goto('http://local.test/apps/custo-de-compra/');
 const click=()=>page.locator('#calcular').click();
 const values={valor:'500000',itbi:'10000',escritura:'2500',registro:'2000',banco:'1500',outros:'500'};
 assert(await page.locator('#res').isHidden());for(const id of Object.keys(values))assert.equal(await page.locator('#'+id).inputValue(),'');await click();assert(await page.locator('#erro').isVisible());
-for(const [id,value] of Object.entries(values))await page.locator('#'+id).fill(value);await click();assert((await page.locator('#total').textContent()).includes('16.500,00'));
+for(const [id,value] of Object.entries(values))await page.locator('#'+id).fill(value);
+const requests=[]; const watchRequest=request=>requests.push(request.method()+' '+request.url());
+page.on('request',watchRequest);
+const initialUrl=page.url(), other=page.locator('#outros');
+const untouched=await other.evaluate(el=>{
+ const skip=[{isComposing:true},{keyCode:229},{repeat:true},{altKey:true},{ctrlKey:true},{metaKey:true},{shiftKey:true}];
+ return skip.map(flags=>{
+  const event=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true,...flags});
+  if(flags.keyCode) Object.defineProperty(event,'keyCode',{value:flags.keyCode});
+  return el.dispatchEvent(event);
+ });
+});
+assert.deepEqual(untouched,[true,true,true,true,true,true,true]);
+assert(await page.locator('#res').isHidden());
+await page.locator('#outros-ajuda').evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true})));
+assert(await page.locator('#res').isHidden(),'an Enter outside the six fields is not consumed');
+for(const [id,value] of Object.entries(values)){
+ await page.locator('#'+id).fill('');
+ await page.locator('#'+id).fill(value);
+ assert(await page.locator('#res').isHidden());
+ await page.locator('#'+id).press('Enter');
+ assert((await page.locator('#total').textContent()).includes('16.500,00'),id);
+}
+await other.fill('');
+await page.locator('#valor').press('Enter');
+assert(await page.locator('#res').isHidden());
+assert.equal(await other.getAttribute('aria-invalid'),'true');
+assert.equal(await other.getAttribute('aria-describedby'),'outros-ajuda erro');
+assert.equal(await other.evaluate(el=>el===document.activeElement),true);
+await other.fill(values.outros);
+await other.press('Enter');
+assert.equal(await other.getAttribute('aria-describedby'),'outros-ajuda');
+assert((await page.locator('#total').textContent()).includes('16.500,00'));
+assert.equal(page.url(),initialUrl);
+page.off('request',watchRequest);
+assert.deepEqual(requests,[]);
+await click();assert((await page.locator('#total').textContent()).includes('16.500,00'));
+console.log('Purchase costs Enter passed at '+width+'px: all six fields, native focus and errors, no navigation or network');
 for(const id of Object.keys(values)){const old=await page.locator('#'+id).inputValue();await page.locator('#'+id).fill('');assert(await page.locator('#res').isHidden());await click();assert(await page.locator('#erro').isVisible());assert.equal(await page.locator('#'+id).getAttribute('aria-invalid'),'true');await page.locator('#'+id).fill(old);await click();}
 for(const [id,value] of [['valor','0'],['itbi','-1'],['registro','1000000001']]){const old=await page.locator('#'+id).inputValue();await page.locator('#'+id).fill(value);await click();assert(await page.locator('#res').isHidden());assert(await page.locator('#erro').isVisible());await page.locator('#'+id).fill(old);await click();}
 for(const id of Object.keys(values).filter(id=>id!=='valor'))await page.locator('#'+id).fill('0');await click();await click();assert((await page.locator('#total').textContent()).includes('0,00'));assert(!/NaN|Infinity/.test(await page.locator('#res').innerText()));
