@@ -230,7 +230,7 @@
   "apps/temporada-ou-anual/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/temporada-ou-anual/calculadora.js?v=414801dec6c3\">",
+      "<script src=\"/apps/temporada-ou-anual/calculadora.js?v=91c4fb04d66a\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
