@@ -241,8 +241,10 @@
           <div class="field"><label for="guest-guide">Instruções para hóspedes</label><select id="guest-guide"><option value="2">Padronizadas e enviadas antes da chegada</option><option value="1">Enviadas manualmente, sem padrão fixo</option><option value="0">Não tenho instruções organizadas</option></select></div>
           <div class="field"><label for="maintenance">Manutenção preventiva</label><select id="maintenance"><option value="2">Tenho rotina de inspeção</option><option value="1">Faço inspeções quando lembro ou surge algo</option><option value="0">Só resolvo quando há problema</option></select></div>
         </div>
-        <button id="diagnose" class="btn btn-primary" type="button" style="margin-top:1rem">Gerar minhas recomendações</button>
+        <button id="diagnose" class="btn btn-primary" type="button" style="margin-top:1rem" disabled>Gerar minhas recomendações</button>
+        <p id="diagnostic-status" class="hint" role="status"></p>
         <div id="diagnostic-result" class="result" aria-live="polite" hidden></div>
+        <noscript><p>Ative o JavaScript para gerar recomendações a partir das respostas.</p></noscript>
       </div>
     </section>
 
@@ -358,15 +360,25 @@
       });
       ['nightly','nights','fees','expenses'].forEach(id => document.getElementById(id).addEventListener('input',calculate));
       calculate();
-      document.getElementById('diagnose').addEventListener('click', () => {
-        const fields = [
-          ['response-time','Tempo de resposta'],
-          ['cleaning','Limpeza e vistoria'],
-          ['metrics','Indicadores'],
-          ['pricing','Precificação'],
-          ['guest-guide','Instruções ao hóspede'],
-          ['maintenance','Manutenção preventiva']
-        ];
+      const diagnose = document.getElementById('diagnose');
+      const diagnosticStatus = document.getElementById('diagnostic-status');
+      const result = document.getElementById('diagnostic-result');
+      const fields = [
+        ['response-time','Tempo de resposta'],
+        ['cleaning','Limpeza e vistoria'],
+        ['metrics','Indicadores'],
+        ['pricing','Precificação'],
+        ['guest-guide','Instruções ao hóspede'],
+        ['maintenance','Manutenção preventiva']
+      ];
+      fields.forEach(([id]) => document.getElementById(id).addEventListener('change', () => {
+        if (result.hidden) return;
+        result.hidden = true;
+        result.replaceChildren();
+        diagnosticStatus.textContent = 'As respostas mudaram. Selecione “Gerar minhas recomendações” para atualizar o diagnóstico.';
+      }));
+      diagnose.addEventListener('click', () => {
+        diagnosticStatus.textContent = '';
         let score=0, max=0; const priorities=[];
         fields.forEach(([id,label]) => {
           const value=document.getElementById(id).value;
@@ -380,7 +392,6 @@
         if(percent>=80){level='Operação bem estruturada';summary='Você já relata práticas importantes. Documente os processos, mantenha a revisão regular e procure pontos de melhoria com base nos resultados.';}
         else if(percent>=50){level='Boa base, com oportunidades de padronização';summary='Alguns processos parecem funcionar, mas vale criar rotinas consistentes e acompanhar os indicadores em intervalos definidos.';}
         else{level='Priorize os fundamentos operacionais';summary='Comece por comunicação, checklist de preparação e registro dos principais números. Implante melhorias gradualmente e acompanhe o efeito.';}
-        const result=document.getElementById('diagnostic-result');
         result.hidden=false;
         result.innerHTML='';
         const title=document.createElement('h3');title.textContent=level;
@@ -392,6 +403,7 @@
         result.append(list);
         const note=document.createElement('p');note.className='hint';note.textContent='Esta orientação é gerada a partir das respostas selecionadas nesta página. Os dados não são enviados a um servidor nem usados para acessar contas de terceiros.';result.append(note);
       });
+      diagnose.disabled = false;
     })();
   </script>
 </body>
