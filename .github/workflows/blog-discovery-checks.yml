@@ -5,6 +5,7 @@ on:
     paths:
       - 'blog/**'
       - 'anfitrioes/index.html'
+      - 'anfitrioes/central-stays.html'
       - 'js/blog-search.js'
       - 'assets/css/blog-discovery.css'
       - 'assets/css/editorial-guides.css'
@@ -23,6 +24,7 @@ on:
     paths:
       - 'blog/**'
       - 'anfitrioes/index.html'
+      - 'anfitrioes/central-stays.html'
       - 'js/blog-search.js'
       - 'assets/css/blog-discovery.css'
       - 'assets/css/editorial-guides.css'

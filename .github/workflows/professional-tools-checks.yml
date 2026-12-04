@@ -3,10 +3,13 @@ on:
   pull_request:
     paths:
       - 'apps/revisor-anuncios/**'
+      - 'apps/calculadora-precificacao-shopee/**'
+      - 'tests/test_marketplace_margin.cjs'
       - 'apps/relatorio-imovel/**'
       - 'tests/test_revisor_anuncios.cjs'
       - 'tests/revisor-browser.cjs'
       - 'tests/test_relatorio_imovel.mjs'
+      - 'tests/report-download-browser.cjs'
       - '.github/workflows/professional-tools-checks.yml'
   workflow_dispatch:
 permissions:
@@ -16,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Marketplace pricing and input regressions
+        run: node tests/test_marketplace_margin.cjs
       - name: Listing consistency rules
         run: node --test tests/test_revisor_anuncios.cjs
       - name: Property report behavior and metadata
@@ -25,6 +30,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/revisor-browser" playwright@1.63.0 --no-audit --no-fund
           "$RUNNER_TEMP/revisor-browser/node_modules/.bin/playwright" install --with-deps chromium --only-shell
           NODE_PATH="$RUNNER_TEMP/revisor-browser/node_modules" node tests/revisor-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/revisor-browser/node_modules" node tests/report-download-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

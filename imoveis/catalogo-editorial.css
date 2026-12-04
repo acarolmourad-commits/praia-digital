@@ -1,0 +1,281 @@
+/* Presentation only: separate layouts for the active search and the directory. */
+.pd-imoveis-page {
+  --pd-list-ink:#102b38;
+  --pd-list-sea:#006d66;
+  --pd-list-deep:#00564f;
+  --pd-list-bg:#f5f7f5;
+  --pd-list-muted:#344b54;
+  --pd-list-line:#ceded9;
+  --pd-list-field:#78948c;
+  --pd-list-soft:#e7f2ed;
+  background:var(--pd-list-bg);
+  color:var(--pd-list-ink);
+}
+.pd-imoveis-page #main {
+  max-inline-size:75rem;
+  padding:clamp(.75rem,2.25vw,2rem) clamp(.75rem,3.2vw,2rem) clamp(2rem,5vw,4.5rem);
+  min-inline-size:0;
+  line-height:1.6;
+}
+.pd-imoveis-page #main h1 {
+  margin:0 0 .45rem;
+  color:var(--pd-list-ink);
+  font-size:clamp(2rem,1.5rem + 3vw,3.85rem);
+  line-height:1.08;
+  letter-spacing:-.04em;
+  text-wrap:balance;
+}
+.pd-imoveis-page #main h2 {
+  color:var(--pd-list-ink);
+  font-size:clamp(1.4rem,1.12rem + .9vw,2rem);
+  line-height:1.24;
+  letter-spacing:-.025em;
+}
+.pd-imoveis-page #main :is(a,button,input,select,textarea,summary):focus-visible {
+  outline:3px solid var(--pd-list-sea);
+  outline-offset:3px;
+  scroll-margin-block:6.5rem 2rem;
+}
+.pd-imoveis-page #main :is(a,button,summary) { overflow-wrap:anywhere; }
+.pd-imoveis-active #main .hero {
+  margin:0 0 clamp(.75rem,2vw,1.45rem);
+  padding:clamp(1.15rem,3.4vw,3.1rem) clamp(1rem,3.4vw,2.7rem);
+  color:#fff;
+  background:radial-gradient(100% 170% at 105% 6%,#205b5b 0%,#123f49 44%,#102b38 79%);
+  border-bottom:4px solid #63afa2;
+  border-radius:clamp(.9rem,2vw,1.4rem);
+}
+.pd-imoveis-active #main .hero h1 {color:#fff}
+.pd-imoveis-active #main .hero .subtitle {max-inline-size:62ch;color:#e3eeee;font-size:clamp(1rem,.94rem + .3vw,1.13rem)}
+.pd-imoveis-active #main .imoveis-section {
+  padding:clamp(.85rem,2.6vw,2rem);
+  background:#fff;
+  border:1px solid var(--pd-list-line);
+  border-radius:clamp(.9rem,2vw,1.4rem);
+}
+.pd-imoveis-active #main .imoveis-section > h2 { margin:0 0 .9rem; }
+.pd-imoveis-active #main .imoveis-toolbar {
+  grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));
+  align-items:end;
+  gap:.75rem;
+  margin-block:0 .5rem;
+  padding:clamp(.7rem,1.6vw,1.05rem);
+  background:var(--pd-list-bg);
+  border:1px solid var(--pd-list-line);
+  border-radius:.8rem;
+  box-shadow:none;
+}
+.pd-imoveis-active #main .imoveis-toolbar + .imoveis-toolbar {
+  grid-template-columns:repeat(3,minmax(0,1fr)) auto;
+}
+.pd-imoveis-active #main .imoveis-toolbar :is(label:not(.sr-only),button) {
+  min-width:0;
+  color:var(--pd-list-ink);
+  font-weight:650;
+}
+.pd-imoveis-active #main .imoveis-toolbar label:not(.sr-only) {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  gap:.3rem;
+  font-size:.9rem;
+  line-height:1.3;
+}
+.pd-imoveis-active #main .imoveis-toolbar :is(input,select,button) {
+  min-height:48px;
+  grid-column:auto;
+  color:var(--pd-list-ink);
+  background:#fff;
+  border-color:var(--pd-list-field);
+  border-radius:.55rem;
+  font-size:1rem; /* Prevents focus zoom in iOS. */
+}
+.pd-imoveis-active #main .imoveis-toolbar :is(input,select):disabled {
+  background:#edf0ee;
+  color:var(--pd-list-muted);
+  opacity:1;
+}
+.pd-imoveis-active #main #limpar-busca {color:var(--pd-list-deep);border-color:var(--pd-list-sea)}
+.pd-imoveis-active #main #limpar-busca:hover {background:var(--pd-list-soft)}
+.pd-imoveis-active #main .imoveis-section > p {
+  max-inline-size:76ch;
+  margin-block:.45rem;
+  color:var(--pd-list-muted);
+  font-size:.9rem;
+  line-height:1.5;
+}
+.pd-imoveis-active #main .imoveis-section > p#search-status:not(:empty) {
+  margin-block:.9rem .55rem;
+  padding:.45rem .7rem;
+  background:var(--pd-list-soft);
+  border-inline-start:3px solid var(--pd-list-sea);
+  color:var(--pd-list-ink);
+  font-weight:650;
+}
+.pd-imoveis-active #main .imoveis-grid {gap:clamp(.8rem,2vw,1.25rem);margin-block-start:.9rem}
+.pd-imoveis-active #main .property-card {
+  border-color:var(--pd-list-line);
+  border-radius:1.1rem;
+  box-shadow:0 3px 14px #102b380b;
+}
+.pd-imoveis-active #main .property-card:hover {transform:none;border-color:var(--pd-list-field)}
+.pd-imoveis-active #main .property-card:hover .property-media img {transform:none}
+.pd-imoveis-active #main .property-info {gap:.55rem;padding:clamp(.85rem,1.5vw,1.2rem)}
+.pd-imoveis-active #main .property-title {color:var(--pd-list-ink);font-size:1.1rem;line-height:1.28}
+.pd-imoveis-active #main .property-meta {color:var(--pd-list-muted)}
+.pd-imoveis-active #main .property-price {
+  color:var(--pd-list-sea);
+  font-size:clamp(1.3rem,1.09rem + .75vw,1.7rem);
+  font-variant-numeric:tabular-nums;
+}
+.pd-imoveis-active #main .property-info :is(.btn-secondary,.btn-whatsapp) {
+  min-height:44px;
+  background:var(--pd-list-soft);
+  color:var(--pd-list-deep);
+  border:1px solid var(--pd-list-field);
+}
+.pd-imoveis-active #main .property-info :is(.btn-secondary,.btn-whatsapp):first-of-type {margin-top:auto}
+.pd-imoveis-active #main .property-info a:last-of-type {background:var(--pd-list-sea);color:#fff;border-color:var(--pd-list-sea)}
+.pd-imoveis-active #main .property-info a:last-of-type:hover {background:var(--pd-list-deep)}
+/* Retain the existing contact form and action, with accessible field targets. */
+.pd-imoveis-active #main #contato {
+  margin-block-start:clamp(1.4rem,3vw,2.4rem);
+  padding:clamp(.9rem,2.6vw,2rem);
+  background:#fff;
+  border:1px solid var(--pd-list-line);
+  border-radius:1.1rem;
+}
+.pd-imoveis-active #main #contato > p {
+  max-inline-size:70ch;
+  margin-block:.5rem 1rem;
+  color:var(--pd-list-muted);
+}
+.pd-imoveis-active #main .contact-form {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  max-inline-size:50rem;
+  gap:.75rem;
+}
+.pd-imoveis-active #main .contact-form :is(input,select,textarea,button) {
+  inline-size:100%;
+  min-inline-size:0;
+  min-height:48px;
+  padding:.65rem .8rem;
+  color:var(--pd-list-ink);
+  background:#fff;
+  border:1px solid var(--pd-list-field);
+  border-radius:.55rem;
+  font:inherit;
+  font-size:1rem;
+}
+.pd-imoveis-active #main .contact-form textarea {
+  grid-column:1 / -1;
+  min-height:7rem;
+  resize:vertical;
+}
+.pd-imoveis-active #main .contact-form button {
+  grid-column:1 / -1;
+  justify-self:start;
+  inline-size:auto;
+  color:#fff;
+  background:var(--pd-list-sea);
+  border-color:var(--pd-list-sea);
+  font-weight:650;
+  cursor:pointer;
+}
+.pd-imoveis-active #main .contact-form button:hover {background:var(--pd-list-deep)}
+.pd-imoveis-active > .servicos-section {
+  inline-size:min(75rem,calc(100% - 1.5rem));
+  background:#123f49 !important; /* Replace the legacy inline campaign gradient. */
+  border-radius:1.1rem !important;
+}
+.pd-imoveis-active > .servicos-section a {
+  display:inline-flex !important;
+  min-height:48px;
+  max-inline-size:100%;
+  align-items:center;
+  justify-content:center;
+  overflow-wrap:anywhere;
+  color:var(--pd-list-ink) !important;
+  background:#fff !important;
+  border-radius:.6rem !important;
+}
+.pd-imoveis-active > .servicos-section a:hover {background:var(--pd-list-soft) !important}
+.pd-imoveis-active > .servicos-section a:focus-visible {outline:3px solid #ffda8c;outline-offset:4px}
+@media(max-width:36rem) {
+  .pd-imoveis-active #main .contact-form {grid-template-columns:minmax(0,1fr)}
+  .pd-imoveis-active #main .contact-form button {inline-size:100%}
+}
+
+.pd-imoveis-index > .wrap {padding:clamp(.4rem,1.5vw,1.15rem) clamp(.25rem,1vw,1rem)}
+.pd-imoveis-index #main {padding-block-start:clamp(1rem,4vw,3.4rem)}
+.pd-imoveis-index #main > .lead {max-inline-size:64ch;opacity:1;color:var(--pd-list-muted)}
+.pd-imoveis-index #main > h2 {margin-block:clamp(1.35rem,3vw,2.5rem) .65rem}
+.pd-imoveis-index #main > .grid {
+  margin-block-start:0;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  gap:clamp(.75rem,1.6vw,1rem);
+}
+.pd-imoveis-index #main .card {
+  min-width:0;
+  padding:clamp(.85rem,1.5vw,1.25rem);
+  color:var(--pd-list-ink);
+  background:#fff;
+  border:1px solid var(--pd-list-line);
+  border-radius:1rem;
+  box-shadow:0 3px 14px #102b380b;
+}
+.pd-imoveis-index #main .card:hover {transform:none;border-color:var(--pd-list-field)}
+.pd-imoveis-index #main .card a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  color:var(--pd-list-sea);
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.pd-imoveis-index #main .card p {opacity:1!important;color:var(--pd-list-muted)}
+.pd-imoveis-index #main > .cta {
+  display:inline-flex;
+  align-items:center;
+  min-height:48px;
+  margin-inline-end:0;
+  background:var(--pd-list-sea);
+  color:#fff;
+  border-radius:.6rem;
+}
+.pd-imoveis-index #main > .cta:hover {background:var(--pd-list-deep)}
+
+@media(max-width:52rem) {
+  .pd-imoveis-active #main .imoveis-toolbar,
+  .pd-imoveis-active #main .imoveis-toolbar + .imoveis-toolbar {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .pd-imoveis-active #main #busca {grid-column:1 / -1}
+}
+/* Keep the existing contact link usable on narrow screens without covering filters. */
+@media(max-width:40rem) {
+  .pd-imoveis-active .whatsapp-fab,
+  .pd-imoveis-page .whatsapp-float {
+    position:static;
+    min-height:44px;
+    align-self:flex-end;
+    flex:none;
+    margin:.25rem 1rem 1rem;
+  }
+  .pd-imoveis-active #main .imoveis-toolbar select {
+    padding-inline:.65rem;
+    font-weight:500;
+  }
+}
+@media(max-width:25rem) {
+  .pd-imoveis-active #main .imoveis-toolbar:first-of-type {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pd-imoveis-page #main *, .pd-imoveis-page #main *::before, .pd-imoveis-page #main *::after {
+    animation:none!important;
+    transition:none!important;
+  }
+}

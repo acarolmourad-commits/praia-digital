@@ -17,6 +17,7 @@ import socket
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 import urllib.request
+import xml.etree.ElementTree as ET
 
 try:
     from .link_inventory import HOSTS, Links as References
@@ -74,10 +75,40 @@ def local_exists(path, root):
     return any(p.resolve().is_relative_to(root) and p.is_file() for p in candidates)
 
 
-def scan(root=ROOT):
+def sitemap_sources(root):
+    """Use only the checkout's root sitemap; membership does not imply HTTP access."""
+    try:
+        path = (root / 'sitemap.xml').resolve()
+        if not path.is_relative_to(root):
+            return set(), 'unavailable'
+        doc = ET.parse(path).getroot()
+    except (OSError, RuntimeError, ET.ParseError):
+        return set(), 'unavailable'
+    if doc.tag.rsplit('}', 1)[-1] != 'urlset':
+        return set(), 'unsupported_format'
+    sources = set()
+    for url in doc:
+        if url.tag.rsplit('}', 1)[-1] != 'url':
+            continue
+        for loc in url:
+            if loc.tag.rsplit('}', 1)[-1] != 'loc':
+                continue
+            value = (loc.text or '').strip()
+            if not value.lower().startswith(('http://', 'https://')):
+                continue
+            kind, target = reference(value, 'index.html')
+            if kind == 'internal':
+                sources.add((target + 'index.html' if target.endswith('/') else target).lstrip('/'))
+    return sources, 'read'
+
+
+def scan(root=ROOT, *, telemetry=None):
     root = Path(root).resolve()
     broken, outdated, errors, external = [], [], [], {}
     counts, ignored = Counter(), Counter()
+    if telemetry is not None:
+        listed_sources, sitemap_status = sitemap_sources(root)
+        buckets = {name: [] for name in ('listed_in_sitemap', 'backup_named', 'docs_named', 'other')}
     for page in sorted(root.rglob('*.html')):
         rel = page.relative_to(root).as_posix()
         if any(p.startswith('.') or p == 'node_modules' for p in page.relative_to(root).parts):
@@ -113,11 +144,35 @@ def scan(root=ROOT):
                     if value not in page_broken:
                         broken.append({'page': rel, 'link': value})
                         page_broken.add(value)
+                        if telemetry is not None:
+                            prefix = rel.split('/', 1)[0]
+                            role = ('listed_in_sitemap' if rel in listed_sources
+                                    else 'backup_named' if prefix in {'backup', 'backups', 'archive', 'archives'}
+                                    else 'docs_named' if prefix == 'docs'
+                                    else 'other')
+                            buckets[role].append((rel, target))
         # Preserve the legacy year findings, separate from HTTP findings.
         for segment in re.findall(r'>([^<>]+)<', text):
             for match in YEAR_RE.finditer(segment):
                 context = segment[max(0, match.start()-40):match.end()+40].strip()
                 outdated.append({'page': rel, 'year': match.group(1), 'context': context[:120]})
+    if telemetry is not None:
+        def totals(rows):
+            return {
+                'literal_rows': len(rows),
+                'normalized_pairs': len(set(rows)),
+                'unique_sources': len({source for source, _ in rows}),
+                'unique_targets': len({target for _, target in rows}),
+            }
+
+        telemetry.update({
+            'scope': 'checkout_static',
+            'sitemap_status': sitemap_status,
+            'deployed_artifact': 'not_compared',
+            'internal_http': 'not_run',
+            'counts': totals([row for rows in buckets.values() for row in rows]),
+            'by_source_class': {role: totals(rows) for role, rows in buckets.items()},
+        })
     return counts, ignored, broken, outdated, errors, external
 
 
@@ -282,7 +337,11 @@ def main(argv=None):
     parser.add_argument('--no-publish', action='store_true', help='Do not create/update issues')
     args = parser.parse_args(argv)
     day = datetime.datetime.now(datetime.timezone.utc).date()
-    counts, ignored, broken, outdated, errors, urls = scan(args.root)
+    telemetry = {}
+    counts, ignored, broken, outdated, errors, urls = scan(args.root, telemetry=telemetry)
+    revision = os.environ.get('GITHUB_SHA', '')
+    telemetry['checkout_revision'] = revision if re.fullmatch(r'[0-9a-f]{40}', revision) else None
+    link_counts = telemetry['counts']
     if args.plan_external:
         history = (json.loads(args.external_history.read_text(encoding='utf-8'))
                    if args.external_history else {'version': 1, 'urls': {}, 'hosts': {}})
@@ -297,10 +356,11 @@ def main(argv=None):
     external = external_report(urls, args.external, day)
     coverage_ok = bool(counts['pages_scanned'] and counts['references_extracted']) and not errors
     report = {'date': day.isoformat(), **dict(counts), 'ignored': dict(ignored),
-              'broken_links': broken[:DETAIL_LIMIT], 'outdated_mentions': outdated[:DETAIL_LIMIT],
+              'broken_links': broken, 'outdated_mentions': outdated[:DETAIL_LIMIT],
               'totals': {'broken': len(broken), 'outdated': len(outdated)},
               'read_errors': errors[:DETAIL_LIMIT], 'read_error_count': len(errors),
               'coverage_ok': coverage_ok, 'external': external,
+              'internal_link_telemetry': telemetry,
               'external_links': sorted(urls),
               'coverage': {'internal': 'static href/src including same-host absolute URLs',
                            'external_http_checked': bool(urls) and external['http_responses'] == len(urls),
@@ -308,11 +368,15 @@ def main(argv=None):
                            'external_unique': len(urls), 'fragments_checked': False,
                            'rendered_javascript_checked': False},
               'status': 'needs_review' if broken or outdated else 'static_checks_passed',
-              'advisory': True, 'detail_limit': DETAIL_LIMIT}
+              'advisory': True, 'detail_limit': DETAIL_LIMIT,
+              'detail_limited_fields': ['outdated_mentions', 'read_errors']}
     (args.root / 'site_inspection_report.json').write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     summary = (f"RESUMO: {counts['pages_scanned']} paginas | {counts['references_extracted']} referencias | "
                f"{len(broken)} links locais para revisao | {len(outdated)} mencoes de anos\n"
+               f"Checkout: {link_counts['normalized_pairs']} pares normalizados | "
+               f"{link_counts['unique_sources']} origens | {link_counts['unique_targets']} destinos distintos. "
+               f"Sitemap: {telemetry['sitemap_status']}; pacote nao comparado e HTTP interno nao executado.\n"
                f"HTTP: {external['status']} | {external['http_responses']} respostas | "
                f"{external['pending']} pendentes | {external['selected_without_response']} selecionadas sem resposta\n"
                f"Categorias HTTP: {json.dumps(external['categories'], ensure_ascii=False)}\n"
