@@ -94,6 +94,17 @@ class HomeAppRoutes(unittest.TestCase):
         portfolio = (ROOT / case_path.lstrip('/')).read_text(encoding='utf-8')
         self.assertEqual(portfolio.count(f'id="{anchor}"'), 1)
         self.assertIn('Da divergência do calendário à próxima conferência', portfolio)
+        exercise = '/cases/rede-aplicativos-praia-digital.html#disponibilidade-em-dois-canais'
+        self.assertEqual(home.count(f'href="{exercise}"'), 1)
+        self.assertIn(f'<a href="{exercise}">Veja um exercício fictício de conferência da disponibilidade</a>', card)
+        self.assertLess(card.index(slug), card.index(exercise))
+        self.assertLess(card.index(exercise), card.index('/anfitrioes/central-stays.html#calculadora'))
+        exercise_source = (ROOT / 'cases/rede-aplicativos-praia-digital.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(exercise_source).elements
+                          if attrs.get('id') == 'disponibilidade-em-dois-canais'], ['h2'])
+        exercise_section = exercise_source.split('id="disponibilidade-em-dois-canais"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Exercício fictício', exercise_section)
+        self.assertIn('href="/apps/guia-de-uso.html#validade-disponibilidade"', exercise_section)
 
     def test_home_links_to_two_hypothetical_seasonal_months_once(self):
         home = (ROOT / 'index.html').read_text(encoding='utf-8')
