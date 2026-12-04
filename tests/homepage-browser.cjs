@@ -1694,6 +1694,7 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   assert(await shortcut.evaluate(el => el === document.activeElement), 'the second Tab reaches the income shortcut');
   const destination = '/apps/renda-para-financiar/#pd-app-title';
   assert.equal(await shortcut.getAttribute('href'), destination);
+  assert.match(await shortcut.locator('xpath=..').innerText(), /Para estimar a renda indicativa com a primeira parcela e o percentual escolhido,/);
   assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
   await noOverflow(page, 'home income calculator shortcut ' + width);
   await Promise.all([page.waitForURL(origin + destination), page.keyboard.press('Enter')]);
@@ -1710,7 +1711,7 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   assert(await planning.isHidden());
   await more.locator('summary').press('Enter');
   await planning.waitFor({state:'visible'});
-  assert.match(await planning.locator('xpath=..').innerText(), /Já tem os valores de ITBI e cartório/);
+  assert.match(await planning.locator('xpath=..').innerText(), /Separe a entrada e os custos pontuais do que você vai pagar todo mês\..*ITBI e cartório.*sem incluir a entrada/s);
   await followTopicWithKeyboard(page, planning, costDestination, 'Home → campo inicial do Orçamento de Compra');
   const reference = page.locator('#valor:target');
   assert.equal(await page.locator('#valor').count(), 1);
