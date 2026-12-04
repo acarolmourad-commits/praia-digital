@@ -34,11 +34,17 @@ async function offlineContext(browser, width, options = {}) {
   return { context, sideEffects };
 }
 
-async function followTopicWithKeyboard(page, link, path, description) {
+async function followTopicWithKeyboard(page, link, path, description, focusSettleMs = 0) {
   assert.equal(await link.count(), 1, description + ': unique link');
   assert.equal(await link.getAttribute('href'), path, description + ': exact destination');
   await link.focus();
-  assert(await link.evaluate(el => el === document.activeElement), description + ': keyboard focus');
+  let focused = await link.evaluate(el => el === document.activeElement);
+  const focusDeadline = Date.now() + focusSettleMs;
+  while (!focused && Date.now() < focusDeadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    focused = await link.evaluate(el => el === document.activeElement);
+  }
+  assert(focused, description + ': keyboard focus');
   const committed = [];
   const onNavigation = frame => { if (frame === page.mainFrame()) committed.push(frame.url()); };
   page.on('framenavigated', onNavigation);
@@ -737,7 +743,9 @@ async function staysDiagnosticRefresh(page, width, activeJs = true) {
   await page.goto(origin + subject);
   const entry = page.locator('section[aria-labelledby="diagnostico-hospedagem"]').getByRole('link',{name:'diagnóstico da Central Stays',exact:true});
   const path = '/anfitrioes/central-stays.html#diagnostico';
-  await followTopicWithKeyboard(page, entry, path, 'caso → diagnóstico da Central Stays');
+  // The previous journey may have closed a popup; restore the source tab first.
+  if (!activeJs) await page.bringToFront();
+  await followTopicWithKeyboard(page, entry, path, 'caso → diagnóstico da Central Stays', activeJs ? 0 : 1500);
   await page.locator('#diagnostico:target').getByRole('heading',{name:'Diagnóstico operacional guiado',exact:true}).waitFor({state:'visible'});
   await page.goto(origin + '/');
   const seasonal = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
