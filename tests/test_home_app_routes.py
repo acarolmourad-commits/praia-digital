@@ -167,8 +167,14 @@ class HomeAppRoutes(unittest.TestCase):
         home = (ROOT / 'index.html').read_text(encoding='utf-8')
         href = '/ia/ia-atendimento.html#chatbot'
         self.assertEqual(home.count(f'href="{href}"'), 1)
-        block = next(block for block in home.split('<p class="hub-links">')[1:]
-                     if block.startswith('<strong>Hospedagem:')).split('</p>', 1)[0]
+        named_list = '<ul class="hub-links" role="list" aria-label="Atalhos por assunto">'
+        self.assertEqual(home.count(named_list), 1)
+        block = home.split(named_list, 1)[1].split('</ul>', 1)[0]
+        groups = block.split('</li>')[:-1]
+        self.assertEqual(re.findall(r'<strong>([^<]+)</strong>', block),
+                         ['Hospedagem:', 'Imobiliárias:', 'Atendimento:'])
+        self.assertEqual([sum(tag == 'a' for tag, _ in Tags(group).elements) for group in groups],
+                         [2, 2, 1])
         links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
         visit_id = 'triagem-visita-sem-referencia'
         visit_href = f'/ia/ia-atendimento.html#{visit_id}'
