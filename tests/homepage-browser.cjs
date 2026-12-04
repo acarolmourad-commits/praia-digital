@@ -707,6 +707,25 @@ async function staysDiagnosticRefresh(page, width, activeJs = true) {
   const entry = page.locator('section[aria-labelledby="diagnostico-hospedagem"]').getByRole('link',{name:'diagnóstico da Central Stays',exact:true});
   const path = '/anfitrioes/central-stays.html#diagnostico';
   await followTopicWithKeyboard(page, entry, path, 'caso → diagnóstico da Central Stays');
+  await page.locator('#diagnostico:target').getByRole('heading',{name:'Diagnóstico operacional guiado',exact:true}).waitFor({state:'visible'});
+  await page.goto(origin + '/');
+  const seasonal = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const homeEntry = seasonal.getByRole('link',{name:'faça o diagnóstico operacional da Central Stays',exact:true});
+  assert.equal(await page.locator('a[href="' + path + '"]').count(),1);
+  assert.match(await homeEntry.locator('xpath=..').innerText(), /Ainda não revisa as tarifas com frequência/);
+  const monthly = seasonal.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
+  await monthly.focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await homeEntry.evaluate(el=>el===document.activeElement));
+  await followTopicWithKeyboard(page, homeEntry, path, 'home → diagnóstico da Central Stays');
+  await page.waitForFunction(() => {
+    const target = document.querySelector('#diagnostico:target');
+    const heading = target?.querySelector('h2')?.getBoundingClientRect();
+    const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return target === document.activeElement && heading && heading.top >= headerBottom - 1 && heading.bottom <= innerHeight;
+  });
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('#response-time').evaluate(el=>el===document.activeElement));
   const area = page.locator('#diagnostico:target');
   const result = area.locator('#diagnostic-result');
   const calculate = area.getByRole('button',{name:'Gerar minhas recomendações',exact:true});

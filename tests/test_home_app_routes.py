@@ -110,6 +110,19 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('href="/apps/temporada-ou-anual/"', section)
 
 
+    def test_home_offers_stays_diagnostic_without_repeating_retained_routes(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        destination = '/anfitrioes/central-stays.html#diagnostico'
+        self.assertEqual(home.count(f'href="{destination}"'), 1)
+        card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
+        self.assertIn(f'<a href="{destination}">faça o diagnóstico operacional da Central Stays</a> para definir o próximo passo.', card)
+        self.assertIn('href="/anfitrioes/central-stays.html#calculadora"', card)
+        self.assertNotIn('/anfitrioes/central-priceplabs.html#checklist', card)
+        stays = (ROOT / 'anfitrioes/central-stays.html').read_text(encoding='utf-8')
+        self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(stays).elements
+                          if a.get('id') == 'diagnostico'], [('section', '-1')])
+
+
     def test_home_links_to_checklist_problem_summary_once(self):
         home = (ROOT / 'index.html').read_text(encoding='utf-8')
         target = '/apps/checklist-vistoria/#pendencias-da-vistoria'
