@@ -1,4 +1,6 @@
 from html import unescape
+import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 import sys
@@ -96,6 +98,27 @@ class EmailContactTest(unittest.TestCase):
         self.assertEqual(len(amazon), 3)
         self.assertEqual(len(set(amazon)), 3)
         self.assertTrue(all(parse_qs(urlsplit(href).query).get('tag') == ['praiadigital-20'] for href in amazon))
+
+    def test_property_catalogue_faq_matches_rendered_general_contact(self):
+        relative = Path('imoveis.html')
+        source = (Path(__file__).resolve().parents[1] / relative).read_text(encoding='utf-8')
+        rendered = transform(source, relative)
+        contact = re.search(r'<a\b[^>]*>Falar por e-mail agora</a>', rendered)
+        self.assertIsNotNone(contact)
+        dest = urlsplit(Links(contact.group()).hrefs[0])
+        self.assertEqual((dest.scheme, dest.path), ('mailto', 'comercial@praia.digital'))
+        for page in [source, rendered]:
+            faq = page.split('<section id="faq"', 1)[1].split('</section>', 1)[0]
+            visible = re.search(r'Como solicitar mais informações\?</summary>\s*<p[^>]*>([^<]+)</p>', faq).group(1)
+            schemas = [json.loads(body) for body in re.findall(
+                r'<script type="application/ld\+json">([\s\S]*?)</script>', page)]
+            structured = next(card for schema in schemas if schema.get('@type') == 'FAQPage'
+                              for card in schema['mainEntity'] if card['name'] == 'Como solicitar mais informações?')
+            answer = structured['acceptedAnswer']['text']
+            self.assertEqual(visible, answer)
+            self.assertIn('“Consultar por e-mail”, o link abre um rascunho. Revise e envie', answer)
+            self.assertIn('Para um contato geral, use o botão no fim da página.', answer)
+            self.assertNotIn('WhatsApp', answer)
 
     def test_central_stays_service_copy_matches_email_destination(self):
         relative = Path('anfitrioes/central-stays.html')
