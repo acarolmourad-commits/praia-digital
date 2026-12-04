@@ -29,6 +29,18 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       await page.locator('#central-airbnb-booking').getByRole('link', {name:'Prepare as instruções de chegada com três aplicativos', exact:true}).press('Enter');
       await page.waitForURL('https://praia.digital/apps/guia-de-uso.html#ficha-de-chegada');
       const arrival = page.locator('#ficha-de-chegada');
+      const guideTime = page.locator('.guide-meta time');
+      const guideDate = await guideTime.getAttribute('datetime');
+      assert.match(guideDate, /^\d{4}-\d{2}-\d{2}$/);
+      const visibleDate = new Intl.DateTimeFormat('pt-BR', {dateStyle:'long', timeZone:'UTC'}).format(new Date(guideDate + 'T00:00:00Z'));
+      assert.equal(await guideTime.innerText(), visibleDate);
+      const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
+      assert.equal(schema.dateModified, guideDate);
+      const xml = fs.readFileSync(path.join(root, 'sitemap-apps.xml'), 'utf8');
+      const guideEntries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(match => match[1])
+        .filter(entry => entry.includes('<loc>https://praia.digital/apps/guia-de-uso.html</loc>'));
+      assert.equal(guideEntries.length, 1);
+      assert(guideEntries[0].includes('<lastmod>' + guideDate + '</lastmod>'), 'visible, structured and sitemap dates must agree');
       await page.waitForFunction(() => {
         const title = document.getElementById('ficha-de-chegada-titulo').getBoundingClientRect();
         const header = document.querySelector('.pd-site-header').getBoundingClientRect();
