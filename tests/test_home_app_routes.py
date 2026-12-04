@@ -66,6 +66,21 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertEqual([tag for tag, attrs in Tags(article).elements if attrs.get('id') == dest], ['h2'])
         self.assertIn('criados exclusivamente para demonstrar o processo', article.split(f'id="{dest}"', 1)[1].split('</section>', 1)[0])
 
+    def test_host_highlight_links_once_to_fictitious_late_checkout_case(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        article_path = '/cases/rede-aplicativos-praia-digital.html'
+        target = 'troca-e-mensagem-de-chegada'
+        href = f'{article_path}#{target}'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
+        self.assertIn(f'Pediram para sair mais tarde? <a href="{href}">Veja como avaliar o pedido sem confirmar um novo horário</a>', card)
+        self.assertIn('href="/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas"', card)
+        article = (ROOT / article_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(article).elements if attrs.get('id') == target], ['h3'])
+        example = article.split(f'id="{target}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Pedido de saída tardia no mesmo exemplo fictício', example)
+        self.assertIn('Pedido de saída às 13h recebido; ainda não confirmado', example)
+
     def test_host_highlight_links_to_calendar_discrepancy_case_once(self):
         case_path = '/cases.html'
         anchor = 'caso-divergencia-ical'
