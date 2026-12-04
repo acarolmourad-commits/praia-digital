@@ -17,6 +17,27 @@ test('UI neutral progress, reset cancel/confirm and no exception on blocked acce
  assert(!/pode avançar|ótimo estado|negocie/.test(es.verdict.textContent));
 });
 
+test('empty problem list distinguishes no review, incomplete review and all items marked OK',()=>{
+ const es={};
+ for(const id of ['groups','bar','score','verdict','storage-status','visit-problems-list','visit-problems-empty'])es[id]={innerHTML:'',textContent:'',style:{}};
+ const ctx={document:{getElementById:id=>es[id]},localStorage:storage(),confirm:()=>true};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../apps/checklist-vistoria/checklist.js'),'utf8'),ctx);
+ const empty=es['visit-problems-empty'];
+ assert.equal(empty.textContent,'Nenhum item foi marcado. A conferência ainda não começou.');
+ const keys=GROUPS.flatMap((g,gi)=>g.items.map((_,ii)=>gi+'_'+ii));
+ keys.slice(0,-1).forEach(k=>ctx.mark(k,'ok'));
+ assert.equal(empty.textContent,'Nenhum item marcado como problema. Há 1 item sem marcação.');
+ ctx.mark(keys.at(-1),'ok');
+ assert.equal(empty.textContent,'Todos os itens foram registrados e nenhum foi marcado como problema. Isso não equivale a laudo ou aprovação.');
+ assert.equal(empty.hidden,false);
+ ctx.mark(keys.at(-1),'bad');
+ assert.equal(empty.hidden,true);
+ assert.match(es['visit-problems-list'].innerHTML,/<li>/);
+ ctx.resetAll();
+ assert.equal(empty.hidden,false);
+ assert.equal(empty.textContent,'Nenhum item foi marcado. A conferência ainda não começou.');
+});
+
 test('render restores only the focused checklist button without scrolling or stealing outside focus',()=>{
  const mem=storage(),es={};for(const id of ['groups','bar','score','verdict','storage-status','visit-problems-list','visit-problems-empty'])es[id]={innerHTML:'',textContent:'',style:{}};
  const doc={activeElement:null,getElementById:id=>es[id]};

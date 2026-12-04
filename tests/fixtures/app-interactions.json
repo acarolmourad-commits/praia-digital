@@ -248,7 +248,7 @@
   "apps/checklist-vistoria/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/checklist-vistoria/checklist.js?v=cde2a5d2c3b2\">",
+      "<script src=\"/apps/checklist-vistoria/checklist.js?v=7ae22e71f568\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
