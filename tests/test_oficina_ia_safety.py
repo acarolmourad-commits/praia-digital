@@ -66,6 +66,12 @@ class OficinaSafetyTests(unittest.TestCase):
         self.assertIn('<noscript>', self.html)
         self.assertIn('href="/blog/briefing-imobiliario-para-ia.html"', self.html)
 
+    def test_core_import_url_changes_with_its_content(self):
+        app = ROOT / 'apps/oficina-ia-imobiliaria/app.mjs'
+        core = app.with_name('core.mjs')
+        version = hashlib.sha256(core.read_bytes()).hexdigest()[:12]
+        self.assertIn(f"from './core.mjs?v={version}'", app.read_text())
+
     def test_module_url_changes_with_its_content(self):
         module = ROOT / 'apps/oficina-ia-imobiliaria/app.mjs'
         version = hashlib.sha256(module.read_bytes()).hexdigest()[:12]

@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'partials/header.html']) {
+  for (const file of [...pages, 'dados-ocupacao-temporada-litoral-sp-2026.html', 'anfitrioes/central-priceplabs.html', 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -57,6 +57,38 @@ async function offlineContext(browser, preview, width) {
     return route.fulfill({ status: 200, contentType: mime[path.extname(filename)] || 'application/octet-stream', body: fs.readFileSync(filename) });
   });
   return { context, sideEffects };
+}
+
+async function occupancyArticleFromBlog(page, width) {
+  const articlePath = '/dados-ocupacao-temporada-litoral-sp-2026.html';
+  const curatedCard = page.locator('main article.card').filter({
+    has: page.getByRole('heading', { name: 'Investimento e Yield', exact: true }),
+  });
+  // The deferred blog search also indexes this label; follow the curated link.
+  const lead = curatedCard.locator('.actions').getByRole('link', { name: 'Como medir a ocupação de temporada', exact: true });
+  assert.equal(await lead.count(), 1, 'one curated occupancy link');
+  assert.equal(await lead.getAttribute('href'), articlePath);
+  await Promise.all([page.waitForURL(origin + articlePath), lead.press('Enter')]);
+  await page.getByRole('heading', {name:'Ocupação de temporada no litoral paulista: como medir as noites disponíveis',exact:true}).waitFor();
+  const article = page.locator('main article');
+  const text = await article.innerText();
+  assert.match(text, /Nota editorial:.*não apresenta uma média do litoral paulista/is);
+  assert.match(text, /Exemplo fictício:.*12 ÷ 24 × 100 = 50%.*12 ÷ 30 × 100 = 40%/s);
+  assert.doesNotMatch(text, /Ranking de Ocupação|Variação 2026→2026/);
+  await noOverflow(page, 'occupancy method article ' + width);
+  const tool = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  const link = article.getByRole('link', {name:'abra a calculadora de ocupação do período',exact:true});
+  assert.equal(await link.getAttribute('href'), tool);
+  await Promise.all([page.waitForURL(origin + tool), link.press('Enter')]);
+  const form = page.locator('#ocupacao-do-periodo:target');
+  for (const [label,value] of [['Noites do período','30'],['Noites bloqueadas','6'],['Noites reservadas','12']]) {
+    await form.getByLabel(label, {exact:true}).fill(value);
+  }
+  await form.getByRole('button', {name:'Calcular ocupação do período',exact:true}).press('Enter');
+  assert.equal(await form.locator('#periodo-resultado').textContent(),
+    'Noites disponíveis para venda: 24. Noites reservadas: 12. Ocupação do período: 50%.');
+  await noOverflow(page, 'occupancy period calculator ' + width);
+  console.log(`${width}px: Blog → método de ocupação → calculadora (exemplo fictício 12 de 24 = 50%)`);
 }
 
 function installTestClipboard(context) {
@@ -115,7 +147,10 @@ async function arrivalMessage(browser, preview, width) {
     });
     const card = page.locator('.template').filter({ has: message });
     const copy = card.getByRole('button', { name: 'Copiar mensagem', exact: true });
+    const checklist = card.getByRole('note').getByRole('link', { name: 'confira o acesso no checklist Antes da chegada', exact: true });
     const faq = card.getByRole('note').getByRole('link', { name: 'Consulte as perguntas frequentes sobre a FNRH Digital', exact: true });
+    assert.equal(await checklist.getAttribute('href'), '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
+    assert.equal(await faq.getAttribute('href'), 'https://www.gov.br/turismo/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/ficha-nacional-de-registro-de-hospedes/faq');
     assert.match(await faq.evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
     const status = page.getByRole('status').and(page.locator('#copy-status'));
     assert.equal(await status.getAttribute('aria-live'), 'polite');
@@ -126,10 +161,15 @@ async function arrivalMessage(browser, preview, width) {
     assert.equal(await page.evaluate(() => window.testClipboard), text);
 
     await page.keyboard.press('Tab');
-    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the official FAQ');
+    assert(await checklist.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the arrival checklist');
+    await keyboardFocus(page, checklist, 'Arrival checklist');
+    await page.keyboard.press('Tab');
+    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after the arrival checklist reaches the official FAQ');
     await keyboardFocus(page, faq, 'FNRH FAQ');
     await page.keyboard.press('Shift+Tab');
-    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab returns to Copy');
+    assert(await checklist.evaluate(el => el === document.activeElement), 'Shift+Tab from the official FAQ returns to the arrival checklist');
+    await page.keyboard.press('Shift+Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab from the arrival checklist returns to Copy');
     await checkManualCopy(page, message, text, status);
     assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
     await noOverflow(page, 'arrival template after copying');
@@ -226,7 +266,10 @@ async function studyGuide(browser, preview, width) {
     assert.equal(new URL(page.url()).hash, '#estudo-corretagem');
     assert(await page.locator('#estudo-corretagem').getByRole('heading', {name:'Apostilas de corretagem: por onde começar?', exact:true}).isVisible());
     await page.goBack();
-    await page.locator('#pdFlNome').waitFor({state:'visible'});
+    const readingLink = page.locator('footer #pdFlBoletim').getByRole('link',{name:'Ver o boletim e como acompanhar por RSS',exact:true});
+    await readingLink.waitFor({state:'visible'});
+    assert.equal(await readingLink.getAttribute('href'), '/docs/inteligencia/boletim-diario.html#acompanhar');
+    assert.equal(await page.locator('footer #pdFlNome, footer #pdFlEmail, footer #pdFlForm').count(), 0);
     await noOverflow(page, `roteiro de estudos ${width}px`);
     assert.deepEqual(sideEffects, []);
     const practicePath = '/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-rascunho-anuncio';
@@ -435,6 +478,8 @@ async function search(page) {
           record.focus.push(await keyboardFocus(page, page.locator('footer nav a').first(), 'dark footer'));
           if (file === 'blog/index.html') {
             record.searchGuides = await search(page);
+            await page.goto(origin + '/' + file, { waitUntil: 'load' });
+            await occupancyArticleFromBlog(page, width);
             await page.goto(origin + '/' + file, { waitUntil: 'load' });
           }
           await noOverflow(page, `${file} after interactions`);

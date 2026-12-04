@@ -44,6 +44,101 @@ class CompleteAppNetworkTests(unittest.TestCase):
                          'não um resultado comercial de cliente'):
             self.assertIn(evidence, case.lower())
 
+    def test_area_confirmation_example_connects_portfolio_guide_and_published_tools(self):
+        study_path = 'cases/rede-aplicativos-praia-digital.html'
+        anchor = 'oficina-metragem-a-confirmar'
+        example_url = f'/{study_path}#{anchor}'
+        study = (ROOT / study_path).read_text(encoding='utf-8')
+        self.assertEqual(Links(study).ids.count(anchor), 1)
+        for source, source_anchor, closing in (
+            ('cases.html', 'evolucao-aplicativos', '</section>'),
+            ('apps/guia-de-uso.html', 'conferir-metragem', '</aside>'),
+        ):
+            html = (ROOT / source).read_text(encoding='utf-8')
+            section = html.split(f'id="{source_anchor}"', 1)[1].split(closing, 1)[0]
+            self.assertEqual(Links(section).links.count(example_url), 1)
+        example = study.split(f'<section aria-labelledby="{anchor}">', 1)[1].split('</section>', 1)[0]
+        destinations = [
+            ('/apps/oficina-ia-imobiliaria/', 'listing'),
+            ('/apps/relatorio-imovel/', 'pauta-de-retorno'),
+            ('/apps/guia-de-uso.html', 'conferir-metragem'),
+        ]
+        self.assertEqual(Links(example).links, [f'{path}#{anchor}' for path, anchor in destinations])
+        for path, dest_id in destinations:
+            target = ROOT / path.lstrip('/')
+            if target.is_dir():
+                target /= 'index.html'
+            self.assertEqual(Links(target.read_text(encoding='utf-8')).ids.count(dest_id), 1)
+        for wording in ('exemplo fictício', '82 m², tipo não informado', 'não verifica documentos', 'manualmente'):
+            self.assertIn(wording, example)
+        for anchor in ('conferencia-do-catalogo', 'cidade-sem-pontuacao'):
+            section = study.split(f'<section aria-labelledby="{anchor}">', 1)[1].split('</section>', 1)[0]
+            self.assertTrue(Links(section).links)
+            self.assertTrue(all(url.startswith('/') for url in Links(section).links))
+
+    def test_calendar_discrepancy_case_connects_guide_to_manual_report(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-divergencia-ical'
+        self.assertEqual(Links(portfolio).ids.count(case_id), 1)
+        example = portfolio.split(f'id="{case_id}"', 1)[1].split('</section>', 1)[0]
+        guide_path = '/blog/sincronizar-calendario-airbnb-booking-ical.html'
+        report_path = '/apps/relatorio-imovel/#evidencias-da-visita'
+        self.assertEqual(Links(example).links, [guide_path, report_path])
+        guide = (ROOT / guide_path.lstrip('/')).read_text(encoding='utf-8')
+        ficha_heading = 'Uma ficha simples para entregar à equipe</h2>'
+        self.assertIn(ficha_heading, guide)
+        ficha = guide.split(ficha_heading, 1)[1].split('<h2', 1)[0]
+        self.assertIn(report_path, Links(ficha).links)
+        report = (ROOT / 'apps/relatorio-imovel/index.html').read_text(encoding='utf-8')
+        self.assertEqual(Links(report).ids.count('evidencias-da-visita'), 1)
+        for phrase in ('Caso técnico da própria Praia Digital', 'A passagem é manual.',
+                       'Não inclua links privados de calendário ou dados de hóspedes.',
+                       'A ferramenta não consulta nem altera calendários.'):
+            self.assertIn(phrase, example)
+        self.assertNotRegex(example, r'R\$|[0-9]+%|github\.com')
+
+    def test_catalog_history_case_uses_public_search_and_documents_limits(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-retomar-busca-catalogo'
+        self.assertEqual(Links(portfolio).ids.count(case_id), 1)
+        case = portfolio.split(f'id="{case_id}"', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(Links(case).ids.count(case_id + '-titulo'), 1)
+        self.assertEqual(Links(case).links, [
+            '/apps/?objetivo=planejar&busca=entrada#buscar-apps',
+            '/apps/#buscar-apps',
+        ])
+        catalog = (ROOT / 'apps/index.html').read_text(encoding='utf-8')
+        for anchor in ('buscar-apps', 'grupo-planejar', 'grupo-marketplaces', 'app-share-query'):
+            self.assertEqual(Links(catalog).ids.count(anchor), 1)
+        for phrase in ('Voltar no navegador', 'Organizar vendas em marketplaces', 'Tab', 'Enter',
+                       'Use Avançar', 'sem filtros', 'recupera o termo na mesma aba', 'Incluir o termo da busca no link',
+                       'Não mede resultados de clientes nem comprova ganhos financeiros.'):
+            self.assertIn(phrase, case)
+
+    def test_seasonal_portfolio_case_uses_preserved_public_routes_and_disclosure(self):
+        portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        anchor = 'caso-vitrine-sazonal'
+        self.assertEqual(Links(portfolio).ids.count(anchor), 1)
+        case = portfolio.split(f'id="{anchor}"', 1)[1].split('</section>', 1)[0]
+        destinations = [('/', 'especial-black-friday', 'index.html'),
+                        ('/compras/verao.html', 'praia', 'compras/verao.html'),
+                        ('/compras/black-friday.html', 'praia', 'compras/black-friday.html')]
+        self.assertEqual(Links(case).links, [f'{path}#{part}' for path, part, _ in destinations])
+        for _, part, file in destinations:
+            target = (ROOT / file).read_text(encoding='utf-8')
+            self.assertEqual(Links(target).ids.count(part), 1)
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        spotlight = home.split('id="especial-black-friday"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/compras/verao.html" aria-describedby="aviso-afiliados-verao"', spotlight)
+        self.assertIn('comissão por compras qualificadas', spotlight)
+        guide = Links((ROOT / 'compras/verao.html').read_text(encoding='utf-8'))
+        archive = Links((ROOT / 'compras/black-friday.html').read_text(encoding='utf-8'))
+        self.assertIn('/compras/black-friday.html', guide.links)
+        self.assertIn('/compras/verao.html', archive.links)
+        self.assertIn('Caso técnico da própria Praia Digital', case)
+        self.assertIn('não descontos, vendas ou resultados comerciais', case)
+        self.assertNotRegex(case, r'R\$|[0-9]+%|github\.com')
+
     def test_legacy_automation_case_is_a_hypothetical_evaluation(self):
         path = 'cases/case-automacao-imobiliarias-litoral-sp-2026.html'
         doc = (ROOT/path).read_text(encoding='utf-8')
@@ -332,7 +427,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
         self.assertNotIn('/gestao-marketplaces.html', page.links)
         self.assertEqual(page.ids.count('roteiro-precificacao-titulo'), 1)
         cta = calculator.split('aria-labelledby="roteiro-precificacao-titulo"', 1)[1].split('</section>', 1)[0]
-        self.assertEqual(Links(cta).links, ['/apps/guia-de-uso.html#vender'])
+        self.assertEqual(Links(cta).links, ['/ia/marketplaces/piloto/#ultima-unidade', '/apps/guia-de-uso.html#vender'])
         self.assertIn('Abrir roteiro de precificação', cta)
         self.assertIn('conferir os custos e as regras da sua conta', cta)
         self.assertNotIn('Gestão completa', cta)

@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 const origin = 'https://oficina.test';
 const appUrl = `${origin}/apps/oficina-ia-imobiliaria/`;
 const moduleVersion = '?v=' + createHash('sha256').update(fs.readFileSync(path.join(root, 'apps/oficina-ia-imobiliaria/app.mjs'))).digest('hex').slice(0, 12);
+const coreVersion = '?v=' + createHash('sha256').update(fs.readFileSync(path.join(root, 'apps/oficina-ia-imobiliaria/core.mjs'))).digest('hex').slice(0, 12);
 const networkStyleVersion = '?v=' + createHash('sha256').update(fs.readFileSync(path.join(root, 'css/app-network.css'))).digest('hex').slice(0, 12);
 
 async function fixture(browser, { javaScriptEnabled = true, failModule = false, width = 390, legacyMarkup = false, handoff = false } = {}) {
@@ -21,15 +22,16 @@ async function fixture(browser, { javaScriptEnabled = true, failModule = false, 
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     const versionedModule = url.pathname === '/apps/oficina-ia-imobiliaria/app.mjs' && url.search === moduleVersion;
+    const versionedCore = url.pathname === '/apps/oficina-ia-imobiliaria/core.mjs' && url.search === coreVersion;
     const versionedStyle = url.pathname === '/css/app-network.css' && url.search === networkStyleVersion;
     const versionedHandoffAsset = handoff && /^\/apps\/revisor-anuncios\/(?:styles\.css|app\.js|accommodation\.js)$/.test(url.pathname) && /^\?v=[a-z0-9-]+$/i.test(url.search);
-    if (url.origin !== origin || (url.search && !versionedModule && !versionedStyle && !versionedHandoffAsset) || route.request().method() !== 'GET') {
+    if (url.origin !== origin || (url.search && !versionedModule && !versionedCore && !versionedStyle && !versionedHandoffAsset) || route.request().method() !== 'GET') {
       unexpected.push({ url: url.href, method: route.request().method() });
       return route.abort();
     }
     if (failModule && url.pathname.endsWith('/core.mjs')) return route.abort();
     // A cached legacy URL must never satisfy a fresh page's module request.
-    if (url.pathname.endsWith('/app.mjs') && !versionedModule) {
+    if ((url.pathname.endsWith('/app.mjs') && !versionedModule) || (url.pathname.endsWith('/core.mjs') && !versionedCore)) {
       return route.fulfill({ contentType: 'text/javascript', body: '// Simulated stale cached module: no new handlers.' });
     }
     const rel = url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname;
@@ -299,6 +301,24 @@ async function assertResultHandoff(browser, width) {
       assert(await page.locator('#output').evaluate(element => element === document.activeElement));
       await page.getByRole('button', { name: 'Conferir campos faltantes', exact: true }).click();
       assert.match(await page.locator('#output').inputValue(), /REVISÃO DE COMPLETUDE/);
+      // Fill the remaining fields so the area warning cannot be confused with a blank field.
+      for (const input of await page.locator('#listing input, #listing textarea').all()) {
+        if (!(await input.inputValue())) await input.fill('Dado fictício');
+      }
+      const area = page.getByLabel('Área e tipo de área', { exact: true });
+      const diagnose = page.getByRole('button', { name: 'Conferir campos faltantes', exact: true });
+      await area.fill('82 m², tipo não informado');
+      await diagnose.click();
+      assert.match(await page.locator('#output').inputValue(), /12 de 12 campos preenchidos/);
+      assert.match(await page.locator('#output').inputValue(), /Confirmar:\n• Área e tipo de área: confirme o tipo de área com a fonte/);
+      assert.doesNotMatch(await page.locator('#output').inputValue(), /Todos os campos estão preenchidos/);
+      await page.getByRole('button', { name: 'Montar briefing e prompt', exact: true }).click();
+      assert.match(await page.locator('#output').inputValue(), /Área e tipo de área: 82 m², tipo não informado/);
+      assert.match(await page.locator('#output').inputValue(), /Pendências: Área e tipo de área: confirme/);
+      await area.fill('82 m² de área útil');
+      await diagnose.click();
+      assert.doesNotMatch(await page.locator('#output').inputValue(), /confirme o tipo de área/);
+      assert.match(await page.locator('#output').inputValue(), /Confira a veracidade com a fonte/);
       await page.getByLabel('Contexto confirmado', { exact: true }).fill('Teste fictício de encerramento.');
       await page.locator('#followup select[name="etapa"]').selectOption('encerrar');
       await page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true }).click();

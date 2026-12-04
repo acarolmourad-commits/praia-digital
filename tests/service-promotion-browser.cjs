@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
 (async()=>{const browser=await chromium.launch({headless:true});const root=path.resolve(__dirname,'..');const output=path.join(process.env.RUNNER_TEMP||'/tmp','service-promotion-qa');fs.mkdirSync(output,{recursive:true});
 try{for(const width of [390,1280]){const context=await browser.newContext({viewport:{width,height:900}});
-await context.route('**/*',async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});});
+await context.route('**/*',async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=url.pathname==='/apps/checklist-vistoria/'?'/apps/checklist-vistoria/index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});});
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
 await journey.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]').press('Enter');
@@ -195,6 +195,75 @@ assert.deepEqual(await photoSample.getByRole('link').evaluateAll(links=>links.ma
 await photoPractice.goBack();
 await photoPractice.waitForURL('https://praia.digital/temas/profissionais-e-empresas.html');
 await photoPractice.close();
+const skipDemo = await context.newPage();
+const demoUrl = 'https://praia.digital/ia/ia-atendimento.html';
+await skipDemo.goto(demoUrl);
+await skipDemo.keyboard.press('Tab');
+const bypass = skipDemo.getByRole('link', { name: 'Pular para o conteúdo', exact: true });
+assert.equal(await bypass.evaluate(link => {
+ const box = link.getBoundingClientRect();
+ return link === document.activeElement && box.left >= 0 && box.right <= innerWidth &&
+   box.top >= 0 && box.bottom <= innerHeight && getComputedStyle(link).outlineStyle === 'solid';
+}), true);
+await skipDemo.keyboard.press('Enter');
+await skipDemo.waitForURL(demoUrl + '#main');
+const content = skipDemo.locator('main#main:target');
+assert.equal(await content.evaluate(main => main === document.activeElement), true);
+await skipDemo.waitForFunction(() => {
+ const title = document.querySelector('main#main h1').getBoundingClientRect();
+ const header = document.querySelector('header.pd-site-header').getBoundingClientRect();
+ return title.top >= header.bottom && title.bottom <= innerHeight;
+});
+await skipDemo.keyboard.press('Tab');
+const firstContact = content.getByRole('link', { name: 'Solicitar diagnóstico por e-mail', exact: true }).first();
+assert.equal(await firstContact.evaluate(link => link === document.activeElement), true);
+assert.equal(new URL(await firstContact.getAttribute('href')).pathname, 'comercial@praia.digital');
+await skipDemo.keyboard.press('Tab');
+const openDemo = content.getByRole('link', { name: 'Testar demonstração', exact: true });
+assert.equal(await openDemo.evaluate(link => link === document.activeElement), true);
+await skipDemo.keyboard.press('Enter');
+await skipDemo.waitForURL(demoUrl + '#chatbot');
+const demo = skipDemo.locator('#chatbot:target');
+assert.ok(await demo.getByRole('heading', {name: 'Assistente de atendimento', exact: true}).isVisible());
+assert.match(await demo.innerText(), /respostas pré-definidas.*não usa IA conectada.*não envia mensagens/s);
+assert.ok(await demo.getByRole('log', {name: 'Conversa de demonstração'}).isVisible());
+const message = demo.getByLabel('Sua mensagem de teste', {exact: true});
+await message.fill('Como falo com um consultor?');
+await message.press('Enter');
+await demo.getByText('Para falar com a equipe, escreva para comercial@praia.digital.', {exact: true}).waitFor();
+assert.equal(await message.inputValue(), '');
+assert.ok(await skipDemo.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+await skipDemo.getByRole('link', {name:'Hospedagem para grupos', exact:true}).press('Enter');
+await skipDemo.waitForURL(demoUrl + '#triagem-grupo-evento');
+assert.ok(await skipDemo.locator('#triagem-grupo-evento:focus').getByRole('heading').isVisible());
+const realEstate = skipDemo.locator('.atd-card').filter({has:skipDemo.getByRole('heading', {name:'Imobiliárias e administradoras', exact:true})});
+const visitLink = realEstate.getByRole('link', {name:'Pedido de visita sem referência', exact:true});
+assert.equal(await visitLink.getAttribute('href'), '#triagem-visita-sem-referencia');
+await visitLink.press('Enter');
+await skipDemo.waitForURL(demoUrl + '#triagem-visita-sem-referencia');
+const visit = skipDemo.locator('#triagem-visita-sem-referencia:target');
+await visit.getByRole('heading', {name:'Pedido de visita sem identificar o imóvel', exact:true}).waitFor({state:'visible'});
+assert.ok(await visit.evaluate(el => el === document.activeElement));
+const visitCopy = await visit.innerText();
+assert.match(visitCopy, /Exemplo fictício.*Vi o anúncio e queria visitar no sábado\. Ainda está disponível\?/s);
+assert.match(visitCopy, /Ficha para a equipe.*link ou código do anúncio e a data exata do sábado.*Rascunho de resposta.*qual é a data desse sábado/s);
+assert.match(visitCopy, /não confirma disponibilidade, não agenda visitas nem envia mensagens/);
+assert.equal(await visit.locator('form,input,button,textarea,select').count(), 0);
+assert.ok(await visit.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+const checklistPath = '/apps/checklist-vistoria/#perguntas-da-visita';
+const checklistLink = visit.getByRole('link', {name:'consulte o que observar no Checklist de Vistoria', exact:true});
+assert.deepEqual(await visit.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))), [checklistPath]);
+assert.match(await checklistLink.locator('xpath=..').innerText(), /^Só depois que a equipe confirmar o imóvel e o horário da visita,/);
+await skipDemo.keyboard.press('Tab');
+assert.ok(await checklistLink.evaluate(link => link === document.activeElement));
+await Promise.all([
+ skipDemo.waitForURL('https://praia.digital' + checklistPath),
+ skipDemo.keyboard.press('Enter'),
+]);
+const checklistQuestions = skipDemo.locator('#perguntas-da-visita:target');
+await checklistQuestions.getByRole('heading', {name:'Perguntas frequentes', exact:true}).waitFor({state:'visible'});
+await checklistQuestions.getByText('O que observar durante a visita a um imóvel na praia?', {exact:true}).waitFor({state:'visible'});
+await skipDemo.close();
 const intake=await context.newPage();
 await intake.goto('https://praia.digital/servicos-ia.html');
 const localServices=intake.locator('#segmentos article').filter({has:intake.getByRole('heading',{name:'Serviços e negócios locais',exact:true})});
@@ -289,7 +358,80 @@ const groupBack=lodging.getByRole('link',{name:'Veja como organizar uma consulta
 assert.equal(await groupBack.getAttribute('href'),groupPath);
 await groupBack.press('Enter');
 await lodging.waitForURL('https://praia.digital'+groupPath);
+const bedsPath = '/ia/ia-atendimento.html#triagem-camas-e-berco';
+const bedsLink = lodging.getByRole('link', {name:'Camas e berço para um grupo', exact:true});
+assert.equal(await bedsLink.count(), 1);
+assert.equal(await bedsLink.getAttribute('href'), '#triagem-camas-e-berco');
+await bedsLink.press('Enter');
+await lodging.waitForURL('https://praia.digital'+bedsPath);
+await lodging.locator('#triagem-camas-e-berco:target:focus').waitFor({state:'visible'});
+const beds = lodging.locator('#triagem-camas-e-berco:target');
+await beds.getByRole('heading', {name:'Camas e berço para um grupo', exact:true}).waitFor({state:'visible'});
+const bedsCopy = await beds.innerText();
+assert.match(bedsCopy, /Exemplo fictício.*até seis hóspedes.*camas separadas e um berço/s);
+assert.match(bedsCopy, /A equipe confere a configuração, a possibilidade de berço e se o bebê entra no limite anunciado/);
+assert.match(bedsCopy, /O limite anunciado não informa o tipo nem a quantidade de camas.*não calcula lotação, não confirma disponibilidade, não faz reservas nem envia mensagens/s);
+assert.equal(await beds.locator('form,input,button,textarea,select').count(),0);
+assert.ok(await beds.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Beds example overflow');
+const checkBeds = beds.getByRole('link', {name:'Use o roteiro de conferência do anúncio', exact:true});
+assert.deepEqual(await beds.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href'))), ['/apps/guia-de-uso.html#revisao-anuncios']);
+await lodging.keyboard.press('Tab');
+assert.ok(await checkBeds.evaluate(link=>link===document.activeElement));
+await Promise.all([
+ lodging.waitForURL('https://praia.digital/apps/guia-de-uso.html#revisao-anuncios'),
+ lodging.keyboard.press('Enter'),
+]);
+const bedsGuide = lodging.locator('#revisao-anuncios:target');
+await bedsGuide.getByRole('heading', {name:'Da ficha à conferência do anúncio publicado', exact:true}).waitFor({state:'visible'});
+assert.match(await bedsGuide.innerText(), /capacidade de hóspedes e quantidade de camas/);
 await lodging.close();
+const stays=await context.newPage();
+await stays.goto('https://praia.digital/anfitrioes/central-stays.html');
+await stays.getByRole('link',{name:'Calcular cenário ↓',exact:true}).press('Enter');
+await stays.waitForURL('**/anfitrioes/central-stays.html#calculadora');
+const monthly=stays.getByRole('region',{name:'Calculadora de cenário mensal',exact:true});
+const booked=monthly.getByRole('spinbutton',{name:'Noites ocupadas no mês',exact:true});
+const calculateMonthly=monthly.getByRole('button',{name:'Calcular estimativa',exact:true});
+const monthlyError=monthly.locator('#nights-error');
+const monthlyResults=monthly.locator('#calc-result');
+assert.equal(await monthlyError.getAttribute('role'),'status');
+const describedBy='nights-help nights-error';
+assert.equal(await booked.getAttribute('aria-describedby'),describedBy);
+assert.ok(await monthly.locator('#nights-help').isVisible());
+async function expectMonthly(gross,fees,net){
+ assert.ok(await monthlyResults.isVisible());
+ assert.equal(await monthlyError.textContent(),'');
+ assert.equal(await booked.getAttribute('aria-invalid'),null);
+ const values=await monthlyResults.locator('strong').allTextContents();
+ assert.deepEqual(values.map(text=>text.replace(/\s+/g,'')),[gross,fees,net]);
+}
+await expectMonthly('R$5.250,00','R$787,50','R$3.262,50');
+for (const [value, feedback] of [
+ ['',/Se nenhuma, digite 0/], ['15.5',/número inteiro/], ['32',/de 0 a 31/], ['-1',/de 0 a 31/],
+]) {
+ await booked.fill(value);
+ assert.equal(await booked.inputValue(),value);
+ assert.equal(await monthlyResults.isVisible(),false);
+ assert.ok(await monthlyError.isVisible());
+ assert.equal(await booked.getAttribute('aria-invalid'),'true');
+ assert.equal(await booked.getAttribute('aria-describedby'),describedBy);
+ assert.match(await monthlyError.innerText(),feedback);
+ await calculateMonthly.press('Enter');
+ assert.equal(await monthlyResults.isVisible(),false);
+ assert.ok(await booked.evaluate(input=>input===document.activeElement));
+}
+await booked.fill('0');
+await expectMonthly('R$0,00','R$0,00','-R$1.200,00');
+await booked.fill('31');
+await expectMonthly('R$10.850,00','R$1.627,50','R$8.022,50');
+await booked.fill('');
+await monthly.getByRole('spinbutton',{name:'Diária média (R$)',exact:true}).fill('400');
+assert.equal(await monthlyResults.isVisible(),false);
+await booked.fill('1');
+await expectMonthly('R$400,00','R$60,00','-R$860,00');
+assert.ok(await stays.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Central Stays horizontal overflow');
+console.log(`Central Stays monthly calculator passed at ${width}px: fractional, range, empty, keyboard focus, hide stale results, restore 0/31`);
+await stays.close();
 const kit=await context.newPage();
 await kit.goto('https://praia.digital/servicos-ia.html');
 const commerce=kit.locator('#segmentos article').filter({has:kit.getByRole('heading',{name:'Comércio e marketplaces',exact:true})});

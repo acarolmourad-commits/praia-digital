@@ -39,7 +39,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <meta property="og:description" content="Some valores informados de ITBI, escritura, registro, tarifas e outros custos. Orçamento sem alíquotas presumidas ou cobrança automática."><meta property="og:url" content="https://praia.digital/apps/custo-de-compra/">
 <meta property="og:image" content="https://praia.digital/img/default-home.jpg">
 
-<link rel="stylesheet" href="/css/app-network.css?v=a95b210c1ee3">
+<link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
 </head>
 <body data-pd-app="custo-de-compra">
 <a class="pd-skip" href="#pd-app-title">Ir para a ferramenta</a>
@@ -55,7 +55,8 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <label for="escritura">Escritura ou instrumento: custo informado (R$)</label><input id="escritura" type="number" min="0" max="1000000000" step="0.01">
 <label for="registro">Registro: total informado, sem duplicar atos ou contrato (R$)</label><input id="registro" type="number" min="0" max="1000000000" step="0.01">
 <label for="banco">Tarifas e avaliação bancárias informadas (R$)</label><input id="banco" type="number" min="0" max="1000000000" step="0.01">
-<label for="outros">Outros custos informados, ainda não incluídos acima (R$)</label><input id="outros" type="number" min="0" max="1000000000" step="0.01">
+<label for="outros">Outros custos informados, ainda não incluídos acima (R$)</label><input id="outros" type="number" min="0" max="1000000000" step="0.01" aria-describedby="outros-ajuda">
+<p id="outros-ajuda">Inclua só custos pontuais da aquisição que ainda não foram informados. Mantenha IPTU e condomínio no orçamento recorrente.</p>
 <p>Preencha todos os campos. Informe zero explicitamente para um item sem custo no seu orçamento; isso não declara isenção ou dispensa legal. Se ainda não conhece um valor, deixe-o pendente e obtenha a informação antes de concluir. Não trate valor desconhecido como zero.</p>
 <p>Limites técnicos: preço de referência de R$ 0,01 a R$ 1 bilhão; cada custo de zero a R$ 1 bilhão. Não são limites de cobrança. Nenhum item é considerado obrigatório ou calculado automaticamente pela ferramenta.</p>
 <button type="button" id="calcular">Somar custos informados</button><p id="erro" role="alert" hidden></p><noscript><p>Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.</p></noscript>
@@ -68,10 +69,12 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <p>Registre a fonte e a data de cada valor e se ele é estimado ou confirmado. Confira o detalhamento dos orçamentos para não contar duas vezes serviços já incluídos em outro item. Certidões e outras despesas podem entrar em “Outros custos” se fizerem parte do seu orçamento e não estiverem contabilizadas acima.</p>
 <p>Esta página não determina alíquotas, bases de cálculo, descontos, isenções, responsabilidade pelo pagamento, momento de recolhimento ou necessidade de atos. Confira essas questões com os responsáveis pela sua operação e as fontes oficiais aplicáveis. Não há cobrança automática de escritura, registro adicional ou tarifa em operações financiadas.</p>
 </div><div class="card"><h2>Continue seu planejamento</h2>
-<p>Depois de conferir os custos, use o <a href="/apps/planejador-entrada/">planejador de entrada</a> e o <a href="/apps/calculadora-financiamento/">simulador de financiamento</a>. O <a href="/apps/valor-imovel/">estimador de valor</a> não substitui a documentação da operação.</p>
+<p>Depois de conferir os custos, use o <a href="/apps/planejador-entrada/#pd-app-title">planejador de entrada</a> e o <a href="/apps/calculadora-financiamento/">simulador de financiamento</a>. Se a mesma reserva cobre entrada e custos de fechamento, separe a “Soma dos custos informados” antes de preencher “Saldo já reservado para a entrada”. Informe só a parte destinada à entrada; não some os custos ao percentual de entrada. O <a href="/apps/valor-imovel/">estimador de valor</a> não substitui a documentação da operação.</p>
+<p>Vai comparar aluguel e compra para o mesmo imóvel? No simulador Alugar ou Comprar, <a href="/apps/alugar-ou-comprar/#custoCompra" target="_blank" rel="noopener noreferrer">abra o campo “Custos de aquisição (% do preço)” (abre em nova aba)</a>. O orçamento fica nesta aba. Use o mesmo preço de referência e transcreva a proporção manualmente. Inclua só os gastos de aquisição aplicáveis, sem contar a entrada nem repetir despesas.</p>
+<p>Depois de separar os custos da compra, <a href="/apps/renda-para-financiar/#pd-app-title" target="_blank" rel="noopener noreferrer">estime a renda para financiar (abre em nova aba)</a> com o preço e a entrada do cenário, sem misturar gastos pontuais com a parcela mensal. Nenhum valor é transferido entre as ferramentas.</p>
 <p>Explore também o <a href="/bairros/">índice de bairros</a>, <a href="/bairros/santos/index.html">Santos</a>, <a href="/bairros/guaruja/index.html">Guarujá</a> e <a href="/bairros/sao-sebastiao/index.html">São Sebastião</a>.</p>
 </div></main>
-<script src="/apps/custo-de-compra/calculadora.js"></script>
+<script src="/apps/custo-de-compra/calculadora.js?v=5d8e8446e19d"></script>
 
 
 <script defer src="/js/shared.js"></script><script defer src="/assets/js/related-ads.js"></script>

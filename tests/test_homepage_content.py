@@ -109,6 +109,37 @@ class TopicNavigation(unittest.TestCase):
                     self.assertIn(unquote(url.fragment),{x.get('id') for _,x in Tags(dest.read_text()).tags},a.get('href'))
 
 class IllustrativeCases(unittest.TestCase):
+    def test_cases_page_jump_links_focus_each_group_heading(self):
+        page = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        navigation = page.split('<nav class="cases-jumps" aria-label="Nesta página">', 1)[1].split('</nav>', 1)[0]
+        links = [a['href'] for tag, a in Tags(navigation).tags if tag == 'a']
+        self.assertEqual(links, ['#casos-tecnicos', '#experiencia-real-titulo', '#cenarios-ilustrativos'])
+        tags = Tags(page).tags
+        for link in links:
+            targets = [(tag, a.get('tabindex')) for tag, a in tags if a.get('id') == link[1:]]
+            self.assertEqual(targets, [('h2', '-1')])
+        self.assertLess(page.index('id="casos-tecnicos"'), page.index('id="evolucao-aplicativos"'))
+        self.assertLess(page.index('id="evolucao-aplicativos"'), page.index('id="experiencia-real-anonimizada"'))
+        self.assertLess(page.index('id="experiencia-real-anonimizada"'), page.index('id="cenarios-ilustrativos"'))
+
+    def test_attendance_demo_case_separates_demo_from_commercial_contact(self):
+        index = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-atendimento-demonstracao'
+        self.assertEqual(index.count(f'id="{case_id}"'), 1)
+        self.assertLess(index.index(f'id="{case_id}"'), index.index('Cenários hipotéticos de aplicação', index.index('<main')))
+        section = index.split(f'id="{case_id}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Caso técnico da própria Praia Digital', section)
+        links = [a['href'] for tag, a in Tags(section).tags if tag == 'a']
+        self.assertEqual(links, ['/ia/ia-atendimento.html#chatbot'])
+        for statement in ('sem consultar sistemas nem enviar mensagens à equipe',
+                          'abre um rascunho separado', 'não comprova implantação de IA em clientes'):
+            self.assertIn(statement, section)
+        target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        tags = Tags(target).tags
+        self.assertEqual(sum(a.get('id') == 'chatbot' for _, a in tags), 1)
+        self.assertTrue(any(tag == 'a' and a.get('href', '').startswith('mailto:comercial@praia.digital?subject=')
+                            for tag, a in tags))
+
     def test_estimate_to_inspection_case_uses_public_tool(self):
         cases = (ROOT / 'cases.html').read_text(encoding='utf-8')
         section = cases.split('id="caso-perguntas-vistoria"', 1)[1].split('</section>', 1)[0]
@@ -120,13 +151,56 @@ class IllustrativeCases(unittest.TestCase):
         result = estimator.split('id="res"', 1)[1].split('</section>', 1)[0]
         self.assertIn('href="/apps/checklist-vistoria/#groups"', result)
 
+    def test_captacao_routes_use_neutral_metadata_and_safe_legacy_links(self):
+        from xml.etree import ElementTree
+        old_name = 'case-imobiliaria-porto-da-lua-35-leads-2026.html'
+        migrations = {
+            '/cases/': ('exemplo-captacao-imobiliaria-seo-local.html', ('main',)),
+            '/blog/': ('como-contar-contatos-qualificados-campanha-local.html',
+                       ('skip-link', 'main', 'pd-ads-top', 'pd-ads-inarticle',
+                        'pd-ads-footer', 'tambem-veja', 'disclaimer')),
+        }
+        sitemap = ElementTree.parse(ROOT / 'sitemap.xml')
+        indexed = [e.text for e in sitemap.getroot().findall('.//{*}loc')]
+        search = [item['url'] for item in json.loads((ROOT / 'data/content-search.json').read_text())]
+        origin = 'https://praia.digital'
+        for folder, (file, anchors) in migrations.items():
+            new = folder + file
+            old = folder + old_name
+            with self.subTest(new=new):
+                doc = (ROOT / new.lstrip('/')).read_text()
+                self.assertNotIn(old_name, doc)
+                self.assertNotRegex(doc, r'Porto da Lua|35\s+(?:leads|contatos)')
+                tags = Tags(doc).tags
+                canonical = [a['href'] for tag, a in tags if tag == 'link' and a.get('rel') == 'canonical']
+                social = [a['content'] for tag, a in tags if tag == 'meta' and a.get('property') == 'og:url']
+                self.assertEqual(canonical, [origin + new])
+                self.assertEqual(social, [origin + new])
+                schema = json.loads(re.search(r'<script type="application/ld\+json">\s*(.*?)</script>', doc, re.S)[1])
+                self.assertEqual(schema['url'], origin + new)
+                self.assertEqual(indexed.count(origin + new), 1)
+                self.assertEqual(search.count(new), 1)
+                self.assertNotIn(origin + old, indexed)
+                self.assertNotIn(old, search)
+                stub = (ROOT / old.lstrip('/')).read_text()
+                self.assertIn('<meta name="robots" content="noindex, follow">', stub)
+                self.assertIn(f'<link rel="canonical" href="{origin}{new}">', stub)
+                links = [a['href'] for tag, a in Tags(stub).tags if tag == 'a']
+                self.assertEqual(links, [new] + [f'{new}#{section}' for section in anchors])
+                for section in anchors:
+                    self.assertEqual([a.get('id') for _, a in tags].count(section), 1)
+                allowed = ', '.join(f"'#{section}'" for section in anchors)
+                self.assertIn(f"const target = '{new}';", stub)
+                self.assertIn(f"const fragments = new Set([{allowed}]);", stub)
+                self.assertIn("location.replace(target + (fragments.has(location.hash) ? location.hash : ''));", stub)
+
     def test_examples_are_methods_not_outcomes(self):
         index=(ROOT/'cases.html').read_text(encoding='utf-8')
-        cards=index.split('<h2>Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
-        routes=re.findall(r'href="(cases/case-[^"]+\.html)"',cards)
+        cards=index.split('<h2 id="cenarios-ilustrativos" tabindex="-1">Cenários hipotéticos de aplicação</h2>',1)[1].split('<h2>Conteúdos recomendados</h2>',1)[0]
+        routes=re.findall(r'href="(cases/(?:case-[^"]+|exemplo-captacao-imobiliaria-seo-local)\.html)"',cards)
         self.assertEqual(len(routes),5)
         self.assertEqual(len(set(routes)),5)
-        self.assertIn('cases/case-imobiliaria-porto-da-lua-35-leads-2026.html',routes)
+        self.assertIn('cases/exemplo-captacao-imobiliaria-seo-local.html',routes)
         invented=r'(?:35\s+leads|(?:25|28|30|35|40|60|70)\s*%|(?:15|30|90)\s+dias|(?:4|6)\s+semanas|12\s+visitas|\bROI\s+positivo\b|\bprocesso acelerado\b)'
         self.assertNotRegex(cards,invented)
         self.assertEqual(cards.count('Métrica a observar:'),5)
@@ -285,17 +359,19 @@ class AppCatalogKeyboard(unittest.TestCase):
             if t=='a' and href.startswith('#'):self.assertIn(href[1:],ids)
 
 class HomepageSeasonalSpotlight(unittest.TestCase):
-    def test_black_friday_is_editorial_and_points_to_existing_page(self):
+    def test_summer_spotlight_is_editorial_and_points_to_existing_page(self):
         html=(ROOT/'index.html').read_text()
         block=re.search(r'<section[^>]*id="especial-black-friday".*?</section>',html,re.S).group(0)
         self.assertEqual(html.count('id="especial-black-friday"'),1)
         self.assertIn('aria-labelledby="black-friday-title"',block)
         self.assertIn('id="black-friday-title"',block)
-        self.assertIn('href="/compras/black-friday.html"',block)
-        self.assertTrue((ROOT/'compras/black-friday.html').is_file())
-        self.assertIn('não descontos confirmados',block)
+        self.assertIn('href="/compras/verao.html"',block)
+        self.assertTrue((ROOT/'compras/verao.html').is_file())
+        self.assertIn('aria-describedby="aviso-afiliados-verao"',block)
+        self.assertIn('id="aviso-afiliados-verao"',block)
+        self.assertNotIn('/compras/black-friday.html',block)
         self.assertIn('links de afiliados',block)
-        self.assertIn('podemos receber comissão por compras qualificadas',block)
+        self.assertIn('podemos receber comissão por compras qualificadas',block.lower())
         self.assertNotRegex(block,r'R\$|\d+%|cupom|menor preço')
 
 class PilotDiscovery(unittest.TestCase):

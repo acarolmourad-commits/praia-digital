@@ -54,9 +54,9 @@ console.log(`16 guides, regions 4/9/3, metadata, schemas, ${checkedLinks} local 
 
 // Owner requested withdrawal of the old Bertioga rental, retaining existing offers and adding the authorized apartment.
 assert(!catalog.some(p=>p.id===8||p.slug==='apartamento-alto-padrao-bertioga'));
-assert.deepEqual(catalog.filter(p=>p.city==='Bertioga').map(p=>p.id).sort((a,b)=>a-b),[9,10,11,12,13,14,15,16,17,18,19,20,21,22]);
+assert.deepEqual(catalog.filter(p=>p.city==='Bertioga').map(p=>p.id).sort((a,b)=>a-b),[9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]);
 assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Aluguel'})))).length,0);
-assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda'})))).length,14);
+assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda'})))).length,16);
 assert(!read('imoveis.html').includes('Apartamento alto padrão - Bertioga'));
 assert(!read('encontrar-imovel.html').includes('apartamento-alto-padrao-bertioga'));
 assert(!read('fix_broken_links.py').includes('apartamento-alto-padrao-bertioga'));
@@ -79,7 +79,17 @@ assert(matchesSaoc({cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quar
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Venda',tipo:'casa'}));
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Aluguel'}));
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Venda',preco_max:'234999'}));
-console.log('Withdrawn Bertioga rental absent; fourteen real sale offers and the empty rental filter checked.');
+const vistaLinda=catalog.find(p=>p.id===23);
+assert.equal(vistaLinda.slug,'apartamento-vista-linda-77m2');
+assert(search.matches(vistaLinda,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quartos:'2',preco_max:'425000'}))));
+assert(!search.matches(vistaLinda,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Aluguel'}))));
+const chacara=catalog.find(p=>p.id===24);
+assert.equal(chacara.slug,'apartamento-chacara-vista-linda-65m2');
+const matchesChacara=params=>search.matches(chacara,search.fromParams(new URLSearchParams(params)));
+assert(matchesChacara({q:'Chácara Vista Linda',cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quartos:'2',preco_max:'298000'}));
+assert(!matchesChacara({cidade:'Bertioga',finalidade:'Venda',preco_max:'297999'}));
+assert(!matchesChacara({cidade:'Bertioga',finalidade:'Aluguel'}));
+console.log('Withdrawn Bertioga rental absent; sixteen sale offers and the empty rental filter checked.');
 
 const accessibleGuides=data.cities.filter(c=>c.accessibleBeachService);
 assert.deepEqual(accessibleGuides.map(c=>c.slug),['caraguatatuba']);
@@ -183,3 +193,20 @@ for(const c of data.cities){
  assert(!notice.includes('R$')&&!/266401|266802/.test(notice),c.slug);
 }
 console.log('Siga Fácil: launch and conditional transition inside Referências locais, on three cities only.');
+
+const works='https://novolitoral.com.br/obras/';
+const worksReference=data.sp055WorksReference;
+assert.deepEqual(worksReference, {
+ citySlugs:['itanhaem','mongagua'],
+ context:'Antes de sair, confira avisos e mudanças de acesso para o seu trajeto:',
+ source:[works,'Obras e desvios na SP-055 (Concessionária Novo Litoral)']
+});
+const worksParagraph=`<p class="src">${worksReference.context} <a href="${works}">${worksReference.source[1]}</a>.</p>`;
+for(const {slug} of data.cities) {
+ const html=read(`cidades/${slug}.html`), worksCount=worksReference.citySlugs.includes(slug)?1:0;
+ const visit=html.match(/<section id="visita">([\s\S]*?)<\/section>/)?.[1];
+ assert.equal(html.split(works).length-1,worksCount,slug+': only intended guides link to CNL');
+ assert.equal(visit?.split(worksParagraph).length-1,worksCount,slug+': permanent link within Referências locais');
+}
+assert(!read('cidades/index.html').includes(works));
+console.log('Permanent SP-055 link scoped to the Itanhaém and Mongaguá visitor sections.');

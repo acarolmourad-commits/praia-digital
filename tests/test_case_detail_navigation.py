@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DETAILS = {
-    'case-imobiliaria-porto-da-lua-35-leads-2026.html':
+    'exemplo-captacao-imobiliaria-seo-local.html':
         '/blog/seo-local-imobiliarias-conteudo-util.html',
     'case-reducao-tempo-resposta-costa-verde-2026.html':
         '/apps/oficina-ia-imobiliaria/#followup',
