@@ -745,9 +745,40 @@ async function staysDiagnosticRefresh(page, width, activeJs = true) {
   assert.equal(await page.locator('a[href="' + path + '"]').count(),1);
   assert.match(await homeEntry.locator('xpath=..').innerText(), /Ainda não revisa as tarifas com frequência/);
   const monthly = seasonal.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
+  const samplePath = '/cases/rede-aplicativos-praia-digital.html#ocupacao-e-cenario-mensal';
+  const sampleLink = seasonal.getByRole('link',{name:'Veja um exercício fictício para levar as noites ocupadas ao cenário mensal', exact:true});
+  assert.equal(await page.locator('a[href="' + samplePath + '"]').count(),1);
   await monthly.focus();
   await page.keyboard.press('Tab');
+  assert.ok(await sampleLink.evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Tab');
   assert.ok(await homeEntry.evaluate(el=>el===document.activeElement));
+  await followTopicWithKeyboard(page, sampleLink, samplePath, 'home → exemplo fictício de noites e cenário mensal');
+  const sampleHeading = page.locator('#ocupacao-e-cenario-mensal:target');
+  await sampleHeading.waitFor({state:'visible'});
+  const readSample = () => sampleHeading.evaluate(heading => {
+    const rect = heading.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    return {focus: document.activeElement === heading, top: rect.top, bottom: rect.bottom,
+      headerBottom: header?.getBoundingClientRect().bottom ?? null, viewport: innerHeight};
+  });
+  const sampleVisible = g => g.focus && g.headerBottom !== null && g.top >= g.headerBottom - 1 && g.bottom <= g.viewport;
+  let position = await readSample();
+  const sampleDeadline = Date.now() + 3000;
+  while (!sampleVisible(position) && Date.now() < sampleDeadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    position = await readSample();
+  }
+  assert(sampleVisible(position), `exercício oculto ou sem foco em ${width}px (JS: ${activeJs}): ${JSON.stringify(position)}`);
+  assert.equal(await sampleHeading.innerText(), 'Quais noites passam para o cenário mensal?');
+  assert.match(await sampleHeading.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*30 noites.*24 disponíveis.*12 noites efetivamente ocupadas/s);
+  assert.match(await sampleHeading.locator('xpath=following-sibling::ol[1]').innerText(), /12 de 24 noites disponíveis, ou 50%.*digite 12.*não 50%.*Nada é transferido/s);
+  const sampleCalculator = sampleHeading.locator('xpath=following-sibling::ol[1]').getByRole('link',{name:'calculadora de ocupação do período', exact:true});
+  await page.keyboard.press('Tab');
+  assert.ok(await sampleCalculator.evaluate(el=>el===document.activeElement));
+  await noOverflow(page, 'exercício de ocupação e cenário mensal ' + width);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + '/');
   await followTopicWithKeyboard(page, homeEntry, path, 'home → diagnóstico da Central Stays');
   // Poll from Node, including contexts with JavaScript disabled on the page.
   const targetGeometry = () => page.evaluate(() => {
