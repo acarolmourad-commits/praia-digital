@@ -74,7 +74,10 @@ const noJs=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,he
 await noJs.route('**/*',route=>new URL(route.request().url()).pathname==='/apps/calculadora-valorizacao/'?route.fulfill({path:path.join(root,'apps/calculadora-valorizacao/index.html')}):route.abort());
 await noJs.goto('http://local.test/apps/calculadora-valorizacao/');
 await noJs.locator('#anos').press('Enter');await noJs.locator('#calcular').click();
-assert(await noJs.getByText('Ative JavaScript para calcular.',{exact:false}).isVisible());assert(await noJs.locator('#res').isHidden());
+const noJsNotice=noJs.locator('main noscript p');
+assert.equal(await noJsNotice.count(),1);assert(await noJsNotice.isVisible());
+assert.equal(await noJsNotice.innerText(),'Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.');
+assert(await noJs.locator('#res').isHidden());
 assert.equal(noJs.url(),'http://local.test/apps/calculadora-valorizacao/');await noJs.close();
 await browser.close();console.log('PASS valorizacao desktop/mobile, negative/zero rates, tie, presets, invalid/stale results and links');
 })().catch(e=>{console.error(e);process.exit(1)});
