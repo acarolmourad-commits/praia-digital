@@ -56,6 +56,14 @@ const realCase = cases.match(/<section id="experiencia-real-anonimizada"[\s\S]*?
 assert(realCase, 'The anonymized real case section must be present');
 assert(realCase.includes('Nomes, endereço, valores, instituição financeira, datas e documentos foram omitidos.'));
 assert(realCase.includes('href="cases/case-venda-financiada-entrega-formalizada-2026.html"'));
+const realArticle = fs.readFileSync(path.join(root, 'cases', 'case-venda-financiada-entrega-formalizada-2026.html'), 'utf8');
+const anonymousAttribution = 'Este relato descreve uma experiência profissional real e anonimizada. Não é apresentado como resultado de um produto ou serviço da Praia Digital, não é depoimento de cliente e não garante resultados em outras operações.';
+for (const surface of [realCase, realArticle]) {
+  assert(surface.includes(anonymousAttribution), 'Professional experience must not be attributed to a Praia Digital product, service or testimonial');
+  assert.doesNotMatch(surface, /não representa necessariamente uma contratação/i, 'Use an explicit attribution statement');
+}
+assert(realCase.includes('<p>Alinhar o cronograma bancário, as obrigações das partes e as condições de posse.</p>'), 'The challenge should be summarized without additional contract details');
+assert(realCase.includes('<p>Organizar a documentação, acompanhar as etapas do financiamento, alinhar cláusulas com a assessoria jurídica e preparar a formalização da entrega.</p>'), 'The conduct should be summarized without additional contract details');
 assert.doesNotMatch(realCase, /R\$\s?[\d.,]+|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/i, 'The real case must not expose prices or Brazilian personal/company IDs');
 assert.doesNotMatch(realCase, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i, 'The real case must not expose email addresses');
 assert(!/métricas verificáveis|Ver como|Quero um resultado assim|Piloto sem custo inicial|Cases e resultados/.test(cases));
