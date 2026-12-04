@@ -718,12 +718,24 @@ async function staysDiagnosticRefresh(page, width, activeJs = true) {
   await page.keyboard.press('Tab');
   assert.ok(await homeEntry.evaluate(el=>el===document.activeElement));
   await followTopicWithKeyboard(page, homeEntry, path, 'home → diagnóstico da Central Stays');
-  await page.waitForFunction(() => {
+  // Poll from Node, including contexts with JavaScript disabled on the page.
+  const targetGeometry = () => page.evaluate(() => {
     const target = document.querySelector('#diagnostico:target');
     const heading = target?.querySelector('h2')?.getBoundingClientRect();
     const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
-    return target === document.activeElement && heading && heading.top >= headerBottom - 1 && heading.bottom <= innerHeight;
+    return {target:target?.id, active:document.activeElement?.id || document.activeElement?.tagName,
+      top:heading?.top, bottom:heading?.bottom, headerBottom, viewport:innerHeight,
+      scrollY, scrollMargin:target ? getComputedStyle(target).scrollMarginTop : null};
   });
+  const settled = g => g.target === 'diagnostico' && g.active === 'diagnostico'
+    && g.top >= g.headerBottom - 1 && g.bottom <= g.viewport;
+  let geometry = await targetGeometry();
+  const deadline = Date.now() + 3000;
+  while (!settled(geometry) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    geometry = await targetGeometry();
+  }
+  assert(settled(geometry), `diagnóstico Central Stays ${width}px (JS ${activeJs}): ${JSON.stringify(geometry)}`);
   await page.keyboard.press('Tab');
   assert.ok(await page.locator('#response-time').evaluate(el=>el===document.activeElement));
   const area = page.locator('#diagnostico:target');
