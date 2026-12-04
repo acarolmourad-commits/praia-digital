@@ -328,7 +328,7 @@
   "apps/relatorio-imovel/index.html": {
     "heading_id": null,
     "scripts": [
-      "<script> sha256:c6d0f752abc917feaed906a180175d22d2ee7446cbee5f5c14cc64e68c2e3ce6"
+      "<script> sha256:1f854cacc68d1689713f56eb5968cbd7a8a270275ec55209391922014aebd15b"
     ],
     "controls": [
       "<input disabled id=\"partner\" name=\"partner\" maxlength=\"100\" placeholder=\"Nome comercial\">",
@@ -352,7 +352,7 @@
       "<button disabled type=\"button\" id=\"download-report\" aria-describedby=\"download-help\">",
       "<button disabled type=\"button\" id=\"load-example\">",
       "<button disabled type=\"button\" id=\"clear-report\">",
-      "<input type=\"checkbox\" id=\"only-pending\">",
+      "<input type=\"checkbox\" id=\"only-pending\" aria-describedby=\"agenda-help\">",
       "<textarea id=\"agenda-text\" readonly rows=\"7\" aria-describedby=\"agenda-help\" placeholder=\"A pauta aparece quando você registra uma fonte, uma dúvida ou um próximo passo.\">",
       "<button id=\"copy-agenda\" type=\"button\" disabled>"
     ]
