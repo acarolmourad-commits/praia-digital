@@ -22,15 +22,28 @@
  if(typeof module==='object'&&module.exports)module.exports={calculate};
  if(!root.document)return;
  const get=id=>root.document.getElementById(id),ids=Object.keys(fields);
- function clear(){get('res').hidden=true;get('erro').hidden=true;get('erro').textContent='';ids.forEach(id=>get(id).removeAttribute('aria-invalid'));}
- ids.forEach(id=>{get(id).addEventListener('input',clear);get(id).addEventListener('change',clear);});
+ let submitted;
+ function clear(){submitted=undefined;get('res').hidden=true;get('erro').hidden=true;get('erro').textContent='';ids.forEach(id=>get(id).removeAttribute('aria-invalid'));}
+ ids.forEach(id=>{
+  get(id).addEventListener('input',clear);
+  get(id).addEventListener('change',()=>{
+   // Moving focus on submit can commit the same edited value on blur.
+   if(!submitted||ids.some(key=>get(key).value!==submitted[key]))clear();
+  });
+ });
  function compare(){
-  clear();const r=calculate(Object.fromEntries(ids.map(id=>[id,get(id).value])));
+  clear();submitted=Object.fromEntries(ids.map(id=>[id,get(id).value]));
+  const r=calculate(submitted);
   if(r.error){get('erro').textContent=r.error;get('erro').hidden=false;get(r.field).setAttribute('aria-invalid','true');get(r.field).focus();return;}
   for(const [id,key] of Object.entries({bt:'gross',ba:'annualGross',lt:'season',la:'annual',at:'season12',aa:'annual12'}))get(id).textContent=brl.format(r[key]);
   get('yt').textContent=r.seasonRatio.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';get('ya').textContent=r.annualRatio.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
   get('dica').textContent=r.outcome==='tie'?'Os saldos do mês são iguais na precisão exibida.':r.outcome==='season'?'A temporada tem saldo maior neste mês hipotético, considerando apenas as despesas informadas.':'O contrato anual tem saldo maior neste mês hipotético, considerando apenas as despesas informadas.';
-  get('res').hidden=false;
+  const result=get('res');
+  result.hidden=false;
+  if(result.hasAttribute('tabindex')){
+   result.focus({preventScroll:true});
+   result.scrollIntoView({block:'start'});
+  }
  }
  const form=get('rental-comparison-form'), button=get('calcular');
  if(form){

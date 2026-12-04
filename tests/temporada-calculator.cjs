@@ -16,9 +16,15 @@ test('half-cent comparisons agree with the displayed signed balances',()=>{
 test('empty, negative, nonfinite and over-limit input rejected',()=>{for(const id of Object.keys(base))for(const val of ['', ' ',null,undefined,NaN,Infinity,-1,'abc'])assert(c({...base,[id]:val}).error,id);for(const [id,val] of [['valor',0],['noites',32],['noites',1.5],['taxa',100.01],['valor',1e9+1],['diaria',1e9+1],['custos',1e9+1],['anual',1e9+1],['custosAnual',1e9+1]])assert(c({...base,[id]:val}).error);});
 test('boundary 31 nights and 100% fees, all results finite',()=>{assert.equal(c({...base,noites:31,taxa:100}).season,-1200);const r=c({valor:.01,diaria:1e9,noites:31,taxa:0,custos:0,anual:1e9,custosAnual:1e9});for(const v of Object.values(r).filter(v=>typeof v==='number'))assert(Number.isFinite(v));assert.equal(r.annual,0);});
 test('every edit invalidates, errors focused, repeat/recover works',()=>{
- const es={};for(const id of [...Object.keys(base),'res','erro','calcular','bt','ba','lt','la','at','aa','yt','ya','dica'])es[id]={value:String(base[id]??''),hidden:true,textContent:'',events:{},attrs:{},addEventListener(n,f){this.events[n]=f;},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},focus(){this.focused=true;}};
+ const es={};for(const id of [...Object.keys(base),'res','erro','calcular','bt','ba','lt','la','at','aa','yt','ya','dica'])es[id]={value:String(base[id]??''),hidden:true,textContent:'',events:{},attrs:{},addEventListener(n,f){this.events[n]=f;},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},hasAttribute(k){return Object.hasOwn(this.attrs,k);},focus(){this.focused=true;}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../apps/temporada-ou-anual/calculadora.js'),'utf8'),{document:{getElementById:id=>es[id]}});
- const click=es.calcular.events.click;click();assert.equal(es.res.hidden,false);
- for(const id of Object.keys(base))for(const e of ['input','change']){es[id].events[e]();assert.equal(es.res.hidden,true);click();assert.equal(es.res.hidden,false);}
+ const click=es.calcular.events.click;click();assert.equal(es.res.hidden,false);assert(!es.res.focused,'cached markup without tabindex still shows result without moving focus');
+ for(const id of Object.keys(base))for(const e of ['input','change']){es[id].value=String(Number(es[id].value)+1);es[id].events[e]();assert.equal(es.res.hidden,true);click();assert.equal(es.res.hidden,false);}
  es.valor.value='0';click();assert.equal(es.res.hidden,true);assert.equal(es.erro.hidden,false);assert.equal(es.valor.attrs['aria-invalid'],'true');assert(es.valor.focused);es.valor.value='450000';es.valor.events.input();click();click();assert.equal(es.res.hidden,false);assert.equal(es.erro.hidden,true);
+ es.res.attrs.tabindex='-1';
+ es.res.focus=options=>{assert.equal(options.preventScroll,true);es.res.focused=true;es.noites.events.change();};
+ es.res.scrollIntoView=options=>{assert.equal(options.block,'start');es.res.scrolled=true;};
+ click();assert.equal(es.res.hidden,false,'committing the same value on blur must not hide the just-rendered result');
+ assert(es.res.focused);assert(es.res.scrolled);
+ es.noites.value='18';es.noites.events.change();assert.equal(es.res.hidden,true,'a real change still stales the result');
 });
