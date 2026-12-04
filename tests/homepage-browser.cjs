@@ -2235,6 +2235,22 @@ async function visitTriageFromHome(page, width) {
   await noOverflow(page, `temporada a confirmar ${width}px`);
 }
 
+async function listingExerciseFromHome(page) {
+  const route = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes';
+  const example = page.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
+  const previous = page.getByRole('link', {name:'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact:true});
+  assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await example.evaluate(el => el === document.activeElement));
+  await followTopicWithKeyboard(page, example, route, 'home → exercício fictício de venda e temporada');
+  const destination = page.locator('h2#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes:target');
+  assert.equal(await destination.innerText(), 'Exercício: uma base fictícia e três condições diferentes');
+  assert.match(await destination.locator('xpath=..').innerText(), /não são uma oferta/i);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -2277,6 +2293,7 @@ async function homepage(page, width) {
   await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
   await page.goBack();
   await page.waitForURL(origin + '/');
+  await listingExerciseFromHome(page);
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
   assert.equal(await page.locator('a[href="' + reviewPath + '"]').count(), 1);
@@ -2288,7 +2305,8 @@ async function homepage(page, width) {
   const areaExample = appHighlight.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
   const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
   const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
-  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, listingGuide, areaExample, networkCase, reviewLink]) {
+  const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
+  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, listingGuide, areaExample, listingExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -2886,6 +2904,7 @@ async function houseListing(page,width){
         await noOverflow(page, 'listing case from homepage without JavaScript ' + width);
         await page.goBack();
         await page.waitForURL(origin + '/');
+        await listingExerciseFromHome(page);
         const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
         const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
         assert.equal(await areaExample.getAttribute('href'), areaPath);

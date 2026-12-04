@@ -54,6 +54,18 @@ class HomeAppRoutes(unittest.TestCase):
         section = case.split(f'<section aria-labelledby="{dest}">', 1)[1].split('</section>', 1)[0]
         self.assertIn('href="/apps/oficina-ia-imobiliaria/#listing"', section)
 
+    def test_home_links_once_from_listing_copy_to_published_fictitious_exercise(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        article_path = '/blog/uma-ficha-tres-anuncios-imobiliarios.html'
+        dest = 'exercicio-uma-base-ficticia-e-tres-condicoes-diferentes'
+        href = f'{article_path}#{dest}'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        listing_copy = home.split('>Prepare e revise um anúncio de imóvel</a>', 1)[1].split('</small>', 1)[0]
+        self.assertIn(f'<a href="{href}">Veja um exemplo fictício com uma única ficha</a>', listing_copy)
+        article = (ROOT / article_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(article).elements if attrs.get('id') == dest], ['h2'])
+        self.assertIn('criados exclusivamente para demonstrar o processo', article.split(f'id="{dest}"', 1)[1].split('</section>', 1)[0])
+
     def test_host_highlight_links_to_calendar_discrepancy_case_once(self):
         case_path = '/cases.html'
         anchor = 'caso-divergencia-ical'
