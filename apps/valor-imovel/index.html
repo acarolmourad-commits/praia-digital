@@ -43,6 +43,8 @@
     .field-help{font-size:13px;color:#475569;margin-top:4px}
     .field-error{font-size:14px;font-weight:600;color:#991B1B}
     .field-error:not(:empty){margin-top:10px}
+    .estimate-status{font-size:14px;color:#475569}
+    .estimate-status:not(:empty){margin-top:10px}
     input[aria-invalid="true"]{border-color:#991B1B}
     .result{margin-top:16px;text-align:center;overflow-wrap:anywhere}
     .big{font-size:2.4rem;font-weight:800;color:#0A3D2E}
@@ -127,6 +129,7 @@
     <p class="field-error" id="area-erro" role="alert"></p>
     <button type="submit">Estimar valor 💰</button>
     </form>
+    <p id="estimate-status" class="estimate-status" role="status"></p>
     <section class="result" id="res" tabindex="-1" aria-labelledby="valor" aria-describedby="range" hidden>
       <div class="big" id="valor"></div>
       <div class="range" id="range"></div>
@@ -191,8 +194,13 @@
 <footer>Praia Digital — Tecnologia imobiliária do litoral • <a href="/" style="color:#0EA5E9">praia.digital</a></footer>
 <script>
 function fmt(v){ return 'R$ ' + Math.round(v).toLocaleString('pt-BR'); }
+function clearEstimate(result){
+  result.hidden = true;
+  for(const id of ['valor', 'range', 'bd']) document.getElementById(id).textContent = '';
+}
 function calc(event){
   event.preventDefault();
+  document.getElementById('estimate-status').textContent = '';
   const input = document.getElementById('area');
   const error = document.getElementById('area-erro');
   const result = document.getElementById('res');
@@ -200,10 +208,7 @@ function calc(event){
   const rangeOutput = document.getElementById('range');
   const breakdown = document.getElementById('bd');
   const clearWithError = (message) => {
-    result.hidden = true;
-    valueOutput.textContent = '';
-    rangeOutput.textContent = '';
-    breakdown.textContent = '';
+    clearEstimate(result);
     input.setAttribute('aria-invalid', 'true');
     error.textContent = message;
     input.focus();
@@ -243,6 +248,12 @@ function calc(event){
   result.scrollIntoView({behavior:'smooth'});
 }
 document.getElementById('estimador').addEventListener('submit', calc);
+document.getElementById('estimador').addEventListener('input', event => {
+  const result = document.getElementById('res');
+  if (result.hidden || !event.target.matches('input, select')) return;
+  clearEstimate(result);
+  document.getElementById('estimate-status').textContent = 'Dados alterados. Estime o valor novamente para ver a faixa atualizada.';
+});
 </script>
 
 

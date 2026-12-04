@@ -37,6 +37,66 @@ async function verifyValueEstimator(page, width) {
   assert.equal(await page.locator('#range').innerText(), 'Faixa ilustrativa (±7%): R$ 328.104 — R$ 377.496');
   assert.equal(await result.evaluate(node => node === document.activeElement), true);
 
+  const status = page.locator('#estimate-status[role="status"]');
+  const visitDuringEdit = result.getByRole('link', { name: /Abra os itens do Checklist de Vistoria/ });
+  assert.equal(await status.textContent(), '');
+  const localRequests = [];
+  const collectLocalRequests = request => {
+    if (['document', 'fetch', 'xhr', 'ping'].includes(request.resourceType())) localRequests.push(request.url());
+  };
+  page.on('request', collectLocalRequests);
+  const sourceBeforeEdits = page.url();
+  await status.evaluate(node => {
+    node.dataset.notifications = '0';
+    new MutationObserver(() => { if (node.textContent) node.dataset.notifications = String(Number(node.dataset.notifications) + 1); })
+      .observe(node, {childList:true, subtree:true, characterData:true});
+  });
+  const staleNotice = 'Dados alterados. Estime o valor novamente para ver a faixa atualizada.';
+  const assertStale = async control => {
+    assert.equal(await result.isVisible(), false);
+    assert.equal(await visitDuringEdit.count(), 0);
+    assert.equal((await result.locator('#valor, #range, #bd').allTextContents()).join(''), '');
+    assert.equal(await status.textContent(), staleNotice);
+    assert(await control.evaluate(node => node === document.activeElement), 'changing data does not move focus');
+  };
+
+  await area.press('Control+a');
+  await page.keyboard.type('108');
+  await assertStale(area);
+  assert.equal(await status.getAttribute('data-notifications'), '1', 'only announce once per transition');
+  assert.equal(await area.inputValue(), '108');
+  await area.press('Enter');
+  assert.equal(await status.textContent(), '');
+  assert.equal(await result.locator('#valor').innerText(), 'R$ 362.880');
+  assert(await result.evaluate(node => node === document.activeElement));
+
+  const startingCity = await city.inputValue();
+  await city.press('ArrowDown');
+  await assertStale(city);
+  assert.notEqual(await city.inputValue(), startingCity);
+  await city.press('ArrowUp');
+  assert.equal(await city.inputValue(), startingCity);
+  assert.equal(await status.getAttribute('data-notifications'), '2');
+
+  await area.fill('105');
+  await area.press('Enter');
+  assert.equal(await status.textContent(), '');
+  const coast = page.getByRole('checkbox', { name: /Frente para o mar/ });
+  await coast.press('Space');
+  await assertStale(coast);
+  assert.equal(await coast.isChecked(), true);
+  assert.equal(await status.getAttribute('data-notifications'), '3');
+  await coast.press('Space');
+  assert.equal(await coast.isChecked(), false);
+  assert.equal(await status.getAttribute('data-notifications'), '3');
+  await area.press('Enter');
+  assert.equal(await result.locator('#valor').innerText(), 'R$ 352.800');
+  assert.equal(await status.textContent(), '');
+  assert.equal(page.url(), sourceBeforeEdits);
+  assert.deepEqual(localRequests, []);
+  page.off('request', collectLocalRequests);
+  console.log(`${width}px: editing Estimador invalidates a prior result once, with focus and no navigation or network`);
+
   for (const [input, message] of [
     ['', /maior que zero/], ['0', /maior que zero/], ['-1', /maior que zero/],
     ['1e308', /não permite calcular/], ['3e12', /não permite calcular/], ['1e-20', /não permite calcular/],
@@ -278,6 +338,8 @@ async function verifyValueEstimator(page, width) {
           await page.goto('https://praia.digital/apps/valor-imovel/');
           assert.equal(await page.locator('#estimador').count(), 1);
           assert.equal(await page.locator('#estimador').isVisible(), false);
+          assert.equal(await page.locator('#estimate-status').textContent(), '');
+          assert.equal(await page.locator('#res').isVisible(), false);
           assert.equal(await page.getByRole('button', { name: /Estimar valor/ }).count(), 0);
           assert.equal(await page.locator('.pd-network a[href="/apps/checklist-vistoria/"]').count(), 1);
           const tableLink = page.getByRole('link', { name: 'Consultar a tabela de referências históricas', exact: true });
