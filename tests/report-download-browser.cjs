@@ -19,14 +19,66 @@ const deadline = setTimeout(() => { console.error('Report download test timed ou
         const types = {'.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json'};
         return route.fulfill({body:fs.readFileSync(file),contentType:types[path.extname(file)] || 'application/octet-stream'});
       });
-      const page = await context.newPage();
-      page.setDefaultTimeout(15000);
+      const checklist = await context.newPage();
+      checklist.setDefaultTimeout(15000);
       const errors = [];
+      checklist.on('pageerror', e => errors.push(e.message));
+      await checklist.addInitScript(() => {
+        if (location.pathname !== '/apps/checklist-vistoria/') return;
+        Object.defineProperty(window, 'localStorage', {
+          configurable: true,
+          get() { throw new DOMException('Disabled in the test', 'SecurityError'); },
+        });
+      });
+      await checklist.goto('https://praia.digital/apps/checklist-vistoria/#pendencias-da-vistoria');
+      await checklist.getByText(/Modo sessão: não foi possível ler o armazenamento/).waitFor({state:'visible'});
+      const marked = checklist.locator('#groups').getByRole('button', {name:/Problema.*Vagas de garagem conforme anúncio/});
+      await marked.press('Enter');
+      assert.equal(await marked.getAttribute('aria-pressed'), 'true');
+      const stepsLink = checklist.getByRole('link', {name:'Veja como levar suas observações para o relatório do imóvel (abre em nova aba)',exact:true});
+      const directReport = checklist.getByRole('link', {name:'abra os campos do Relatório do imóvel (abre em nova aba)',exact:true});
+      assert.match(await stepsLink.locator('xpath=..').innerText(), /as marcações não são importadas/);
+      for (const [link, relative, anchor] of [[stepsLink, '/apps/guia-de-uso.html#vistoria-para-relatorio', 'vistoria-para-relatorio'], [directReport, '/apps/relatorio-imovel/#evidencias-da-visita', 'evidencias-da-visita']]) {
+        assert.equal(await link.getAttribute('href'), relative);
+        assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+        const [nextPage] = await Promise.all([checklist.waitForEvent('popup'), link.press('Enter')]);
+        await nextPage.waitForURL('https://praia.digital'+relative);
+        await nextPage.locator('#'+anchor+':target').waitFor({state:'visible'});
+        if (link === directReport) assert.equal(await nextPage.locator('#pending').inputValue(), '');
+        assert.equal(await marked.getAttribute('aria-pressed'), 'true');
+        assert.match(await checklist.locator('#visit-problems-list').innerText(), /Vagas de garagem conforme anúncio/);
+        await nextPage.close();
+      }
+      assert.equal(checklist.url(), 'https://praia.digital/apps/checklist-vistoria/#pendencias-da-vistoria');
+      const openReport = checklist.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)',exact:true});
+      const [page] = await Promise.all([checklist.waitForEvent('popup'), openReport.press('Enter')]);
+      page.setDefaultTimeout(15000);
       page.on('pageerror', e => errors.push(e.message));
-      await page.goto('https://praia.digital/apps/checklist-vistoria/#pendencias-da-vistoria');
-      await page.locator('#pendencias-da-vistoria a[href="/apps/relatorio-imovel/#evidencias-da-visita"]').press('Enter');
-      await page.waitForURL('**/apps/relatorio-imovel/#evidencias-da-visita');
+      assert.equal(checklist.url(), 'https://praia.digital/apps/checklist-vistoria/#pendencias-da-vistoria');
+      await page.waitForURL('**/apps/relatorio-imovel/#pending');
+      await page.waitForFunction(() => {
+        const field = document.querySelector('#pending:target');
+        if (!field || field.disabled) return false;
+        const label = field.closest('label').querySelector('span').getBoundingClientRect();
+        const bounds = field.getBoundingClientRect();
+        const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+        return label.top >= Math.max(0, headerBottom) && bounds.bottom <= innerHeight;
+      });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      const review = page.getByRole('link', {name:'Compare os anúncios com a ficha de referência (abre em nova aba)',exact:true});
+      assert.equal(await review.getAttribute('href'), '/apps/revisor-anuncios/#input-heading');
+      const [reviewPage] = await Promise.all([page.waitForEvent('popup'), review.press('Enter')]);
+      await reviewPage.waitForURL('**/apps/revisor-anuncios/#input-heading');
+      const reviewHeading = reviewPage.locator('#input-heading:target');
+      assert.equal(await reviewHeading.innerText(), 'Ficha e versões do anúncio');
+      await reviewPage.waitForFunction(() => {
+        const heading = document.querySelector('#input-heading:target');
+        if (!heading) return false;
+        const bounds = heading.getBoundingClientRect();
+        return bounds.top >= 0 && bounds.bottom <= innerHeight;
+      });
+      await reviewPage.close();
+      assert.equal(new URL(page.url()).hash, '#pending');
       await page.getByRole('link', {name:'Conferir a pauta de retorno'}).press('Enter');
       await page.waitForURL('**/#pauta-de-retorno');
       const copy = page.getByRole('button', {name:'Copiar pauta completa'});
@@ -96,14 +148,20 @@ const deadline = setTimeout(() => { console.error('Report download test timed ou
       await disabledPage.locator('#load-example').click();
       assert.match(await disabledPage.locator('#agenda-text').inputValue(), /^Exemplo fictício/);
       await disabledPage.goto('https://praia.digital/');
-      const homeLink = disabledPage.locator('a[href="/apps/relatorio-imovel/#guardar-relatorio"]');
-      assert.equal(await homeLink.count(),1);
-      assert.match(await homeLink.textContent(),/em texto/);
-      await homeLink.click();
+      const appTopic = disabledPage.locator('.topic-card[href="/temas/aplicativos.html"]');
+      assert.equal(await appTopic.count(),1);
+      await appTopic.press('Enter');
+      await disabledPage.waitForURL('**/temas/aplicativos.html');
+      const reportLink = disabledPage.getByRole('link', {name:'baixe o Relatório do imóvel em texto',exact:true});
+      assert.equal(await reportLink.count(),1);
+      assert.match(await reportLink.textContent(),/em texto/);
+      assert.equal(await reportLink.getAttribute('href'),'/apps/relatorio-imovel/#guardar-relatorio');
+      await reportLink.press('Enter');
       await disabledPage.waitForURL('**/apps/relatorio-imovel/#guardar-relatorio');
+      await disabledPage.waitForFunction(() => document.getElementById('download-report')?.disabled === false);
       assert.ok(await disabledPage.locator('#download-report').isEnabled());
       await context.close();
-      console.log(`TXT content, reset and homepage link passed at ${width}px`);
+      console.log(`TXT content, reset and homepage-to-topic link passed at ${width}px`);
     }
   } finally { await browser.close(); clearTimeout(deadline); }
 })().catch(error => { clearTimeout(deadline); console.error(error); process.exit(1); });

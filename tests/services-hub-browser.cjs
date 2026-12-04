@@ -38,8 +38,11 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
         const overflow=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1&&r.left>=0}).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent.slice(0,60)})).slice(0,8)}));
         assert.ok(overflow.width<=width+1,url+' '+JSON.stringify(overflow));
         if(url==='/servicos.html') {
-          await page.getByLabel('Seu nome',{exact:true}).waitFor();
-          await page.getByLabel('Seu e-mail',{exact:true}).waitFor();
+          const footerReading=page.locator('footer #pdFlBoletim');
+          const bulletinLink=footerReading.getByRole('link',{name:'Ver o boletim e como acompanhar por RSS',exact:true});
+          await bulletinLink.waitFor();
+          assert.equal(await bulletinLink.getAttribute('href'),'/docs/inteligencia/boletim-diario.html#acompanhar');
+          assert.equal(await footerReading.locator('input,form,button').count(),0);
           const hero=await page.locator('.hero .lead').evaluate(e=>({color:getComputedStyle(e).color,opacity:getComputedStyle(e).opacity}));
           assert.equal(hero.color,'rgb(255, 255, 255)');assert.equal(hero.opacity,'1');
           assert.ok(contrast([255,255,255],[7,89,133])>=4.5);
@@ -50,7 +53,7 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
           await page.keyboard.press('Enter');assert.equal(await faq.evaluate(e=>e.open),false);
           assert.equal(await page.locator('.affiliate-block').evaluate(e=>e.open),false);
           assert.equal(await page.locator('a[href="'+payment+'"]').count(),1);
-          await page.getByLabel('Seu e-mail',{exact:true}).scrollIntoViewIfNeeded();
+          await bulletinLink.scrollIntoViewIfNeeded();
           await page.screenshot({path:path.join(output,`hub-newsletter-${width}.png`)});
           await page.evaluate(()=>scrollTo(0,0));
           if(width<=1080){const toggle=page.locator('.pd-site-toggle');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');await toggle.click();await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');}

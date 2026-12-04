@@ -14,6 +14,22 @@ class ServicesHubTests(unittest.TestCase):
         self.assertEqual(len(schema), 6)
         self.assertEqual(schema, [(unescape(q), unescape(a)) for q, a in visible])
 
+    def test_canonical_services_prioritizes_reviewable_email_contact(self):
+        source = (ROOT / 'servicos.html').read_text()
+        self.assertIn('<link rel="canonical" href="https://praia.digital/servicos.html">', source)
+        self.assertIn('<main id="main" tabindex="-1">', source)
+        self.assertLess(source.index('<main id="main"'), source.index('<h1'))
+        self.assertEqual(len(re.findall(r'href="mailto:comercial@praia\.digital\?subject=[^"]+"', source)), 2)
+        first = source.split('<section class="hero"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('>Falar por e-mail</a>', first)
+        self.assertIn('href="mailto:comercial@praia.digital?subject=', first)
+        self.assertNotRegex(source, r'href="https://wa\.me/')
+        self.assertIn('para você revisar e enviar', source)
+        self.assertIn('Escreva para comercial@praia.digital e diga qual serviço você quer conhecer.', source)
+        self.assertIn('portais, redes sociais e WhatsApp', source)
+        legacy = (ROOT / 'servicos' / 'index.html').read_text()
+        self.assertIn('<link rel="canonical" href="https://praia.digital/servicos.html">', legacy)
+
     def test_listing_scope_is_consistent(self):
         source = (ROOT / 'servicos.html').read_text()
         self.assertNotIn('precificação dinâmica para gerar reservas', source)
@@ -43,13 +59,21 @@ class ServicesHubTests(unittest.TestCase):
         for term in ['R$ 150/imóvel', '20 fotos editadas/mês', 'Desconto de 30%']:
             self.assertIn(term, source)
 
-    def test_footer_labels_and_delivery_handler(self):
+    def test_footer_links_to_public_bulletin_without_collecting_data(self):
         source = (ROOT / 'partials/footer.html').read_text()
-        for name in ['pdFlNome', 'pdFlEmail']:
-            self.assertIn(f'<label for="{name}"', source)
-            self.assertEqual(source.count(f'id="{name}"'), 1)
-        self.assertIn('https://formsubmit.co/ajax/comercial@praia.digital', source)
-        self.assertIn('if(!r.ok||d.success===false)', source)
+        block = re.search(r'<div id="pdFlBoletim"[^>]*>(.*?)</div>', source, re.S)
+        self.assertIsNotNone(block)
+        self.assertIn('sem cadastro', block[1])
+        self.assertIn('A assinatura por e-mail ainda não está ativa.', block[1])
+        self.assertEqual(re.findall(r'href="([^"]+)"', block[1]),
+                         ['/docs/inteligencia/boletim-diario.html#acompanhar'])
+        self.assertNotRegex(source, r'formsubmit[.]co|pdFl(Form|Email|Nome|Ok)')
+        self.assertNotRegex(block[1], r'<(?:form|input|button)\b|\bonclick=')
+        self.assertIn('<nav aria-label="Rodapé">', source)
+        self.assertIn('/politica-de-privacidade.html', source)
+        bulletin = (ROOT / 'docs/inteligencia/boletim-diario.html').read_text()
+        self.assertIn('id="acompanhar"', bulletin)
+        self.assertIn('/docs/inteligencia/feed.xml', bulletin)
 
 if __name__ == '__main__':
     unittest.main()

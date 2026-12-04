@@ -7,6 +7,7 @@ on:
       - 'cases/rede-aplicativos-praia-digital.html'
       - 'tests/app-evidence-browser.cjs'
       - 'index.html'
+      - 'temas/aplicativos.html'
       - 'css/app-network.css'
       - 'css/app-guide.css'
       - 'js/app-guide.js'

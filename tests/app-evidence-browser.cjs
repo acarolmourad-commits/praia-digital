@@ -65,6 +65,23 @@ async function verifyValueEstimator(page, width) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Estimator overflow at ${width}px`);
   assert.deepEqual(errors, []);
   page.off('pageerror', onError);
+  const visitPath = '/apps/checklist-vistoria/#groups';
+  const sourceUrl = page.url();
+  const visit = result.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria (abre em nova aba)', exact: true });
+  assert.equal(await visit.getAttribute('href'), visitPath);
+  assert.equal(await visit.getAttribute('target'), '_blank');
+  assert.equal(await visit.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
+  assert.equal(await result.evaluate(node => node === document.activeElement), true);
+  await page.keyboard.press('Tab');
+  assert.equal(await visit.evaluate(node => node === document.activeElement), true);
+  const [checklist] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  await checklist.waitForURL('https://praia.digital' + visitPath);
+  await checklist.locator('#groups:target').getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+  assert.equal(page.url(), sourceUrl);
+  assert.equal(await area.inputValue(), '105.5');
+  assert.equal(await result.locator('#valor').innerText(), 'R$ 535.974');
+  await checklist.close();
 }
 
 (async () => {
@@ -151,14 +168,14 @@ async function verifyValueEstimator(page, width) {
         assert.equal(await page.locator('input[type=checkbox]').count(), 12);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         // Discovery links are complementary, not a seventeenth filtered app.
-        for (const source of ['/', '/apps/']) {
+        for (const source of ['/temas/aplicativos.html', '/apps/']) {
           phase = `${width}px js=${javaScriptEnabled} discovery ${source}`;
           console.log(phase);
           await page.goto('https://praia.digital' + source);
           const link = page.locator('a[href="/ia/marketplaces/piloto/"]');
           assert.equal(await link.count(), 1);
           assert.match(await link.innerText(), /Laboratório Estoque Vivo/);
-          const block = source === '/' ? page.locator('aside[aria-labelledby="guia-apps-home"]') : link;
+          const block = source === '/temas/aplicativos.html' ? page.locator('aside[aria-labelledby="guia-apps-home"]') : link;
           assert.match(await block.innerText(), /produtos fictícios/);
           assert.match((await block.innerText()).toLowerCase(), /sem conexão com lojas ou estoque real/);
           if (source === '/apps/') assert.equal(await page.locator('.pd-catalog-group .card').count(), 16);
@@ -180,7 +197,7 @@ async function verifyValueEstimator(page, width) {
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Pilot discovery overflow ${source} ${width}`);
           const box = await link.boundingBox();
           assert.ok(box.width > 0 && box.x >= 0 && box.x + box.width <= width + 1);
-          await screenshot(page, { path: path.join(output, `pilot-link-${source === '/' ? 'home' : 'catalog'}-${width}-${javaScriptEnabled ? 'js' : 'nojs'}.png`) });
+          await screenshot(page, { path: path.join(output, `pilot-link-${source === '/temas/aplicativos.html' ? 'home' : 'catalog'}-${width}-${javaScriptEnabled ? 'js' : 'nojs'}.png`) });
           await link.click();
           await page.waitForURL('**/ia/marketplaces/piloto/');
           assert.match(await page.locator('h1').innerText(), /Um saldo confiável/);
@@ -191,7 +208,7 @@ async function verifyValueEstimator(page, width) {
           phase = `${width}px js=${javaScriptEnabled} homepage/portfolio discovery`;
           console.log(phase);
           const casePath = '/cases.html#caso-estoque-vivo';
-          await page.goto('https://praia.digital/');
+          await page.goto('https://praia.digital/temas/aplicativos.html');
           const portfolioLink = page.locator('#apps a[href="' + casePath + '"]');
           assert.equal(await portfolioLink.count(), 1);
           await portfolioLink.click();
@@ -219,7 +236,7 @@ async function verifyValueEstimator(page, width) {
           await page.waitForURL('**/ia/marketplaces/piloto/#laboratorio');
           assert.equal(await page.locator('#laboratorio').count(), 1);
         }
-        await page.goto('https://praia.digital/');
+        await page.goto('https://praia.digital/temas/aplicativos.html');
         await page.locator('#apps a[href="' + guide + '"]').click();
         await page.waitForURL('**' + guide);
         await page.locator('main a[href="/apps/guia-de-uso.html"]').first().click();
@@ -242,6 +259,32 @@ async function verifyValueEstimator(page, width) {
         } else {
           if (!await panel.evaluate(node => node.open)) await panel.locator('summary').press('Enter');
           assert.match(await panel.innerText(), /montar a pauta manualmente/);
+        }
+        if (javaScriptEnabled && [390, 1280].includes(width)) {
+          phase = `${width}px Riviera – checklist de vistoria por teclado`;
+          await page.goto('https://praia.digital/bairros/bertioga/riviera.html');
+          const route = '/apps/checklist-vistoria/#groups';
+          const link = page.getByRole('link', { name: 'abra os itens do Checklist de Vistoria', exact: true });
+          assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+          assert.equal(await link.getAttribute('href'), route);
+          await link.press('Enter');
+          await page.waitForURL('**' + route);
+          const region = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
+          await region.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+          assert.ok(await region.getByText('Esquadrias sem corrosão (alumínio/anodizado)', { exact: true }).isVisible());
+        }
+        if (!javaScriptEnabled && [390, 1280].includes(width)) {
+          phase = `${width}px Estimador de Valor – fallback sem JavaScript`;
+          await page.goto('https://praia.digital/apps/valor-imovel/');
+          assert.equal(await page.locator('#estimador').count(), 1);
+          assert.equal(await page.locator('#estimador').isVisible(), false);
+          assert.equal(await page.getByRole('button', { name: /Estimar valor/ }).count(), 0);
+          assert.equal(await page.locator('.pd-network a[href="/apps/checklist-vistoria/"]').count(), 1);
+          const tableLink = page.getByRole('link', { name: 'Consultar a tabela de referências históricas', exact: true });
+          await tableLink.press('Enter');
+          await page.waitForURL('**/apps/valor-imovel/#tabela-nota');
+          assert.match(await page.locator('#tabela-nota:target').innerText(), /setembro de 2026/);
+          assert.equal(await page.getByRole('table').first().isVisible(), true);
         }
         if (javaScriptEnabled && [390, 1280].includes(width)) {
           phase = `${width}px Estimador de Valor – catalog, calculation, validation and recovery`;

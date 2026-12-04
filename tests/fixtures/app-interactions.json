@@ -2,18 +2,19 @@
   "index.html": {
     "heading_id": null,
     "scripts": [
-      "<script src=\"/js/property-search.js\" defer>",
-      "<script src=\"/js/home-search.js\" defer>",
-      "<script src=\"https://praia.digital/js/shared.js?v=2.0\" defer>"
+      "<script defer src=\"/js/pd-navigation.js?v=5\">",
+      "<script src=\"/js/property-search.js?v=quartos-max-1\" defer>",
+      "<script src=\"/js/home-search.js\" defer>"
     ],
     "controls": [
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
+      "<button aria-controls=\"pd-site-menu\" aria-expanded=\"false\" aria-label=\"Abrir menu de navegação\" class=\"pd-site-toggle\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-0\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-1\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-2\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-3\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-4\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
       "<select id=\"finalidade\" name=\"finalidade\" required>",
-      "<input type=\"search\" name=\"q\" id=\"q\" aria-label=\"Busca inteligente de imóveis\" placeholder=\"Ex.: apartamento de 2 quartos em Bertioga, perto da praia, com potencial para temporada\">",
+      "<input type=\"search\" name=\"q\" id=\"q\" aria-describedby=\"home-search-help\" placeholder=\"Ex.: apartamento em Bertioga\">",
       "<button class=\"btn\" type=\"submit\">"
     ]
   },
@@ -21,7 +22,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/shared.js\">",
-      "<script defer src=\"/js/app-catalog.js?v=c010e25e21b9\">",
+      "<script defer src=\"/js/app-catalog.js?v=e9a327916159\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
@@ -75,7 +76,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/investir-tools-core.js?v=20261112\">",
-      "<script defer src=\"/js/financiamento-ui.js?v=20261112\">",
+      "<script defer src=\"/js/financiamento-ui.js?v=a7b55746ec43\">",
       "<script defer src=\"/js/shared.js\">"
     ],
     "controls": [
@@ -86,13 +87,13 @@
       "<input\n              id=\"meses\"\n              name=\"meses\"\n              type=\"number\"\n              value=\"240\"\n              min=\"1\"\n              max=\"600\"\n              step=\"1\"\n              required\n              aria-describedby=\"meses-help meses-error\"\n            />",
       "<input\n              id=\"seguros\"\n              name=\"seguros\"\n              type=\"number\"\n              value=\"0\"\n              min=\"0\"\n              max=\"1000000\"\n              step=\"any\"\n              required\n              aria-describedby=\"seguros-help seguros-error\"\n            />",
       "<input\n              id=\"comprometimento\"\n              name=\"comprometimento\"\n              type=\"number\"\n              value=\"30\"\n              min=\"1\"\n              max=\"100\"\n              step=\"any\"\n              required\n              aria-describedby=\"comprometimento-help comprometimento-error\"\n            />",
-      "<button type=\"submit\">"
+      "<button type=\"submit\" disabled>"
     ]
   },
   "apps/calculadora-consorcio/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:54aa284f35aecceb0ba085c034d88cceea0e424105b384559d29c5a451282095",
+      "<script> sha256:f949b849e0f47833284da7840b9eac5728c22601e35b3b268db2ea5011d96d1f",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -108,7 +109,7 @@
   "apps/custo-de-compra/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/custo-de-compra/calculadora.js\">",
+      "<script src=\"/apps/custo-de-compra/calculadora.js?v=5d8e8446e19d\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -118,14 +119,14 @@
       "<input id=\"escritura\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"registro\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"banco\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
-      "<input id=\"outros\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
+      "<input id=\"outros\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" aria-describedby=\"outros-ajuda\">",
       "<button type=\"button\" id=\"calcular\">"
     ]
   },
   "apps/planejador-entrada/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/planejador-entrada/calculadora.js?v=7bf3a5955bba\">",
+      "<script src=\"/apps/planejador-entrada/calculadora.js?v=d5306f90c701\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -135,13 +136,13 @@
       "<input id=\"guardado\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"15000\">",
       "<input id=\"mensal\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"2500\">",
       "<input id=\"rend\" type=\"number\" min=\"0\" max=\"100\" step=\"0.01\" value=\"0\">",
-      "<button type=\"submit\" id=\"calcular\">"
+      "<button type=\"submit\" id=\"calcular\" disabled>"
     ]
   },
   "apps/renda-para-financiar/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/renda-para-financiar/calculadora.js\">",
+      "<script src=\"/apps/renda-para-financiar/calculadora.js?v=003e56afd641\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -207,8 +208,8 @@
   "apps/simulador-roi-temporada/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script defer src=\"/js/roi-temporada-core.js?v=20261111-1\">",
-      "<script defer src=\"/js/roi-temporada-ui.js?v=20261111-1\">",
+      "<script defer src=\"/js/roi-temporada-core.js?v=20261202-valor-minimo\">",
+      "<script defer src=\"/js/roi-temporada-ui.js?v=5bd1de665310\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -223,13 +224,13 @@
       "<input type=\"number\" inputmode=\"decimal\" id=\"cond\" value=\"7200\" min=\"0\" step=\"0.01\" required aria-describedby=\"cond-error\">",
       "<input type=\"number\" inputmode=\"decimal\" id=\"ir\" value=\"15\" min=\"0\" max=\"100\" step=\"any\" required aria-describedby=\"ir-help ir-error\">",
       "<select id=\"cidade\" aria-describedby=\"cidade-help\">",
-      "<button class=\"roi-button\" type=\"submit\">"
+      "<button class=\"roi-button\" type=\"submit\" disabled>"
     ]
   },
   "apps/temporada-ou-anual/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/temporada-ou-anual/calculadora.js\">",
+      "<script src=\"/apps/temporada-ou-anual/calculadora.js?v=414801dec6c3\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -241,7 +242,7 @@
       "<input id=\"custos\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"1200\">",
       "<input id=\"anual\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"2800\">",
       "<input id=\"custosAnual\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"400\">",
-      "<button type=\"button\" id=\"calcular\">"
+      "<button type=\"submit\" id=\"calcular\" disabled>"
     ]
   },
   "apps/checklist-vistoria/index.html": {
@@ -261,7 +262,7 @@
   "apps/oficina-ia-imobiliaria/index.html": {
     "heading_id": null,
     "scripts": [
-      "<script type=\"module\" src=\"./app.mjs?v=e85ddad480c0\">"
+      "<script type=\"module\" src=\"./app.mjs?v=254c552fba9a\">"
     ],
     "controls": [
       "<input data-oficina-control disabled name=\"tipo\" maxlength=\"500\" placeholder=\"Apartamento, casa, sala comercial…\" required>",
@@ -359,7 +360,7 @@
   "apps/calculadora-precificacao-shopee/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:e6aecc4c0479d4977e3804b7dabca597f00824b39e9c600f0a500935c540028c"
+      "<script> sha256:a9b4dac94cb00b56e67d159349eb3b6ae537bd18c2c14a33752e8582aac7399c"
     ],
     "controls": [
       "<select id=\"plat\">",
