@@ -139,9 +139,18 @@ try{for(const width of [360,768,1280]){
   await page.waitForURL(origin + inspectionPath + '#entrega-das-chaves');
   const handover = page.getByRole('region', {name: 'Como comparar a vistoria de entrada com a de saída'});
   await handover.waitFor({state: 'visible'});
-  await handover.getByRole('link', {name:'Relatório do imóvel'}).press('Enter');
-  await page.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita');
-  await page.locator('#evidencias-da-visita').waitFor({state: 'visible'});
+  const handoverReport = handover.getByRole('link', {name:'Relatório do imóvel (abre em nova aba)', exact:true});
+  const handoverReportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  assert.equal(await handoverReport.getAttribute('href'), handoverReportPath);
+  assert.equal(await handoverReport.getAttribute('target'), '_blank');
+  assert.match(await handoverReport.getAttribute('rel'), /\bnoopener\b/);
+  const [reportTab] = await Promise.all([page.waitForEvent('popup'), handoverReport.press('Enter')]);
+  try {
+    await reportTab.waitForURL(origin + handoverReportPath, {waitUntil:'domcontentloaded'});
+    await reportTab.locator('#evidencias-da-visita:target').waitFor({state:'visible'});
+    assert(await reportTab.evaluate(() => window.opener === null));
+    assert.equal(page.url(), origin + inspectionPath + '#entrega-das-chaves');
+  } finally { await reportTab.close(); }
   const rentalInventory = '/blog/modelo-contrato-aluguel-temporada-litoral.html';
   const inventoryAnchor = '#exemplo-inventario-mobiliado';
   await page.goto(origin + rentalInventory);
