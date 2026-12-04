@@ -79,7 +79,7 @@
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
     .template [role="note"] a{text-decoration:underline}
     .template [role="note"] a:focus-visible{outline-color:currentColor}
-    #calculadora,#msg-checkin,#msg-pedido-recebido{scroll-margin-top:6rem}
+    #calculadora,#diagnostico,#msg-checkin,#msg-pedido-recebido{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -230,7 +230,7 @@
       </div>
     </section>
 
-    <section id="diagnostico" aria-labelledby="diagnostic-title">
+    <section id="diagnostico" aria-labelledby="diagnostic-title" tabindex="-1">
       <h2 id="diagnostic-title">Diagnóstico operacional guiado</h2>
       <p class="lead">Responda com base no que você acompanha hoje. O resultado é uma orientação inicial gerada no navegador — não é auditoria da conta Stays nem análise automática de dados privados.</p>
       <div class="panel">
