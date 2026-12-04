@@ -701,6 +701,43 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
   console.log(`${width}px: home → calculadora mensal da Central Stays → voltar (JS: ${activeJs})`);
 }
 
+async function staysDiagnosticRefresh(page, width, activeJs = true) {
+  const subject = '/cases/rede-aplicativos-praia-digital.html#diagnostico-hospedagem';
+  await page.goto(origin + subject);
+  const entry = page.locator('section[aria-labelledby="diagnostico-hospedagem"]').getByRole('link',{name:'diagnóstico da Central Stays',exact:true});
+  const path = '/anfitrioes/central-stays.html#diagnostico';
+  await followTopicWithKeyboard(page, entry, path, 'caso → diagnóstico da Central Stays');
+  const area = page.locator('#diagnostico:target');
+  const result = area.locator('#diagnostic-result');
+  const calculate = area.getByRole('button',{name:'Gerar minhas recomendações',exact:true});
+  const checklist = area.getByLabel('Checklist de limpeza e vistoria',{exact:true});
+  const stale = area.getByRole('status');
+  assert.ok(await result.isHidden());
+  if (!activeJs) {
+    assert.ok(await calculate.isDisabled());
+    assert.match(await area.locator('noscript').innerText(), /Ative o JavaScript/);
+    return;
+  }
+  await checklist.press('End');
+  assert.equal(await checklist.inputValue(),'0');
+  await calculate.press('Enter');
+  await result.waitFor({state:'visible'});
+  assert.match(await result.innerText(),/83%/);
+  assert.equal(await result.getByRole('listitem').first().innerText(),'Limpeza e vistoria');
+  await checklist.press('Home');
+  assert.equal(await checklist.inputValue(),'2');
+  assert.ok(await result.isHidden());
+  assert.equal(await result.getByRole('listitem').count(),0);
+  assert.ok(await checklist.evaluate(el=>el===document.activeElement));
+  assert.match(await stale.innerText(),/As respostas mudaram.*Gerar minhas recomendações/);
+  await calculate.press('Enter');
+  await result.waitFor({state:'visible'});
+  assert.match(await result.innerText(),/100%/);
+  assert.doesNotMatch(await result.innerText(),/Limpeza e vistoria/);
+  assert.equal(await stale.textContent(),'');
+  await noOverflow(page,'diagnóstico da Central Stays ' + width);
+}
+
 async function lateCheckoutFromHome(page, width) {
   await page.goto(origin + '/');
   const target = '/cases/rede-aplicativos-praia-digital.html#troca-e-mensagem-de-chegada';
@@ -3108,6 +3145,7 @@ async function houseListing(page,width){
         await postLeaseFromHome(page, width, false);
         await occupancyFromHostingTopic(page, width, false);
         await monthlyStaysFromHome(page, width, false);
+        await staysDiagnosticRefresh(page, width, false);
         await visitTriageFromHome(page, width);
         await bedsTriageFromHome(page, width);
         if (width === 320) {
@@ -3198,6 +3236,7 @@ async function houseListing(page,width){
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
         await monthlyStaysFromHome(page, width);
+        await staysDiagnosticRefresh(page, width);
         await visitTriageFromHome(page, width);
         await bedsTriageFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
