@@ -27,7 +27,7 @@
   }
  }
  ids.forEach(id=>{get(id).addEventListener('input',clear);get(id).addEventListener('change',clear);});
- get('calcular').addEventListener('click',()=>{
+ function runCalculation(){
   clear();const r=calculate(Object.fromEntries(ids.map(id=>[id,get(id).value])));
   if(r.error){
    get(errorId).textContent=r.error;get(errorId).hidden=false;
@@ -40,5 +40,14 @@
   get('total').textContent=r.total.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   get('pct').textContent=r.ratio.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
   get('res').hidden=false;
- });
+ }
+ function onFieldEnter(event){
+  if(event.key!=='Enter'||event.target!==event.currentTarget||event.defaultPrevented||
+     event.isComposing||event.keyCode===229||event.repeat||
+     event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  event.preventDefault();
+  runCalculation();
+ }
+ get('calcular').addEventListener('click',runCalculation);
+ ids.forEach(id=>get(id).addEventListener('keydown',onFieldEnter));
 })(typeof window==='undefined'?globalThis:window);
