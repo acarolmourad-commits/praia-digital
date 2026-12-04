@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
 (async()=>{const browser=await chromium.launch({headless:true});const root=path.resolve(__dirname,'..');const output=path.join(process.env.RUNNER_TEMP||'/tmp','service-promotion-qa');fs.mkdirSync(output,{recursive:true});
 try{for(const width of [390,1280]){const context=await browser.newContext({viewport:{width,height:900}});
-await context.route('**/*',async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});});
+await context.route('**/*',async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=url.pathname==='/apps/checklist-vistoria/'?'/apps/checklist-vistoria/index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});});
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
 await journey.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]').press('Enter');
@@ -250,6 +250,19 @@ assert.match(visitCopy, /Ficha para a equipe.*link ou código do anúncio e a da
 assert.match(visitCopy, /não confirma disponibilidade, não agenda visitas nem envia mensagens/);
 assert.equal(await visit.locator('form,input,button,textarea,select').count(), 0);
 assert.ok(await visit.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+const checklistPath = '/apps/checklist-vistoria/#perguntas-da-visita';
+const checklistLink = visit.getByRole('link', {name:'consulte o que observar no Checklist de Vistoria', exact:true});
+assert.deepEqual(await visit.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))), [checklistPath]);
+assert.match(await checklistLink.locator('xpath=..').innerText(), /^Só depois que a equipe confirmar o imóvel e o horário da visita,/);
+await skipDemo.keyboard.press('Tab');
+assert.ok(await checklistLink.evaluate(link => link === document.activeElement));
+await Promise.all([
+ skipDemo.waitForURL('https://praia.digital' + checklistPath),
+ skipDemo.keyboard.press('Enter'),
+]);
+const checklistQuestions = skipDemo.locator('#perguntas-da-visita:target');
+await checklistQuestions.getByRole('heading', {name:'Perguntas frequentes', exact:true}).waitFor({state:'visible'});
+await checklistQuestions.getByText('O que observar durante a visita a um imóvel na praia?', {exact:true}).waitFor({state:'visible'});
 await skipDemo.close();
 const intake=await context.newPage();
 await intake.goto('https://praia.digital/servicos-ia.html');
