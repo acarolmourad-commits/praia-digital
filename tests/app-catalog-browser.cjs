@@ -37,12 +37,21 @@ try{for(const width of [360,768,1280]){
     assert.deepEqual(await focusedExample.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[
       '/apps/temporada-ou-anual/#pd-app-title','/apps/simulador-roi-temporada/#roi-form-title','/apps/relatorio-imovel/#evidencias-da-visita'
     ]);
-    await page.waitForFunction(()=>{
-      const title=document.getElementById('temporada-a-confirmar-titulo');
+    // Read geometry through Playwright; page-side rAF polling can stall with scripting off.
+    const heading=page.locator('#temporada-a-confirmar-titulo');
+    const measure=()=>heading.evaluate(title=>{
+      const r=title.getBoundingClientRect();
       const header=document.querySelector('.pd-site-header');
       const headerBottom=header&&['fixed','sticky'].includes(getComputedStyle(header).position)?header.getBoundingClientRect().bottom:0;
-      return title.getBoundingClientRect().top>=Math.max(0,headerBottom)-2 && title.getBoundingClientRect().bottom<=innerHeight;
+      return {top:r.top,bottom:r.bottom,header:Math.max(0,headerBottom),viewport:innerHeight};
     });
+    const inView=m=>m.top>=m.header-2 && m.bottom<=m.viewport;
+    let bounds=await measure();
+    for(let i=0;i<20&&!inView(bounds);i++){
+      await new Promise(resolve=>setTimeout(resolve,50));
+      bounds=await measure();
+    }
+    assert.ok(inView(bounds),'Example heading must stay visible below the header: '+JSON.stringify(bounds));
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(':focus').getAttribute('href'),'/apps/temporada-ou-anual/#pd-app-title');
   };
