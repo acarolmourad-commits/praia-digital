@@ -78,8 +78,7 @@
         addPending(input, 'Confirmar se ' + label.charAt(0).toLowerCase() + label.slice(1));
       }
       if (items.length) {
-        const category = $('accommodation-name').value.trim();
-        if (category) items.unshift('Categoria: ' + category);
+        // The handoff list uses only preset questions, not free-text fields.
         pending.value = items.join('\n');
         $('accommodation-pending-panel').hidden = false;
       }
