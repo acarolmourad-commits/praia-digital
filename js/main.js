@@ -473,8 +473,14 @@
         }
         // A manual selector choice supersedes purpose words in the old query.
         if(key==='finalidade') state.q=state.q.replace(/\b(?:comprar|compra|venda|alugar|aluguel|loca[cç][aã]o)\b/gi,' ').replace(/\s+/g,' ').trim();
-        if(key==='quartos_max') state.q=search.updateMaximumBedroomsQuery(state.q,this.value);
-        state[key]=this.value; updateControls(); saveSearch(true);
+        let value=this.value;
+        if(key==='quartos_max' && value!=='') {
+          const numeric=Number(value);
+          if(!Number.isInteger(numeric) || numeric<0 || numeric>99) return;
+          value=String(numeric); // Normalize valid number-input forms (e.g. 1e1).
+        }
+        if(key==='quartos_max') state.q=search.updateMaximumBedroomsQuery(state.q,value);
+        state[key]=value; updateControls(); saveSearch(true);
         if(unitChanged) document.getElementById('search-status').textContent+=' Orçamento limpo: informe o valor para a nova finalidade.';
       });
       document.getElementById('limpar-busca').addEventListener('click',function(){ state={q:'',...search.parse('')}; updateControls(); saveSearch(true); input.focus(); });

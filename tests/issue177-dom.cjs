@@ -115,6 +115,14 @@ test('maximum bedrooms survives homepage query, filter edits, URL restoration an
   assert.match(h.els.busca.value,/até 1 quarto/);
   assert.doesNotMatch(grid.innerHTML,/2 quartos ·/);
   const query=new URL(h.ctx.location.href).search;
+  for(const value of ['-1','1.5','100']) {
+    max.value=value;max.fire('change');
+    assert.equal(new URL(h.ctx.location.href).search,query,value);
+  }
+  max.value='1e1';max.fire('change');
+  assert.equal(max.value,'10');
+  assert.equal(new URL(h.ctx.location.href).searchParams.get('quartos_max'),'10');
+  assert.equal(catalogueHarness(new URL(h.ctx.location.href).search).els['quartos-max-filtro'].value,'10');
   const reopened=catalogueHarness(query);
   assert.equal(reopened.els['quartos-max-filtro'].value,'1');
   reopened.els['tipo-filtro'].value='Aluguel';reopened.els['tipo-filtro'].fire('change');
