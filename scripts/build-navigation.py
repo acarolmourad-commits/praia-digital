@@ -10,7 +10,7 @@ EXCLUDED = {'.git', '.github', '.audit', '.hermes-tmp-idempotency', 'backup', 'b
             'admin', 'api', 'backend', 'dashboard', 'dashboards', 'partials', 'templates',
             'tests', 'node_modules', 'uploads', 'csv-lotes-email'}
 ASSETS = ('<link rel="stylesheet" href="/assets/css/pd-navigation.css?v=3">\n'
-          '<script defer src="/js/pd-navigation.js?v=4"></script>\n')
+          '<script defer src="/js/pd-navigation.js?v=5"></script>\n')
 
 IA_HEADINGS = {
     'ia/ia-mercado.html': 'IA para Análise de Mercado',
@@ -30,10 +30,15 @@ def repair_heading(path, text):
                   text, count=1, flags=re.I)
 
 def header_for_page(path, header):
-    """Keep the IA proposal journey consistent without changing other site journeys."""
+    """Use the contact action configured for this page."""
     targets = {
         'servicos-ia.html': ('/solicitar-servico.html?servico=Projeto%20personalizado', 'Solicitar proposta'),
         'solicitar-servico.html': ('#brief-form', 'Preencher solicitação'),
+        'imoveis/apartamento-vicente-carvalho-ii-saoc-45m2.html': (
+            'mailto:comercial@praia.digital?subject=Interesse%3A%20Apartamento%20de%202%20'
+            'dormit%C3%B3rios%20no%20Vicente%20de%20Carvalho%20II%20(SAOC)',
+            'E-mail da corretora',
+        ),
     }
     if path not in targets:
         return header
