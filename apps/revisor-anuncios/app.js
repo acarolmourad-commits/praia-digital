@@ -11,6 +11,7 @@
   ];
   let isDemo = false;
   let currentText = '';
+  let copyRequest = 0;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -62,8 +63,13 @@
     document.querySelectorAll('[aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
   }
 
-  function invalidate() {
-    if (!$('report').hidden) $('live-status').textContent = 'Os campos mudaram. Compare novamente para gerar um relatório atualizado.';
+  function invalidate(event) {
+    copyRequest++; $('copy').disabled = false;
+    const referenceChanged = FIELDS.some(field => event?.target?.id === `ref-${field.key}`);
+    if (referenceChanged) {
+      $('confirmed').checked = false;
+      $('live-status').textContent = 'A ficha de referência mudou. Confira os dados e confirme a ficha novamente antes de comparar.';
+    } else if (!$('report').hidden) $('live-status').textContent = 'Os campos mudaram. Compare novamente para gerar um relatório atualizado.';
     $('report').hidden = true; currentText = ''; $('report-text').value = '';
     $('copy-status').textContent = ''; removeErrors();
   }
@@ -76,7 +82,7 @@
   };
 
   $('review-form').addEventListener('submit', event => {
-    event.preventDefault(); removeErrors();
+    event.preventDefault(); invalidate();
     const result = review(readRecord('ref'), [readRecord('v1'), readRecord('v2')], $('confirmed').checked);
     if (!result.ok) {
       $('report').hidden = true;
@@ -163,14 +169,40 @@
     $('live-status').textContent = 'Exemplo fictício carregado. Clique em Comparar as versões para ver o resultado.';
   });
   $('print').addEventListener('click', () => { if (currentText) window.print(); });
+  const download = element('button', 'Baixar relatório em TXT', 'button secondary');
+  download.id = 'download-report'; download.type = 'button'; download.disabled = true;
+  $('print').before(download);
+  download.addEventListener('click', () => {
+    if (!currentText || $('report').hidden) return;
+    let url;
+    try {
+      url = URL.createObjectURL(new Blob(['\uFEFF' + currentText + '\n'], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'revisor-anuncios' + (isDemo ? '-exemplo-ficticio' : '') + '.txt';
+      link.click();
+      $('copy-status').textContent = 'Download solicitado. Confira o arquivo TXT nos downloads do navegador antes de fechar a página.';
+    } catch {
+      $('copy-status').textContent = 'Não foi possível iniciar o download. Use Copiar relatório ou Imprimir / salvar PDF.';
+    } finally {
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  });
   $('copy').addEventListener('click', async () => {
-    if (!currentText) return;
+    if (!currentText || $('copy').disabled) return;
+    const text = currentText, request = ++copyRequest;
+    $('copy').disabled = true; $('copy-status').textContent = 'Copiando relatório…';
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(currentText); $('copy-status').textContent = 'Relatório copiado.';
+      await navigator.clipboard.writeText(text);
+      if (request !== copyRequest) return;
+      $('copy-status').textContent = 'Relatório copiado.';
     } catch {
+      if (request !== copyRequest) return;
       const box = $('report-text'); box.closest('details').open = true; box.focus(); box.select();
       $('copy-status').textContent = 'Texto selecionado. Use o comando Copiar do seu dispositivo (Ctrl+C ou ⌘C no computador).';
+    } finally {
+      if (request === copyRequest) $('copy').disabled = false;
     }
   });
 
@@ -178,5 +210,6 @@
   $('example').disabled = false;
   $('copy').disabled = false;
   $('print').disabled = false;
+  download.disabled = false;
   $('review-controls').disabled = false;
 })();

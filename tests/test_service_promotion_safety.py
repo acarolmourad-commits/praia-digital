@@ -1,5 +1,6 @@
 import json
 import re
+import runpy
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -13,11 +14,82 @@ class Parser(HTMLParser):
         if 'id' in a:self.ids.add(a['id'])
         if tag=='a' and 'href' in a:self.links.append(a['href'])
 class ServicePromotionSafety(unittest.TestCase):
+    def test_customer_service_skip_link_targets_main_after_shared_navigation(self):
+        source = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        transform = runpy.run_path(str(ROOT / 'scripts/build-navigation.py'))['transform']
+        page, included = transform(source, (ROOT / 'partials/header.html').read_text(encoding='utf-8'))
+        self.assertTrue(included)
+        self.assertEqual(page.count('id="main"'), 1)
+        self.assertRegex(page, r'<body>\s*<a class="skip-link" href="#main">Pular para o conteúdo</a>\s*<header')
+        self.assertIn('<main id="main" tabindex="-1">', page)
+        self.assertLess(page.index('<header'), page.index('<main id="main"'))
+        self.assertLess(page.index('<main id="main"'), re.search(r'<h1\b', page).start())
+        self.assertLess(page.index('id="triagem-grupo-evento"'), page.index('</main>'))
+
+    def test_customer_service_uses_verified_email_and_keeps_all_public_examples(self):
+        source = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        parser = Parser()
+        parser.feed(source)
+        email = [urlsplit(url) for url in parser.links if url.startswith('mailto:')]
+        self.assertEqual([link.path for link in email], ['comercial@praia.digital'] * 2)
+        self.assertTrue(all('Diagnóstico de atendimento com IA' in unquote(link.query) for link in email))
+        cases = ('triagem-orcamentos', 'triagem-pre-reserva', 'triagem-traslado', 'triagem-grupo-evento',
+                 'triagem-contestacao-vistoria', 'triagem-manutencao-locacao', 'disponibilidade-do-kit')
+        for anchor in cases:
+            self.assertEqual(source.count(f'id="{anchor}"'), 1)
+            self.assertEqual(parser.links.count('#' + anchor), 1)
+        self.assertEqual(parser.links.count('#chatbot'), 1)
+        self.assertIn('role="log"', source)
+        self.assertIn('<label for="chatInput"', source)
+        self.assertNotRegex(source, r'<form\b|wa\.me/|href="tel:|buy\.stripe\.com')
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', source, re.S)[1])
+        self.assertEqual(data['contactPoint']['email'], 'comercial@praia.digital')
+        self.assertNotIn('telephone', data['contactPoint'])
+        self.assertNotIn('openingHoursSpecification', data)
+        self.assertIn('rel="canonical" href="https://praia.digital/ia/ia-atendimento.html"', source)
+        self.assertTrue((ROOT / 'assets/social/servicos-ia-v1.png').is_file())
+
     def test_no_unverified_payment_or_performance_claims(self):
         forbidden=['+64%','zero horas','Sem overbooking','lota sua agenda','máquina de reservas','aparece mais alto','cartão, Pix ou boleto','até 5 dias úteis','SEU_AFFILIATE','YOUR_AFFILIATE','O pagamento é processado pela Stripe','procedimentos informados no checkout']
         for path in PAGES:
             source=(ROOT/path).read_text()
             for text in forbidden:self.assertNotIn(text,source,path)
+    def test_automation_contact_and_editorial_claims(self):
+        source=(ROOT/'automacao-imobiliarias.html').read_text()
+        parser=Parser()
+        parser.feed(source)
+        for claim in ['+35%', '-28%', '+19%', '60 dias', '7 dias', '24h', '24 horas', '7 cidades',
+                      'Mais leads qualificados', 'Interesse registrado', 'automacaoLeadForm']:
+            self.assertNotIn(claim,source)
+        self.assertNotRegex(source,r'<form\b|<input\b')
+        self.assertFalse(any(link.startswith(('tel:','https://wa.me/')) for link in parser.links))
+        email=[urlsplit(link) for link in parser.links if link.startswith('mailto:')]
+        self.assertEqual([(url.path,unquote(url.query)) for url in email],
+                         [('comercial@praia.digital','subject=Automação para imobiliárias - Praia Digital')])
+        self.assertIn('Revise o rascunho e envie você mesmo.',source)
+        self.assertIn('copie o endereço: <strong>comercial@praia.digital</strong>',source)
+        self.assertIn('#contato-comercial',parser.links)
+        self.assertIn('contato-comercial',parser.ids)
+        self.assertIn('href="https://praia.digital/automacao-imobiliarias.html"',source)
+
+        exercise='/servicos/ia-para-imobiliarias.html#teste-um-anuncio'
+        self.assertEqual(parser.links.count(exercise),1)
+        dest=Parser()
+        dest.feed((ROOT/urlsplit(exercise).path.lstrip('/')).read_text())
+        self.assertIn(urlsplit(exercise).fragment,dest.ids)
+        self.assertIn('ficha fictícia',source)
+        self.assertIn('revisão humana',source)
+        self.assertIn('não usa dados de clientes nem mede resultados comerciais',source)
+
+        blocks=[json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.+?)</script>',source,re.S)]
+        faq=next(item for item in blocks if item['@type']=='FAQPage')
+        visible=re.findall(r'<details>\s*<summary>([^<]+)</summary>\s*<p>([^<]+)</p>\s*</details>',source)
+        self.assertGreaterEqual(len(visible),6)
+        self.assertEqual(visible,[(q['name'],q['acceptedAnswer']['text']) for q in faq['mainEntity']])
+        org=next(item for item in blocks if item['@type']=='Organization')
+        self.assertEqual(org['contactPoint']['email'],'comercial@praia.digital')
+        self.assertNotIn('telephone',org['contactPoint'])
+
     def test_only_verified_service_payment_links(self):
         data=json.loads((ROOT/'assets/data/service-payment-links.json').read_text())
         self.assertFalse(data['academy_included'])
@@ -72,6 +144,14 @@ class ServicePromotionSafety(unittest.TestCase):
     def test_contrast_overrides_survive_shared_styles(self):
         self.assertIn('section.cta{background:linear-gradient', (ROOT/PAGES[0]).read_text())
         self.assertIn('.hero .btn-secondary{background:#15385b', (ROOT/PAGES[2]).read_text())
+    def test_listing_roi_points_to_annual_seasonal_simulator(self):
+        source=(ROOT/PAGES[0]).read_text()
+        self.assertIn('href="/apps/simulador-roi-temporada/"', source)
+        self.assertIn('Abrir o simulador de ROI de temporada', source)
+        self.assertIn('retorno anual do aluguel por temporada', source)
+        self.assertNotIn('/assets/simulador-roi-proprietario.html', source)
+        self.assertNotIn('30 segundos', source)
+
     def test_local_links_resolve(self):
         for page in PAGES:
             p=Parser();p.feed((ROOT/page).read_text())

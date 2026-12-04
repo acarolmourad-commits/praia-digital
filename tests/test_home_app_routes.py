@@ -1,0 +1,176 @@
+"""Regression: the homepage connects to the existing public guide and apps."""
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Tags(HTMLParser):
+    def __init__(self, source):
+        super().__init__()
+        self.elements = []
+        self.feed(source)
+
+    def handle_starttag(self, tag, attrs):
+        self.elements.append((tag, dict(attrs)))
+
+
+class HomeAppRoutes(unittest.TestCase):
+    def test_four_home_choices_land_in_guide_sections_with_working_app_links(self):
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(home.count('id="roteiros-apps-home"'), 1)
+        nav = home.split('id="roteiros-apps-home"', 1)[1].split("</nav>", 1)[0]
+        self.assertIn('aria-label="Roteiros dos aplicativos por objetivo"', nav)
+        choices = {
+            "comprar": ["/apps/planejador-entrada/", "/apps/custo-de-compra/"],
+            "locar": ["/apps/simulador-roi-temporada/", "/apps/temporada-ou-anual/"],
+            "anunciar": ["/apps/oficina-ia-imobiliaria/", "/apps/revisor-anuncios/"],
+            "vender": ["/apps/calculadora-precificacao-shopee/"],
+        }
+        self.assertEqual(re.findall(r'href="([^"]+)"', nav),
+                         [f"/apps/guia-de-uso.html#{slug}" for slug in choices])
+        guide = (ROOT / "apps/guia-de-uso.html").read_text(encoding="utf-8")
+        for slug, apps in choices.items():
+            self.assertEqual(guide.count(f'id="{slug}"'), 1, slug)
+            section = guide.split(f'id="{slug}"', 1)[1].split("</section>", 1)[0]
+            actual = {a.get("href") for tag, a in Tags(section).elements if tag == "a"}
+            for app in apps:
+                self.assertIn(app, actual)
+                self.assertTrue((ROOT / app.lstrip("/") / "index.html").is_file())
+
+    def test_home_promotes_the_published_area_confirmation_example_once(self):
+        case_path = '/cases/rede-aplicativos-praia-digital.html'
+        dest = 'oficina-metragem-a-confirmar'
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        self.assertEqual(home.count(f'href="{case_path}#{dest}"'), 1)
+        highlight = home.split('id="roteiros-apps-home"', 1)[1].split('</article>', 1)[0]
+        self.assertIn('Metragem sem tipo informado?', highlight)
+        self.assertIn(f'href="{case_path}#{dest}"', highlight.split('<details', 1)[0])
+        self.assertIn(f'href="{case_path}#aplicacao"', highlight)
+        case = (ROOT / case_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual(case.count(f'id="{dest}"'), 1)
+        section = case.split(f'<section aria-labelledby="{dest}">', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/apps/oficina-ia-imobiliaria/#listing"', section)
+
+    def test_home_links_once_from_listing_copy_to_published_fictitious_exercise(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        article_path = '/blog/uma-ficha-tres-anuncios-imobiliarios.html'
+        dest = 'exercicio-uma-base-ficticia-e-tres-condicoes-diferentes'
+        href = f'{article_path}#{dest}'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        listing_copy = home.split('>Prepare e revise um anúncio de imóvel</a>', 1)[1].split('</small>', 1)[0]
+        self.assertIn(f'<a href="{href}">Veja um exemplo fictício com uma única ficha</a>', listing_copy)
+        article = (ROOT / article_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(article).elements if attrs.get('id') == dest], ['h2'])
+        self.assertIn('criados exclusivamente para demonstrar o processo', article.split(f'id="{dest}"', 1)[1].split('</section>', 1)[0])
+
+    def test_host_highlight_links_once_to_fictitious_late_checkout_case(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        article_path = '/cases/rede-aplicativos-praia-digital.html'
+        target = 'troca-e-mensagem-de-chegada'
+        href = f'{article_path}#{target}'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
+        self.assertIn(f'Pediram para sair mais tarde? <a href="{href}">Veja como avaliar o pedido sem confirmar um novo horário</a>', card)
+        self.assertIn('href="/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas"', card)
+        article = (ROOT / article_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(article).elements if attrs.get('id') == target], ['h3'])
+        example = article.split(f'id="{target}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Pedido de saída tardia no mesmo exemplo fictício', example)
+        self.assertIn('Pedido de saída às 13h recebido; ainda não confirmado', example)
+
+    def test_host_highlight_links_to_calendar_discrepancy_case_once(self):
+        case_path = '/cases.html'
+        anchor = 'caso-divergencia-ical'
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        slug = f'{case_path}#{anchor}'
+        self.assertEqual(home.count(f'href="{slug}"'), 1)
+        card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
+        self.assertIn('Calendários divergentes?', card)
+        self.assertIn(f'href="{slug}"', card)
+        self.assertIn('href="/apps/guia-de-uso.html#ficha-de-chegada"', card)
+        portfolio = (ROOT / case_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual(portfolio.count(f'id="{anchor}"'), 1)
+        self.assertIn('Da divergência do calendário à próxima conferência', portfolio)
+
+    def test_home_links_to_checklist_problem_summary_once(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        target = '/apps/checklist-vistoria/#pendencias-da-vistoria'
+        matches = [(tag, attrs) for tag, attrs in Tags(home).elements if attrs.get('href') == target]
+        self.assertEqual(matches, [('a', {'href': target})])
+        self.assertIn(f'<a href="{target}">Revise os itens marcados como problema no Checklist</a>', home)
+        self.assertIn('href="/apps/checklist-vistoria/#groups"', home)
+        self.assertIn('href="/apps/relatorio-imovel/#evidencias-da-visita"', home)
+        checklist = (ROOT / 'apps/checklist-vistoria/index.html').read_text(encoding='utf-8')
+        self.assertEqual([(tag, attrs.get('aria-labelledby')) for tag, attrs in Tags(checklist).elements
+                          if attrs.get('id') == 'pendencias-da-vistoria'], [('section', 'visit-problems-title')])
+
+
+    def test_secondary_links_remain_available_without_javascript(self):
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        extra = home.split('<details class="home-app-more">', 1)[1].split("</details>", 1)[0]
+        self.assertRegex(extra, r"<summary>[^<]+</summary>")
+        cost_tool = '/apps/custo-de-compra/#valor'
+        self.assertEqual(extra.count(f'href="{cost_tool}"'), 1)
+        self.assertIn(f'<a href="{cost_tool}">Some os custos de compra informados</a>', extra)
+        self.assertIn('href="/apps/guia-de-uso.html#comprar"', home)
+        self.assertIn('href="/apps/#objetivos-apps"', home)
+        cost_page = (ROOT / 'apps/custo-de-compra/index.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(cost_page).elements if attrs.get('id') == 'valor'], ['input'])
+        self.assertIn('href="/apps/?objetivo=comparar#grupo-comparar"', extra)
+        catalog = (ROOT / 'apps/index.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(catalog).elements if attrs.get('id') == 'grupo-comparar' and attrs.get('tabindex') == '-1'], ['h2'])
+        self.assertIn('href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html"', extra)
+
+
+    def test_fictitious_rental_eligibility_example_keeps_manual_confirmation_separate(self):
+        guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        locar = guide.split('<section class="guide-route" id="locar"', 1)[1].split('</section>', 1)[0]
+        anchor = 'temporada-a-confirmar'
+        self.assertEqual(guide.count(f'id="{anchor}"'), 1)
+        example = locar.split(f'id="{anchor}"', 1)[1].split('</aside>', 1)[0]
+        self.assertIn('Exemplo fictício', example)
+        self.assertIn('locação por temporada a confirmar', example)
+        self.assertIn('As calculadoras não consultam a regra nem usam essa anotação.', example)
+        for label in ['Fonte:', 'Data:', 'Pendência:']:
+            self.assertIn(f'<strong>{label}</strong>', example)
+        self.assertNotRegex(example, r'R\$|https?://')
+        routes = {
+            '/apps/temporada-ou-anual/': ('pd-app-title', 'h1'),
+            '/apps/simulador-roi-temporada/': ('roi-form-title', 'h2'),
+            '/apps/relatorio-imovel/': ('evidencias-da-visita', 'fieldset'),
+        }
+        actual = [attrs.get('href') for tag, attrs in Tags(example).elements if tag == 'a']
+        self.assertEqual(actual, [f'{path}#{fragment}' for path, (fragment, _) in routes.items()])
+        for path, (fragment, element) in routes.items():
+            destination = (ROOT / path.lstrip('/') / 'index.html').read_text(encoding='utf-8')
+            self.assertEqual([tag for tag, attrs in Tags(destination).elements if attrs.get('id') == fragment], [element])
+
+    def test_home_links_to_attendance_demo_without_replacing_examples(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        href = '/ia/ia-atendimento.html#chatbot'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        block = next(block for block in home.split('<p class="hub-links">')[1:]
+                     if block.startswith('<strong>Hospedagem:')).split('</p>', 1)[0]
+        links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
+        visit_id = 'triagem-visita-sem-referencia'
+        visit_href = f'/ia/ia-atendimento.html#{visit_id}'
+        rental_rule = '/apps/guia-de-uso.html#temporada-a-confirmar'
+        self.assertEqual(links, ['/ia/ia-atendimento.html#triagem-grupo-evento',
+                                 rental_rule,
+                                 '/servicos/ia-para-imobiliarias.html#teste-um-anuncio',
+                                 visit_href, href])
+        self.assertEqual(home.count(f'href="{rental_rule}"'), 1)
+        self.assertIn(f'<a href="{rental_rule}">Veja o que confirmar com o condomínio antes de anunciar</a>', block)
+        self.assertEqual(home.count(f'href="{visit_href}"'), 1)
+        self.assertIn(f'<a href="{visit_href}">veja a triagem de visita sem referência</a>', block)
+        self.assertIn('com respostas prontas, sem envio', block)
+        target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, a in Tags(target).elements if a.get('id') == 'chatbot'], ['section'])
+        self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(target).elements
+                          if a.get('id') == visit_id], [('section', '-1')])
+
+if __name__ == "__main__":
+    unittest.main()
