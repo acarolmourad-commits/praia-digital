@@ -76,3 +76,38 @@ test('orientação editorial usa fontes primárias e não promete conformidade o
  for(const claim of ['vistoria é obrigatória e não pode ser cobrada','veda cobrar tarifa','obrigam inspeção predial periódica','R$ 800–2.500','instalações hidráulicas/elétricas (3 anos)','score de qualidade'])assert(!html.includes(claim),claim);
  assert(!JSON.stringify(GROUPS).includes('Lei SP 16.642/2017'));
 });
+
+test('Checklist clipboard preserves moved focus and ignores a byte-identical obsolete attempt', async ()=>{
+ const es={},writes=[], doc={activeElement:null,getElementById:id=>es[id]};
+ for(const id of ['groups','bar','score','verdict','storage-status','visit-problems-list','visit-problems-empty','visit-copy','visit-copy-status','visit-copy-manual','visit-copy-text']){
+  es[id]={id,style:{},innerHTML:'',textContent:'',hidden:false,value:'',attrs:{},
+   setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k]??null;},removeAttribute(k){delete this.attrs[k];},
+   addEventListener(name,fn){this[name]=fn;},focus(){doc.activeElement=this;},select(){this.selected=true;}};
+ }
+ es['visit-problems-list'].querySelectorAll=()=>Array.from(es['visit-problems-list'].innerHTML.matchAll(/<a [^>]+>([^<]+)<\/a>/g),m=>({textContent:m[1]}));
+ const ctx={document:doc,localStorage:storage('{"4_3":"bad"}'),navigator:{clipboard:{writeText:text=>new Promise((resolve,reject)=>writes.push({text,resolve,reject}))}}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../apps/checklist-vistoria/checklist.js'),'utf8'),ctx);
+ const button=es['visit-copy'], field=es['visit-copy-text'], status=es['visit-copy-status'], manual=es['visit-copy-manual'];
+ const start=()=>{button.focus();return button.click({currentTarget:button});}, deny=i=>writes[i].reject(Error('clipboard denied'));
+ const report={id:'report-link'};
+ const first=start();doc.activeElement=report;
+ deny(0);await first;
+ assert.equal(doc.activeElement,report,'delayed fallback must not move keyboard focus');
+ assert.equal(manual.hidden,false);assert.match(status.textContent,/Volte ao campo/);
+ assert.equal(button.getAttribute('aria-disabled'),null);
+ const second=start();assert.equal(button.getAttribute('aria-disabled'),'true');
+ assert.equal(doc.activeElement,button);
+ await button.click({currentTarget:button});assert.equal(writes.length,2,'one write while the button is pending');
+ deny(1);await second;assert.equal(doc.activeElement,field);assert.equal(field.selected,true);
+ assert.equal(button.getAttribute('aria-disabled'),null);
+ const obsolete=start();
+ ctx.mark('4_3','bad');ctx.mark('4_3','bad');
+ assert.equal(button.getAttribute('aria-disabled'),null);
+ const current=start();assert.equal(writes[2].text,writes[3].text);
+ deny(2);await obsolete;
+ assert.equal(manual.hidden,true);assert.match(status.textContent,/Copiando/);
+ assert.equal(button.getAttribute('aria-disabled'),'true');assert.equal(doc.activeElement,button);
+ doc.activeElement=report;writes[3].resolve();await current;
+ assert.match(status.textContent,/copiados/);assert.equal(doc.activeElement,report);
+ assert.equal(button.getAttribute('aria-disabled'),null);
+});

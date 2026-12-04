@@ -50,6 +50,7 @@ function createStore(access){
 if(typeof module==='object'&&module.exports)module.exports={createStore,KEY,GROUPS};
 if(!root.document)return;
 const store=createStore(()=>root.localStorage),get=id=>root.document.getElementById(id);
+let copyAttempt = 0;
 function render(){
  const focusedId=root.document.activeElement?.id;
  const {state,total,status}=store.snapshot();
@@ -76,6 +77,8 @@ function render(){
  }
  const copy = get('visit-copy');
  if (copy) {
+   copyAttempt++;
+   copy.removeAttribute('aria-disabled');
    copy.hidden = problemLinks.length === 0;
    get('visit-copy-status').textContent = '';
    get('visit-copy-manual').hidden = true;
@@ -94,21 +97,33 @@ function render(){
  // Replacing the groups detaches the active control. Restore only its equivalent.
  if(focusedId?.startsWith('vistoria-'))get(focusedId)?.focus({preventScroll:true});
 }
-get('visit-copy')?.addEventListener('click', async () => {
+get('visit-copy')?.addEventListener('click', async event => {
+ const button = event.currentTarget;
+ if (button.getAttribute('aria-disabled') === 'true') return;
  const labels = Array.from(get('visit-problems-list').querySelectorAll('a'), link => link.textContent);
  if (!labels.length) return;
+ const attempt = ++copyAttempt;
  const text = ['Itens a conferir na vistoria', ...labels.map(label => '• ' + label)].join('\n');
- const field = get('visit-copy-text');
+ const field = get('visit-copy-text'), manual = get('visit-copy-manual'), status = get('visit-copy-status');
  field.value = text;
+ manual.hidden = true;
+ button.setAttribute('aria-disabled', 'true');
+ status.textContent = 'Copiando itens a conferir…';
  try {
    await root.navigator.clipboard.writeText(text);
-   if (field.value === text) get('visit-copy-status').textContent = 'Itens copiados. Cole no relatório e acrescente o que observou.';
+   if (attempt === copyAttempt) status.textContent = 'Itens copiados. Cole no relatório e acrescente o que observou.';
  } catch {
-   if (field.value !== text) return;
-   get('visit-copy-manual').hidden = false;
-   field.focus();
-   field.select();
-   get('visit-copy-status').textContent = 'Texto selecionado. Use o comando Copiar do dispositivo.';
+   if (attempt !== copyAttempt) return;
+   manual.hidden = false;
+   if (root.document.activeElement === button) {
+     field.focus();
+     field.select();
+     status.textContent = 'Texto selecionado. Use o comando Copiar do dispositivo.';
+   } else {
+     status.textContent = 'Não foi possível copiar automaticamente. Volte ao campo “Itens para copiar” para copiar manualmente.';
+   }
+ } finally {
+   if (attempt === copyAttempt) button.removeAttribute('aria-disabled');
  }
 });
 root.mark=(key,value)=>{store.mark(key,value);render();};

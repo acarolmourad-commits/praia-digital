@@ -75,9 +75,73 @@ await copy.press('Enter');
 const expected = 'Itens a conferir na vistoria\n• Vagas de garagem conforme anúncio';
 await page.waitForFunction(() => document.getElementById('visit-copy-status').textContent.includes('copiados'));
 assert.equal(await page.evaluate(() => window.copiedCriteria), expected);
+const manual = page.locator('#visit-copy-text');
+const status = page.locator('#visit-copy-status');
+await page.evaluate(() => {
+  window.copyWrites = [];
+  Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{
+    writeText: text => new Promise((resolve, reject) => window.copyWrites.push({text, resolve, reject})),
+  }});
+});
+const waitForWrites = count => page.waitForFunction(count => window.copyWrites.length === count, count);
+const settle = (index, reject) => page.evaluate(([i, failed]) => {
+  const write = window.copyWrites[i];
+  if (failed) write.reject(new Error('clipboard denied in test')); else write.resolve();
+}, [index, reject]);
+const assertButtonPending = async () => {
+  assert.equal(await copy.getAttribute('aria-disabled'), 'true');
+  assert(await copy.evaluate(el => el === document.activeElement));
+  assert.match(await status.textContent(), /Copiando itens/);
+};
+const report = page.getByRole('link', {name:/Pontos a confirmar no Relatório do imóvel/});
+await copy.press('Enter');
+await waitForWrites(1);
+await assertButtonPending();
+await page.keyboard.press('Enter');
+assert.equal(await page.evaluate(() => window.copyWrites.length), 1, 'keyboard cannot start a second write while pending');
+await page.keyboard.press('Tab');
+assert(await report.evaluate(el => el === document.activeElement));
+await settle(0, true);
+assert.match(await status.textContent(), /Volte ao campo “Itens para copiar”/);
+assert(await report.evaluate(el => el === document.activeElement), 'delayed denial never steals focus from the report link');
+assert(await manual.isVisible());
+assert.equal(await manual.inputValue(), expected);
+assert.equal(await copy.getAttribute('aria-disabled'), null);
+
+await copy.press('Enter');
+await waitForWrites(2);
+await assertButtonPending();
+await settle(1, true);
+assert(await manual.evaluate(el => el === document.activeElement && el.selectionStart === 0 && el.selectionEnd === el.value.length));
+assert.match(await status.textContent(), /Texto selecionado/);
+assert.equal(await copy.getAttribute('aria-disabled'), null);
+
+await copy.press('Enter');
+await waitForWrites(3);
+await assertButtonPending();
+// Removing then restoring the same problem yields byte-identical copy text.
+await parking.press('Enter');
+assert.equal(await copy.count(), 0);
+assert.equal(await status.textContent(), '');
+await parking.press('Enter');
+assert.equal(await copy.getAttribute('aria-disabled'), null);
+await copy.press('Enter');
+await waitForWrites(4);
+await assertButtonPending();
+assert.deepEqual(await page.evaluate(() => window.copyWrites.slice(2).map(write => write.text)), [expected,expected]);
+await settle(2, true);
+await assertButtonPending();
+assert.equal(await manual.isVisible(), false, 'obsolete failure cannot expose fallback for the identical next list');
+await page.keyboard.press('Tab');
+assert(await report.evaluate(el => el === document.activeElement));
+await settle(3, false);
+assert.match(await status.textContent(), /Itens copiados/);
+assert.equal(await copy.getAttribute('aria-disabled'), null);
+assert(await report.evaluate(el => el === document.activeElement));
+assert.equal(await manual.isVisible(), false);
+
 await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value:undefined}));
 await copy.click();
-const manual = page.locator('#visit-copy-text');
 assert.equal(await manual.inputValue(), expected);
 assert.equal(await manual.evaluate(el => el === document.activeElement && el.selectionEnd === el.value.length), true);
 await parkingLink.press('Enter');
