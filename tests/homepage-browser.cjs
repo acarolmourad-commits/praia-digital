@@ -1746,6 +1746,20 @@ async function parkingAndCheckinFromHostingTopic(page, width) {
   await followTopicWithKeyboard(page, model, '/anfitrioes/central-stays.html#msg-checkin', 'divergência de chegada → modelo de chegada');
   assert.match(await page.locator('#msg-checkin:target').innerText(), /o check-in é das \[início\] às \[fim\]/);
   assert.equal(await page.locator('button[data-copy="msg-checkin"]').count(), 1);
+  await page.goto(origin + guidePath);
+  const visitor = guide.locator('p').filter({has:page.getByText('Recebeu o anúncio e ainda não reservou?',{exact:true})});
+  assert.match(await visitor.innerText(), /não confirma uma vaga.*acomodação e as datas.*vaga reservada.*ordem de chegada.*outro endereço.*canal oficial da reserva, sem placa ou documentos.*não consulta vagas nem envia mensagens/s);
+  const ask = visitor.getByRole('link',{name:'registre a dúvida em Pontos a confirmar no Relatório do imóvel', exact:true});
+  await model.focus();
+  await page.keyboard.press('Tab');
+  assert(await ask.evaluate(el=>el===document.activeElement), 'the guest note follows the existing host model by keyboard');
+  await noOverflow(page, 'pergunta do hóspede antes de reservar ' + width);
+  const reportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  await followTopicWithKeyboard(page, ask, reportPath, 'hóspede → campos de evidências e dúvidas ' + width);
+  const evidence = page.locator('#evidencias-da-visita:target:focus');
+  await evidence.getByText('Evidências e encaminhamento',{exact:true}).waitFor({state:'visible'});
+  assert.equal(await evidence.getByRole('textbox',{name:'Pontos a confirmar',exact:true}).inputValue(),'');
+  await noOverflow(page, 'registro manual da dúvida de estacionamento ' + width);
   console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
 }
 
