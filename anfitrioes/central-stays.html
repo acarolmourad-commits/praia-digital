@@ -383,9 +383,9 @@
         fields.forEach(([id,label]) => {
           const value=document.getElementById(id).value;
           if(value!=='na'){score+=Number(value);max+=2;}
-          if(value==='0') priorities.push(label);
-          if(value==='1') priorities.push(label+' (padronizar)');
-          if(value==='na') priorities.push(label+' (começar a acompanhar)');
+          if(value==='0') priorities.push({id,text:label});
+          if(value==='1') priorities.push({id,text:label+' (padronizar)'});
+          if(value==='na') priorities.push({id,text:label+' (começar a acompanhar)'});
         });
         const percent=max?Math.round(score/max*100):0;
         let level,summary;
@@ -399,7 +399,20 @@
         result.append(title,p);
         const h=document.createElement('h4');h.textContent='Próximos passos sugeridos';result.append(h);
         const list=document.createElement('ul');
-        (priorities.length?priorities:['Manter a rotina de revisão mensal','Documentar os processos existentes']).slice(0,5).forEach(item=>{const li=document.createElement('li');li.textContent=item;list.append(li);});
+        const steps = priorities.length ? priorities : [{text:'Manter a rotina de revisão mensal'},{text:'Documentar os processos existentes'}];
+        steps.slice(0,5).forEach(({id,text}) => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          if (id === 'pricing') {
+            const link = document.createElement('a');
+            link.href = '/anfitrioes/central-priceplabs.html#checklist';
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Abrir checklist semanal de tarifas e calendário (abre em nova aba)';
+            li.append('. ',link);
+          }
+          list.append(li);
+        });
         result.append(list);
         const note=document.createElement('p');note.className='hint';note.textContent='Esta orientação é gerada a partir das respostas selecionadas nesta página. Os dados não são enviados a um servidor nem usados para acessar contas de terceiros.';result.append(note);
       });
