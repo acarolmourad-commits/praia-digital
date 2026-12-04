@@ -1134,6 +1134,43 @@ async function retiredListingFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/#anunciar');
   const theme = '/temas/anunciar-imovel.html';
   await followTopicWithKeyboard(page, page.locator('a#anunciar'), theme, 'home → Anunciar meu imóvel');
+  const start = page.getByRole('link',{name:'Oficina de IA Imobiliária',exact:true});
+  const revisionPath = '/apps/oficina-ia-imobiliaria/#revisao-do-resultado';
+  const revision = page.getByRole('link',{name:'confira como gerar de novo antes de copiar na Oficina',exact:true});
+  assert.equal(await start.getAttribute('href'),'/apps/oficina-ia-imobiliaria/#listing-title');
+  assert.equal(await page.locator('a[href="' + revisionPath + '"]').count(),1);
+  assert.match(await revision.locator('xpath=..').innerText(), /A Oficina não publica anúncios|a Oficina não publica anúncios/);
+  await start.focus();
+  await page.keyboard.press('Tab');
+  assert(await revision.evaluate(el=>el===document.activeElement));
+  await noOverflow(page, 'tema de anúncio antes da revisão ' + width);
+  await followTopicWithKeyboard(page,revision,revisionPath,'tema Anunciar → revisão da Oficina ' + width);
+  const review = page.locator('#revisao-do-resultado:target:focus');
+  await review.getByRole('heading',{name:'Leve a versão certa para o próximo passo',exact:true}).waitFor({state:'visible'});
+  assert.match(await review.innerText(), /Se mudar os dados de origem, gere novamente.*nova geração substitui o texto atual.*reaplique sua revisão manual/s);
+  const measure = () => review.evaluate(el => {
+    const rect=el.querySelector('h2').getBoundingClientRect();
+    const header=document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return {top:rect.top,bottom:rect.bottom,header,viewport:innerHeight};
+  });
+  const uncovered = p => p.top >= p.header-1 && p.bottom <= p.viewport;
+  let placement=await measure();
+  const end=Date.now()+3000;
+  while(!uncovered(placement) && Date.now()<end) {
+    await new Promise(r=>setTimeout(r,50));
+    placement=await measure();
+  }
+  assert(uncovered(placement),'the sticky header must not obscure the checklist heading: '+JSON.stringify(placement));
+  const output = page.getByLabel('Resultado editável',{exact:true});
+  assert.equal(await output.inputValue(),'','the link does not generate a result');
+  if (!activeJs) {
+    assert(await output.isDisabled());
+    assert.match(await page.locator('noscript').innerText(),/Ative o JavaScript para usar a oficina.*guias continuam disponíveis/s);
+  }
+  await noOverflow(page, 'revisão do rascunho da Oficina ' + width);
+  console.log(width + 'px: home → tema Anunciar → revisão da Oficina (JS ' + activeJs + ')');
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + theme);
   const route = '/apps/guia-de-uso.html#retirada-de-anuncio';
   await followTopicWithKeyboard(page, page.getByRole('link',{name:'Conferir a retirada de um anúncio já encerrado',exact:true}), route, 'tema → retirada do anúncio');
   const guide = page.locator('#retirada-de-anuncio:target');
