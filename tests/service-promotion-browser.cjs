@@ -342,7 +342,9 @@ const calculateMonthly=monthly.getByRole('button',{name:'Calcular estimativa',ex
 const monthlyError=monthly.locator('#nights-error');
 const monthlyResults=monthly.locator('#calc-result');
 assert.equal(await monthlyError.getAttribute('role'),'status');
-assert.equal(await booked.getAttribute('aria-describedby'),'nights-error');
+const describedBy='nights-help nights-error';
+assert.equal(await booked.getAttribute('aria-describedby'),describedBy);
+assert.ok(await monthly.locator('#nights-help').isVisible());
 async function expectMonthly(gross,fees,net){
  assert.ok(await monthlyResults.isVisible());
  assert.equal(await monthlyError.textContent(),'');
@@ -359,6 +361,7 @@ for (const [value, feedback] of [
  assert.equal(await monthlyResults.isVisible(),false);
  assert.ok(await monthlyError.isVisible());
  assert.equal(await booked.getAttribute('aria-invalid'),'true');
+ assert.equal(await booked.getAttribute('aria-describedby'),describedBy);
  assert.match(await monthlyError.innerText(),feedback);
  await calculateMonthly.press('Enter');
  assert.equal(await monthlyResults.isVisible(),false);
