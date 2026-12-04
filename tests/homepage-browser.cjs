@@ -171,6 +171,27 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   const exercise = exerciseTitle.locator('xpath=..');
   assert.match(await exercise.innerText(), /dados fictícios.*Os dados não são transferidos.*repita as informações manualmente.*não aprovação de crédito/s);
   const studyLink = exercise.getByRole('link', {name:'abra o campo inicial de Custos de Compra', exact:true});
+  const incomeExample = exercise.getByRole('link', {name:'Renda para Financiar (abre em nova aba)', exact:true});
+  const example = incomeExample.locator('xpath=..');
+  assert.match(await example.innerText(), /exemplo fictício.*entrada em uma linha.*custos pontuais da compra em outra.*registro.*pendente, não como zero.*primeira parcela.*principal e juros.*renda indicativa.*percentual da renda.*condomínio e contas recorrentes.*orçamento mensal/s);
+  assert.doesNotMatch(await example.innerText(), /R\$|\d/);
+  assert.equal(await incomeExample.getAttribute('href'), target);
+  assert.equal(await incomeExample.getAttribute('target'), '_blank');
+  assert.equal(await incomeExample.getAttribute('rel'), 'noopener noreferrer');
+  await studyLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await incomeExample.evaluate(el => el === document.activeElement), 'exercise reaches the new explanatory link by Tab');
+  const [incomeFromCase] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await incomeFromCase.waitForURL(origin + target);
+    await incomeFromCase.locator('h1#pd-app-title:target').waitFor({state:'visible'});
+    assert(await incomeFromCase.evaluate(() => window.opener === null));
+    assert.equal(new URL(incomeFromCase.url()).search, '');
+    await noOverflow(incomeFromCase, `exercício fictício → renda ${width}px`);
+  } finally { await incomeFromCase.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), origin + study);
+  console.log(`${width}px: exercício fictício separa compra/gastos mensais e abre Renda por teclado (JS ${activeJs})`);
   await noOverflow(page, `exercício de custos e renda ${width}px`);
   await followTopicWithKeyboard(page, studyLink, source, `exercício → orçamento de compra ${width}px`);
   await page.locator('#valor:target').waitFor({state:'visible'});
