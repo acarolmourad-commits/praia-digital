@@ -206,6 +206,9 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, link, target, `transferência manual de custos ${width}px`);
   const field = page.getByLabel('Custos de aquisição (% do preço)', { exact: true });
   await field.waitFor({ state: 'visible' });
+  // On a cross-document fragment, Chromium can reveal the native disclosure
+  // before it assigns focus (including with page JavaScript disabled).
+  await page.locator('#advanced-costs[open] #custoCompra:target:focus').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#advanced-costs[open]').count(), 1);
   assert(await field.evaluate(el => el === document.activeElement && el.matches(':target')));
   assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination starts with its own example, not data from the source');
@@ -2138,6 +2141,32 @@ async function downPaymentWithoutJs(page) {
   assert(await page.locator('#res').isHidden());
 }
 
+async function visitTriageFromHome(page, width) {
+  await page.goto(origin + '/');
+  const demos = page.locator('#temas .hub-links');
+  const visitPath = '/ia/ia-atendimento.html#triagem-visita-sem-referencia';
+  const chatPath = '/ia/ia-atendimento.html#chatbot';
+  const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
+  assert.deepEqual(await demos.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/ia/ia-atendimento.html#triagem-grupo-evento', listingPath, visitPath, chatPath,
+  ]);
+  const listing = demos.locator('a[href="' + listingPath + '"]');
+  const visit = demos.getByRole('link', {name:'veja a triagem de visita sem referência', exact:true});
+  const chat = demos.getByRole('link', {name:'Experimente uma conversa de demonstração', exact:true});
+  await listing.focus();
+  await page.keyboard.press('Tab');
+  assert(await visit.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await chat.evaluate(el => el === document.activeElement));
+  await noOverflow(page, `exemplos de atendimento na home ${width}px`);
+  await followTopicWithKeyboard(page, visit, visitPath, `home → triagem de visita ${width}px`);
+  const example = page.locator('#triagem-visita-sem-referencia:target');
+  await example.getByRole('heading', {name:'Pedido de visita sem identificar o imóvel', exact:true}).waitFor({state:'visible'});
+  assert(await example.evaluate(el => el === document.activeElement));
+  assert.match(await example.innerText(), /Exemplo fictício.*não confirma disponibilidade, não agenda visitas nem envia mensagens/s);
+  await noOverflow(page, `triagem de visita ${width}px`);
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -2875,6 +2904,7 @@ async function houseListing(page,width){
         await postLeaseFromHome(page, width, false);
         await occupancyFromHostingTopic(page, width, false);
         await monthlyStaysFromHome(page, width, false);
+        await visitTriageFromHome(page, width);
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
           await separateServicesAnchorFromRevisor(page, width, false);
@@ -2963,6 +2993,7 @@ async function houseListing(page,width){
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
         await monthlyStaysFromHome(page, width);
+        await visitTriageFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
         await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');

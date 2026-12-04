@@ -90,11 +90,18 @@ class HomeAppRoutes(unittest.TestCase):
         block = next(block for block in home.split('<p class="hub-links">')[1:]
                      if block.startswith('<strong>Hospedagem:')).split('</p>', 1)[0]
         links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
+        visit_id = 'triagem-visita-sem-referencia'
+        visit_href = f'/ia/ia-atendimento.html#{visit_id}'
         self.assertEqual(links, ['/ia/ia-atendimento.html#triagem-grupo-evento',
-                                 '/servicos/ia-para-imobiliarias.html#teste-um-anuncio', href])
-        self.assertIn('com respostas prontas, sem enviar mensagens', block)
+                                 '/servicos/ia-para-imobiliarias.html#teste-um-anuncio',
+                                 visit_href, href])
+        self.assertEqual(home.count(f'href="{visit_href}"'), 1)
+        self.assertIn(f'<a href="{visit_href}">veja a triagem de visita sem referência</a>', block)
+        self.assertIn('com respostas prontas, sem envio', block)
         target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
         self.assertEqual([tag for tag, a in Tags(target).elements if a.get('id') == 'chatbot'], ['section'])
+        self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(target).elements
+                          if a.get('id') == visit_id], [('section', '-1')])
 
 if __name__ == "__main__":
     unittest.main()
