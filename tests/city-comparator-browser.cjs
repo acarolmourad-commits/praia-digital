@@ -44,7 +44,13 @@ const server=http.createServer((req,res)=>{
    assert.deepEqual(errors,[]);await page.close();
   }
   const nojs=await browser.newPage({javaScriptEnabled:false});await nojs.goto(origin+'/apps/comparador-cidades/');
-  assert.equal(await nojs.locator('.reference-table tr').count(),13);assert(await nojs.locator('noscript').isVisible());await nojs.close();
+  assert.equal(await nojs.locator('.reference-table tr').count(),13);
+  assert.equal(await nojs.locator('head noscript style').count(),1);
+  const notice=nojs.locator('main noscript');
+  assert.equal(await notice.count(),1);
+  assert(await notice.isVisible());
+  assert.equal(await notice.getByRole('link',{name:'Ir à tabela de referências históricas',exact:true}).getAttribute('href'),'#references-title');
+  await nojs.close();
   console.log('PASS: desktop/tablet/mobile 1280/768/375/320px, all profiles, keyboard/focus, overflow containment, 12 cities, missing-data state, no-JS fallback, no page errors.');
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
