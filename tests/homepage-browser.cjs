@@ -206,6 +206,9 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, link, target, `transferência manual de custos ${width}px`);
   const field = page.getByLabel('Custos de aquisição (% do preço)', { exact: true });
   await field.waitFor({ state: 'visible' });
+  // On a cross-document fragment, Chromium can reveal the native disclosure
+  // before it assigns focus (including with page JavaScript disabled).
+  await page.locator('#advanced-costs[open] #custoCompra:target:focus').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#advanced-costs[open]').count(), 1);
   assert(await field.evaluate(el => el === document.activeElement && el.matches(':target')));
   assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination starts with its own example, not data from the source');
