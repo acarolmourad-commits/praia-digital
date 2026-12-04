@@ -25,7 +25,7 @@ class BertiogaGuide(unittest.TestCase):
         self.assertEqual(len({a["aria-label"] for a in links}), 7)
         for a in links:
             self.assertTrue({"noopener", "sponsored"} <= set(a["rel"].split()))
-        self.assertEqual(HTML.count('class="affiliate-disclosure"'), 2)
+        self.assertEqual(HTML.count('class="affiliate-disclosure"'), 1)
         self.assertNotIn("Garantia e Entrega Rápida", HTML)
         self.assertNotIn("Compra Segura via Amazon", HTML)
     def test_local_information(self):
