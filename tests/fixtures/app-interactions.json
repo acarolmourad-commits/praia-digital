@@ -3,7 +3,7 @@
     "heading_id": null,
     "scripts": [
       "<script defer src=\"/js/pd-navigation.js?v=4\">",
-      "<script src=\"/js/property-search.js\" defer>",
+      "<script src=\"/js/property-search.js?v=quartos-max-1\" defer>",
       "<script src=\"/js/home-search.js\" defer>"
     ],
     "controls": [
