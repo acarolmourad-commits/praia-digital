@@ -1780,7 +1780,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 6, 6, 2][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 6, 7, 2][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -1809,11 +1809,38 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/?objetivo=comparar#grupo-comparar',
     '/apps/temporada-ou-anual/#pd-app-title',
+    '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada',
     '/apps/guia-de-uso.html#meses-de-temporada',
     '/apps/simulador-roi-temporada/#roi-form-title',
     occupationPath,
     '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
   ]);
+  const twoMonthsPath = '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada';
+  const twoMonths = seasonalGroup.getByRole('link', {name:'Experimente variar de 18 para 6 noites ocupadas',exact:true});
+  assert.equal(await page.locator('a[href="' + twoMonthsPath + '"]').count(), 1);
+  assert.match(await twoMonths.locator('xpath=..').innerText(), /18 para 6 noites.*exemplos fictícios, não uma previsão/s);
+  await followTopicWithKeyboard(page, twoMonths, twoMonthsPath, 'home → exercício de duas ocupações');
+  const exercise = page.locator('section[aria-labelledby="alta-e-baixa-temporada"]');
+  await exercise.locator('h2#alta-e-baixa-temporada:target').waitFor({state:'visible'});
+  const exerciseApp = exercise.getByRole('link', {name:'Temporada ou aluguel anual',exact:true});
+  await followTopicWithKeyboard(page, exerciseApp, '/apps/temporada-ou-anual/', 'exercício → comparação mensal');
+  const monthlyResult = page.locator('#res');
+  if (activeJs) {
+    const saldo = [];
+    for (const nights of [18, 6]) {
+      await page.locator('#noites').fill(String(nights));
+      await page.getByRole('button', {name:'Comparar modelos',exact:true}).press('Enter');
+      await monthlyResult.waitFor({state:'visible'});
+      saldo.push([await page.locator('#lt').innerText(), await page.locator('#la').innerText()]);
+    }
+    assert.notEqual(saldo[0][0], saldo[1][0], 'the two occupancy samples change the seasonal balance');
+    assert.equal(saldo[0][1], saldo[1][1], 'the annual-contract monthly balance is unchanged');
+  } else {
+    assert(await monthlyResult.isHidden());
+    assert(await page.locator('#calcular').isDisabled());
+  }
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const comparisonCatalogPath = '/apps/?objetivo=comparar#grupo-comparar';
   const comparisonCatalogLink = seasonalGroup.getByRole('link', {name:'veja as ferramentas de comparação',exact:true});
   await followTopicWithKeyboard(page, comparisonCatalogLink, comparisonCatalogPath, 'home → aplicativos para comparar');
