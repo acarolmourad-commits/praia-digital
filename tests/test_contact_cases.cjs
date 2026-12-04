@@ -50,8 +50,14 @@ for (const id of ['nome', 'tel', 'cidade', 'produto', 'pagto', 'mensagem']) asse
 assert(!html.includes('href="//"'));
 assert(html.includes('Esta consulta não gera cobrança nem contratação'));
 const cases = fs.readFileSync(path.join(root, 'cases.html'), 'utf8');
-assert(cases.includes('<title>Exemplos ilustrativos de aplicação'));
-assert(cases.includes('<h1>Exemplos ilustrativos de aplicação'));
+assert(cases.includes('<title>Cases e experiências | Praia Digital</title>'));
+assert(cases.includes('<h1>Cases e experiências no litoral</h1>'));
+const realCase = cases.match(/<section id="experiencia-real-anonimizada"[\s\S]*?<\/section>/)?.[0] || '';
+assert(realCase, 'The anonymized real case section must be present');
+assert(realCase.includes('Nomes, endereço, valores, instituição financeira, datas e documentos foram omitidos.'));
+assert(realCase.includes('href="cases/case-venda-financiada-entrega-formalizada-2026.html"'));
+assert.doesNotMatch(realCase, /R\$\s?[\d.,]+|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/i, 'The real case must not expose prices or Brazilian personal/company IDs');
+assert.doesNotMatch(realCase, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i, 'The real case must not expose email addresses');
 assert(!/métricas verificáveis|Ver como|Quero um resultado assim|Piloto sem custo inicial|Cases e resultados/.test(cases));
 assert.equal((cases.match(/<div class="metric">Métrica a observar:/g) || []).length, 5);
 assert(cases.includes('<main class="container" id="main">'));
@@ -63,4 +69,4 @@ const schemas = [...cases.matchAll(/<script type="application\/ld\+json">([\s\S]
 const organization = schemas.find(schema => schema['@type'] === 'Organization');
 assert.equal(organization.contactPoint.email, 'comercial@praia.digital');
 assert.equal(organization.contactPoint.telephone, undefined);
-console.log('Contact/cases: contextual choices, optional payment, reset/history, labels and illustrative copy passed. No submissions.');
+console.log('Contact/cases: contextual choices, optional payment, reset/history, labels, anonymized real case and illustrative copy passed. No submissions.');

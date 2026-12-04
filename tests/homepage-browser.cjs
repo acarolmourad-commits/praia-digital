@@ -1947,7 +1947,25 @@ async function homepage(page, width) {
   assert.equal(await page.locator('#planos-praia-digital').count(), 0, 'legacy plan injection must not duplicate comparison');
   const topics = page.locator('.topic-card');
   assert.equal(await topics.count(), 8);
-  assert.equal(await page.locator('.highlight-grid > *').count(), 3);
+  const highlights = page.locator('.highlight-grid > .highlight');
+  assert.equal(await page.locator('.highlight-grid > *').count(), 4);
+  for (const path of ['/apps/guia-de-uso.html', '/anfitrioes/checklists-anfitrioes.html#safety-title', '/compras/verao.html']) {
+    assert.equal(await highlights.locator('a[href="' + path + '"]').count(), 1, `preserve the existing highlight for ${path}`);
+  }
+  const anonymizedCase = highlights.filter({ has: page.getByRole('heading', { name: 'Venda financiada com entrega formalizada', exact: true }) });
+  assert.equal(await anonymizedCase.count(), 1);
+  const anonymizedTag = anonymizedCase.locator('.tag');
+  await anonymizedTag.waitFor({ state: 'visible' });
+  assert.equal((await anonymizedTag.textContent()).trim(), 'Caso real anonimizado');
+  await anonymizedCase.getByText('Relato anonimizado; não é promessa de resultado nem depoimento atribuído à plataforma.', { exact: true }).waitFor({ state: 'visible' });
+  const anonymizedPath = '/cases/case-venda-financiada-entrega-formalizada-2026.html';
+  const anonymizedLink = anonymizedCase.getByRole('link', { name: /Ler case profissional/ });
+  assert.equal(await anonymizedLink.getAttribute('href'), anonymizedPath);
+  await anonymizedLink.press('Enter');
+  await page.waitForURL(origin + anonymizedPath);
+  await page.getByRole('heading', { name: 'Venda residencial financiada: da negociação à entrega formalizada', exact: true, level: 1 }).waitFor({ state: 'visible' });
+  await page.goBack();
+  await page.waitForURL(origin + '/');
   const appHighlight = page.locator('.highlight').filter({ has: page.getByRole('heading', { name: 'Da simulação à próxima decisão', exact: true }) });
   const visitPath = '/apps/checklist-vistoria/#groups';
   assert.equal(await appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true }).getAttribute('href'), '/apps/guia-de-uso.html');
@@ -2430,7 +2448,10 @@ async function contactAndCases(page, width) {
   await page.goto(origin + '/interesse.html?produto=%3Cscript%3Ealert(1)%3C%2Fscript%3E', { waitUntil: 'load' });
   assert.equal(await page.locator('#produto').inputValue(), '', 'unknown context ignored');
   await page.goto(origin + '/cases.html', { waitUntil: 'load' });
-  assert.match(await page.locator('h1').innerText(), /Exemplos ilustrativos/i);
+  await page.getByRole('heading', { name: 'Cases e experiências no litoral', exact: true, level: 1 }).waitFor({ state: 'visible' });
+  const realExperience = page.locator('#experiencia-real-anonimizada');
+  await realExperience.getByText('Caso real anonimizado · experiência profissional', { exact: true }).waitFor({ state: 'visible' });
+  await page.getByRole('heading', { name: 'Cenários hipotéticos de aplicação', exact: true, level: 2 }).waitFor({ state: 'visible' });
   const text = await page.locator('body').innerText();
   const indicators = page.locator('.metric').filter({ hasText: /^Métrica a observar:/i });
   assert.equal(await indicators.count(), 5, 'five illustrative scenarios describe indicators to observe');
