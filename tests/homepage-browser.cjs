@@ -2866,6 +2866,25 @@ async function listingExerciseFromHome(page) {
   await page.waitForURL(origin + '/');
 }
 
+async function oficinaRevisionExerciseFromHome(page, width) {
+  const route = '/cases/rede-aplicativos-praia-digital.html#oficina-voltar-ao-formulario';
+  const exercise = page.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
+  const earlier = page.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
+  await earlier.focus();
+  await page.keyboard.press('Tab');
+  assert(await exercise.evaluate(el => el === document.activeElement), 'the Oficina exercise follows the listing exercise');
+  await followTopicWithKeyboard(page, exercise, route, 'home → exercício fictício de revisão na Oficina');
+  const title = page.locator('h3#oficina-voltar-ao-formulario:target');
+  assert.equal(await title.innerText(), 'Volte ao formulário de origem sem perder a revisão');
+  assert.equal(await title.getAttribute('tabindex'), '-1');
+  assert.match(await title.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*sem destinatário real/);
+  await noOverflow(page, 'exercício fictício da Oficina ' + width);
+  const fields = title.locator('xpath=following-sibling::ol[1]').getByRole('link', {name:'Abra os campos do imóvel na Oficina', exact:true});
+  await followTopicWithKeyboard(page, fields, '/apps/oficina-ia-imobiliaria/#listing', 'exercício fictício → campos do imóvel');
+  await page.locator('#listing:target').waitFor({state:'visible'});
+  await page.goto(origin + '/', {waitUntil:'load'});
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -2909,6 +2928,7 @@ async function homepage(page, width) {
   await page.goBack();
   await page.waitForURL(origin + '/');
   await listingExerciseFromHome(page);
+  await oficinaRevisionExerciseFromHome(page, width);
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
   assert.equal(await page.locator('a[href="' + reviewPath + '"]').count(), 1);
@@ -2926,8 +2946,9 @@ async function homepage(page, width) {
   const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
   const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
   const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
+  const oficinaRevisionExercise = appHighlight.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
   const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
-  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, areaExample, listingExercise, networkCase, reviewLink]) {
+  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -3530,6 +3551,7 @@ async function houseListing(page,width){
         await page.goBack();
         await page.waitForURL(origin + '/');
         await listingExerciseFromHome(page);
+        await oficinaRevisionExerciseFromHome(page, width);
         const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
         const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
         assert.equal(await areaExample.getAttribute('href'), areaPath);
