@@ -2203,7 +2203,7 @@ async function visitTriageFromHome(page, width) {
   const chatPath = '/ia/ia-atendimento.html#chatbot';
   const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
   assert.deepEqual(await demos.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
-    '/ia/ia-atendimento.html#triagem-grupo-evento', listingPath, visitPath, chatPath,
+    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, chatPath,
   ]);
   const listing = demos.locator('a[href="' + listingPath + '"]');
   const visit = demos.getByRole('link', {name:'veja a triagem de visita sem referência', exact:true});
@@ -2220,6 +2220,19 @@ async function visitTriageFromHome(page, width) {
   assert(await example.evaluate(el => el === document.activeElement));
   assert.match(await example.innerText(), /Exemplo fictício.*não confirma disponibilidade, não agenda visitas nem envia mensagens/s);
   await noOverflow(page, `triagem de visita ${width}px`);
+  await page.goto(origin + '/');
+  const rentalRulePath = '/apps/guia-de-uso.html#temporada-a-confirmar';
+  const rentalRule = demos.getByRole('link', {name:'Veja o que confirmar com o condomínio antes de anunciar', exact:true});
+  assert.equal(await page.locator('a[href="' + rentalRulePath + '"]').count(), 1);
+  await demos.getByRole('link', {name:'Triagem fictícia de grupos: pedido não é reserva', exact:true}).focus();
+  await page.keyboard.press('Tab');
+  assert(await rentalRule.evaluate(el => el === document.activeElement));
+  await followTopicWithKeyboard(page, rentalRule, rentalRulePath, `home → temporada a confirmar ${width}px`);
+  const ruleExample = page.locator('#temporada-a-confirmar:target');
+  await ruleExample.getByRole('heading', {name:'A simulação está pronta, mas a temporada ainda depende de confirmação', exact:true}).waitFor({state:'visible'});
+  assert(await ruleExample.evaluate(el => el === document.activeElement));
+  assert.match(await ruleExample.innerText(), /Exemplo fictício:.*locação por temporada a confirmar/s);
+  await noOverflow(page, `temporada a confirmar ${width}px`);
 }
 
 async function homepage(page, width) {
