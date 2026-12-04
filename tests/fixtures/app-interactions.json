@@ -172,7 +172,7 @@
   "apps/valor-imovel/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:a1cb9d0d15efdba0ca1f354eb71c67cba3319ee2281ed0be69e587932d0a4955",
+      "<script> sha256:2eb23775a22f2893bacaf571f3fc8f109047c7a3195be445c865fcbd95c4cf2a",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
