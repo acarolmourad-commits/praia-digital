@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Build generated content directory
+        run: python3 scripts/build-content-discovery.py
       - name: Catalog coverage, exclusions and static navigation
         run: |
           python3 -m unittest discover -s tests -p 'test_content_discovery.py' -v
