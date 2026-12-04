@@ -42,3 +42,61 @@ assert.equal(conflicting.budgetCleared,true);
 assert(!conflicting.q.includes('700'));
 const monthly=s.fromParams(new URLSearchParams('q=alugar+apartamento+ate+R%24+9+mil+por+mes&finalidade=Aluguel'));
 assert.equal(monthly.preco_max,9000);
+
+// Issue #177: suites must never be silently treated as total bedrooms.
+for (const query of ['2 suítes', '2 suites', 'duas suítes', 'com suíte', 'sem suíte']) {
+  const state=s.parse(query);
+  assert.equal(state.quartos,'',query);
+  assert.equal(state.unsupportedSuites,true,query);
+  assert.equal(s.matches({...p,bedrooms:7,tags:['2 suítes']},state),false,query);
+}
+const mixed=s.parse('comprar casa em Bertioga com 3 quartos e 2 suítes até R$ 600 mil');
+assert.equal(mixed.quartos,'3');
+assert.equal(mixed.preco_max,600000);
+assert.equal(mixed.unsupportedSuites,true);
+assert.equal(s.fromParams(new URLSearchParams('q=2+su%C3%ADtes&quartos=2')).unsupportedSuites,true);
+assert.equal(s.parse('2 quartos').unsupportedSuites,false);
+assert.equal(s.matches(p,s.parse('2 quartos')),true);
+console.log('Issue #177 suite limitation assertions passed');
+
+const max = s.parse('comprar casa em Bertioga até 2 quartos e até R$ 500 mil');
+assert.equal(max.quartos, '');
+assert.equal(max.quartos_max, '2');
+assert.equal(max.preco_max, 500000);
+assert.deepEqual(max.terms, []);
+const house = {...p,title:'Casa',city:'Bertioga'};
+for (const [bedrooms, expected] of [[1,true],[2,true],[3,false],[7,false],[0,true],['',false],[null,false]]) {
+  assert.equal(s.matches({...house,bedrooms},max),expected,String(bedrooms));
+}
+const range = s.parse('casa em Bertioga com pelo menos 2 dormitórios e no máximo 3 quartos');
+assert.equal(range.quartos,'2');
+assert.equal(range.quartos_max,'3');
+assert.deepEqual(range.terms,[]);
+for (const [bedrooms, expected] of [[1,false],[2,true],[3,true],[4,false]]) assert.equal(s.matches({...house,bedrooms},range),expected);
+assert.equal(s.parse('casa com máximo de 0 dormitórios').quartos_max,'0');
+assert.equal(s.parse('casa com até 7 quartos e até 3 dormitórios').quartos_max,'3');
+assert.equal(s.parse('2 quartos').quartos_max,'');
+assert.equal(s.fromParams(new URLSearchParams('q=casa+at%C3%A9+3+quartos&quartos=3')).quartos,'');
+assert.equal(s.fromParams(new URLSearchParams('q=casa+at%C3%A9+3+quartos&quartos=3&quartos_max=4')).quartos,'3');
+assert.equal(s.fromParams(new URLSearchParams('quartos_max=0')).quartos_max,'0');
+for (const value of ['-1','100','1.5','abc']) assert.equal(s.fromParams(new URLSearchParams({quartos_max:value})).quartos_max,'');
+assert.equal(s.withoutBudget('casa até 2 dormitórios e até R$ 500 mil'), 'casa até 2 dormitórios e');
+assert.equal(s.withoutBudget('casa até R$ 500 mil com até 2 quartos'), 'casa com até 2 quartos');
+const afterUnitChange = s.fromParams(new URLSearchParams({q:'comprar casa até 2 quartos até R$ 500 mil',finalidade:'Aluguel'}));
+assert.equal(afterUnitChange.quartos_max,'2');
+assert.equal(afterUnitChange.preco_max,'');
+assert.equal(s.parse(afterUnitChange.q).quartos_max,'2');
+assert.equal(s.updateMaximumBedroomsQuery('casa até 2 quartos até R$ 500 mil','3'),'casa até 3 quartos até R$ 500 mil');
+assert.equal(s.updateMaximumBedroomsQuery('casa até 2 quartos até R$ 500 mil',''),'casa até R$ 500 mil');
+console.log('Maximum-bedroom searches and independent budget assertions passed');
+
+const fs = require('node:fs');
+const home = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+const inventoryPage = fs.readFileSync(require.resolve('../imoveis.html'), 'utf8');
+const listingSource = fs.readFileSync(require.resolve('../js/main.js'), 'utf8');
+assert.match(home, /action="\/imoveis\.html"[^>]+method="get"/);
+assert.match(inventoryPage, /id="quartos-max-filtro"[^>]+max="99"/);
+const inventory = JSON.parse(listingSource.match(/const properties = (\[[\s\S]+?\n\s*\]);/)[1]);
+const fromHome = s.fromParams(new URLSearchParams({finalidade:'Venda',q:'casa em Bertioga até 2 quartos'}));
+const eligibleHouses = inventory.filter(item => s.matches(item,{...fromHome,quartos_max:''}));
+assert.deepEqual(inventory.filter(item => s.matches(item,fromHome)), eligibleHouses.filter(item => String(item.bedrooms ?? '').trim() !== '' && Number(item.bedrooms) <= 2));

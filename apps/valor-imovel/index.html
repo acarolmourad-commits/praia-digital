@@ -1,6 +1,253 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preço de referência por m² | Praia Digital Apps</title><meta name="description" content="Calcule com área, referência por m² e ajuste informados por você. Sem cotação municipal automática ou faixa provável de venda."><link rel="canonical" href="https://praia.digital/apps/valor-imovel/"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/reader-guides.css"><link rel="stylesheet" href="/css/app-network.css"><style>.pd-tool label{display:block;margin-top:1rem;font-weight:700}.pd-tool input{box-sizing:border-box;width:100%;padding:.7rem;font:inherit}.pd-tool button{min-height:44px;padding:.7rem;margin:1rem .5rem 0 0}.pd-tool :focus-visible{outline:3px solid #b75c00;outline-offset:3px}.pd-result{border:1px solid #79939f;border-radius:8px;padding:1rem;margin:1rem 0}</style></head><body class="pd-reader-page" data-pd-app="valor-imovel"><a class="pd-skip" href="#pd-app-title">Pular para o aplicativo</a><meta name="pd-shared-nav"><main id="main" class="pd-reader pd-tool"><p><a href="/apps/">Apps</a> · <a href="/#apps">Roteiros</a></p><h1 id="pd-app-title">Simulador de preço de referência por m²</h1><p>Use uma referência documentada e comparáveis adequados. O exemplo é fictício e o resultado não é avaliação profissional.</p><label for="area">Área útil informada (m²)</label><input id="area" type="number" min="0.01" step="0.01"><label for="m2">Referência por m² fornecida por você (R$)</label><input id="m2" type="number" min="0.01" step="0.01"><label for="ajuste">Ajuste hipotético explícito (%)</label><input id="ajuste" type="number" min="-99.99" step="0.01" value="0"><button type="button" onclick="calc()">Calcular referência aritmética</button><button type="button" onclick="exemplo()">Carregar exemplo fictício</button><div id="res" class="pd-result" style="display:none" role="status" aria-live="polite"><p>Base sem ajuste: <strong id="base"></strong></p><p>Referência com ajuste: <strong id="valor"></strong></p><p id="bd"></p><p id="range">Não é laudo nem faixa provável de venda.</p></div><section class="pd-guide" aria-labelledby="pd-guide-title"><h2 id="pd-guide-title">Como usar e quais são os limites</h2><ol><li>Selecione referências equivalentes em bairro, tipo, área, conservação e período. Registre fonte, amostra e método.</li><li>Não confunda anúncios com vendas efetivas. Use o mesmo critério de área.</li><li>Justifique o ajuste informado. Não há fatores automáticos para frente mar, mobília, vagas ou bairro.</li></ol><p>Fórmula: área × referência por m² × (1 + ajuste ÷ 100). Não há média municipal, cotação atual ou intervalo estatístico inferido. Para avaliar um imóvel concreto, confira método, comparáveis e responsabilidade profissional.</p></section></main><section class="pd-network" aria-labelledby="pd-network-title"><h2 id="pd-network-title">Continue sua análise</h2><p>Os links não transferem dados automaticamente.</p><ul class="pd-network-grid"><li><a href="/apps/alugar-ou-comprar/">Comprar ou alugar</a></li><li><a href="/apps/calculadora-consorcio/">Consórcio</a></li><li><a href="/apps/calculadora-financiamento/">Financiamento</a></li><li><a href="/apps/calculadora-precificacao-shopee/">Precificação</a></li><li><a href="/apps/calculadora-valorizacao/">Valorização</a></li><li><a href="/apps/checklist-vistoria/">Vistoria</a></li><li><a href="/apps/comparador-cidades/">Cidades</a></li><li><a href="/apps/custo-de-compra/">Custos</a></li><li><a href="/apps/planejador-entrada/">Entrada</a></li><li><a href="/apps/renda-para-financiar/">Renda</a></li><li><a href="/apps/simulador-roi-temporada/">ROI</a></li><li><a href="/apps/temporada-ou-anual/">Temporada ou anual</a></li><li><a href="/apps/valor-imovel/">Preço de referência</a></li></ul><a href="/metodologia.html">Método e fontes</a></section><meta name="pd-shared-footer"><script>
-const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function exemplo(){document.getElementById('area').value='80';document.getElementById('m2').value='5000';document.getElementById('ajuste').value='0';}
-function calc(){const area=Number(document.getElementById('area').value),m2=Number(document.getElementById('m2').value),s=document.getElementById('ajuste').value,ajuste=s.trim()===''?0:Number(s);if(![area,m2,ajuste].every(Number.isFinite)||area<=0||m2<=0||ajuste<=-100){alert('Informe área e referência positivas; ajuste maior que -100%.');return;}const base=area*m2,valor=base*(1+ajuste/100);if(![base,valor].every(Number.isFinite)){alert('Os valores excedem o limite numérico.');return;}document.getElementById('base').textContent=fmt(base);document.getElementById('valor').textContent=fmt(valor);document.getElementById('bd').textContent='Ajuste hipotético informado: '+ajuste.toLocaleString('pt-BR')+'%. Nenhuma característica foi inferida.';document.getElementById('res').style.display='block';}
-</script><script defer src="/js/shared.js?v=2.0"></script></body></html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quanto Vale Meu Imóvel no Litoral? — Estimador Gratuito | Praia Digital</title>
+  <meta name="description" content="Simule um valor ilustrativo para imóveis no litoral paulista com referências históricas por cidade e faixa fixa de ±7%. Não é cotação nem laudo.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://praia.digital/apps/valor-imovel/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Quanto Vale Meu Imóvel no Litoral? | Praia Digital">
+  <meta property="og:description" content="Simulação com referências históricas do litoral paulista e faixa ilustrativa de ±7%. Não é cotação nem laudo.">
+  <meta property="og:url" content="https://praia.digital/apps/valor-imovel/">
+  <meta property="og:image" content="https://praia.digital/img/default-home.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Quanto Vale Meu Imóvel no Litoral?",
+    "url": "https://praia.digital/apps/valor-imovel/",
+    "applicationCategory": "FinanceApplication",
+    "description": "Simule um valor ilustrativo para imóveis no litoral paulista com referências históricas por cidade e faixa fixa de ±7%. Não é cotação nem laudo.",
+    "operatingSystem": "Web",
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"},
+    "provider": {"@type": "Organization", "name": "Praia Digital", "url": "https://praia.digital/"}
+  }
+  </script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:#F4F6F8;color:#0F172A;line-height:1.6}
+    header{background:linear-gradient(135deg,#0A3D2E,#0EA5E9);color:#fff;padding:28px 20px;text-align:center}
+    header h1{font-size:clamp(1.3rem,4vw,1.9rem)}
+    .wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+    .card{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 4px 20px rgba(0,0,0,.04)}
+    label{font-size:13px;font-weight:600;display:block;margin:8px 0 3px}
+    input,select{width:100%;padding:10px;border:1px solid #DDD;border-radius:8px;font-size:15px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:640px){.grid{grid-template-columns:1fr}}
+    .checks{display:grid;gap:8px;margin-top:8px}
+    .checks label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:14px}
+    .checks input{width:auto}
+    button{background:#0A3D2E;color:#fff;border:none;padding:14px 28px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;width:100%;margin-top:14px}
+    .field-help{font-size:13px;color:#475569;margin-top:4px}
+    .field-error{font-size:14px;font-weight:600;color:#991B1B}
+    .field-error:not(:empty){margin-top:10px}
+    input[aria-invalid="true"]{border-color:#991B1B}
+    .result{margin-top:16px;text-align:center;overflow-wrap:anywhere}
+    .big{font-size:2.4rem;font-weight:800;color:#0A3D2E}
+    .range{font-size:14px;color:#64748B;margin-top:4px}
+    .breakdown{text-align:left;margin-top:14px;font-size:13px}
+    .breakdown div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #F1F5F9}
+    .links{display:grid;gap:10px;margin-top:8px}
+    .links a{display:block;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px 16px;text-decoration:none;color:#0F172A;font-weight:600}
+    .links a span{color:#0EA5E9}
+    footer{text-align:center;color:#94A3B8;font-size:12px;padding:20px}
+    .note{font-size:12px;color:#64748B;margin-top:12px;text-align:left}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th{background:#F8FAFC;text-align:left;padding:8px 10px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#475569}
+    td{padding:8px 10px;border-bottom:1px solid #F1F5F9}
+    tr:last-child td{border-bottom:none}
+    td a{color:#0EA5E9;text-decoration:none;font-weight:600}
+    .faq details{border:1px solid #E5E7EB;border-radius:10px;margin-bottom:8px;background:#fff}
+    .faq summary{cursor:pointer;padding:12px 14px;font-weight:600;font-size:14px;list-style:none}
+    .faq summary::-webkit-details-marker{display:none}
+    .faq details p{padding:0 14px 12px;font-size:14px;color:#475569}
+    .tag{display:inline-block;background:#ECFDF5;color:#065F46;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px}
+
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Como funciona o cálculo?", "acceptedAnswer": {"@type": "Answer", "text": "Multiplicamos a referência histórica por m² da cidade selecionada pela área construída e aplicamos os fatores de quartos, conservação e características marcadas. A simulação não usa anúncios ou transações em tempo real."}},
+      {"@type": "Question", "name": "O que significa a faixa ilustrativa de ±7%?", "acceptedAnswer": {"@type": "Answer", "text": "É uma regra fixa: mostramos 7% abaixo e 7% acima do valor simulado. A faixa não indica probabilidade de venda, intervalo de confiança nem margem de erro estatística."}},
+      {"@type": "Question", "name": "Como a ferramenta trata a frente para o mar?", "acceptedAnswer": {"@type": "Answer", "text": "Marcar frente para o mar multiplica o valor por 1,35; marcar até 200 metros da praia multiplica por 1,12. São hipóteses do cálculo, não valorizações comprovadas. Se as duas opções forem marcadas, os fatores se multiplicam."}},
+      {"@type": "Question", "name": "Por que Caraguatatuba não aparece na lista de cidades?", "acceptedAnswer": {"@type": "Answer", "text": "A cidade consta apenas na tabela histórica, para consulta. O simulador não calcula um valor para Caraguatatuba."}},
+      {"@type": "Question", "name": "A simulação substitui avaliação profissional?", "acceptedAnswer": {"@type": "Answer", "text": "Não. É um ponto de partida ilustrativo. Uma avaliação individual considera fatores como andar, vista, documentação e imóveis comparáveis do bairro."}}
+    ]
+  }
+  </script>
+<link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
+<noscript><style>#estimador{display:none}#tabela-nota{scroll-margin-top:6rem}</style></noscript>
+</head>
+<body data-pd-app="valor-imovel">
+<a class="pd-skip" href="#pd-app-title">Ir para a ferramenta</a>
+<header>
+  <h1 id="pd-app-title" tabindex="-1">💰 Quanto Vale Meu Imóvel no Litoral?</h1>
+<a class="pd-next-shortcut" href="#pd-network-title">Ver aplicativos relacionados</a>
+  <p>Simulação ilustrativa por cidade, área e características • Não é avaliação profissional</p>
+</header>
+<nav class="pd-network-nav" aria-label="Navegação da rede de aplicativos"><ul><li><a href="/">Página inicial</a></li><li><a href="/apps/">Todos os aplicativos</a></li><li><a href="/temas/aplicativos.html#jornadas-apps">Roteiros de análise</a></li></ul></nav>
+
+<div class="wrap">
+  <div class="card">
+    <noscript><p class="note">Ative o JavaScript para simular. Sem ele, o formulário não calcula. <a href="#tabela-nota">Consultar a tabela de referências históricas</a>. A tabela não é uma avaliação atual.</p></noscript>
+    <form id="estimador" novalidate>
+    <p class="field-help" id="referencia-ajuda">As cidades usam referências históricas identificadas como set/2026, sem fonte ou atualização confirmadas. Os percentuais abaixo são hipóteses da simulação, não médias comprovadas.</p>
+    <div class="grid">
+      <div><label for="cidade">Cidade</label>
+        <select id="cidade" aria-describedby="referencia-ajuda">
+          <option value="8000">Santos (R$8.000/m²)</option>
+          <option value="6500">São Sebastião (R$6.500/m²)</option>
+          <option value="7200">Ilhabela (R$7.200/m²)</option>
+          <option value="4100">Ubatuba (R$4.100/m²)</option>
+          <option value="3200" selected>Bertioga (R$3.200/m²)</option>
+          <option value="4900">Guarujá (R$4.900/m²)</option>
+          <option value="4200">São Vicente (R$4.200/m²)</option>
+          <option value="3600">Praia Grande (R$3.600/m²)</option>
+          <option value="2400">Itanhaém (R$2.400/m²)</option>
+          <option value="2100">Mongaguá (R$2.100/m²)</option>
+          <option value="1900">Peruíbe (R$1.900/m²)</option>
+        </select></div>
+      <div><label for="area">Área construída (m²)</label><input type="number" id="area" value="105" required step="any" aria-describedby="area-ajuda area-erro"><p class="field-help" id="area-ajuda">Informe uma área maior que zero. Casas decimais são aceitas. Só tem área útil ou a metragem veio sem tipo? <a href="/apps/guia-de-uso.html#conferir-metragem">Veja qual medida usar antes de estimar</a>.</p></div>
+      <div><label for="quartos">Quartos</label>
+        <select id="quartos"><option value="1.0">1</option><option value="1.05" selected>2</option><option value="1.12">3</option><option value="1.2">4+</option></select></div>
+      <div><label for="estado">Estado de conservação</label>
+        <select id="estado"><option value="0.85">Precisa reforma</option><option value="1.0" selected>Bom</option><option value="1.15">Reformado/novo</option></select></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="frente"> 🌊 Frente para o mar (+35%)</label>
+      <label><input type="checkbox" id="perto"> 🚶 A até 200m da praia (+12%)</label>
+      <label><input type="checkbox" id="cond"> 🏢 Condomínio com lazer (+8%)</label>
+      <label><input type="checkbox" id="mobilia"> 🛋️ Mobiliado (+7%)</label>
+      <label><input type="checkbox" id="vaga"> 🚗 Vaga de garagem (+4%)</label>
+    </div>
+    <p class="field-error" id="area-erro" role="alert"></p>
+    <button type="submit">Estimar valor 💰</button>
+    </form>
+    <section class="result" id="res" tabindex="-1" aria-labelledby="valor" aria-describedby="range" hidden>
+      <div class="big" id="valor"></div>
+      <div class="range" id="range"></div>
+      <div class="breakdown" id="bd"></div>
+      <p class="note">A faixa é fixa: 7% abaixo e 7% acima do valor simulado. Não é intervalo de confiança, margem de erro estatística nem preço provável de venda.</p>
+      <p class="note">Vai visitar o imóvel? <a href="/apps/checklist-vistoria/#groups" target="_blank" rel="noopener noreferrer">Abra os itens do Checklist de Vistoria (abre em nova aba)</a>. Mantenha esta simulação aberta e marque no checklist só o que conferir na visita. Os dados da simulação não são transferidos.</p>
+    </section>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:17px;margin-bottom:10px">📊 Referências históricas por m² <span class="tag">set/2026</span></h2>
+    <p class="note" id="tabela-nota">Referências mantidas na ferramenta, identificadas como setembro de 2026. A origem e a atualização dos números não foram verificadas; eles não comprovam preços atuais nem valores de transações. A coluna de frente ao mar é apenas informativa e não entra no cálculo. Caraguatatuba aparece só nesta tabela e não pode ser selecionada no simulador.</p>
+    <div class="pd-table-scroll" role="region" aria-label="Referências históricas de valor" aria-describedby="tabela-nota" tabindex="0"><table>
+      <tr><th scope="col">Cidade</th><th scope="col">Referência (R$/m²)</th><th scope="col">Frente ao mar (referência)</th><th scope="col">Guia</th></tr>
+      <tr><td>Santos</td><td>R$ 8.000</td><td>R$ 8–12 mil</td><td><a href="/bairros/santos/index.html">15 bairros</a></td></tr>
+      <tr><td>Ilhabela</td><td>R$ 7.200</td><td>até R$ 10 mil</td><td><a href="/bairros/ilhabela/index.html">10 bairros</a></td></tr>
+      <tr><td>São Sebastião</td><td>R$ 6.500</td><td>R$ 7–9 mil (Maresias/Juquehy)</td><td><a href="/bairros/sao-sebastiao/index.html">8 bairros</a></td></tr>
+      <tr><td>Guarujá</td><td>R$ 4.900</td><td>R$ 6–8 mil (Enseada/Astúrias)</td><td><a href="/bairros/guaruja/index.html">12 bairros</a></td></tr>
+      <tr><td>São Vicente</td><td>R$ 4.200</td><td>até R$ 6 mil</td><td><a href="/bairros/sao-vicente/index.html">8 bairros</a></td></tr>
+      <tr><td>Ubatuba</td><td>R$ 4.100</td><td>R$ 5–7 mil (Itaguá)</td><td><a href="/bairros/ubatuba/index.html">8 bairros</a></td></tr>
+      <tr><td>Praia Grande</td><td>R$ 3.600</td><td>R$ 4–6 mil (Ocian/Caiçara)</td><td><a href="/bairros/praia-grande/index.html">12 bairros</a></td></tr>
+      <tr><td>Caraguatatuba</td><td>R$ 3.400</td><td>até R$ 5 mil (Martim de Sá)</td><td><a href="/bairros/caraguatatuba/index.html">10 bairros</a></td></tr>
+      <tr><td>Bertioga</td><td>R$ 3.200</td><td>R$ 8–15 mil (Riviera)</td><td><a href="/bairros/bertioga/index.html">10 bairros</a></td></tr>
+      <tr><td>Itanhaém</td><td>R$ 2.400</td><td>até R$ 4 mil</td><td><a href="/bairros/itanhaem/index.html">10 bairros</a></td></tr>
+      <tr><td>Mongaguá</td><td>R$ 2.100</td><td>até R$ 3,5 mil</td><td><a href="/bairros/mongagua/index.html">10 bairros</a></td></tr>
+      <tr><td>Peruíbe</td><td>R$ 1.900</td><td>até R$ 3 mil</td><td><a href="/bairros/peruibe/index.html">10 bairros</a></td></tr>
+    </table></div>
+  </div>
+
+  <div class="card faq">
+    <h2 style="font-size:17px;margin-bottom:10px">❓ Perguntas frequentes</h2>
+    <details><summary>Como funciona o cálculo?</summary><p>Multiplicamos a referência histórica por m² da cidade selecionada pela área construída e aplicamos os fatores de quartos, conservação e características marcadas. A simulação não usa anúncios ou transações em tempo real.</p></details>
+    <details><summary>O que significa a faixa ilustrativa de ±7%?</summary><p>É uma regra fixa: mostramos 7% abaixo e 7% acima do valor simulado. A faixa não indica probabilidade de venda, intervalo de confiança nem margem de erro estatística.</p></details>
+    <details><summary>Como a ferramenta trata a frente para o mar?</summary><p>Marcar frente para o mar multiplica o valor por 1,35; marcar até 200 metros da praia multiplica por 1,12. São hipóteses do cálculo, não valorizações comprovadas. Se as duas opções forem marcadas, os fatores se multiplicam.</p></details>
+    <details><summary>Por que Caraguatatuba não aparece na lista de cidades?</summary><p>A cidade consta apenas na tabela histórica, para consulta. O simulador não calcula um valor para Caraguatatuba.</p></details>
+    <details><summary>A simulação substitui avaliação profissional?</summary><p>Não. É um ponto de partida ilustrativo. Uma avaliação individual considera fatores como andar, vista, documentação e imóveis comparáveis do bairro.</p><p><a href="/cadastrar-imovel.html" style="color:#0EA5E9">Cadastre seu imóvel para conversar sobre a avaliação</a>.</p></details>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:17px;margin-bottom:10px">📍 Explore os guias de bairro</h2>
+    <p style="font-size:14px;color:#475569;margin-bottom:8px">Valores podem variar dentro da mesma cidade. Use os guias para conhecer os bairros e confira fontes, datas e imóveis semelhantes antes de decidir:</p>
+    <div class="links">
+      <a href="/bairros/"><span>🏙️ Índice de bairros</span> — 123 bairros em 12 cidades do litoral</a>
+      <a href="/bairros/santos/index.html">Santos — Gonzaga, Boqueirão, Pompéia e mais</a>
+      <a href="/bairros/guaruja/index.html">Guarujá — Enseada, Pitangueiras, Astúrias e mais</a>
+      <a href="/bairros/sao-sebastiao/index.html">São Sebastião — Maresias, Juquehy, Barra do Sahy e mais</a>
+      <a href="/bairros/ilhabela/index.html">Ilhabela — Vila, Bonete, Saco da Capela e mais</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:17px;margin-bottom:10px">🔗 Explore mais</h2>
+    <div class="links">
+      <a href="/apps/">🧰 <span>Praia Digital Apps</span> — todas as ferramentas</a>
+      <a href="/apps/comparador-cidades/">📊 Comparador de cidades do litoral</a>
+      <a href="/apps/simulador-roi-temporada/">🧮 Simulador de ROI de temporada</a>
+      <a href="/cadastrar-imovel.html">📢 Cadastre seu imóvel — avaliação profissional gratuita</a>
+      <a href="/apps/guia-de-uso.html#comprar">📋 <span>Roteiro de compra</span> — confira referências antes de usar a estimativa</a>
+    </div>
+  </div>
+</div>
+<footer>Praia Digital — Tecnologia imobiliária do litoral • <a href="/" style="color:#0EA5E9">praia.digital</a></footer>
+<script>
+function fmt(v){ return 'R$ ' + Math.round(v).toLocaleString('pt-BR'); }
+function calc(event){
+  event.preventDefault();
+  const input = document.getElementById('area');
+  const error = document.getElementById('area-erro');
+  const result = document.getElementById('res');
+  const valueOutput = document.getElementById('valor');
+  const rangeOutput = document.getElementById('range');
+  const breakdown = document.getElementById('bd');
+  const clearWithError = (message) => {
+    result.hidden = true;
+    valueOutput.textContent = '';
+    rangeOutput.textContent = '';
+    breakdown.textContent = '';
+    input.setAttribute('aria-invalid', 'true');
+    error.textContent = message;
+    input.focus();
+  };
+  const m2 = parseFloat(document.getElementById('cidade').value);
+  const area = input.valueAsNumber;
+  if (!Number.isFinite(area) || area <= 0) {
+    clearWithError('Informe uma área construída válida, maior que zero.');
+    return;
+  }
+  let mult = parseFloat(document.getElementById('quartos').value) * parseFloat(document.getElementById('estado').value);
+  const extras = [];
+  if(document.getElementById('frente').checked){ mult*=1.35; extras.push('Frente mar +35%'); }
+  if(document.getElementById('perto').checked){ mult*=1.12; extras.push('Até 200m da praia +12%'); }
+  if(document.getElementById('cond').checked){ mult*=1.08; extras.push('Condomínio c/ lazer +8%'); }
+  if(document.getElementById('mobilia').checked){ mult*=1.07; extras.push('Mobiliado +7%'); }
+  if(document.getElementById('vaga').checked){ mult*=1.04; extras.push('Vaga +4%'); }
+  const base = m2*area;
+  const valor = base*mult;
+  const lower = valor*0.93;
+  const upper = valor*1.07;
+  // Values are displayed in whole reais. Reject only out-of-precision arithmetic,
+  // not areas above or below an assumed limit for actual properties.
+  if (![base, valor, lower, upper].every(value => Number.isSafeInteger(Math.round(value)) && Math.round(value) > 0)) {
+    clearWithError('A área informada não permite calcular a faixa com precisão. Confira a unidade (m²) e o número digitado.');
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  error.textContent = '';
+  valueOutput.textContent = fmt(valor);
+  rangeOutput.textContent = 'Faixa ilustrativa (±7%): ' + fmt(lower) + ' — ' + fmt(upper);
+  breakdown.innerHTML =
+    `<div><span>Base (${fmt(m2)}/m² × ${area}m²)</span><strong>${fmt(base)}</strong></div>` +
+    extras.map(e=>`<div><span>${e}</span><strong>✓</strong></div>`).join('');
+  result.hidden = false;
+  result.focus({preventScroll:true});
+  result.scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('estimador').addEventListener('submit', calc);
+</script>
+
+
+<script defer src="/js/shared.js"></script><script defer src="/assets/js/related-ads.js"></script>
+<section class="pd-guide" aria-labelledby="pd-guide-title"><h2 id="pd-guide-title">Como usar esta análise com segurança</h2><ol><li>Compare imóveis semelhantes por bairro, área, estado de conservação e características.</li><li>Distinga preço anunciado de valor efetivo de transação e confira data e fonte dos dados.</li><li>Use a estimativa como ponto de partida; ela não substitui avaliação profissional individual.</li></ol><p>Para reunir comparáveis, <a href="/encontrar-imovel.html">pesquise imóveis com características semelhantes</a> e confira a data dos anúncios.</p><p class="pd-network-note">As premissas, taxas e tabelas preexistentes precisam de conferência de fonte e data. Este conteúdo não atualiza nem valida essas premissas. Simulações educativas não são propostas bancárias, garantia de retorno ou orientação jurídica e tributária individual.</p></section>
+<section class="pd-network" aria-labelledby="pd-network-title"><h2 id="pd-network-title" tabindex="-1">Continue com o próximo aplicativo</h2><p class="pd-network-intro">Use uma ficha conferida, anote suas premissas e escolha o recurso da próxima etapa. Você pode voltar ao catálogo a qualquer momento.</p><div class="pd-workflow" aria-labelledby="pd-workflow-title"><h3 id="pd-workflow-title">Use este resultado na sua rotina</h3><dl><div><dt>Antes de começar</dt><dd>Reúna área, características e referências comparáveis com fonte e data.</dd></div><div><dt>O que registrar</dt><dd>Guarde a faixa estimada e diferenças entre os comparáveis; anúncios não comprovam preços de transações.</dd></div></dl><p class="pd-route-link"><a href="/apps/guia-de-uso.html#comprar">Abrir roteiro: Planejar uma compra</a></p><p>Antes de abrir outra ferramenta, <a href="/apps/guia-de-uso.html#qual-arquivo-guardar">guarde uma cópia do que conferiu</a>. Os dados preenchidos não acompanham o link.</p><p><strong>Continue sua análise</strong></p><ul class="pd-next-links" role="list"><li><a href="/apps/comparador-cidades/">Comparador de cidades</a></li><li><a href="/apps/relatorio-imovel/">Relatório do imóvel</a></li></ul></div><details><summary>Explorar a rede completa de aplicativos</summary><div class="pd-network-group"><h3>Planejar a compra</h3><ul class="pd-network-grid"><li><a href="/apps/alugar-ou-comprar/"><strong>Alugar ou comprar</strong><span>Compare aluguel e compra pelo patrimônio final. Na compra, escolha SAC ou Price.</span></a></li><li><a href="/apps/calculadora-financiamento/"><strong>Financiamento SAC e Price</strong><span>Compare a amortização e as parcelas de SAC e Price com os mesmos dados.</span></a></li><li><a href="/apps/calculadora-consorcio/"><strong>Consórcio</strong><span>Organize parcelas e lance; a contemplação não tem data garantida.</span></a></li><li><a href="/apps/custo-de-compra/"><strong>Custos de compra</strong><span>Some os valores informados de ITBI, escritura, registro e tarifas.</span></a></li><li><a href="/apps/planejador-entrada/"><strong>Planejador de entrada</strong><span>Defina a meta e simule quanto reservar por mês.</span></a></li><li><a href="/apps/renda-para-financiar/"><strong>Renda para financiar</strong><span>Estime o comprometimento de renda; a aprovação depende do banco.</span></a></li></ul></div><div class="pd-network-group"><h3>Comparar cenários</h3><ul class="pd-network-grid"><li><a href="/apps/comparador-cidades/"><strong>Comparador de cidades</strong><span>Compare destinos pelo perfil escolhido e confira as fontes.</span></a></li><li><a href="/apps/calculadora-valorizacao/"><strong>Valorização projetada</strong><span>Veja o efeito das hipóteses de valorização ao longo do tempo.</span></a></li><li><a href="/apps/simulador-roi-temporada/"><strong>ROI de temporada</strong><span>Estime o retorno pelas noites disponíveis, ocupação, diária e despesas.</span></a></li><li><a href="/apps/temporada-ou-anual/"><strong>Temporada ou aluguel anual</strong><span>Compare o saldo mensal das noites alugadas com o de um contrato anual.</span></a></li></ul></div><div class="pd-network-group"><h3>Preparar e revisar anúncios</h3><ul class="pd-network-grid"><li><a href="/apps/checklist-vistoria/"><strong>Checklist de vistoria</strong><span>Organize observações e pendências para a revisão do imóvel.</span></a></li><li><a href="/apps/oficina-ia-imobiliaria/"><strong>Oficina de IA</strong><span>Monte um briefing, confira lacunas e prepare modelos de e-mail.</span></a></li><li><a href="/apps/revisor-anuncios/"><strong>Revisor de anúncios</strong><span>Compare duas versões com uma ficha conferida e encontre divergências.</span></a></li><li><a href="/apps/relatorio-imovel/"><strong>Relatório do imóvel</strong><span>Reúna fontes, informações e próximos passos; imprima ou salve em PDF.</span></a></li></ul></div><div class="pd-network-group"><h3>Organizar vendas em marketplaces</h3><ul class="pd-network-grid"><li><a href="/apps/calculadora-precificacao-shopee/"><strong>Precificação Shopee e TikTok Shop</strong><span>Confira taxas aplicáveis e estime sua margem com os custos informados.</span></a></li></ul></div></details><p><a href="/apps/guia-de-uso.html">Guia prático e checklists</a> · <a href="/apps/?objetivo=comparar#grupo-comparar">Catálogo de aplicativos · Comparar cenários</a> · <a href="/apps/">Ver o catálogo completo</a> · <a href="/temas/aplicativos.html#jornadas-apps">Roteiros por tarefa</a> · <a href="/servicos.html">Apoio profissional</a></p><p class="pd-network-note">Os links não transferem dados automaticamente. Confira fontes, datas, custos e limitações antes de decidir. Simulações não são laudos, aprovação de crédito nem garantia de retorno.</p></section>
+</body>
+</html>

@@ -1,0 +1,507 @@
+// Offline mobile checks against a disposable copy built by the deployment script.
+// No form is submitted; every request is fulfilled locally or blocked.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+
+const root = path.resolve(__dirname, '..');
+const origin = 'https://praia.digital';
+const output = path.resolve(process.env.EDITORIAL_QA_OUTPUT || path.join(os.tmpdir(), 'praia-editorial-qa'));
+const pages = [
+  'blog/index.html',
+  'anfitrioes/index.html',
+  'blog/diagnostico-anuncio-temporada-litoral-2026.html',
+  'blog/sincronizar-calendario-airbnb-booking-ical.html',
+  'blog/briefing-criacao-anuncio-airbnb-booking.html',
+  'blog/google-sheets-gestao-imoveis-litoral.html',
+  'blog/mensuracao-attribution-marketing-imobiliario-local-litoral-2026.html',
+  'blog/como-gerar-avaliacoes-google-imobiliarias-litoral-2026.html',
+];
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript', '.mjs': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+
+function prepare() {
+  const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
+  for (const file of [...pages, 'dados-ocupacao-temporada-litoral-sp-2026.html', 'anfitrioes/central-priceplabs.html', 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'partials/header.html']) {
+    const destination = path.join(preview, file);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(path.join(root, file), destination);
+  }
+  fs.mkdirSync(output, { recursive: true });
+  execFileSync('python3', [path.join(root, 'scripts/build-navigation.py'), '--root', preview, '--report', path.join(output, 'navigation.json')], { stdio: 'inherit' });
+  return preview;
+}
+
+async function offlineContext(browser, preview, width) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const sideEffects = [];
+  await context.route('**/*', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (!['GET', 'HEAD'].includes(request.method())) {
+      sideEffects.push(`${request.method()} ${url.origin}${url.pathname}`);
+      return route.abort();
+    }
+    if (url.origin !== origin) {
+      if (request.isNavigationRequest()) sideEffects.push(`External navigation: ${url.origin}${url.pathname}`);
+      return route.abort();
+    }
+    let relative = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+    if (!relative || relative.endsWith('/')) relative += 'index.html';
+    let filename = path.resolve(root, relative);
+    if (!filename.startsWith(root + path.sep)) return route.fulfill({ status: 403, body: 'Forbidden' });
+    if (fs.existsSync(filename) && fs.statSync(filename).isDirectory()) relative += '/index.html';
+    filename = path.join(fs.existsSync(path.join(preview, relative)) ? preview : root, relative);
+    if (!fs.existsSync(filename) || !fs.statSync(filename).isFile()) return route.fulfill({ status: 404, body: 'Not found' });
+    return route.fulfill({ status: 200, contentType: mime[path.extname(filename)] || 'application/octet-stream', body: fs.readFileSync(filename) });
+  });
+  return { context, sideEffects };
+}
+
+async function occupancyArticleFromBlog(page, width) {
+  const articlePath = '/dados-ocupacao-temporada-litoral-sp-2026.html';
+  const curatedCard = page.locator('main article.card').filter({
+    has: page.getByRole('heading', { name: 'Investimento e Yield', exact: true }),
+  });
+  // The deferred blog search also indexes this label; follow the curated link.
+  const lead = curatedCard.locator('.actions').getByRole('link', { name: 'Como medir a ocupação de temporada', exact: true });
+  assert.equal(await lead.count(), 1, 'one curated occupancy link');
+  assert.equal(await lead.getAttribute('href'), articlePath);
+  await Promise.all([page.waitForURL(origin + articlePath), lead.press('Enter')]);
+  await page.getByRole('heading', {name:'Ocupação de temporada no litoral paulista: como medir as noites disponíveis',exact:true}).waitFor();
+  const article = page.locator('main article');
+  const text = await article.innerText();
+  assert.match(text, /Nota editorial:.*não apresenta uma média do litoral paulista/is);
+  assert.match(text, /Exemplo fictício:.*12 ÷ 24 × 100 = 50%.*12 ÷ 30 × 100 = 40%/s);
+  assert.doesNotMatch(text, /Ranking de Ocupação|Variação 2026→2026/);
+  await noOverflow(page, 'occupancy method article ' + width);
+  const tool = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  const link = article.getByRole('link', {name:'abra a calculadora de ocupação do período',exact:true});
+  assert.equal(await link.getAttribute('href'), tool);
+  await Promise.all([page.waitForURL(origin + tool), link.press('Enter')]);
+  const form = page.locator('#ocupacao-do-periodo:target');
+  for (const [label,value] of [['Noites do período','30'],['Noites bloqueadas','6'],['Noites reservadas','12']]) {
+    await form.getByLabel(label, {exact:true}).fill(value);
+  }
+  await form.getByRole('button', {name:'Calcular ocupação do período',exact:true}).press('Enter');
+  assert.equal(await form.locator('#periodo-resultado').textContent(),
+    'Noites disponíveis para venda: 24. Noites reservadas: 12. Ocupação do período: 50%.');
+  await noOverflow(page, 'occupancy period calculator ' + width);
+  console.log(`${width}px: Blog → método de ocupação → calculadora (exemplo fictício 12 de 24 = 50%)`);
+}
+
+function installTestClipboard(context) {
+  // Exercise the page's real copy handler without sharing the OS clipboard.
+  return context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.testClipboard = text; } },
+  }));
+}
+
+async function checkManualCopy(page, message, text, status) {
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+  });
+  await page.keyboard.press('Space');
+  await status.filter({ hasText: 'copie o texto destacado manualmente' }).waitFor();
+  const selected = await message.evaluate(el => {
+    const selection = window.getSelection();
+    const range = selection.getRangeAt(0);
+    return {
+      text: selection.toString(),
+      insideMessage: el.contains(range.startContainer) && el.contains(range.endContainer),
+    };
+  });
+  assert.deepEqual(selected, { text, insideMessage: true });
+}
+
+async function arrivalMessage(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    await installTestClipboard(context);
+    const page = await context.newPage();
+    const guidePath = '/apps/guia-de-uso.html#troca-no-mesmo-dia';
+    const response = await page.goto(origin + '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas');
+    assert.equal(response.status(), 200);
+    const turnover = page.locator('#intervalo-entre-reservas');
+    const guide = turnover.getByRole('link', { name: 'Veja como repassar uma reposição pendente ou ajustar as noites disponíveis', exact: true });
+    assert.equal(await turnover.locator('a[href="' + guidePath + '"]').count(), 1);
+    assert.equal(await guide.getAttribute('href'), guidePath);
+    await guide.press('Enter');
+    await page.waitForURL(origin + guidePath);
+    const example = page.locator('#troca-no-mesmo-dia:target');
+    assert.match(await example.innerText(), /O segundo jogo foi reposto\?/);
+    const next = example.getByRole('link', { name: 'copie o modelo de mensagem de chegada' });
+    await next.press('Enter');
+    assert.equal(page.url(), origin + '/anfitrioes/central-stays.html#msg-checkin');
+    const message = page.locator('#msg-checkin');
+    const text = (await message.innerText()).trim();
+    assert.match(text, /das \[início\] às \[fim\]/);
+    assert.match(text, /\[horário previsto\].*confirmá-lo/);
+    assert.match(text, /atraso.*fora da janela.*\[canal confirmado\]/);
+    assert.match(text, /instruções de acesso separadamente/);
+    await page.waitForFunction(() => {
+      const target = document.getElementById('msg-checkin').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return target.top >= header.bottom && target.top < innerHeight;
+    });
+    const card = page.locator('.template').filter({ has: message });
+    const copy = card.getByRole('button', { name: 'Copiar mensagem', exact: true });
+    const checklist = card.getByRole('note').getByRole('link', { name: 'confira o acesso no checklist Antes da chegada', exact: true });
+    const faq = card.getByRole('note').getByRole('link', { name: 'Consulte as perguntas frequentes sobre a FNRH Digital', exact: true });
+    assert.equal(await checklist.getAttribute('href'), '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
+    assert.equal(await faq.getAttribute('href'), 'https://www.gov.br/turismo/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/ficha-nacional-de-registro-de-hospedes/faq');
+    assert.match(await faq.evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
+    const status = page.getByRole('status').and(page.locator('#copy-status'));
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
+    await page.keyboard.press('Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'first Tab from the arrival anchor reaches Copy');
+    await page.keyboard.press('Enter');
+    await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
+    assert.equal(await page.evaluate(() => window.testClipboard), text);
+
+    await page.keyboard.press('Tab');
+    assert(await checklist.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the arrival checklist');
+    await keyboardFocus(page, checklist, 'Arrival checklist');
+    await page.keyboard.press('Tab');
+    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after the arrival checklist reaches the official FAQ');
+    await keyboardFocus(page, faq, 'FNRH FAQ');
+    await page.keyboard.press('Shift+Tab');
+    assert(await checklist.evaluate(el => el === document.activeElement), 'Shift+Tab from the official FAQ returns to the arrival checklist');
+    await page.keyboard.press('Shift+Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab from the arrival checklist returns to Copy');
+    await checkManualCopy(page, message, text, status);
+    assert.deepEqual(sideEffects, [], 'no transmitting messages or navigating off site');
+    await noOverflow(page, 'arrival template after copying');
+    await page.goto(origin + '/anfitrioes/central-stays.html#guias');
+    const accommodationPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
+    const nextStep = page.locator('#guias').getByRole('link', { name: 'Registre a conferência por acomodação no Revisor', exact: true });
+    assert.equal(await page.locator('a[href="' + accommodationPath + '"]').count(), 1);
+    assert.equal(await nextStep.getAttribute('href'), accommodationPath);
+    await nextStep.press('Enter');
+    await page.waitForURL(origin + accommodationPath);
+    const accommodation = page.locator('#conferencia-hospedagem:target');
+    await accommodation.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
+    assert.match(await accommodation.locator('#conferencia-hospedagem-ajuda').innerText(), /conferência manual, sem acessar os canais/);
+    assert.deepEqual(sideEffects, [], 'no messages, platform or other off-site access');
+    console.log(`guia → chegada: cópia, nota, foco e seleção manual: ${width}px passed`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function pendingRequest(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    await installTestClipboard(context);
+    const page = await context.newPage();
+    const themeUrl = origin + '/temas/airbnb-e-temporada.html';
+    const pendingPath = '/anfitrioes/central-stays.html#msg-pedido-recebido';
+    assert.equal((await page.goto(origin + '/')).status(), 200);
+    const main = page.getByRole('main');
+    assert.equal(await main.locator(`a[href="${pendingPath}"]`).count(), 0, 'detail belongs on the topic page');
+    const topic = main.getByRole('link', { name: /^Airbnb e temporada/ });
+    await keyboardFocus(page, topic, 'tema Airbnb e temporada');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(themeUrl);
+    assert(await main.getByRole('heading', { name: 'Airbnb e temporada', level: 1 }).isVisible());
+    const link = main.getByRole('link', { name: 'modelo de resposta a um pedido de reserva ainda não confirmado', exact: true });
+    await keyboardFocus(page, link, 'link para o pedido recebido');
+    await noOverflow(page, 'tema Airbnb e temporada');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(origin + pendingPath);
+    const heading = page.getByRole('heading', { name: 'Pedido recebido (reserva ainda não confirmada)', exact: true });
+    assert.equal(await page.locator('#msg-pedido-recebido').count(), 1);
+    assert(await heading.evaluate(el => el === document.activeElement));
+    await page.waitForFunction(() => {
+      const target = document.activeElement.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return target.top >= header.bottom && target.bottom <= innerHeight;
+    });
+    const card = page.locator('.template').filter({ has: heading });
+    const message = card.locator('#texto-pedido-recebido');
+    const text = (await message.innerText()).trim();
+    assert.match(text, /A reserva ainda não está confirmada/);
+    assert.match(text, /retorno por este canal até \[data e horário\]\?/);
+    const copy = card.getByRole('button', { name: 'Copiar mensagem de pedido recebido', exact: true });
+    await page.keyboard.press('Tab');
+    assert(await copy.evaluate(el => el === document.activeElement), 'first Tab reaches Copy');
+    await keyboardFocus(page, copy, 'copiar mensagem de pedido recebido');
+    const status = page.getByRole('status').and(page.locator('#copy-status'));
+    assert.equal(await status.getAttribute('aria-live'), 'polite');
+    await page.keyboard.press('Enter');
+    await status.filter({ hasText: 'Mensagem copiada' }).waitFor();
+    assert.equal(await page.evaluate(() => window.testClipboard), text);
+    await checkManualCopy(page, message, text, status);
+    assert.deepEqual(sideEffects, [], 'no sending a reservation request or a message');
+    await noOverflow(page, 'pedido recebido');
+    console.log(`home → Airbnb e temporada → pedido recebido: navegação, foco, cópia e seleção manual: ${width}px passed`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function studyGuide(browser, preview, width) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width);
+  try {
+    const page = await context.newPage();
+    const route = origin + '/curso/index.html';
+    assert.equal((await page.goto(route)).status(), 200);
+    assert.match(await page.title(), /^Roteiro de estudo para corretores de imóveis/);
+    const study = page.getByRole('main');
+    assert(await study.getByRole('heading', {name:'Roteiro de estudo para corretores de imóveis', exact:true}).isVisible());
+    assert.equal(await study.getByRole('list', {name:'Temas de estudo'}).getByRole('listitem').count(), 7);
+    assert.match(await study.innerText(), /não oferece aulas, prova final nem certificado/);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), route);
+    await study.getByRole('link', {name:'Ler a síntese em sete temas', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/curso/apostila-completa.html');
+    assert(await page.getByRole('heading', {name:'Módulo 1 — Legislação e ética', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'simulado autoral de TTI com gabarito comentado', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/blog/simulado-tti-questoes-gabarito-comentado.html');
+    assert(await page.getByRole('heading', {name:'Simulado de TTI: 10 questões com gabarito comentado', exact:true}).isVisible());
+    await page.goBack();
+    await study.getByRole('link', {name:'Guia de Uso dos aplicativos para estudo de corretagem', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).pathname, '/apps/guia-de-uso.html');
+    assert.equal(new URL(page.url()).hash, '#estudo-corretagem');
+    assert(await page.locator('#estudo-corretagem').getByRole('heading', {name:'Apostilas de corretagem: por onde começar?', exact:true}).isVisible());
+    await page.goBack();
+    const readingLink = page.locator('footer #pdFlBoletim').getByRole('link',{name:'Ver o boletim e como acompanhar por RSS',exact:true});
+    await readingLink.waitFor({state:'visible'});
+    assert.equal(await readingLink.getAttribute('href'), '/docs/inteligencia/boletim-diario.html#acompanhar');
+    assert.equal(await page.locator('footer #pdFlNome, footer #pdFlEmail, footer #pdFlForm').count(), 0);
+    await noOverflow(page, `roteiro de estudos ${width}px`);
+    assert.deepEqual(sideEffects, []);
+    const practicePath = '/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-rascunho-anuncio';
+    await page.goto(origin + '/blog/simulados-gratis-creci-2026.html');
+    const practiceLink = page.getByRole('link', {name:'Prática de 5 minutos: prepare um rascunho sem publicar', exact:true});
+    assert.equal(await practiceLink.getAttribute('href'), practicePath);
+    await practiceLink.press('Enter');
+    await page.waitForURL(origin + practicePath);
+    const exercise = page.locator('#praticar-rascunho-anuncio:target');
+    await exercise.getByRole('heading', {name:'Prática opcional de 5 minutos: da ficha ao rascunho', exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(() => {
+      const destination = document.querySelector('#praticar-rascunho-anuncio:target h4');
+      const header = document.querySelector('.pd-site-header');
+      if (!destination || !header) return false;
+      const position = destination.getBoundingClientRect();
+      return position.top >= header.getBoundingClientRect().bottom && position.bottom <= innerHeight;
+    });
+    assert.match(await exercise.innerText(), /não verifica documentos, não valida autorizações e não publica anúncios/);
+    await exercise.getByText('Ver a resolução da prática', {exact:true}).press('Enter');
+    assert.match(await exercise.locator('details[open]').innerText(), /confirmar separadamente/);
+    await noOverflow(page, 'prática de rascunho TTI');
+    await exercise.getByRole('link', {name:'Oficina de IA para montar o briefing', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
+    const briefing = page.locator('#listing:target');
+    await briefing.getByLabel('Tipo do imóvel', {exact:true}).fill('Apartamento');
+    await briefing.getByLabel('Cidade', {exact:true}).fill('Bertioga');
+    await briefing.getByLabel('Finalidade', {exact:true}).fill('Venda');
+    await briefing.getByLabel('Área e tipo de área', {exact:true}).fill('62 m² de área privativa');
+    await briefing.getByLabel('Dormitórios', {exact:true}).fill('2');
+    await briefing.getByLabel('Fonte e autorização', {exact:true}).fill('Ficha fictícia; autorização do anúncio e uso das fotos pendentes');
+    await briefing.getByRole('button', {name:'Montar briefing e prompt', exact:true}).press('Enter');
+    assert.match(await page.locator('#output').inputValue(), /62 m² de área privativa/);
+    assert.match(await page.locator('#output').inputValue(), /autorização do anúncio e uso das fotos pendentes/);
+    assert.deepEqual(sideEffects, [], 'nothing is sent or published');
+    console.log(`roteiro de corretagem, síntese, TTI, Oficina e Guia de Uso: ${width}px passed`);
+  } finally { await context.close(); }
+}
+
+async function seasonalOperations(browser, preview, width) {
+  const {context, sideEffects} = await offlineContext(browser, preview, width);
+  try {
+    const page = await context.newPage();
+    const canonical = origin + '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html';
+    assert.equal((await page.goto(canonical)).status(), 200);
+    const headline = 'Locação de temporada no litoral paulista: como acompanhar a operação';
+    assert.equal(await page.getByRole('heading', {name:headline, exact:true}).count(), 1);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), canonical);
+    const schema = await page.locator('script[type="application/ld+json"]').allTextContents();
+    assert.equal(schema.length, 1);
+    assert.equal(JSON.parse(schema[0]).headline, headline);
+    assert.equal(await page.locator('article .affiliate-block').count(), 1);
+    assert.equal(await page.locator('article .affiliate-cta').count(), 4);
+    assert.equal(await page.locator('article .affiliate-disclosure').count(), 1);
+    assert.equal(await page.locator('article [data-ad-id]').count(), 2);
+    await page.getByRole('link', {name:'Vá ao roteiro ilustrativo', exact:true}).press('Enter');
+    assert.equal(new URL(page.url()).hash, '#exemplo-ilustrativo');
+    const example = page.locator('[aria-labelledby="exemplo-ilustrativo"]');
+    assert.match(await example.innerText(), /hipotético.*não retrata um cliente/);
+    await example.getByRole('link', {name:'modelo da mensagem de chegada na Central Stays', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/anfitrioes/central-stays.html#msg-checkin');
+    assert(await page.locator('#msg-checkin').isVisible());
+    await page.goBack();
+    await example.getByRole('link', {name:'checklist antes da chegada', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
+    assert(await page.getByRole('heading', {name:'1. Antes da chegada', exact:true}).isVisible());
+    await page.goBack();
+    await page.getByRole('link', {name:'simulador de ROI de temporada', exact:true}).press('Enter');
+    await page.waitForURL(origin + '/apps/simulador-roi-temporada/');
+    assert(await page.getByRole('button', {name:'Calcular rentabilidade', exact:true}).isVisible());
+    assert.deepEqual(sideEffects, []);
+    console.log(`artigo → roteiro → Central Stays, checklist e ROI: ${width}px passed`);
+  } finally { await context.close(); }
+}
+
+async function noOverflow(page, label) {
+  const sizes = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+  const expectedWidth = page.viewportSize().width;
+  assert(sizes.viewport <= expectedWidth + 1 && sizes.document <= expectedWidth + 1 && sizes.body <= expectedWidth + 1, `${label}: horizontal overflow ${JSON.stringify(sizes)}`);
+  return sizes;
+}
+
+async function keyboardFocus(page, locator, label) {
+  // Tab out and back uses real keyboard modality rather than forcing :focus-visible.
+  await locator.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await locator.scrollIntoViewIfNeeded();
+  const result = await locator.evaluate(element => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      active: element === document.activeElement,
+      focusVisible: element.matches(':focus-visible'),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: parseFloat(style.outlineWidth),
+      outlineColor: style.outlineColor,
+      visible: rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight,
+      text: element.textContent.trim().slice(0, 90),
+    };
+  });
+  assert(result.active && result.focusVisible && result.visible, `${label}: keyboard focus not visible ${JSON.stringify(result)}`);
+  assert(!['none', 'hidden'].includes(result.outlineStyle) && result.outlineWidth >= 2, `${label}: missing focus outline`);
+  return { label, ...result };
+}
+
+async function mobileMenu(page) {
+  const toggle = page.locator('.pd-site-toggle');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await page.locator('.pd-site-label').first().click();
+  assert.equal(await page.locator('.pd-site-submenu').first().isVisible(), true);
+  await noOverflow(page, 'expanded mobile menu');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+}
+
+async function search(page) {
+  const input = page.locator('#pdBlogSearch');
+  const list = page.locator('#pdBlogList li:not([hidden])');
+  const total = await list.count();
+  assert(total > 100, 'the deferred search indexes the full selected catalog');
+  await input.fill('sao vicente');
+  assert((await list.count()) > 0 && (await list.count()) < total, 'unaccented city search filters guides');
+  await input.fill('zzzz-sem-correspondencia-qa');
+  assert.equal(await list.count(), 0);
+  assert(await page.locator('#pdBlogEmpty').isVisible());
+  await page.locator('#pdBlogClear').click();
+  assert.equal(await input.inputValue(), '');
+  assert.equal(await input.evaluate(element => element === document.activeElement), true);
+  assert.equal(await list.count(), total);
+  await input.fill('calendario booking');
+  const result = list.locator('a[href="/blog/sincronizar-calendario-airbnb-booking-ical.html"]');
+  assert.equal(await result.count(), 1);
+  await result.click();
+  await page.waitForURL(origin + '/blog/sincronizar-calendario-airbnb-booking-ical.html');
+  assert.match(await page.locator('h1').innerText(), /Airbnb e Booking/);
+  return total;
+}
+
+(async () => {
+  const preview = prepare();
+  if (process.argv.includes('--prepare-only')) {
+    console.log(`Prepared ${pages.length} navigation-built pages successfully`);
+    fs.rmSync(preview, { recursive: true, force: true });
+    return;
+  }
+  const { chromium } = require('playwright');
+  const results = [];
+  const failures = [];
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+    for (const width of [320, 390, 768]) await pendingRequest(browser, preview, width);
+    for (const width of [390, 768]) {
+      await arrivalMessage(browser, preview, width);
+      await studyGuide(browser, preview, width);
+      await seasonalOperations(browser, preview, width);
+      for (const file of pages) {
+        const { context, sideEffects } = await offlineContext(browser, preview, width);
+        const page = await context.newPage();
+        page.setDefaultTimeout(7000);
+        const record = { file, width, focus: [] };
+        try {
+          const response = await page.goto(origin + '/' + file, { waitUntil: 'load' });
+          assert.equal(response.status(), 200);
+          assert.equal(await page.locator('.pd-site-header').count(), 1, 'official navigation is present');
+          assert.equal(await page.locator('main').count(), 1);
+          assert.equal(await page.locator('h1').count(), 1);
+          await page.locator('footer nav a').first().waitFor();
+          record.dimensions = await noOverflow(page, `${file} ${width}px`);
+          await mobileMenu(page);
+          record.focus.push(await keyboardFocus(page, page.locator('main a').first(), 'main link'));
+          if (file === 'anfitrioes/index.html') {
+            const clients = page.locator('#clientes');
+            assert.equal(await clients.getByRole('article').count(), 2, 'onboarding and a single email card');
+            assert.equal(await clients.getByRole('link', { name: 'Acessar onboarding →', exact: true }).getAttribute('href'), '../assets/onboarding-proprietario.html');
+            const contact = clients.getByRole('article', { name: 'Contato por e-mail', exact: true });
+            assert(await contact.getByText('comercial@praia.digital', { exact: true }).isVisible());
+            const email = contact.getByRole('link', { name: 'Escrever e-mail →', exact: true });
+            const mailto = new URL(await email.getAttribute('href'));
+            assert.equal(mailto.protocol, 'mailto:');
+            assert.equal(mailto.pathname, 'comercial@praia.digital');
+            assert.deepEqual([...mailto.searchParams], [
+              ['subject', 'Contato — Área do Anfitrião | Airbnb, Booking, PriceLabs e Stays — Praia Digital'],
+              ['body', 'Olá, quero informações sobre os serviços para anfitriões.'],
+            ]);
+            assert.doesNotMatch(await clients.innerText(), /whatsapp/i);
+            record.focus.push(await keyboardFocus(page, email, 'email contact without opening the mail client'));
+            record.focus.push(await keyboardFocus(page, page.locator('.hero a').first(), 'dark hero'));
+            record.focus.push(await keyboardFocus(page, page.locator('.cta a').first(), 'dark CTA'));
+            const summary = page.locator('details summary').first();
+            await summary.focus();
+            await page.keyboard.press('Enter');
+            assert.equal(await summary.evaluate(element => element.parentElement.open), true);
+          } else if (file !== 'blog/index.html') {
+            record.focus.push(await keyboardFocus(page, page.locator('.toc a').first(), 'table of contents'));
+            record.focus.push(await keyboardFocus(page, page.locator('.cta-box .button'), 'article CTA'));
+            const anchor = page.locator('.toc a').first();
+            const fragment = await anchor.getAttribute('href');
+            assert(await page.locator(fragment).count(), `missing target ${fragment}`);
+            await anchor.click();
+            assert.equal(new URL(page.url()).hash, fragment);
+            await noOverflow(page, 'article after anchor navigation');
+          }
+          record.focus.push(await keyboardFocus(page, page.locator('footer nav a').first(), 'dark footer'));
+          if (file === 'blog/index.html') {
+            record.searchGuides = await search(page);
+            await page.goto(origin + '/' + file, { waitUntil: 'load' });
+            await occupancyArticleFromBlog(page, width);
+            await page.goto(origin + '/' + file, { waitUntil: 'load' });
+          }
+          await noOverflow(page, `${file} after interactions`);
+          await page.screenshot({ path: path.join(output, `${file.replace(/[^a-z0-9-]/gi, '_')}-${width}.png`), fullPage: true });
+          assert.deepEqual(sideEffects, [], 'no external navigation or mutating request');
+          record.status = 'passed';
+          console.log(`${file}: ${width}px passed`);
+        } catch (error) {
+          record.status = 'failed';
+          record.error = String(error.message);
+          failures.push(`${file} ${width}px: ${error.message}`);
+          await page.screenshot({ path: path.join(output, `failure-${file.replace(/[^a-z0-9-]/gi, '_')}-${width}.png`), fullPage: true }).catch(() => {});
+        } finally {
+          results.push(record);
+          await context.close();
+        }
+      }
+    }
+    assert.equal(failures.length, 0, failures.join('\n'));
+  } finally {
+    fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify({ pages: pages.length, widths: [390, 768], results, failures }, null, 2));
+    await browser?.close();
+    fs.rmSync(preview, { recursive: true, force: true });
+  }
+})().catch(error => { console.error(error); process.exit(1); });

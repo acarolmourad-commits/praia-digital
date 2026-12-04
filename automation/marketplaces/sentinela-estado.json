@@ -5,6 +5,7 @@
       "name": "Airbnb Product Releases (oficial)",
       "url": "https://news.airbnb.com/product-releases/",
       "status": 200,
+      "checked_at": "2026-12-04T08:44:13+00:00",
       "seen": {
         "https://news.airbnb.com/product-releases/airbnb-2026-summer-release": "Airbnb 2026 Summer Release",
         "https://news.airbnb.com/product-releases/airbnb-2025-winter-release": "Airbnb 2025 Winter Release",
@@ -24,6 +25,7 @@
       "name": "Airbnb Newsroom (oficial)",
       "url": "https://news.airbnb.com/",
       "status": 200,
+      "checked_at": "2026-12-04T08:44:13+00:00",
       "seen": {
         "https://news.airbnb.com/gen-z-is-driving-a-45-jump-in-halloween-weekend-searches": "Gen Z is driving a 45% jump in Halloween weekend searches",
         "https://news.airbnb.com/airbnb-org-hurricane-isaias": "Airbnb.org offers emergency housing to people displaced by Hurricane Isaias",
@@ -49,14 +51,21 @@
         "https://news.airbnb.com/introducing-a-new-way-to-book-stays-through-american-express-travel": "Introducing a new way to book stays and unlock benefits through American Express Travel",
         "https://news.airbnb.com/cracking-down-on-parties-this-halloween-weekend": "Cracking Down On Parties This Halloween Weekend",
         "https://news.airbnb.com/every-home-booked-on-airbnb-helps-house-people-in-crisis": "Starting today, every home booked on Airbnb will help house people in crisis",
-        "https://news.airbnb.com/airbnb-q3-2026-financial-results": "Airbnb Q3 2026 Financial Results"
+        "https://news.airbnb.com/airbnb-q3-2026-financial-results": "Airbnb Q3 2026 Financial Results",
+        "https://news.airbnb.com/co-founder-and-ceo-brian-chesky-donates-historic-100m-gift-to-sf-parks": "Co-Founder and CEO Brian Chesky donates historic $100M gift to SF Parks",
+        "https://news.airbnb.com/gen-z-travelers-drive-nearly-half-of-searches-for-miami-during-art-basel-miami-beach": "Gen Z Travelers Drive Nearly Half Of Searches For Miami During Art Basel Miami Beach",
+        "https://news.airbnb.com/2026-winter-travel-trends-revealed": "2026 Winter Travel Trends Revealed",
+        "https://news.airbnb.com/airbnb-housing-innovation-prize": "Applications open for $1M Airbnb Housing Innovation Prize to help scale breakthroughs in homebuilding and housing development",
+        "https://news.airbnb.com/from-nochebuena-to-dia-de-reyes-airbnb-celebrates-us-latino-traditions": "From Nochebuena to Día de Reyes: Airbnb celebrates US Latino traditions",
+        "https://news.airbnb.com/pools-spas-and-cabanas-are-now-bookable-on-airbnb-with-resortpass": "Pools, spas, and cabanas are now bookable on Airbnb with ResortPass"
       },
-      "hash": "a5c86e5ee8e1fcdaee1f8fbe4563737cebb39b5ab0b7266fd8b4502d9bbdb4df"
+      "hash": "deb76ef65f3fc5d463f67f28ab3d3be9470a1d499210a11e8fb2174fb199ab5d"
     },
     "airbnb-resources": {
       "name": "Airbnb Resource Center - Anfitrioes (oficial)",
       "url": "https://www.airbnb.com/resources/hosting-homes",
       "status": 200,
+      "checked_at": "2026-12-04T08:44:13+00:00",
       "seen": {
         "https://www.airbnb.com/resources/hosting-homes/a/important-changes-to-house-rules-21": "Important changes to house rules",
         "https://www.airbnb.com/resources/hosting-homes/a/introducing-the-all-new-community-center-773": "The all-new Community Center",
@@ -86,22 +95,53 @@
         "https://www.airbnb.com/resources/hosting-homes/a/new-tools-to-host-smarter-not-harder-776": "New tools to host smarter",
         "https://www.airbnb.com/resources/hosting-homes/a/every-stay-supports-free-emergency-housing-778": "Every Stay Supports Free Emergency Housing 778"
       },
-      "hash": "a2897e4c3b3386efc726b9134d38a7f4554bf9bc2a51f75c2108af1b1249e3dc"
+      "hash": "d285b787aad6a800537691b7266a97d39bef17e2b9e8592757f8069d23d4ae8c"
     },
     "booking-partner": {
       "name": "Booking Partner Hub (oficial)",
       "url": "https://partner.booking.com/en-us",
       "status": 202,
+      "checked_at": "2026-12-04T08:44:13+00:00",
       "seen": {},
-      "hash": null,
+      "hash": "c0abcb37787203fd4130d5df66bc7487e47441443570655a091c1f4a23e431c1",
       "unavailable": true
     },
     "booking-join": {
       "name": "Booking - pagina oficial para parceiros",
       "url": "https://join.booking.com/",
       "status": 200,
-      "hash": "c12b223b168c6998f58a449dd7dfbf1e8249a4e37f2c48b0bcbbc85f1477e988",
+      "checked_at": "2026-12-04T08:44:13+00:00",
+      "hash": "e822bcad622223087f8e74b3b569b4ab86c4b1c785c51ef1eb4eec6dd9f2ecb4",
       "seen": {}
+    },
+    "booking-news": {
+      "name": "Booking Newsroom (oficial)",
+      "url": "https://news.booking.com/",
+      "status": 200,
+      "checked_at": "2026-12-04T08:44:13+00:00",
+      "seen": {
+        "https://news.booking.com/bookingcoms-how-india-travels-2026-explores-the-rise-of-alternative-accommodations": "Booking.com’s ‘How India Travels 2026’ Explores the Rise of Alternative Accommodations October 26 , 2026 | 12:12 PM Europe/Amsterdam The report provides an in-depth look at changing traveller preferences, the rise of new destinations, and the role of professional hosts in the …",
+        "https://news.booking.com/how-will-group-budgets-personalized-wellness--recovery-maxxing-shape-2027-guest-experiences": "How will Group Budgets, Personalized Wellness & ‘Recovery-Maxxing’ shape 2027 Guest Experiences? October 21 , 2026 | 10:19 AM Europe/Amsterdam Booking.com’s 11th annual Travel Predictions point to a more intentional traveler in 2027 – one seeking local expertise, personalized wellbeing, …",
+        "https://news.booking.com/bookingcom-2027-travel-predictions-reveal-the-ultimate-travel-flex": "Booking.com’s 2027 Travel Predictions Reveal the Ultimate Travel Flex: Going Off-Script October 14 , 2026 | 10:01 AM Europe/Amsterdam Booking.com’s 11th annual Travel Predictions reveal travel going off-script: led by mood, shaped by budget, and defined by surprise. Based on …",
+        "https://news.booking.com/bookingcom-uncovers-trending-destinations-for-2027": "Booking.com Uncovers Trending Destinations for 2027 October 14 , 2026 | 10:01 AM Europe/Amsterdam Booking.com’s Travel Predictions 2027 highlights the destinations travelers are most likely to head to next year. The insights spotlight surprising places, local experiences and standout stays across the globe. Read more",
+        "https://news.booking.com/worth-every-dollar-bookingcom-reveals-travelers-prioritize-trips-ahead-of-other-day-to-day-expenses": "Worth Every Dollar: Booking.com Reveals Travelers Prioritize Trips Ahead of Other Day-to-Day Expenses August 27 , 2026 | 18:50 PM Europe/Amsterdam Today Booking.com released new research showing that Americans who regularly travel see it as an investment in their quality of …",
+        "https://news.booking.com/travel-together-stay-together-bookingcom-invites-travelers-to-test-compatibility-through-curated-trips---turbulence-tests---at-partner-hotels-across-the-us": "Travel Together, Stay Together? Booking.com Invites Travelers to Test Compatibility Through Curated Trips - \"Turbulence Tests” - at Partner Hotels Across the U.S. September 11 , 2026 | 14:00 PM Europe/Amsterdam Fall is almost here, but before you call it quits on your summer fling, Booking.com has one more trip in mind: a …",
+        "https://news.booking.com/bookingcom-travel-happiness-index-apac-travellers-remain-resilient-intentional-and-joy-led-amid-uncertainty": "Booking.com Travel Happiness Index: APAC travellers remain resilient, intentional and joy-led amid uncertainty July 29 , 2026 | 09:00 AM Europe/Amsterdam Inaugural research across 10 APAC markets shows travel remains a powerful source of joy, reset and connection - even as travellers adapt to …",
+        "https://news.booking.com/bookingcom-renews-partnership-with-uefa-national-team-competitions": "Booking.com renews partnership with UEFA national team competitions September 14 , 2026 | 14:00 PM Europe/Amsterdam The world's leading online travel booking platform will continue as the official accommodation and attractions partner, helping fans plan and …",
+        "https://news.booking.com/air-india-and-bookingcom-partner-to-offer-integrated-booking-experiences-and-exclusive-rewards-to-travellers": "Air India and Booking.com Partner to Offer Integrated Booking Experiences and Exclusive Rewards to Travellers June 22 , 2026 | 13:21 PM Europe/Amsterdam Air India, India’s leading global airline, and Booking.com, one of the world’s leading digital travel platforms, today …",
+        "https://news.booking.com/bookingcom-is-making-car-rentals-easier-with-app-in-chatgpt": "Booking.com Is Making Car Rentals Easier with App in ChatGPT May 20 , 2026 | 10:00 AM Europe/Amsterdam Today, Booking.com has unveiled a range of new AI-driven innovations bringing customers a faster, more seamless car rental …",
+        "https://news.booking.com/amsterdam-court-upholds-key-elements-of-bookingcoms-position-in-german-price-parity-case": "Amsterdam Court Upholds Key Elements of Booking.com’s Position in German Price Parity Case March 04 , 2026 | 14:07 PM Europe/Amsterdam Today the Amsterdam District Court upheld key elements of Booking.com’s position, concerning the company’s past use of price parity clauses …",
+        "https://news.booking.com/the-great-hot-tub-hunt-bookingcom-reveals-travelers-most-wanted-amenity": "The Great Hot Tub Hunt: Booking.com Reveals Travelers’ Most-Wanted Amenity November 04 , 2026 | 14:16 PM Europe/Amsterdam Hot tubs have become the most-searched amenity on Booking.com’s Smart Filter feature globally, with searches up 18%* year-on-year. To inspire travelers and make it even easier to find their perfect stay, Booking.com is spotlighting five … Read more",
+        "https://news.booking.com/remarkable-hidden-unesco-sites-just-waiting-to-be-explored": "Remarkable UNESCO Sites Just Waiting to be Explored October 30 , 2026 | 09:29 AM Europe/Amsterdam Booking.com has curated a list of lesser-known UNESCO World Heritage Sites for travellers looking to explore cultural and natural landmarks beyond the crowds. Discover destinations in Albania, Laos, the United States, Uruguay and South Korea, … Read more",
+        "https://news.booking.com/dark-sky-destinations-for-a-halloween-escape": "Dark Sky Destinations for a Halloween Escape October 02 , 2026 | 14:42 PM Europe/Amsterdam Booking.com highlights five dark sky destinations for travelers looking for a memorable Halloween escape under the stars. From New Zealand to Utah, uncover where to go, what to do and where to stay for an atmospheric night-sky trip. Read more",
+        "https://news.booking.com/travel-enabled-by-bookingcom-supported-au47-billion-in-economic-activity-across-australia-in-2025": "Travel Enabled by Booking.com Supported AU$47 Billion in Economic Activity Across Australia in 2025",
+        "https://news.booking.com/no-place-like-someone-elses-home-for-christmas": "Booking.com Research Reveals There's No Place Like (Someone Else's) Home for Christmas",
+        "https://news.booking.com/booking-holdings-to-appeal-etraveli-ruling-calling-for-greater-clarity-in-european-merger-policy": "Booking Holdings to appeal Etraveli ruling, calling for greater clarity in European merger policy November 18 , 2026 | 15:00 PM Europe/Amsterdam Booking Holdings intends to appeal the General Court’s judgment upholding the Commission’s decision to prohibit the proposed Etraveli acquisition, …",
+        "https://news.booking.com/remote-by-design-discovered-by-the-world-the-story-of-48-nord": "Remote by Design, Discovered by the World: The Story of 48° Nord",
+        "https://news.booking.com/understanding-todays-cybersecurity-threat-landscape": "Understanding today’s cybersecurity threat landscape",
+        "https://news.booking.com/check-in-to-the-extraordinary-bookingcoms-most-incredible-stays-revealed": "Check In to the Extraordinary: Booking.com’s Incredible Stays Revealed"
+      },
+      "hash": "f9df59aa5561a826d0d8104ab060a8ca393ca3f129287069f5f9be9dd4aacad9"
     }
   },
   "articles": [
@@ -146,6 +186,90 @@
       "title": "Novidades Airbnb: Airbnb Q3 2026 Financial Results",
       "file": "novidades-20261105-212816-airbnb-news.html",
       "source": "https://news.airbnb.com/"
+    },
+    {
+      "date": "2026-11-10 11:11 UTC",
+      "platform": "Airbnb",
+      "title": "Novidades Airbnb: Co-Founder and CEO Brian Chesky donates historic $100M gift to SF Parks",
+      "file": "novidades-20261110-111146-airbnb-news.html",
+      "source": "https://news.airbnb.com/"
+    },
+    {
+      "date": "2026-11-10 21:17 UTC",
+      "platform": "Airbnb",
+      "title": "Novidades Airbnb: Gen Z Travelers Drive Nearly Half Of Searches For Miami During Art Basel Miami Beach",
+      "file": "novidades-20261110-211738-airbnb-news.html",
+      "source": "https://news.airbnb.com/"
+    },
+    {
+      "date": "2026-11-12 11:08 UTC",
+      "platform": "Booking.com",
+      "title": "Link detectado Booking.com: Travel Enabled by Booking.com Supported AU$47 Billion in Economic Activity Across Australia in 2025",
+      "file": "novidades-20261112-110818-booking-news.html",
+      "source": "https://news.booking.com/"
+    },
+    {
+      "date": "2026-11-12 21:50 UTC",
+      "platform": "Airbnb",
+      "title": "Link detectado Airbnb: 2026 Winter Travel Trends Revealed",
+      "file": "novidades-20261112-215045-airbnb-news.html",
+      "source": "https://news.airbnb.com/"
+    },
+    {
+      "date": "2026-11-17 11:51 UTC",
+      "platform": "Airbnb",
+      "title": "Link detectado Airbnb: Applications open for $1M Airbnb Housing Innovation Prize to help scale breakthroughs in homebuilding and housing development",
+      "file": "novidades-20261117-115101-airbnb-news.html",
+      "source": "https://news.airbnb.com/"
+    },
+    {
+      "date": "2026-11-17 22:52 UTC",
+      "platform": "Airbnb",
+      "title": "Link detectado Airbnb: From Nochebuena to Día de Reyes: Airbnb celebrates US Latino traditions",
+      "file": "novidades-20261117-225229-airbnb-news.html",
+      "source": "https://news.airbnb.com/"
+    },
+    {
+      "date": "2026-11-18 11:41 UTC",
+      "platform": "Booking.com",
+      "title": "Link detectado Booking.com: Booking.com Research Reveals There's No Place Like (Someone Else's) Home for Christmas",
+      "file": "novidades-20261118-114109-booking-news.html",
+      "source": "https://news.booking.com/"
+    },
+    {
+      "date": "2026-11-18 22:36 UTC",
+      "platform": "Booking.com",
+      "title": "Link detectado Booking.com: Booking Holdings to appeal Etraveli ruling, calling for greater clarity in European merger policy November 18 , 2026 | 15:00 PM Europe/Amsterdam Booking Holdings intends to appeal the General Court’s judgment upholding the Commission’s decision to prohibit the proposed Etraveli acquisition, …",
+      "file": "novidades-20261118-223604-booking-news.html",
+      "source": "https://news.booking.com/"
+    },
+    {
+      "date": "2026-11-25 23:37 UTC",
+      "platform": "Booking.com",
+      "title": "Link detectado Booking.com: Remote by Design, Discovered by the World: The Story of 48° Nord November 25 , 2026 | 16:06 PM Europe/Amsterdam Emil Leroy, Managing Director of 48° Nord Landscape Hotel , a Booking.com accommodation partner in rural France, explains how …",
+      "file": "novidades-20261125-233701-booking-news.html",
+      "source": "https://news.booking.com/"
+    },
+    {
+      "date": "2026-11-30 13:39 UTC",
+      "platform": "Booking.com",
+      "title": "Link detectado Booking.com: Understanding today’s cybersecurity threat landscape",
+      "file": "novidades-20261130-133929-booking-news.html",
+      "source": "https://news.booking.com/"
+    },
+    {
+      "date": "2026-12-03 11:35 UTC",
+      "platform": "Airbnb",
+      "title": "Link detectado Airbnb: Pools, spas, and cabanas are now bookable on Airbnb with ResortPass",
+      "file": "novidades-20261203-113558-airbnb-news.html",
+      "source": "https://news.airbnb.com/"
+    },
+    {
+      "date": "2026-12-03 11:35 UTC",
+      "platform": "Booking.com",
+      "title": "Link detectado Booking.com: Check In to the Extraordinary: Booking.com’s Incredible Stays Revealed",
+      "file": "novidades-20261203-113558-booking-news.html",
+      "source": "https://news.booking.com/"
     }
   ]
 }
