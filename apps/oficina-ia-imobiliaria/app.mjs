@@ -4,6 +4,7 @@ const listing=byId('listing');
 const output=byId('output');
 const status=byId('status');
 const resultKind=byId('result-kind');
+const resultSourceLink=byId('result-source');
 let resultFile='praia-digital-texto-revisado.txt';
 let resultSource=null;
 let resultSnapshot='';
@@ -19,6 +20,12 @@ function show(value,source,kind,file){
   if(resultKind) resultKind.textContent=kind;
   resultFile=file;
   resultSource=source;
+  if(resultSourceLink){
+    const fromListing=source===listing;
+    resultSourceLink.setAttribute('href',fromListing?'#listing':'#followup');
+    resultSourceLink.textContent=fromListing?'Voltar aos campos do imóvel':'Voltar aos campos do modelo de e-mail';
+    resultSourceLink.hidden=false;
+  }
   resultSnapshot=snapshot(source);
   status.textContent='Resultado pronto para revisão. Nenhuma mensagem foi enviada.';
   output.focus();
@@ -82,6 +89,11 @@ byId('clear').addEventListener('click',()=>{
   if(resultKind) resultKind.textContent='Nenhum resultado gerado';
   resultFile='praia-digital-texto-revisado.txt';
   resultSource=null;
+  if(resultSourceLink){
+    resultSourceLink.hidden=true;
+    resultSourceLink.removeAttribute('href');
+    resultSourceLink.textContent='';
+  }
   resultSnapshot='';
   generatedText='';
   status.textContent='Campos e resultado limpos.';

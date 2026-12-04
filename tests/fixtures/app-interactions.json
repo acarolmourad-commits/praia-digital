@@ -262,7 +262,7 @@
   "apps/oficina-ia-imobiliaria/index.html": {
     "heading_id": null,
     "scripts": [
-      "<script type=\"module\" src=\"./app.mjs?v=254c552fba9a\">"
+      "<script type=\"module\" src=\"./app.mjs?v=1d40c48d3c30\">"
     ],
     "controls": [
       "<input data-oficina-control disabled name=\"tipo\" maxlength=\"500\" placeholder=\"Apartamento, casa, sala comercial…\" required>",

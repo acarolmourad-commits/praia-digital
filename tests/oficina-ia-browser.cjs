@@ -41,7 +41,7 @@ async function fixture(browser, { javaScriptEnabled = true, failModule = false, 
     }
     const contentType = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' }[path.extname(file)] || 'application/octet-stream';
     const body = legacyMarkup && file.endsWith('oficina-ia-imobiliaria/index.html')
-      ? fs.readFileSync(file, 'utf8').replace(/<span id="result-kind">.*?<\/span>/, '')
+      ? fs.readFileSync(file, 'utf8').replace(/<span id="result-kind">.*?<\/span>/, '').replace('<a id="result-source" hidden></a>', '')
       : fs.readFileSync(file);
     return route.fulfill({ contentType, body });
   });
@@ -56,6 +56,75 @@ async function assertNoNavigation(page, documents, unexpected) {
   assert.equal(page.url(), appUrl);
   assert.deepEqual(documents, [appUrl]);
   assert.deepEqual(unexpected, []);
+}
+
+async function assertGeneratedSourceReturn(browser, width) {
+  const { context, page, documents, unexpected } = await fixture(browser, { width });
+  try {
+    const source = page.locator('#result-source');
+    const output = page.locator('#output');
+    const goBackToSource = async (hash, label, firstField) => {
+      assert.equal(await source.getAttribute('href'), hash);
+      assert.equal(await source.textContent(), label);
+      await output.focus();
+      await page.keyboard.press('Tab');
+      assert(await source.evaluate(el => el === document.activeElement));
+      await Promise.all([page.waitForURL(appUrl + hash), page.keyboard.press('Enter')]);
+      const original = page.locator(hash + ':target');
+      assert(await original.evaluate(el => el === document.activeElement));
+      await page.waitForFunction(target => {
+        const rectangle = document.querySelector(target).getBoundingClientRect();
+        const sticky = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+        return rectangle.top >= Math.max(0, sticky - 1) && rectangle.top < innerHeight;
+      }, hash);
+      await page.keyboard.press('Tab');
+      assert(await original.getByLabel(firstField,{exact:true}).evaluate(el => el === document.activeElement));
+    };
+    assert(await source.isHidden());
+    assert.equal(await source.getAttribute('href'), null);
+    await page.getByLabel('Tipo do imóvel',{exact:true}).fill('Casa fictícia');
+    await page.getByLabel('Cidade',{exact:true}).fill('Bertioga');
+    await page.getByLabel('Finalidade',{exact:true}).fill('Locação');
+    await page.getByRole('button',{name:'Montar briefing e prompt',exact:true}).press('Enter');
+    const briefing = await output.inputValue() + '\nRascunho manual de comparação.';
+    await output.fill(briefing);
+    await goBackToSource('#listing','Voltar aos campos do imóvel','Tipo do imóvel');
+    assert.equal(await output.inputValue(), briefing);
+    await page.getByLabel('Cidade',{exact:true}).fill('Cidade fictícia revisada');
+    assert.equal(await output.inputValue(), briefing);
+    assert.match(await page.locator('#status').textContent(), /foram alterados/);
+    assert.equal(await source.getAttribute('href'), '#listing');
+
+    await page.getByLabel('Contexto confirmado',{exact:true}).fill('Contexto fictício de navegação.');
+    const stage = page.getByLabel('Etapa',{exact:true});
+    await stage.selectOption('interesse');
+    const email = page.getByRole('button',{name:'Preparar modelo de e-mail',exact:true});
+    page.once('dialog', dialog=>dialog.dismiss());
+    await email.press('Enter');
+    assert.equal(await source.getAttribute('href'), '#listing');
+    assert.equal(await output.inputValue(), briefing);
+    page.once('dialog', dialog=>dialog.accept());
+    await email.press('Enter');
+    const draft = await output.inputValue() + '\nNota manual de revisão.';
+    await output.fill(draft);
+    await goBackToSource('#followup','Voltar aos campos do modelo de e-mail','Empresa destinatária (opcional)');
+    assert.equal(await output.inputValue(), draft);
+    assert.equal(await stage.inputValue(), 'interesse');
+    assert.equal(await page.getByLabel('Cidade',{exact:true}).inputValue(), 'Cidade fictícia revisada');
+    const reset = page.getByRole('button',{name:'Limpar tudo',exact:true});
+    page.once('dialog', dialog=>dialog.dismiss());
+    await reset.press('Enter');
+    assert.equal(await output.inputValue(), draft);
+    assert.equal(await source.getAttribute('href'), '#followup');
+    page.once('dialog', dialog=>dialog.accept());
+    await reset.press('Enter');
+    assert(await source.isHidden());
+    assert.equal(await source.getAttribute('href'), null);
+    assert.equal(await output.inputValue(), '');
+    assert.deepEqual(documents, [appUrl]);
+    assert.deepEqual(unexpected, []);
+    console.log(`PASS: ${width}px — return by keyboard to both specific Oficina forms, draft and selection preserved, clear hides link`);
+  } finally { await context.close(); }
 }
 
 async function assertCurrentExports(browser, width) {
@@ -264,6 +333,8 @@ async function assertResultHandoff(browser, width) {
         assert(await page.locator('#startup-status').isVisible());
         assert(await page.locator('#startup-status a').isVisible());
         if (mode.javaScriptEnabled === false) assert(await page.locator('noscript').isVisible());
+        assert(await page.locator('#result-source').isHidden());
+        assert.equal(await page.locator('#result-source').getAttribute('href'), null);
         // Exercise the second defense independently, including submit() which bypasses listeners.
         await page.evaluate(() => {
           for (const control of document.querySelectorAll('[data-oficina-control]')) control.disabled = false;
@@ -335,6 +406,7 @@ async function assertResultHandoff(browser, width) {
       console.log('PASS: initialized app — briefing, literal rendering, missing fields, follow-up draft, focus and reset stay local');
     } finally { await context.close(); }
     for (const width of [320, 390, 1280]) await assertCurrentExports(browser, width);
+    for (const width of [320, 390, 1280]) await assertGeneratedSourceReturn(browser, width);
     for (const width of [320, 1280]) await assertResultHandoff(browser, width);
     const legacy = await fixture(browser, { legacyMarkup: true });
     try {
