@@ -117,9 +117,13 @@ class HomeAppRoutes(unittest.TestCase):
         links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
         visit_id = 'triagem-visita-sem-referencia'
         visit_href = f'/ia/ia-atendimento.html#{visit_id}'
+        rental_rule = '/apps/guia-de-uso.html#temporada-a-confirmar'
         self.assertEqual(links, ['/ia/ia-atendimento.html#triagem-grupo-evento',
+                                 rental_rule,
                                  '/servicos/ia-para-imobiliarias.html#teste-um-anuncio',
                                  visit_href, href])
+        self.assertEqual(home.count(f'href="{rental_rule}"'), 1)
+        self.assertIn(f'<a href="{rental_rule}">Veja o que confirmar com o condomínio antes de anunciar</a>', block)
         self.assertEqual(home.count(f'href="{visit_href}"'), 1)
         self.assertIn(f'<a href="{visit_href}">veja a triagem de visita sem referência</a>', block)
         self.assertIn('com respostas prontas, sem envio', block)
