@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ROLE = "em nome próprio pelo corretor de imóveis responsável"
+ROLE = "pela pessoa responsável pela venda, com condições a confirmar"
 DATASET = re.compile(r'const\s+\w+\s*=\s*(\[\s*\{\s*"id"[\s\S]+?\})\s*\];')
 PUBLIC_PAGES = ("index.html", "sobre.html", "contato.html", "imoveis.html", "imoveis/index.html")
 
