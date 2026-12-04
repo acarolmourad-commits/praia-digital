@@ -826,6 +826,61 @@ async function retiredListingFromHome(page, width, activeJs = true) {
   console.log(`${width}px: anúncio encerrado → guia → evidências e pauta (JS ${activeJs})`);
 }
 
+async function keyHandoffToReport(page, width, activeJs = true) {
+  const checklist = await page.context().newPage();
+  if (activeJs) await checklist.addInitScript(() => {
+    const getItem = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'pd-vistoria-v1') throw new DOMException('Checklist storage unavailable for this test', 'SecurityError');
+      return getItem.call(this, key);
+    };
+  });
+  try {
+    const source = origin + '/apps/checklist-vistoria/#entrega-das-chaves';
+    await checklist.goto(source);
+    const heading = checklist.locator('#entrega-das-chaves:target');
+    await heading.waitFor({state:'visible'});
+    const section = heading.locator('xpath=..');
+    const mark = checklist.locator('#groups').getByRole('button', {name:/Problema Vagas de garagem conforme anúncio/});
+    const status = checklist.locator('#storage-status');
+    let score;
+    if (activeJs) {
+      await status.waitFor({state:'visible'});
+      assert.match(await status.innerText(), /Modo sessão/);
+      await mark.press('Enter');
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+      score = await checklist.locator('#score').innerText();
+    } else {
+      assert.equal(await mark.count(), 0);
+    }
+    const link = section.getByRole('link', {name:'Relatório do imóvel (abre em nova aba)', exact:true});
+    const destination = '/apps/relatorio-imovel/#evidencias-da-visita';
+    assert.equal(await link.getAttribute('href'), destination);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.match(await link.getAttribute('rel'), /\bnoopener\b/);
+    assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/);
+    assert.match(await link.locator('xpath=..').innerText(), /transcreva manualmente as duas observações/);
+    await link.focus();
+    assert(await link.evaluate(el => el === document.activeElement));
+    const [report] = await Promise.all([checklist.waitForEvent('popup'), checklist.keyboard.press('Enter')]);
+    try {
+      await report.waitForURL(origin + destination);
+      const evidence = report.locator('fieldset#evidencias-da-visita:target');
+      await evidence.waitFor({state:'visible'});
+      assert(await report.evaluate(() => window.opener === null));
+      assert.equal(new URL(report.url()).search, '', 'no checklist data in the destination URL');
+      for (const field of ['#sources', '#pending', '#nextSteps']) assert.equal(await evidence.locator(field).inputValue(), '');
+      await noOverflow(report, `entrega das chaves → Relatório ${width}px`);
+    } finally { await report.close(); }
+    assert.equal(checklist.url(), source);
+    if (activeJs) {
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+      assert.equal(await checklist.locator('#score').innerText(), score);
+    }
+    await noOverflow(checklist, `Checklist após Relatório ${width}px`);
+  } finally { await checklist.close(); }
+}
+
 async function inspectionQuestionGuide(page, width, activeJs = true) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
@@ -2748,6 +2803,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await keyHandoffToReport(page, width, false);
           await visitQuestionFromHome(page, width, false);
           await retiredListingFromHome(page, width, false);
           await valueEstimatorWithoutJs(page, width);
@@ -2822,6 +2878,7 @@ async function houseListing(page,width){
         await visitQuestionFromHome(page, width);
         await revisitInspection(page, width);
         await inspectionQuestionGuide(page, width);
+        await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
         await monthlyStaysFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
