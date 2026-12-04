@@ -63,6 +63,7 @@
     .progress-label { display:flex; justify-content:space-between; gap:1rem; margin-bottom:.45rem; font-size:.92rem; font-weight:700; }
     progress { width:100%; height:.7rem; accent-color:var(--accent); }
     .toolbar-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+    #checklist-storage { flex:1 0 100%; margin:0; }
     .button-dark { color:white; background:var(--brand); }
     .button-light { color:var(--brand); background:#edf4f7; border-color:var(--line); }
     .checklist-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
@@ -132,7 +133,7 @@
   </header>
 
   <main id="main">
-    <p class="intro">Use as caixas para marcar as tarefas concluídas. O progresso fica salvo neste navegador neste dispositivo. Antes de cada nova hospedagem, você pode limpar as marcações e começar de novo. Para compartilhar ou guardar uma cópia, use a opção de imprimir e salve como PDF.</p>
+    <p class="intro">Use as caixas para marcar as tarefas concluídas. Confira o aviso de salvamento antes de sair ou atualizar a página. Antes de cada nova hospedagem, você pode limpar as marcações e começar de novo. Para compartilhar ou guardar uma cópia, use a opção de imprimir e salve como PDF.</p>
 
     <section id="listas" aria-labelledby="listas-title">
       <h2 id="listas-title">Listas de operação</h2>
@@ -145,7 +146,9 @@
           <button class="button button-dark" type="button" id="print-button">Imprimir / salvar PDF</button>
           <button class="button button-light" type="button" id="reset-button">Desmarcar tudo</button>
         </div>
+        <p class="hint" id="checklist-storage" role="status"></p>
       </div>
+      <noscript><p class="hint">Sem JavaScript, as tarefas podem ser marcadas nesta página, mas o progresso não é atualizado nem salvo pela ferramenta. Use o menu de impressão do navegador para guardar uma cópia.</p></noscript>
 
       <div class="checklist-grid">
         <section class="checklist" aria-labelledby="pre-arrival-title">
@@ -252,9 +255,9 @@
 
     <section class="section" aria-labelledby="faq-title">
       <h2 id="faq-title">Perguntas frequentes</h2>
-      <details><summary>Posso usar este checklist no celular?</summary><p>Sim. Marque as tarefas diretamente nesta página. As marcações ficam salvas no navegador e dispositivo em que você está usando a ferramenta; não são sincronizadas automaticamente entre aparelhos.</p></details>
+      <details><summary>Posso usar este checklist no celular?</summary><p>Sim. Marque as tarefas diretamente nesta página. Quando o aviso confirma o salvamento, as marcações ficam neste navegador e dispositivo. Elas não são sincronizadas entre aparelhos.</p></details>
       <details><summary>Como salvar ou compartilhar uma cópia?</summary><p>Selecione “Imprimir / salvar PDF” e escolha a opção de salvar como PDF no menu de impressão do seu dispositivo ou navegador.</p></details>
-      <details><summary>Como começo uma nova hospedagem?</summary><p>Use “Desmarcar tudo” para reiniciar as listas. Essa ação remove todas as marcações salvas nesta ferramenta neste navegador.</p></details>
+      <details><summary>Como começo uma nova hospedagem?</summary><p>Use “Desmarcar tudo” para reiniciar as listas. Se o aviso confirmar o salvamento, a cópia neste navegador também será atualizada.</p></details>
       <details><summary>O checklist serve para qualquer imóvel?</summary><p>Ele é um ponto de partida para imóveis de temporada. Ajuste as tarefas conforme o tipo de imóvel, os equipamentos disponíveis, as regras do condomínio e os serviços oferecidos aos hóspedes.</p></details>
     </section>
 
@@ -277,25 +280,45 @@
       var boxes = Array.prototype.slice.call(document.querySelectorAll('.task-list input[type="checkbox"]'));
       var progress = document.getElementById('progress');
       var progressText = document.getElementById('progress-text');
+      var storageStatus = document.getElementById('checklist-storage');
+      var canPersist = true;
       var resetButton = document.getElementById('reset-button');
       var printButton = document.getElementById('print-button');
 
+      function showStorageStatus(message) {
+        if (storageStatus.textContent !== message) storageStatus.textContent = message;
+      }
+
       function readSaved() {
         try {
-          var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
-          return Array.isArray(saved) ? saved : [];
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw === null) {
+            showStorageStatus('Nenhuma marcação anterior neste navegador. Confira o aviso depois de marcar.');
+            return [];
+          }
+          var saved = JSON.parse(raw);
+          if (!Array.isArray(saved) || saved.length > boxes.length ||
+              !saved.every(function (value) { return typeof value === 'boolean'; })) {
+            throw new Error('Formato de marcação inválido');
+          }
+          showStorageStatus('Foram carregadas as marcações anteriores deste navegador.');
+          return saved;
         } catch (error) {
+          canPersist = false;
+          showStorageStatus('Não foi possível recuperar as marcações anteriores. Para proteger a cópia anterior, as alterações só valem nesta página e não serão salvas nesta aba. Use “Imprimir / salvar PDF” para guardar uma cópia ou abra a ferramenta novamente para tentar recuperar as marcações.');
           return [];
         }
       }
 
       function save() {
+        if (!canPersist) return;
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(boxes.map(function (box) {
             return box.checked;
           })));
+          showStorageStatus('Alterações salvas neste navegador.');
         } catch (error) {
-          // A ferramenta continua utilizável se o navegador bloquear o armazenamento.
+          showStorageStatus('Não foi possível salvar as alterações. Elas ficaram só nesta página; ao sair ou atualizar, você pode perder as mudanças. Use “Imprimir / salvar PDF” para guardar uma cópia.');
         }
       }
 
