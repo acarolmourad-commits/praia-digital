@@ -53,6 +53,8 @@ const store=createStore(()=>root.localStorage),get=id=>root.document.getElementB
 function render(){
  const focusedId=root.document.activeElement?.id;
  const {state,total,status}=store.snapshot();
+ const done=Object.keys(state).length,ok=Object.values(state).filter(v=>v==='ok').length,pct=Math.round(done/total*100);
+ const remaining = total - done;
  const problemLinks = [];
  get('groups').innerHTML=GROUPS.map((g,gi)=>`<div class="card"><h2>${g.nome}</h2>${g.items.map((t,ii)=>{
   const key=gi+'_'+ii,value=state[key];
@@ -66,6 +68,11 @@ function render(){
  if (list && empty) {
   list.innerHTML = problemLinks.join('');
   empty.hidden = problemLinks.length > 0;
+  if (!empty.hidden) {
+   if (done === 0) empty.textContent = 'Nenhum item foi marcado. A conferência ainda não começou.';
+   else if (remaining > 0) empty.textContent = `Nenhum item marcado como problema. Há ${remaining} ${remaining === 1 ? 'item sem marcação' : 'itens sem marcação'}.`;
+   else empty.textContent = 'Todos os itens foram registrados e nenhum foi marcado como problema. Isso não equivale a laudo ou aprovação.';
+  }
  }
  const copy = get('visit-copy');
  if (copy) {
@@ -81,7 +88,6 @@ function render(){
    if (next !== undefined) resume.href = '#vistoria-' + next + '-ok';
    else resume.removeAttribute('href');
  }
- const done=Object.keys(state).length,ok=Object.values(state).filter(v=>v==='ok').length,pct=Math.round(done/total*100);
  get('bar').style.width=pct+'%';get('score').textContent=pct+'%';get('score').style.color='#0369a1';
  get('verdict').textContent=`${done}/${total} itens registrados: ${ok} marcados OK, ${done-ok} com problema e ${total-done} sem marcação. Não é avaliação de segurança.`;
  get('storage-status').textContent=status;

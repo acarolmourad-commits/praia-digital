@@ -7,7 +7,9 @@ const browser=await chromium.launch({headless:true});
 for(const width of [390,1280]){
 const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.hostname!=='local.test')return route.abort();let p=path.join(root,u.pathname);if(u.pathname.endsWith('/'))p=path.join(p,'index.html');if(!fs.existsSync(p)||!fs.statSync(p).isFile())return route.abort();if(p.endsWith('shared.js')||p.endsWith('related-ads.js'))return route.fulfill({body:''});await route.fulfill({path:p});});
-await page.goto('http://local.test/apps/checklist-vistoria/');
+await page.goto('http://local.test/apps/checklist-vistoria/#pendencias-da-vistoria');
+const emptyState = page.locator('#pendencias-da-vistoria:target #visit-problems-empty');
+assert.equal(await emptyState.innerText(), 'Nenhum item foi marcado. A conferência ainda não começou.');
 const handoff = page.locator('section[aria-labelledby="entrega-das-chaves"]');
 assert.equal(await handoff.locator('#entrega-das-chaves').count(), 1);
 assert.equal(await handoff.getByRole('heading', {name:'O que registrar na entrega das chaves', level:3}).count(), 1);
@@ -32,17 +34,28 @@ await resume.press('Enter');
 assert.equal(await page.evaluate(() => document.activeElement.id), 'vistoria-0_0-ok');
 assert.equal(await page.locator('#groups [aria-pressed="true"]').count(), 0);
 await page.keyboard.press('Enter');
+assert.equal(await page.locator('#visit-problems-empty').innerText(),
+  'Nenhum item marcado como problema. Há 25 itens sem marcação.');
 await page.reload();
+assert.equal(await page.locator('#visit-problems-empty').innerText(),
+  'Nenhum item marcado como problema. Há 25 itens sem marcação.');
 await resume.press('Enter');
 assert.equal(await page.evaluate(() => document.activeElement.id), 'vistoria-0_1-ok');
 await page.locator('#vistoria-0_0-ok').press('Enter');
 assert.equal(await resume.getAttribute('href'), '#vistoria-0_0-ok');
 const allMarked = Object.fromEntries(await items.evaluateAll(rows => rows.map(row =>
   [row.querySelector('span').id.slice('item-'.length), 'bad'])));
+const allOK = Object.fromEntries(Object.keys(allMarked).map(k => [k, 'ok']));
+await page.evaluate(state => localStorage.setItem('pd-vistoria-v1',JSON.stringify(state)),allOK);
+await page.reload();
+assert.equal(await page.locator('#visit-problems-empty').innerText(),
+  'Todos os itens foram registrados e nenhum foi marcado como problema. Isso não equivale a laudo ou aprovação.');
+assert.equal(await page.getByRole('button',{name:'Copiar itens a conferir'}).count(), 0);
 await page.evaluate(state => localStorage.setItem('pd-vistoria-v1',JSON.stringify(state)),allMarked);
 await page.reload();
 assert.equal(await resume.count(), 0);
 assert.match(await page.locator('#verdict').innerText(), /26 com problema e 0 sem marcação/);
+assert.equal(await page.locator('#visit-problems-empty').isVisible(), false);
 page.once('dialog', dialog=>dialog.accept());
 await page.locator('#reset').click();
 assert.equal(await resume.getAttribute('href'), '#vistoria-0_0-ok');
