@@ -1429,9 +1429,13 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   const costDestination = '/apps/custo-de-compra/#valor';
   const planning = more.getByRole('link', {name:'Some os custos de compra informados',exact:true});
   assert.equal(await planning.getAttribute('href'), costDestination);
+  const exercise = more.getByRole('link', {name:'veja o exercício para estimar a renda em outra aba sem perder o orçamento',exact:true});
+  assert.equal(await exercise.getAttribute('href'), '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento');
   await planning.focus();
   await page.keyboard.press('Tab');
-  assert(await shortcut.evaluate(el => el === document.activeElement), 'the next Tab reaches the income shortcut');
+  assert(await exercise.evaluate(el => el === document.activeElement), 'the first Tab reaches the budget exercise');
+  await page.keyboard.press('Tab');
+  assert(await shortcut.evaluate(el => el === document.activeElement), 'the second Tab reaches the income shortcut');
   const destination = '/apps/renda-para-financiar/#pd-app-title';
   assert.equal(await shortcut.getAttribute('href'), destination);
   assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
