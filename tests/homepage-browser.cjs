@@ -2141,6 +2141,27 @@ async function downPaymentWithoutJs(page) {
   assert(await page.locator('#res').isHidden());
 }
 
+async function bedsTriageFromHome(page, width) {
+  await page.goto(origin + '/');
+  const route = '/ia/ia-atendimento.html#triagem-camas-e-berco';
+  const reviewRoute = '/apps/revisor-anuncios/#conferencia-hospedagem';
+  const highlight = page.locator('.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const lodgingNote = highlight.locator('small').filter({has:page.locator('a[href="' + reviewRoute + '"]')});
+  const review = lodgingNote.getByRole('link', {name:'Confira a capacidade da acomodação no site e no canal de reservas', exact:true});
+  const demo = lodgingNote.getByRole('link', {name:'Veja um exemplo fictício sobre camas e berço', exact:true});
+  assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, route]);
+  assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+  await review.focus();
+  await page.keyboard.press('Tab');
+  assert(await demo.evaluate(el => el === document.activeElement));
+  await noOverflow(page, 'capacidade e camas na home ' + width);
+  await followTopicWithKeyboard(page, demo, route, 'home → camas e berço ' + width);
+  const example = page.locator('#triagem-camas-e-berco:target:focus');
+  await example.getByRole('heading', {name:'Camas e berço para um grupo', exact:true}).waitFor({state:'visible'});
+  assert.match(await example.innerText(), /Exemplo fictício.*O limite anunciado não informa o tipo nem a quantidade de camas.*não confirma disponibilidade, não faz reservas nem envia mensagens/s);
+  await noOverflow(page, 'demonstração de camas e berço ' + width);
+}
+
 async function visitTriageFromHome(page, width) {
   await page.goto(origin + '/');
   const demos = page.locator('#temas .hub-links');
@@ -2905,6 +2926,7 @@ async function houseListing(page,width){
         await occupancyFromHostingTopic(page, width, false);
         await monthlyStaysFromHome(page, width, false);
         await visitTriageFromHome(page, width);
+        await bedsTriageFromHome(page, width);
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
           await separateServicesAnchorFromRevisor(page, width, false);
@@ -2994,6 +3016,7 @@ async function houseListing(page,width){
         await hostSafetyFromHome(page, width);
         await monthlyStaysFromHome(page, width);
         await visitTriageFromHome(page, width);
+        await bedsTriageFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
         await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
