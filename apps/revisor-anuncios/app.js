@@ -64,7 +64,7 @@
   }
 
   function invalidate(event) {
-    copyRequest++; $('copy').disabled = false;
+    copyRequest++; $('copy').removeAttribute('aria-disabled');
     const referenceChanged = FIELDS.some(field => event?.target?.id === `ref-${field.key}`);
     if (referenceChanged) {
       $('confirmed').checked = false;
@@ -189,9 +189,11 @@
     }
   });
   $('copy').addEventListener('click', async () => {
-    if (!currentText || $('copy').disabled) return;
+    const button = $('copy');
+    if (!currentText || button.disabled || button.getAttribute('aria-disabled') === 'true') return;
     const text = currentText, request = ++copyRequest;
-    $('copy').disabled = true; $('copy-status').textContent = 'Copiando relatório…';
+    const startingFocus = document.activeElement;
+    button.setAttribute('aria-disabled', 'true'); $('copy-status').textContent = 'Copiando relatório…';
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
       await navigator.clipboard.writeText(text);
@@ -199,10 +201,14 @@
       $('copy-status').textContent = 'Relatório copiado.';
     } catch {
       if (request !== copyRequest) return;
+      if (document.activeElement !== startingFocus) {
+        $('copy-status').textContent = 'Não foi possível copiar. Abra “Ver texto do relatório”, selecione o texto e copie manualmente.';
+        return;
+      }
       const box = $('report-text'); box.closest('details').open = true; box.focus(); box.select();
       $('copy-status').textContent = 'Texto selecionado. Use o comando Copiar do seu dispositivo (Ctrl+C ou ⌘C no computador).';
     } finally {
-      if (request === copyRequest) $('copy').disabled = false;
+      if (request === copyRequest) button.removeAttribute('aria-disabled');
     }
   });
 
