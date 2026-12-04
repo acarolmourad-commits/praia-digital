@@ -1,11 +1,21 @@
 const assert=require('node:assert/strict');
 const {rental,appreciation}=require('../js/imovel-cenarios.js');
-const r=rental(950000,600,30,25,1120);
+const r=rental(850000,600,30,25,1120);
 assert.equal(r.nights,109.5);assert.equal(r.gross,65700);assert.equal(r.net,35835);
-assert.equal(Number(r.yield.toFixed(4)),3.7721);
-assert.equal(rental(950000,600,0,25,1120).net,-13440);
-assert.equal(rental(950000,600,0,25,1120).payback,null);
-assert.equal(Number((950000/88).toFixed(2)),10795.45);
-for(const rate of [-3,0,3,6])assert.equal(appreciation(950000,rate,5).value,950000*(1+rate/100)**5);
-for(const invalid of [NaN,Infinity,-1,101])assert.throws(()=>rental(950000,600,invalid,25,1120),RangeError);
+assert.equal(Number(r.yield.toFixed(4)),4.2159);
+assert.equal(rental(850000,600,0,25,1120).net,-13440);
+assert.equal(rental(850000,600,0,25,1120).payback,null);
+assert.equal(Number((850000/88).toFixed(2)),9659.09);
+for(const rate of [-3,0,3,6])assert.equal(appreciation(850000,rate,5).value,850000*(1+rate/100)**5);
+for(const invalid of [NaN,Infinity,-1,101])assert.throws(()=>rental(850000,600,invalid,25,1120),RangeError);
 console.log('Indaiá scenario, loss, validation and price calculations passed.');
+
+const fs=require('node:fs'),path=require('node:path');
+const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../js/main.js'),'utf8').match(/const properties = (\[[\s\S]*?\]);/)[1]);
+const search=require('../js/property-search.js');
+const card=catalog.find(property=>property.slug==='apartamento-indaia-88m2');
+assert.equal(search.money(card.price),850000);
+assert(card.tags.includes('Preço à vista'));
+const params=preco_max=>search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',preco_max}));
+assert(search.matches(card,params('850000')));
+assert(!search.matches(card,params('849999')));

@@ -13,9 +13,11 @@ HTML = (ROOT / PATH).read_text(encoding="utf-8")
 class MarketAnalysisEvidenceTests(unittest.TestCase):
     def test_case_discloses_limits_and_cites_evidence(self):
         self.assertNotRegex(HTML, r"9 imóveis em 30 dias|tempo de venda em 18%")
+        self.assertIn("Este exercício usa fichas fictícias", HTML)
+        self.assertNotIn("github.com/acarolmourad-commits", HTML)
         case = HTML.split("<h2>Caso técnico:", 1)[1].split("<h2>", 1)[0]
         for value in (
-            "/pull/191",
+            "/apps/oficina-ia-imobiliaria/",
             "impede copiar ou baixar um resultado antigo",
             "não mede ganhos de captação ou prazo de venda",
             'href="/cases.html#evolucao-aplicativos"',

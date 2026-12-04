@@ -108,6 +108,53 @@ class InspectorTests(unittest.TestCase):
         self.assertEqual(list(urls), ['https://example.org/a'])
         self.assertEqual(errors, [])
 
+    def test_telemetry_preserves_legacy_and_separates_nominal_source_classes(self):
+        self.write('sitemap.xml', '''
+            <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+              <url><loc>https://praia.digital/guia/</loc></url>
+              <url><loc>https://example.invalid/backup/a.html</loc></url>
+            </urlset>''')
+        self.write('guia/index.html', '''
+            <base href="/tools/">
+            <a href="item.html?ref=fixture">a</a>
+            <a href="./item.html#top">b</a>
+            <a href="item.html?ref=fixture">a repetido</a>''')
+        self.write('backup/a.html', '<a href="/tools/item.html">historico</a>')
+        self.write('docs/a.html', '<a href="/tools/item.html/">barra distinta</a>')
+        self.write('outra.html', '<a href="/tools/item.html">outra</a>')
+        telemetry = {}
+        result = inspector.scan(self.root, telemetry=telemetry)
+        self.assertEqual(result, inspector.scan(self.root))
+        self.assertEqual(len(result), 6)
+        self.assertEqual(telemetry, {
+            'scope': 'checkout_static', 'sitemap_status': 'read',
+            'deployed_artifact': 'not_compared', 'internal_http': 'not_run',
+            'counts': {'literal_rows': 5, 'normalized_pairs': 4,
+                       'unique_sources': 4, 'unique_targets': 2},
+            'by_source_class': {
+                'listed_in_sitemap': {'literal_rows': 2, 'normalized_pairs': 1,
+                                      'unique_sources': 1, 'unique_targets': 1},
+                'backup_named': {'literal_rows': 1, 'normalized_pairs': 1,
+                                 'unique_sources': 1, 'unique_targets': 1},
+                'docs_named': {'literal_rows': 1, 'normalized_pairs': 1,
+                               'unique_sources': 1, 'unique_targets': 1},
+                'other': {'literal_rows': 1, 'normalized_pairs': 1,
+                          'unique_sources': 1, 'unique_targets': 1},
+            },
+        })
+        self.assertNotIn('item.html', json.dumps(telemetry))
+
+    def test_unavailable_sitemap_does_not_claim_membership(self):
+        self.write('index.html', '<a href="/missing.html">x</a>')
+        value = {}
+        inspector.scan(self.root, telemetry=value)
+        self.assertEqual(value['sitemap_status'], 'unavailable')
+        self.assertEqual(value['by_source_class']['listed_in_sitemap']['literal_rows'], 0)
+        self.assertEqual(value['by_source_class']['other']['literal_rows'], 1)
+        self.write('sitemap.xml', '<sitemapindex/>')
+        inspector.scan(self.root, telemetry=value)
+        self.assertEqual(value['sitemap_status'], 'unsupported_format')
+
     def test_sample_is_unique_bounded_and_rotates_over_all_candidates(self):
         urls = [f'https://example.org/{i:03}' for i in range(165)]
         batches = [inspector.weekly_sample(urls + urls, MONDAY + datetime.timedelta(weeks=i))
@@ -192,14 +239,25 @@ class InspectorTests(unittest.TestCase):
         self.assertEqual(report['selected_without_response'], report['selected'])
         self.assertEqual(report['selected'] + report['pending'], 85)
 
+    def test_artifact_keeps_full_list_of_missing_internal_references(self):
+        links = [f'/missing-{i}' for i in range(inspector.DETAIL_LIMIT + 1)]
+        self.write('index.html', ''.join(f'<a href="{link}">page</a>' for link in links))
+        with redirect_stdout(io.StringIO()):
+            inspector.main(['--root', str(self.root), '--no-publish'])
+        report = json.loads((self.root / 'site_inspection_report.json').read_text())
+        self.assertCountEqual([r['link'] for r in report['broken_links']], links)
+        self.assertEqual(report['totals']['broken'], len(report['broken_links']))
+
     def test_main_writes_report_without_publishing_and_marks_empty_coverage_failed(self):
         self.write('index.html', '<a href="/missing">x</a><a href="https://example.org/a">external</a>')
-        with patch.object(inspector, 'publish_issue') as publish, patch.dict(os.environ, {}, clear=True), redirect_stdout(io.StringIO()):
+        with patch.object(inspector, 'publish_issue') as publish, patch.dict(os.environ, {}, clear=True), redirect_stdout(io.StringIO()) as buf:
             self.assertEqual(inspector.main(['--root', str(self.root), '--no-publish']), 0)
             publish.assert_not_called()
         report = json.loads((self.root / 'site_inspection_report.json').read_text())
         self.assertTrue(report['coverage_ok'])
         self.assertEqual(report['totals']['broken'], 1)
+        self.assertEqual(report['internal_link_telemetry']['counts']['normalized_pairs'], 1)
+        self.assertIn('pacote nao comparado e HTTP interno nao executado', buf.getvalue())
         self.assertEqual(report['external']['status'], 'not_run')
         self.assertEqual(report['external_links'], ['https://example.org/a'])
         self.assertFalse(report['coverage']['external_http_checked'])
