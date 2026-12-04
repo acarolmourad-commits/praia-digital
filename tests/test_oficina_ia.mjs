@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import {assess,briefing,fields,followup} from '../apps/oficina-ia-imobiliaria/core.mjs';
 test('missing data remains missing rather than invented',()=>{const d={tipo:'Apartamento',cidade:'Bertioga',finalidade:'Venda'};const a=assess(d);assert.equal(a.filled,3);assert.equal(a.missing.length,9);const b=briefing(d);assert.match(b,/Preço e periodicidade: NÃO INFORMADO/);assert.match(b,/Disponibilidade e data da conferência: NÃO INFORMADO/);assert.doesNotMatch(b,/R\$|vista para o mar/i);});
 test('zero bedrooms is retained and empty whitespace excluded',()=>{assert.equal(assess({quartos:0,custos:'  '}).filled,1);assert.match(briefing({tipo:'Studio',cidade:'Santos',finalidade:'Locação',quartos:0}),/Dormitórios: 0/);});
@@ -31,4 +33,50 @@ test('area supplied without a clear type still needs human confirmation', () => 
   }
   assert.deepEqual(assess({...base, area:' '}).missing, ['Área e tipo de área']);
   assert.deepEqual(assess({...base, area:' '}).confirm, []);
+});
+
+test('generated result points to its own form without changing the draft',()=>{
+  const moduleSource=fs.readFileSync(new URL('../apps/oficina-ia-imobiliaria/app.mjs',import.meta.url),'utf8').replace(/^import [^\n]+\n/,'');
+  function element(id){
+    return {id,events:{},attrs:{},hidden:id==='result-source',textContent:'',value:'',values:{},
+      addEventListener(name,handler){this.events[name]=handler;},
+      setAttribute(name,value){this.attrs[name]=value;},
+      removeAttribute(name){delete this.attrs[name];},
+      querySelector(){return {focus(){},selectedOptions:[{textContent:'Interesse recebido'}]};},
+      focus(){this.focused=true;},reset(){this.values={};}
+    };
+  }
+  const ids=['listing','followup','output','status','result-kind','result-source','diagnose','copy','download','clear','startup-status'];
+  const nodes=Object.fromEntries(ids.map(id=>[id,element(id)]));
+  const target=nodes['result-source'];
+  const formData=class {constructor(form){this.values=Object.entries(form.values);} [Symbol.iterator](){return this.values[Symbol.iterator]();}};
+  let approve=false;
+  vm.runInNewContext(moduleSource,{assess,briefing,followup,FormData:formData,
+    document:{getElementById:id=>nodes[id],querySelectorAll:()=>[]},window:{confirm:()=>approve}});
+  assert(target.hidden);assert.equal(target.attrs.href,undefined);
+  nodes.listing.values={tipo:'Apartamento fictício',cidade:'Bertioga',finalidade:'Locação'};
+  nodes.listing.events.submit({preventDefault(){}});
+  assert.equal(target.attrs.href,'#listing','listing result must point back to its own form');
+  assert.equal(target.textContent,'Voltar aos campos do imóvel');
+  assert.equal(target.hidden,false);
+  assert.equal(target.events.click,undefined,'the return remains native navigation');
+  nodes.output.value+='\nRevisão manual fictícia.';
+  const original=nodes.output.value;
+  nodes.listing.values.cidade='Cidade fictícia revisada';
+  nodes.listing.events.input();
+  assert.equal(target.attrs.href,'#listing');
+  assert.equal(nodes.output.value,original);
+  nodes.followup.values={contexto:'Contexto fictício confirmado.',etapa:'interesse'};
+  const generateEmail=()=>nodes.followup.events.submit({target:nodes.followup,preventDefault(){}});
+  generateEmail();
+  assert.equal(target.attrs.href,'#listing');
+  assert.equal(nodes.output.value,original);
+  approve=true;generateEmail();
+  assert.equal(target.attrs.href,'#followup');
+  assert.equal(target.textContent,'Voltar aos campos do modelo de e-mail');
+  assert.equal(nodes.output.focused,true);
+  nodes.clear.events.click();
+  assert(target.hidden);
+  assert.equal(target.attrs.href,undefined);
+  assert.equal(nodes.output.value,'');
 });
