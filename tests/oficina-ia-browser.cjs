@@ -96,7 +96,8 @@ async function assertGeneratedSourceReturn(browser, width) {
     assert.equal(await source.getAttribute('href'), '#listing');
 
     await page.getByLabel('Contexto confirmado',{exact:true}).fill('Contexto fictício de navegação.');
-    const stage = page.getByLabel('Etapa',{exact:true});
+    const stage = page.locator('#followup select[name="etapa"]');
+    assert.equal(await stage.count(), 1);
     await stage.selectOption('interesse');
     const email = page.getByRole('button',{name:'Preparar modelo de e-mail',exact:true});
     page.once('dialog', dialog=>dialog.dismiss());
