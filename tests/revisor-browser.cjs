@@ -159,6 +159,36 @@ for(const width of [390,1280]){
   assert.equal(await pendingBox.inputValue(),pendingText);
   assert.equal(await checks.first().isChecked(),true);
  } finally { await reportPage.close(); }
+ const agendaPath = '/apps/relatorio-imovel/#pauta-de-retorno';
+ const agendaLink = accommodation.getByRole('link',{name:'Conferir a pauta de retorno no Relatório do imóvel (abre em nova aba)',exact:true});
+ assert.equal(await accommodation.locator('a[href="'+agendaPath+'"]').count(),1);
+ assert.equal(await agendaLink.getAttribute('href'),agendaPath);
+ assert.equal(await agendaLink.getAttribute('target'),'_blank');
+ assert.equal(await agendaLink.getAttribute('rel'),'noopener noreferrer');
+ const sourceFields = accommodation.locator('input, textarea');
+ const readSource = ()=>sourceFields.evaluateAll(nodes=>nodes.map(input=>[input.value,input.checked]));
+ const sourceSnapshot = await readSource();
+ const [agendaPage] = await Promise.all([page.waitForEvent('popup'),agendaLink.press('Enter')]);
+ try {
+  await agendaPage.waitForURL(new URL(agendaPath,sourceUrl).href);
+  const agendaPanel = agendaPage.locator('#pauta-de-retorno:target');
+  const agendaText = agendaPanel.locator('#agenda-text');
+  const agendaSummary = agendaPanel.locator('summary');
+  await agendaText.waitFor({state:'visible'});
+  assert.equal(await agendaPanel.evaluate(el=>el.open),true);
+  assert.equal(await agendaSummary.innerText(),'Pauta de retorno para copiar');
+  assert.equal(await agendaText.inputValue(),'');
+  assert.equal(await agendaPage.locator('#pending').inputValue(),'');
+  assert.equal(await agendaPanel.locator('#copy-agenda').isDisabled(),true);
+  assert.equal(await agendaPage.evaluate(()=>window.opener===null),true);
+  assert.equal(page.url(),sourceUrl);
+  assert.deepEqual(await readSource(),sourceSnapshot);
+  assert.equal(await pendingBox.inputValue(),pendingText);
+  assert.equal(await page.locator('#accommodation-text').inputValue(),summary);
+ } finally { await agendaPage.close(); }
+ assert.equal(page.url(),sourceUrl);
+ assert.deepEqual(await readSource(),sourceSnapshot);
+ console.log('Revisor agenda handoff passed at '+width+'px: keyboard, protected tab, blank destination and unchanged source');
  const accommodationStatus = page.locator('#accommodation-status');
  for (const [id,manual] of [
   ['accommodation-copy','Não foi possível copiar. Selecione o texto do resumo para copiá-lo manualmente.'],
