@@ -782,6 +782,43 @@ try{for(const width of [360,768,1280]){
       assert.ok(await page.getByLabel('Custos operacionais anuais (R$)',{exact:true}).isVisible());
       assert.ok(await page.getByLabel('Diária média — ADR (R$)',{exact:true}).isVisible());
       assert.match(await page.locator('#adr-help').innerText(), /sem somar uma taxa de limpeza cobrada à parte/);
+      await page.locator('#roi-form button[type="submit"]:enabled').waitFor();
+      // A real numeric edit is committed on blur when Enter moves focus.
+      const adr=page.locator('#adr'), principal=page.locator('#valor'), r=page.locator('#result');
+      await adr.evaluate(el=>{
+        el.dataset.commits='0';
+        el.addEventListener('change',()=>{el.dataset.commits=String(Number(el.dataset.commits)+1);});
+      });
+      const editAdr=async(number,expected)=>{
+        await adr.focus();
+        await adr.press('End');await adr.press('Backspace');await adr.pressSequentially(number);
+        assert.equal(await adr.inputValue(),expected);
+      };
+      await editAdr('5','755');
+      const countBefore=await adr.getAttribute('data-commits');
+      await adr.press('Enter');
+      assert.equal(Number(await adr.getAttribute('data-commits')),Number(countBefore)+1);
+      assert.ok(await r.isVisible());
+      assert.equal(await page.locator('#roi-result-title:focus').count(),1);
+      assert.match(await page.locator('#rLiq').innerText(),/19\.190,66/);
+      assert.match(await page.locator('#roi-status').innerText(),/Cálculo concluído/);
+      await principal.fill('');
+      await editAdr('6','756');
+      const countBeforeError=await adr.getAttribute('data-commits');
+      await adr.press('Enter');
+      assert.equal(Number(await adr.getAttribute('data-commits')),Number(countBeforeError)+1);
+      assert.ok(await r.isHidden());
+      assert.equal(await page.locator('#valor:focus[aria-invalid="true"]').count(),1);
+      assert.notEqual(await page.locator('#valor-error').textContent(),'');
+      assert.match(await page.locator('#roi-status').innerText(),/Revise os campos/);
+      await principal.fill('595000');
+      await page.getByRole('button',{name:'Calcular rentabilidade',exact:true}).click();
+      assert.match(await page.locator('#rLiq').innerText(),/19\.269,67/);
+      await page.locator('#cidade').selectOption('Bertioga');
+      assert.ok(await r.isHidden());
+      assert.match(await page.locator('#roi-status').innerText(),/Premissas alteradas/);
+      assert.equal(await adr.inputValue(),'756');
+      console.log(`ROI Enter preserves rendered result and first invalid message across blur at ${width}px`);
     }
   }
   await context.close();
@@ -832,6 +869,12 @@ try{for(const width of [360,768,1280]){
   await plain.waitForURL(origin+'/apps/#grupo-comparar');
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
   await assertSeasonRoute(plain);
+  await plain.goto(origin+roiPath);
+  assert.ok(await plain.getByRole('button',{name:'Calcular rentabilidade',exact:true}).isDisabled());
+  const roiNoScript=plain.locator('main noscript p');
+  assert.ok(await roiNoScript.isVisible());
+  assert.match(await roiNoScript.innerText(),/Ative o JavaScript para calcular/);
+  assert.ok(await plain.locator('#result').isHidden());
   await noJs.close();
   console.log(`Catalog, 16 return journeys and seasonal paths passed at ${width}px`);
 }assert.deepEqual(problems,[],'All app pages must fit the viewport');}
