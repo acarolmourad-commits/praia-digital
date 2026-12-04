@@ -121,6 +121,48 @@ for(const [label,href,heading] of safetyGuides){
  assert.deepEqual(await checks.evaluateAll(nodes=>nodes.map(node=>node.checked)),legacyTaskStates);
  assert.equal(await turnover.evaluate(()=>localStorage.getItem('praiaDigitalChecklistAnfitriaoV2')),savedChecklist);
 }
+// Open the fictitious late check-out case without losing the entered timetable.
+const lateCheckoutCase = '/cases/rede-aplicativos-praia-digital.html#troca-e-mensagem-de-chegada';
+const lateCheckoutLink = turnover.locator('#intervalo-entre-reservas').getByRole('link',{name:'Veja um exercício fictício de saída tardia (abre em nova aba)',exact:true});
+assert.equal(await turnover.locator('a[href="'+lateCheckoutCase+'"]').count(),1);
+assert.equal(await lateCheckoutLink.getAttribute('href'),lateCheckoutCase);
+assert.equal(await lateCheckoutLink.getAttribute('target'),'_blank');
+assert.equal(await lateCheckoutLink.getAttribute('rel'),'noopener noreferrer');
+await example.press('Enter');
+const checkout = turnover.getByLabel('Horário de check-out',{exact:true});
+await checkout.fill('13:00');
+await calculator.press('Enter');
+assert.match(await answer.innerText(), /Faltam 1 h/);
+const entered = await turnover.locator('#turnover-form input').evaluateAll(inputs=>inputs.map(input=>input.value));
+const [lateCasePopup] = await Promise.all([turnover.waitForEvent('popup'),lateCheckoutLink.press('Enter')]);
+await lateCasePopup.waitForURL('https://praia.digital'+lateCheckoutCase);
+const lateTitle = lateCasePopup.locator('#troca-e-mensagem-de-chegada:target');
+await lateTitle.waitFor({state:'visible'});
+assert.equal(await lateTitle.innerText(),'Da troca no mesmo dia à mensagem de chegada');
+assert.equal(await lateTitle.getAttribute('tabindex'),'-1');
+const lateVisible = async () => lateTitle.evaluate(title => {
+  const rect = title.getBoundingClientRect();
+  const header = document.querySelector('.pd-site-header');
+  return header !== null && document.activeElement === title &&
+     rect.top >= header.getBoundingClientRect().bottom - 1 &&
+     rect.bottom <= innerHeight &&
+     Number.parseFloat(getComputedStyle(title).scrollMarginTop) >= 7 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+});
+const lateDeadline = Date.now() + 3000;
+let positioned = await lateVisible();
+while (!positioned && Date.now() < lateDeadline) {
+  await new Promise(resolve=>setTimeout(resolve,50));
+  positioned = await lateVisible();
+}
+assert.ok(positioned, 'Late checkout heading should receive focus and stay below the header at '+width+'px');
+const lateDetail = lateTitle.locator('xpath=following-sibling::p[3]');
+assert.match(await lateDetail.innerText(), /exemplo fictício.*às 13h.*às 15h.*faltam 60 minutos/s);
+assert.deepEqual(await turnover.locator('#turnover-form input').evaluateAll(inputs=>inputs.map(input=>input.value)),entered);
+assert.match(await answer.innerText(), /Faltam 1 h/);
+assert.deepEqual(await checks.evaluateAll(nodes=>nodes.map(node=>node.checked)),legacyTaskStates);
+assert.equal(await turnover.evaluate(()=>localStorage.getItem('praiaDigitalChecklistAnfitriaoV2')),savedChecklist);
+console.log('Late checkout exercise passed at '+width+'px: keyboard, anchor, protected tab, preserved timetable and checklist');
+await lateCasePopup.close();
 assert(await turnover.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Host checklist horizontal overflow');
 const restrictedChecklist = await context.newPage();
 await restrictedChecklist.addInitScript(() => {
