@@ -104,7 +104,7 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   await routes.locator('summary').press('Enter');
   const purchase = routes.locator('ul[aria-labelledby="home-paths-compra"]');
   const costs = purchase.getByRole('link', {name:'Some os custos de compra informados',exact:true});
-  assert.match(await costs.locator('xpath=..').innerText(), /estimar a renda em outra aba, sem perder o orçamento preenchido/);
+  assert.match(await costs.locator('xpath=..').innerText(), /estimar a renda em outra aba sem perder o orçamento/);
   await noOverflow(page, `home → custos e renda ${width}px`);
   await followTopicWithKeyboard(page, costs, source, `home → orçamento de compra ${width}px`);
   await page.locator('#valor:target').waitFor({state:'visible'});
@@ -155,7 +155,10 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   }
   await noOverflow(page, `custos de compra após abrir renda ${width}px`);
   const study = '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento';
-  await page.goto(origin + study);
+  await page.goto(origin + '/');
+  await routes.locator('summary').press('Enter');
+  const fromHome = purchase.getByRole('link', {name:'veja o exercício para estimar a renda em outra aba sem perder o orçamento', exact:true});
+  await followTopicWithKeyboard(page, fromHome, study, `home → exercício de custos e renda ${width}px`);
   const exerciseTitle = page.locator('#custos-renda-sem-perder-orcamento:target');
   await exerciseTitle.waitFor({state:'visible'});
   assert.match(await exerciseTitle.textContent(), /Dos custos de compra à renda sem perder o orçamento/);
@@ -1691,7 +1694,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 5, 6, 2][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 6, 6, 2][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -1704,6 +1707,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const purchaseGroup = more.getByRole('list', {name:'Orçamento e escolha do imóvel',exact:true});
   assert.deepEqual(await purchaseGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/custo-de-compra/#valor',
+    '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento',
     '/apps/renda-para-financiar/#pd-app-title',
     '/apps/calculadora-financiamento/#calculator',
     '/cases.html#caso-cidade-e-imovel-ficticio',
