@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const fs=require('fs'), path=require('path'), assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  let checks=0;
  try {
  for(const file of ['contato.html','imoveis.html']) for(const width of [390,1280]){
