@@ -5,7 +5,8 @@ const root=path.join(__dirname,'..');
 (async()=>{
 const browser=await chromium.launch({headless:true});
 for(const width of [390,1280]){
-const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const page=await browser.newPage({viewport:{width,height:900}});const errors=[];
+await page.addInitScript(()=>{window.print=()=>{document.documentElement.dataset.printedItems=String(document.querySelectorAll('#groups .item').length);};});page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.hostname!=='local.test')return route.abort();let p=path.join(root,u.pathname);if(u.pathname.endsWith('/'))p=path.join(p,'index.html');if(!fs.existsSync(p)||!fs.statSync(p).isFile())return route.abort();if(p.endsWith('shared.js')||p.endsWith('related-ads.js'))return route.fulfill({body:''});await route.fulfill({path:p});});
 await page.goto('http://local.test/apps/checklist-vistoria/#pendencias-da-vistoria');
 const emptyState = page.locator('#pendencias-da-vistoria:target #visit-problems-empty');
@@ -19,6 +20,16 @@ assert.equal(await handoff.locator('.pd-key-handoff :is(input, textarea, button)
 // Every toggle has a unique accessible name that includes its observation.
 const items=page.locator('#groups .item');
 assert.equal(await items.count(),26);
+assert.ok(await page.locator('#visit-startup').isHidden());
+assert.ok(await page.locator('#visit-print').isEnabled());
+assert.ok(await page.locator('#reset').isEnabled());
+await page.locator('#visit-next').focus();
+await page.keyboard.press('Tab');
+assert.equal(await page.locator('#visit-print:focus').count(),1);
+await page.keyboard.press('Enter');
+assert.equal(await page.locator('html').getAttribute('data-printed-items'),'26');
+await page.keyboard.press('Tab');
+assert.equal(await page.locator('#reset:focus').count(),1);
 for(const item of await items.all()){
   const label=await item.locator('span').innerText();
   for(const action of ['✓ OK','✗ Problema']){
@@ -211,5 +222,30 @@ await page.reload();await page.evaluate(()=>localStorage.clear());await page.add
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);assert(!(await page.locator('#verdict').textContent()).includes('pode avançar'));
 await checkAppLinkTargets(page, root);
 await page.close();
-}await browser.close();console.log('PASS checklist mobile/desktop, reload, corrupt/null/unknown, storage exceptions and reset cancel/confirm');
+}
+// Controls must remain unavailable both with JS off and when the checklist script fails to load.
+for(const javaScriptEnabled of [false,true]){
+ const page=await browser.newPage({viewport:{width:320,height:800},javaScriptEnabled});
+ await page.route('**/*',route=>{
+  const u=new URL(route.request().url());
+  if(u.origin!=='http://local.test'||u.pathname!=='/apps/checklist-vistoria/')return route.abort();
+  return route.fulfill({path:path.join(root,'apps/checklist-vistoria/index.html')});
+ });
+ await page.goto('http://local.test/apps/checklist-vistoria/#retomar-vistoria');
+ assert.ok(await page.locator('#visit-print').isDisabled());
+ assert.ok(await page.locator('#reset').isDisabled());
+ assert.ok(await page.locator('#visit-next').isHidden());
+ assert.ok(await page.locator('#visit-copy').isHidden());
+ assert.equal(await page.locator('#groups .item').count(),0);
+ const startup=page.locator('#visit-startup');
+ assert.ok(await startup.isVisible());
+ assert.match(await startup.innerText(),/PDF com os 26 itens.*JavaScript do checklist/);
+ const heading=page.locator('#retomar-vistoria:target');
+ await heading.focus();
+ await page.keyboard.press('Tab');
+ assert.equal(await page.locator(':focus').getAttribute('href'),'/apps/relatorio-imovel/#pending');
+ console.log('Unavailable checklist skips print/reset and keeps the next link, JS enabled='+javaScriptEnabled);
+ await page.close();
+}
+await browser.close();console.log('PASS checklist mobile/desktop, reload, corrupt/null/unknown, storage exceptions and reset cancel/confirm');
 })().catch(e=>{console.error(e);process.exit(1)});

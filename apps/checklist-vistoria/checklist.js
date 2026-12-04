@@ -129,4 +129,11 @@ get('visit-copy')?.addEventListener('click', async event => {
 root.mark=(key,value)=>{store.mark(key,value);render();};
 root.resetAll=()=>{if(root.confirm('Limpar todas as marcações desta página e remover o registro salvo neste navegador, inclusive dados inválidos? Esta ação não pode ser desfeita.')){store.reset();render();}};
 render();
+// Do not advertise an empty PDF or an inert reset while the checklist is unavailable.
+for (const id of ['visit-print', 'reset']) {
+ const action=get(id);
+ if (action) action.disabled=false;
+}
+const startup=get('visit-startup');
+if (startup) startup.hidden=true;
 })(typeof window==='undefined'?globalThis:window);
