@@ -154,6 +154,17 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
     assert(await result.isHidden());
   }
   await noOverflow(page, `custos de compra após abrir renda ${width}px`);
+  const study = '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento';
+  await page.goto(origin + study);
+  const exerciseTitle = page.locator('#custos-renda-sem-perder-orcamento:target');
+  await exerciseTitle.waitFor({state:'visible'});
+  assert.match(await exerciseTitle.textContent(), /Dos custos de compra à renda sem perder o orçamento/);
+  const exercise = exerciseTitle.locator('xpath=..');
+  assert.match(await exercise.innerText(), /dados fictícios.*Os dados não são transferidos.*repita as informações manualmente.*não aprovação de crédito/s);
+  const studyLink = exercise.getByRole('link', {name:'abra o campo inicial de Custos de Compra', exact:true});
+  await noOverflow(page, `exercício de custos e renda ${width}px`);
+  await followTopicWithKeyboard(page, studyLink, source, `exercício → orçamento de compra ${width}px`);
+  await page.locator('#valor:target').waitFor({state:'visible'});
   console.log(`${width}px: Custos de Compra → Renda em nova aba, teclado e sem transferência (JS ${activeJs})`);
 }
 
