@@ -28,7 +28,17 @@
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', invalidate);
   form.addEventListener('change', invalidate);
-  form.addEventListener('reset', invalidate);
+  form.addEventListener('reset', event => {
+    const hasChanges = [...form.querySelectorAll('input, textarea')].some(field =>
+      field.type === 'checkbox' ? field.checked : field.value.trim());
+    if ((hasChanges || !$('accommodation-result').hidden) &&
+        !window.confirm('Limpar a ficha da acomodação e o resumo desta aba? Esta ação não pode ser desfeita.')) {
+      event.preventDefault();
+      return;
+    }
+    invalidate();
+    $('accommodation-name').focus();
+  });
   $('accommodation-generate').addEventListener('click', () => {
     invalidate();
     const value = id => $(id).value.trim() || 'Não informado';
@@ -119,4 +129,5 @@
     copyText(pending, event.currentTarget, 'Pendências copiadas. Cole os itens desejados no relatório.', 'Não foi possível copiar. Selecione o texto das pendências para copiá-lo manualmente.');
   });
   $('accommodation-generate').disabled = false;
+  $('accommodation-reset').disabled = false;
 })();

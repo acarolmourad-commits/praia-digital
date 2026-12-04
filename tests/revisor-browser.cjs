@@ -90,6 +90,24 @@ for(const width of [390,1280]){
  const accommodation = page.getByRole('region', {name:'Conferência por acomodação'});
  const checks = accommodation.getByRole('checkbox');
  assert.equal(await checks.count(),5);
+ const clearAccommodation = accommodation.getByRole('button',{name:'Limpar ficha da acomodação',exact:true});
+ let emptyResetDialog = null;
+ const dismissEmptyReset = dialog => {emptyResetDialog = dialog.message();return dialog.dismiss();};
+ page.on('dialog',dismissEmptyReset);
+ await clearAccommodation.press('Enter');
+ page.off('dialog',dismissEmptyReset);
+ assert.equal(emptyResetDialog,null,'An empty accommodation form should reset without a modal');
+ assert.equal(await page.locator('#accommodation-name').evaluate(el=>el===document.activeElement),true);
+ const ungeneratedDraft = page.locator('#accommodation-notes');
+ await ungeneratedDraft.fill('Rascunho fictício sem resumo gerado.');
+ page.once('dialog',dialog=>dialog.dismiss());
+ await clearAccommodation.press('Enter');
+ assert.equal(await clearAccommodation.evaluate(el=>el===document.activeElement),true);
+ assert.equal(await ungeneratedDraft.inputValue(),'Rascunho fictício sem resumo gerado.');
+ assert.equal(await page.locator('#accommodation-result').isVisible(),false);
+ page.once('dialog',dialog=>dialog.accept());
+ await clearAccommodation.press('Enter');
+ assert.equal(await ungeneratedDraft.inputValue(),'');
  const access = accommodation.getByRole('checkbox',{name:/O percurso até a acomodação/});
  await checks.first().focus();
  await checks.first().press('Space');
@@ -130,6 +148,21 @@ for(const width of [390,1280]){
  assert.match(pendingText, /Confirmar se o percurso/);
  assert.doesNotMatch(pendingText, /Categoria:|Suíte jardim|MARCADOR-FICTICIO-RESERVA|Ficha da equipe|configuração das camas|foto do banheiro/);
  assert.ok(pendingText.length <= 1000);
+ const savedArtifact = await downloadLink.getAttribute('href');
+ let cancelResetMessage = '';
+ page.once('dialog', dialog=>{cancelResetMessage=dialog.message();return dialog.dismiss();});
+ await clearAccommodation.press('Enter');
+ assert.match(cancelResetMessage, /Limpar a ficha da acomodação.*não pode ser desfeita/);
+ assert.equal(await clearAccommodation.evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('#accommodation-name').inputValue(),'Suíte jardim — MARCADOR-FICTICIO-RESERVA');
+ assert.equal(await page.locator('#accommodation-source-one').inputValue(),'Ficha da equipe');
+ assert.equal(await page.locator('#accommodation-date-one').inputValue(),'2026-11-24');
+ assert.equal(await page.locator('#accommodation-notes').inputValue(),'Confirmar foto do banheiro com a recepção.');
+ assert.equal(await checks.first().isChecked(),true);
+ assert.equal(await checks.last().isChecked(),true);
+ assert.equal(await page.locator('#accommodation-text').inputValue(),summary);
+ assert.equal(await pendingBox.inputValue(),pendingText);
+ assert.equal(await downloadLink.getAttribute('href'),savedArtifact);
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(text){window.pendingTextCopied = text;return Promise.resolve();}}}));
  await page.getByRole('button',{name:'Copiar pendências da lista'}).click();
  assert.equal(await page.evaluate(()=>window.pendingTextCopied), pendingText);
@@ -263,7 +296,13 @@ for(const width of [390,1280]){
  assert.equal(await page.locator('#accommodation-copy-pending').getAttribute('aria-disabled'),null);
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){return new Promise(resolve=>{window.finishAccommodationCopy=resolve;});}}}));
  await page.locator('#accommodation-copy').click();
- await accommodation.getByRole('button',{name:'Limpar ficha da acomodação'}).click();
+ let confirmResetMessage = '';
+ page.once('dialog',dialog=>{confirmResetMessage=dialog.message();return dialog.accept();});
+ await clearAccommodation.press('Enter');
+ assert.match(confirmResetMessage,/Limpar a ficha da acomodação.*não pode ser desfeita/);
+ assert.equal(await page.locator('#accommodation-name').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('#accommodation-name').inputValue(),'');
+ assert.equal(await accommodation.locator('input:checked').count(),0);
  await page.evaluate(()=>window.finishAccommodationCopy());
  assert.equal(await page.locator('#accommodation-result').isVisible(),false);
  assert.equal(await page.locator('#accommodation-text').inputValue(),'');
@@ -285,12 +324,14 @@ for(const width of [390,1280]){
  await firstPending.press('Enter');
  assert.equal(await access.evaluate(el=>el===document.activeElement),true);
  assert.equal(await access.isChecked(),false);
- await accommodation.getByRole('button',{name:'Limpar ficha da acomodação'}).click();
+ page.once('dialog',dialog=>dialog.accept());
+ await clearAccommodation.press('Enter');
  assert.equal(await page.locator('#accommodation-download').getAttribute('href'), null);
  assert.doesNotMatch(await page.locator('#accommodation-status').textContent(),/copiado/);
  assert.equal(await accommodation.locator('input:checked').count(),0);
  assert.equal(await page.locator('#report').isVisible(),true);
  assert.equal(await page.locator('#different-count').textContent(),'3');
+ console.log('Accommodation reset passed at '+width+'px: empty reset, cancel preservation, confirmed clear and focus, unaffected comparator');
  page.once('dialog',d=>d.dismiss());await page.locator('#clear').click();
  assert.equal(await page.locator('#ref-price').inputValue(),'600.000,00');assert.equal(await page.locator('#report').isVisible(),true);
  page.once('dialog',d=>d.dismiss());await page.locator('#example').click();assert.equal(await page.locator('#report').isVisible(),true);
@@ -367,6 +408,25 @@ for(const width of [390,1280]){
  page.once('dialog',d=>d.accept());await page.locator('#clear').click();assert.equal(await page.locator('#ref-price').inputValue(),'');assert.equal(await page.locator('#report').isVisible(),false);
  assert.deepEqual(errors,[]);await context.close();
 }
+const noScriptContext = await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:900}});
+try {
+ const noScriptUrl = 'https://praia.digital/apps/revisor-anuncios/#conferencia-hospedagem';
+ await noScriptContext.route('**/*', route=>{
+  const url = new URL(route.request().url());
+  if (url.origin !== 'https://praia.digital' || url.pathname !== '/apps/revisor-anuncios/') return route.abort();
+  return route.fulfill({body:fs.readFileSync(path.resolve(root,'apps/revisor-anuncios/index.html')),contentType:'text/html'});
+ });
+ const noScript = await noScriptContext.newPage();
+ await noScript.goto(noScriptUrl);
+ const tempDraft = noScript.locator('#accommodation-notes');
+ assert.equal(await tempDraft.isEditable(),true);
+ await tempDraft.fill('Rascunho fictício sem JavaScript.');
+ assert.equal(await noScript.locator('#accommodation-reset').isDisabled(),true);
+ assert.equal(await noScript.locator('#accommodation-generate').isDisabled(),true);
+ assert.equal(await noScript.locator('#accommodation-result').isVisible(),false);
+ assert.match(await noScript.locator('#accommodation-form noscript').innerText(),/botões de gerar resumo e limpar a ficha ficam indisponíveis/);
+ assert.equal(await tempDraft.inputValue(),'Rascunho fictício sem JavaScript.');
+} finally { await noScriptContext.close(); }
 // Marketplace results must never survive changed or invalid pricing inputs.
 for(const width of [360,1280]){
  const page=await browser.newPage({viewport:{width,height:900}});
