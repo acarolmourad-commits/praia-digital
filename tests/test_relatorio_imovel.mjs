@@ -24,6 +24,18 @@ const outputs = [...html.matchAll(/<[^>]+\bdata-field="([^"]+)"([^>]*)>/g)].map(
   const empty=m[2].match(/data-empty="([^"]+)"/);if(empty)node.dataset.empty=empty[1];
   return node;
 });
+const agendaLink=element('open-return-agenda'), agendaSummary=element('return-agenda-summary');
+assert.match(formMarkup, /href="#pauta-de-retorno"/);
+nodes['report-form'].querySelector=selector=>{
+  assert.equal(selector, 'a[href="#pauta-de-retorno"]');
+  return agendaLink;
+};
+nodes['pauta-de-retorno'].querySelector=selector=>{
+  assert.equal(selector, 'summary');
+  return agendaSummary;
+};
+let agendaScroll;
+nodes['pauta-de-retorno'].scrollIntoView=options=>{agendaScroll=options.block;};
 nodes['report-form'].elements=controls;
 nodes['report-form'].reset=()=>controls.forEach(control=>control.value='');
 let allowConfirm=true,printed=0,downloadedBlob,downloadedName,downloadFailure=false;
@@ -46,6 +58,26 @@ const click=id=>handlers.get(`${id}:click`)();
 const input=(id,value)=>{nodes[id].value=value;handlers.get('report-form:input')();};
 assert.equal(nodes['pauta-de-retorno'].open, true);
 assert.equal(nodes['agenda-fields'].hidden, false);
+const triggerAgendaLink = (attributes={}) => {
+  const event={button:0,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...attributes};
+  handlers.get('open-return-agenda:click')(event);
+  return event.defaultPrevented;
+};
+nodes['pauta-de-retorno'].open=false;
+context.window.location.hash='#evidencias-da-visita';
+assert.equal(triggerAgendaLink(),false);
+context.window.location.hash='#pauta-de-retorno';
+for(const modifier of ['altKey','ctrlKey','metaKey','shiftKey']) assert.equal(triggerAgendaLink({[modifier]:true}),false);
+assert.equal(triggerAgendaLink({button:1}),false);
+assert.equal(nodes['pauta-de-retorno'].open,false);
+assert.equal(agendaSummary.focused,false);
+nodes['only-pending'].checked=true;
+assert.equal(triggerAgendaLink(),true);
+assert.equal(nodes['pauta-de-retorno'].open,true);
+assert.equal(agendaSummary.focused,true);
+assert.equal(agendaScroll,'start');
+assert.equal(nodes['only-pending'].checked,true);
+nodes['only-pending'].checked=false;
 assert.equal(nodes['agenda-text'].value, '');
 input('reference','V-14');
 assert.equal(nodes['agenda-text'].value, '');
