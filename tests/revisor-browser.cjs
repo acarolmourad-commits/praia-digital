@@ -154,6 +154,47 @@ for(const width of [390,1280]){
   assert.equal(await pendingBox.inputValue(),pendingText);
   assert.equal(await checks.first().isChecked(),true);
  } finally { await reportPage.close(); }
+ const accommodationStatus = page.locator('#accommodation-status');
+ for (const [id,manual] of [
+  ['accommodation-copy','Não foi possível copiar. Selecione o texto do resumo para copiá-lo manualmente.'],
+  ['accommodation-copy-pending','Não foi possível copiar. Selecione o texto das pendências para copiá-lo manualmente.'],
+ ]) {
+  const button = page.locator('#'+id);
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){return new Promise((resolve,reject)=>{window.rejectCurrentAccommodationCopy=reject;});}}}));
+  await button.press('Enter');
+  assert.equal(await button.getAttribute('aria-disabled'),'true');
+  assert.equal(await button.evaluate(el=>el===document.activeElement),true);
+  await page.keyboard.press('Tab');
+  const subsequent = await page.locator(':focus').evaluate(el=>{
+   el.dataset.revisorCopyNext='yes';
+   return el.getAttribute('id') || el.getAttribute('href');
+  });
+  assert.ok(subsequent && subsequent!==id,'Tab should leave the pending copy button');
+  await page.evaluate(()=>window.rejectCurrentAccommodationCopy(new Error('denied')));
+  assert.equal(await accommodationStatus.textContent(),manual);
+  assert.equal(await page.locator('[data-revisor-copy-next="yes"]').evaluate(el=>el===document.activeElement),true);
+  await page.locator('[data-revisor-copy-next="yes"]').evaluate(el=>delete el.dataset.revisorCopyNext);
+  assert.equal(await button.getAttribute('aria-disabled'),null);
+  assert.equal(await page.locator('#accommodation-text').inputValue(),summary);
+  assert.equal(await pendingBox.inputValue(),pendingText);
+ }
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(text){return new Promise(resolve=>{window.resolveCurrentAccommodationCopy=()=>{window.pendingTextCopied=text;resolve();};});}}}));
+ const pendingButton = page.locator('#accommodation-copy-pending');
+ await pendingButton.press('Enter');
+ await page.keyboard.press('Tab');
+ const readingNext = await page.locator(':focus').evaluate(el=>{el.dataset.revisorCopyNext='yes';return el.getAttribute('id')||el.getAttribute('href');});
+ assert.ok(readingNext && readingNext!=='accommodation-copy-pending');
+ await page.evaluate(()=>window.resolveCurrentAccommodationCopy());
+ assert.match(await accommodationStatus.textContent(),/^Pendências copiadas/);
+ assert.equal(await page.locator('[data-revisor-copy-next="yes"]').evaluate(el=>el===document.activeElement),true);
+ await page.locator('[data-revisor-copy-next="yes"]').evaluate(el=>delete el.dataset.revisorCopyNext);
+ assert.equal(await page.evaluate(()=>window.pendingTextCopied),pendingText);
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){return new Promise((resolve,reject)=>{window.rejectCurrentAccommodationCopy=reject;});}}}));
+ await page.locator('#accommodation-copy').press('Enter');
+ await page.evaluate(()=>window.rejectCurrentAccommodationCopy(new Error('denied')));
+ assert.match(await accommodationStatus.textContent(),/Texto selecionado/);
+ const fullText=page.locator('#accommodation-text');
+ assert.equal(await fullText.evaluate(el=>el===document.activeElement && el.selectionStart===0 && el.selectionEnd===el.value.length),true);
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){return Promise.reject(new Error('denied'));}}}));
  await page.locator('#accommodation-copy').click();
  assert.match(await page.locator('#accommodation-status').textContent(),/Texto selecionado/);
@@ -174,6 +215,17 @@ for(const width of [390,1280]){
  assert.equal(await page.locator('#accommodation-download').getAttribute('href'), null);
  await page.locator('#accommodation-generate').click();
  assert.match(await readDownload(), /Consulta à fonte 1: 25\/11\/2026/);
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){return new Promise((resolve,reject)=>{window.rejectStaleAccommodationCopy=reject;});}}}));
+ await page.locator('#accommodation-copy-pending').press('Enter');
+ await page.locator('#accommodation-date-one').fill('2026-11-26');
+ await page.locator('#accommodation-generate').press('Enter');
+ assert.match(await page.locator('#accommodation-text').inputValue(),/Consulta à fonte 1: 26\/11\/2026/);
+ const statusBeforeOldCopy = await accommodationStatus.textContent();
+ assert.match(statusBeforeOldCopy,/Resumo gerado/);
+ await page.evaluate(()=>window.rejectStaleAccommodationCopy(new Error('denied')));
+ assert.equal(await accommodationStatus.textContent(),statusBeforeOldCopy);
+ assert.equal(await page.locator('#accommodation-text').evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('#accommodation-copy-pending').getAttribute('aria-disabled'),null);
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){return new Promise(resolve=>{window.finishAccommodationCopy=resolve;});}}}));
  await page.locator('#accommodation-copy').click();
  await accommodation.getByRole('button',{name:'Limpar ficha da acomodação'}).click();

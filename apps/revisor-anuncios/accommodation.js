@@ -17,11 +17,11 @@
     const hadResult = !$('accommodation-result').hidden;
     $('accommodation-result').hidden = true;
     $('accommodation-text').value = '';
-    $('accommodation-copy').disabled = false;
+    $('accommodation-copy').removeAttribute('aria-disabled');
     if (pending) {
       pending.value = '';
       $('accommodation-pending-panel').hidden = true;
-      $('accommodation-copy-pending').disabled = false;
+      $('accommodation-copy-pending').removeAttribute('aria-disabled');
     }
     $('accommodation-status').textContent = hadResult ? 'A conferência mudou. Gere um novo resumo antes de compartilhar.' : '';
   }
@@ -88,31 +88,36 @@
     $('accommodation-text').focus();
     $('accommodation-status').textContent = 'Resumo gerado. Confira as fontes antes de compartilhar.';
   });
-  async function copyText(field, button, confirmation) {
-    if ($('accommodation-result').hidden || button.disabled || !field.value) return;
+  async function copyText(field, button, confirmation, manualText) {
+    if ($('accommodation-result').hidden || button.getAttribute('aria-disabled') === 'true' || !field.value) return;
     const request = revision;
-    button.disabled = true;
+    const startingFocus = document.activeElement;
+    button.setAttribute('aria-disabled', 'true');
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
       await navigator.clipboard.writeText(field.value);
       if (request === revision) $('accommodation-status').textContent = confirmation;
     } catch {
       if (request !== revision) return;
+      if (document.activeElement !== startingFocus) {
+        $('accommodation-status').textContent = manualText;
+        return;
+      }
       field.focus();
       field.select();
       $('accommodation-status').textContent = 'Texto selecionado. Use o comando Copiar do seu dispositivo (Ctrl+C ou ⌘C no computador).';
     } finally {
-      if (request === revision) button.disabled = false;
+      if (request === revision) button.removeAttribute('aria-disabled');
     }
   }
   $('accommodation-first-pending')?.addEventListener('click', () => {
     firstPendingField?.focus();
   });
   $('accommodation-copy').addEventListener('click', event => {
-    copyText($('accommodation-text'), event.currentTarget, 'Resumo da acomodação copiado.');
+    copyText($('accommodation-text'), event.currentTarget, 'Resumo da acomodação copiado.', 'Não foi possível copiar. Selecione o texto do resumo para copiá-lo manualmente.');
   });
   $('accommodation-copy-pending')?.addEventListener('click', event => {
-    copyText(pending, event.currentTarget, 'Pendências copiadas. Cole os itens desejados no relatório.');
+    copyText(pending, event.currentTarget, 'Pendências copiadas. Cole os itens desejados no relatório.', 'Não foi possível copiar. Selecione o texto das pendências para copiá-lo manualmente.');
   });
   $('accommodation-generate').disabled = false;
 })();
