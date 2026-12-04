@@ -2429,7 +2429,10 @@ async function contactAndCases(page, width) {
   await page.goto(origin + '/interesse.html?produto=%3Cscript%3Ealert(1)%3C%2Fscript%3E', { waitUntil: 'load' });
   assert.equal(await page.locator('#produto').inputValue(), '', 'unknown context ignored');
   await page.goto(origin + '/cases.html', { waitUntil: 'load' });
-  assert.match(await page.locator('h1').innerText(), /Exemplos ilustrativos/i);
+  await page.getByRole('heading', { name: 'Cases e experiências no litoral', exact: true, level: 1 }).waitFor({ state: 'visible' });
+  const realExperience = page.locator('#experiencia-real-anonimizada');
+  await realExperience.getByText('Caso real anonimizado · experiência profissional', { exact: true }).waitFor({ state: 'visible' });
+  await page.getByRole('heading', { name: 'Cenários hipotéticos de aplicação', exact: true, level: 2 }).waitFor({ state: 'visible' });
   const text = await page.locator('body').innerText();
   const indicators = page.locator('.metric').filter({ hasText: /^Métrica a observar:/i });
   assert.equal(await indicators.count(), 5, 'five illustrative scenarios describe indicators to observe');
