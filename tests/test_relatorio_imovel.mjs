@@ -19,6 +19,9 @@ const controls = [...formMarkup.matchAll(/<(?:input|textarea|select)\b[^>]*\bid=
 controls.namedItem = name => controls.find(control=>control.id===name);
 const nodes = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],element(m[1])]));
 for(const control of controls) nodes[control.id]=control;
+nodes['agenda-help'].textContent=html.match(/id="agenda-help">([^<]+)/)[1];
+nodes['agenda-text'].placeholder=html.match(/id="agenda-text"[^>]*placeholder="([^"]+)"/)[1];
+const fullHelp=nodes['agenda-help'].textContent, fullPlaceholder=nodes['agenda-text'].placeholder;
 const outputs = [...html.matchAll(/<[^>]+\bdata-field="([^"]+)"([^>]*)>/g)].map(m=>{
   const node=element();node.dataset={field:m[1]};
   const empty=m[2].match(/data-empty="([^"]+)"/);if(empty)node.dataset.empty=empty[1];
@@ -58,6 +61,25 @@ const click=id=>handlers.get(`${id}:click`)();
 const input=(id,value)=>{nodes[id].value=value;handlers.get('report-form:input')();};
 assert.equal(nodes['pauta-de-retorno'].open, true);
 assert.equal(nodes['agenda-fields'].hidden, false);
+context.window.location.hash='#perguntas-para-encaminhar';
+handlers.get('window:hashchange')();
+input('sources','Fonte fictícia');
+input('nextSteps','Retorno fictício');
+assert.equal(nodes['only-pending'].checked,true);
+assert.equal(nodes['agenda-text'].value,'');
+assert.equal(nodes['copy-agenda'].disabled,true);
+assert.match(nodes['agenda-help'].textContent,/preencha “Pontos a confirmar”\. Fontes e próximos passos não entram/);
+assert.equal(nodes['agenda-text'].placeholder,'Registre uma pergunta em “Pontos a confirmar”.');
+input('pending','Pergunta fictícia?');
+assert.equal(nodes['agenda-text'].value,'Pergunta fictícia?');
+input('pending',' ');
+assert.equal(nodes['copy-agenda'].disabled,true);
+nodes['only-pending'].checked=false;
+handlers.get('only-pending:change')();
+assert.equal(nodes['agenda-help'].textContent,fullHelp);
+assert.equal(nodes['agenda-text'].placeholder,fullPlaceholder);
+assert.match(nodes['agenda-text'].value,/Fonte fictícia.*Retorno fictício/s);
+input('sources','');input('nextSteps','');input('pending','');
 const triggerAgendaLink = (attributes={}) => {
   const event={button:0,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...attributes};
   handlers.get('open-return-agenda:click')(event);
