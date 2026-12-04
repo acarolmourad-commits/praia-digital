@@ -297,6 +297,11 @@ Observações: ___________________________`;
       const objeto = document.getElementById('legalObjeto').value.trim();
       const valor = Number(document.getElementById('legalValor').value || 0);
       const cidade = document.getElementById('legalCidade').value;
+      if(!Number.isFinite(valor) || valor < 0){
+        document.getElementById('legalResult').textContent = 'Informe um valor válido, maior ou igual a zero.';
+        document.getElementById('legalResult').classList.add('visible');
+        return;
+      }
       const docs = {contrato:baseContrato,proposta:baseProposta,distrato:baseDistrato,recibo:baseRecibo,procuracao:baseProcuracao,checklist:baseChecklist};
       const text = docs[tipo] ? docs[tipo](parte, objeto, valor, cidade) : 'Selecione um tipo de documento.';
       document.getElementById('legalResult').innerHTML = `<div class="doc-block"><strong>${tipo.toUpperCase()}</strong>\n\n${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`;

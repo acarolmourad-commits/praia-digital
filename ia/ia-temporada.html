@@ -207,6 +207,12 @@
         const diferencial=document.getElementById('sDiferencial').value.trim();
         const diaria=Number(document.getElementById('sDiaria').value || 0);
         const city=cityLabels[cidade] || cidade;
+        if(!Number.isFinite(diaria) || diaria < 0){
+          document.getElementById('seasonResult').textContent = 'Informe uma diária válida, maior ou igual a zero.';
+          document.getElementById('seasonResult').classList.add('visible');
+          window.__seasonText = '';
+          return;
+        }
         const titulo=`${tipo} ${dorms?dorms+'q ':''}${bairro?'em '+bairro:''} — ${city}`;
         const descricao=`Acomodação em ${city} com ${diferencial?diferencial+', ':''}perfeita para temporada no litoral.`;
         text=`Título: ${titulo}\nDescrição: ${descricao}\nPreço sugerido: ${diaria?fmt(diaria)+'/noite':'defina diária'}\nPlataformas: Airbnb, Booking, Vrbo, Stays\nDica: use fotos com boa luz e destaque o diferencial.`;
@@ -215,13 +221,18 @@
         const alta=Number(document.getElementById('pAlta').value || 0);
         const ocup=Number(document.getElementById('pOcupacao').value || 0);
         const despesa=Number(document.getElementById('pDespesa').value || 0);
-        if(![baixa,alta,ocup,despesa].every(Number.isFinite) || baixa <= 0 || alta <= 0 || ocup < 0 || ocup > 100 || despesa < 0) { text='Informe diárias positivas, ocupação de 0 a 100% e despesas não negativas.'; }
+        if(![baixa, alta, ocup, despesa].every(Number.isFinite) || baixa <= 0 || alta <= 0 || ocup < 0 || ocup > 100 || despesa < 0 || document.getElementById('pOcupacao').value.trim() === '') { text='Informe preços positivos, ocupação entre 0% e 100% e despesas maiores ou iguais a zero.'; }
+        else if([baixa, alta, despesa].some(value => value > Number.MAX_SAFE_INTEGER)) { text='Os valores excedem o limite de precisão do cálculo. Revise os preços e as despesas.'; }
         else {
           const media=(baixa+alta)/2;
           const receitaEstimada=media*ocup/100*30;
           const lucro=receitaEstimada-despesa;
           const margem=receitaEstimada > 0 ? lucro/receitaEstimada*100 : 0;
-          text=`Preço baixa: ${fmt(baixa)}/noite\nAlta: ${fmt(alta)}/noite\nMédia estimada: ${fmt(media)}\nOcupação alvo: ${ocup}%\nReceita mensal estimada: ${fmt(receitaEstimada)}\nSaldo antes de tributos e custos não informados: ${fmt(lucro)}\nMargem após despesas informadas: ${margem.toFixed(1)}%\nDica: use PriceLabs/ALUG para automatizar por data.`;
+          if(![media, receitaEstimada, lucro, margem].every(Number.isFinite) || [media, receitaEstimada, lucro, margem].some(value => Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
+            text='Os valores excedem o limite de precisão do cálculo. Revise os preços e as despesas.';
+          } else {
+            text=`Preço baixa: ${fmt(baixa)}/noite\nAlta: ${fmt(alta)}/noite\nMédia estimada: ${fmt(media)}\nOcupação alvo: ${ocup}%\nReceita mensal estimada: ${fmt(receitaEstimada)}\nSaldo antes de tributos e custos não informados: ${fmt(lucro)}\nMargem após despesas informadas: ${margem.toFixed(1)}%\nEstimativa simplificada: não representa retorno sobre o valor do imóvel. Revise custos e sazonalidade antes de definir preços.`;
+          }
         }
       } else if(mode==='respostas'){
         const tipo=document.getElementById('rTipo').value;
@@ -235,12 +246,13 @@
         const tipo=document.getElementById('aTipo').value;
         const avaliacoes = {
           positiva: 'Que ótima experiência! Ficamos felizes que tenha aproveitado. Volte sempre e recomende a quem quiser.',
-          reclamacao: 'Lamentamos muito a experiência. Vamos verificar o ocorrido com a equipe responsável. Quero oferecer um retorno melhor.',
+          reclamacao: 'Lamentamos muito a experiência. Já registrei e estou tomando providências. Quero oferecer um retorno melhor.',
           sugestao: 'Obrigado pela sugestão! Vou avaliar junto à equipe e aplico no que for possível para melhorar.'
         };
         text=tipo==='positiva'?avaliacoes.positiva:tipo==='reclamacao'?avaliacoes.reclamacao:avaliacoes.sugestao;
       }
 
+      if(mode === 'respostas' || mode === 'avaliacoes') text += '\n\nRascunho: confirme os fatos e revise antes de enviar.';
       window.__seasonText = text;
       document.getElementById('seasonResult').innerHTML = `<div class="block">${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div><button class="copy-btn" onclick="copyText(window.__seasonText)">Copiar</button>`;
       document.getElementById('seasonResult').classList.add('visible');

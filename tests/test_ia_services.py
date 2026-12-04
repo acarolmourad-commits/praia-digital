@@ -44,7 +44,9 @@ class Services(unittest.TestCase):
   for page in ['servicos-ia.html','solicitar-servico.html']:
    header=nav.header_for_page(page,(ROOT/'partials/header.html').read_text())
    built,_=nav.transform((ROOT/page).read_text(),header)
-   self.assertLess(built.index('class="skip skip-link"'),built.index('<header'))
+   skip = next(a for t,a in Parse(built).tags if t == 'a' and 'skip-link' in a.get('class','').split())
+   self.assertEqual(skip['href'], '#main')
+   self.assertLess(built.index('href="#main"'),built.index('<header'))
    self.assertEqual(built.count('data-pd-navigation="3"'),1)
    self.assertNotIn('href="/interesse.html"',built)
    self.assertEqual(nav.transform(built,header)[0],built)

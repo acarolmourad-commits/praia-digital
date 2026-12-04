@@ -198,10 +198,17 @@
       const tipo = document.getElementById('seoTipo').value;
       const cidade = document.getElementById('seoCidade').value;
       const bairro = document.getElementById('seoBairro').value.trim();
-      const dorms = document.getElementById('seoDorms').value;
+      const dorms = document.getElementById('seoDorms').value.trim();
       const preco = Number(document.getElementById('seoPreco').value || 0);
       const diferencial = document.getElementById('seoDiferencial').value.trim();
-      const cidadeLabel = document.getElementById('seoCidade').options[document.getElementById('seoCidade').selectedIndex].text;
+      const cidadeSelect = document.getElementById('seoCidade');
+      const cidadeOption = cidadeSelect.options[cidadeSelect.selectedIndex];
+      if(!['apartamento','casa','terreno','comercial','pousada'].includes(tipo) || !cidadeOption || !cidade || cidadeOption.value !== cidade || !Number.isFinite(preco) || preco < 0 || preco > Number.MAX_SAFE_INTEGER || (dorms && (!Number.isSafeInteger(Number(dorms)) || Number(dorms) < 0))){
+        document.getElementById('seoResult').classList.remove('visible');
+        alert('Selecione tipo e cidade válidos. Use preço não negativo e dormitórios inteiros não negativos, dentro dos limites numéricos.');
+        return;
+      }
+      const cidadeLabel = cidadeOption.text;
       const segmento = tipo==='apartamento'?'apto':tipo==='casa'?'casa':tipo;
       const baseTitle = `${segmento} ${dorms?dorms+'q':'s/q'} ${bairro?'em '+bairro:''} — ${cidadeLabel}`;
       const metaTitle = `${baseTitle} | ${preco?fmt(preco)+' | ':''}Praia Digital`;
@@ -224,13 +231,13 @@
         (preco?`• Preço: ${fmt(preco)}\n`:'') +
         (diferencial?`• Diferencial: ${diferencial}\n`:'');
 
-      const copyPayload = `Meta Title: ${metaTitle}\nMeta Description: ${metaDesc}\nURL: ${slug}\nKeywords: ${keywords.join(', ')}\n\nDescrição:\n${description}`;
+      const copyPayload = `Meta Title: ${metaTitle}\nMeta Description: ${metaDesc}\nURL sugerida (não publicada): ${slug}\nKeywords: ${keywords.join(', ')}\n\nDescrição:\n${description}`;
       window.__seoCopyText = copyPayload;
       const html = `
         <div class="meta-block">
           <div class="meta-title">${escapeHTML(metaTitle)}</div>
           <div class="meta-desc">${escapeHTML(metaDesc)}</div>
-          <div class="meta-url">URL sugerida: ${escapeHTML(slug)}</div>
+          <div class="meta-url">URL sugerida (não publicada): ${escapeHTML(slug)}</div>
           <button class="copy-btn" onclick="copyText(window.__seoCopyText)">Copiar pacote SEO</button>
         </div>
         <div class="meta-block">
@@ -239,7 +246,7 @@
         </div>
         <div class="meta-block">
           <strong>Descrição do anúncio</strong>
-          <pre style="white-space:pre-wrap;font-size:.9rem;color:#333;margin-top:.5rem">${description.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+          <pre style="white-space:pre-wrap;font-size:.9rem;color:#333;margin-top:.5rem">${escapeHTML(description)}</pre>
         </div>
       `;
 
@@ -248,8 +255,9 @@
       document.getElementById('seoResult').scrollIntoView({behavior:'smooth'});
     }
 
-    function copyText(text){
-      navigator.clipboard.writeText(text).then(()=>alert('Copiado!')).catch(()=>alert('Não foi possível copiar automaticamente.'));
+    async function copyText(text){
+      try { await navigator.clipboard.writeText(text); alert('Copiado!'); }
+      catch { alert('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.'); }
     }
   </script>
 <script src="https://praia.digital/js/shared.js?v=2.0"></script>

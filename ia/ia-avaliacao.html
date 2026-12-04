@@ -186,10 +186,13 @@
 
   <script>
 function runValuation(){
+ document.getElementById("valuationResult").classList.remove("visible");
  const area = Number(document.getElementById('valArea').value);
  const preco = Number(document.getElementById('valPreco').value || 0);
  if (!Number.isFinite(area) || area <= 0 || !Number.isFinite(preco) || preco < 0) { alert('Informe área positiva e preço não negativo.'); return; }
  const city = document.getElementById('valCidade');
+ if(area > Number.MAX_SAFE_INTEGER || preco > Number.MAX_SAFE_INTEGER) { alert('Valores fora dos limites numéricos.'); return; }
+ if(!city.options[city.selectedIndex] || city.options[city.selectedIndex].value !== city.value) { alert('Selecione uma cidade válida.'); return; }
  const report = ['INFORMAÇÕES PARA SOLICITAR AVALIAÇÃO', 'Tipo: '+document.getElementById('valTipo').value, 'Cidade: '+city.options[city.selectedIndex].text, 'Área informada: '+area+' m²', 'Preço informado: '+(preco ? preco.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : 'Não informado'), 'Características: '+document.getElementById('valDiferencial').value.trim(), '', 'Este resumo não é avaliação de mercado, PTAM ou laudo. Não há comparáveis verificados nem cálculo de preço nesta ferramenta.'].join('\n');
  const box=document.getElementById('valuationResult'); box.textContent=report; box.style.whiteSpace='pre-wrap'; box.classList.add('visible');
 }

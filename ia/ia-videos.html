@@ -137,6 +137,11 @@
     function runVideo(){
       const formato = document.getElementById('vFormato').value;
       const cidade = document.getElementById('vCidade').value;
+      if(!Object.prototype.hasOwnProperty.call(cityLabels,cidade)){
+        document.getElementById('videoResult').classList.remove('visible');
+        alert('Selecione uma cidade válida.');
+        return;
+      }
       const city = cityLabels[cidade] || cidade;
       const scripts = {
         reel: `0-3s | Hook visual em ${city}\n3-10s | Problema/dor do público\n10-25s | Solução + diferenciais\n25-40s | Prova social/CTA\n40-50s | Fechamento: link na bio`,
@@ -144,11 +149,11 @@
         apresentacao: `Abertura: título e cidade\nContexto: dados de mercado\nImóvel: fotos, área, diferenciais\nBenefícios: quem vai ganhar\nCTA: contato`,
         narrado: `Roteiro narrado para ${city}.\n1) Introdução calma\n2) Descrição do imóvel\n3) Vizinhança e serviços\n4) Dados rápidos\n5) Chamada para ação`
       };
-      const text = scripts[formato] || 'Escolha um formato.';
+      const text = Object.prototype.hasOwnProperty.call(scripts,formato) ? scripts[formato] : 'Escolha um formato.';
       document.getElementById('videoResult').innerHTML = `<div class="script-box">${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div><button class="copy-btn" style="margin-top:.5rem" onclick="copyText(this)">Copiar</button>`;
       document.getElementById('videoResult').classList.add('visible');
     }
-    function copyText(btn){ const t=btn.previousElementSibling?.innerText || ''; navigator.clipboard.writeText(t).then(()=>alert('Copiado!')).catch(()=>alert('Não foi possível copiar automaticamente.')); }
+    async function copyText(btn){ const t=btn.previousElementSibling?.innerText || ''; try { await navigator.clipboard.writeText(t); alert('Copiado!'); } catch { alert('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.'); } }
   </script>
 <script src="https://praia.digital/js/shared.js?v=2.0"></script>
 </body>

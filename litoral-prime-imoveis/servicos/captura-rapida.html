@@ -242,7 +242,8 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
     </section>
 
     <section class="servicos-section">
-      <h2>Ou envie seus dados</h2>
+      <h2>Ou prepare seu contato</h2>
+      <p>O botão abre o WhatsApp com uma mensagem pronta. Revise e envie para solicitar atendimento.</p>
       <form id="lead-form" style="display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto" aria-label="Contact form">
         <input type="text" id="lead-nome" placeholder="Seu nome" required>
         <input type="tel" id="lead-telefone" placeholder="Seu WhatsApp" required>
@@ -254,7 +255,7 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
           <option>Avaliação</option>
           <option>Consultoria</option>
         </select>
-        <button type="submit" class="btn-whatsapp">Enviar no WhatsApp</button>
+        <button type="submit" class="btn-whatsapp">Preparar mensagem no WhatsApp</button>
       </form>
       <script>(function() {
         const form = document.getElementById('lead-form');
@@ -264,8 +265,8 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
           const nome = document.getElementById('lead-nome').value.trim();
           const telefone = document.getElementById('lead-telefone').value.trim();
           const interesse = document.getElementById('lead-interesse').value.trim();
-          if (!nome  !telefone) { alert('Preencha nome e WhatsApp.'); return; }
-          const texto = 'Olá! Tenho interesse: ' + (interesse  'Não informado') + '. Nome: ' + nome + ', WhatsApp: ' + telefone;
+          if (!nome || !telefone) { alert('Preencha nome e WhatsApp.'); return; }
+          const texto = 'Olá! Tenho interesse: ' + (interesse || 'Não informado') + '. Nome: ' + nome + ', WhatsApp: ' + telefone;
           window.location.href = 'https://wa.me/5511954346288?text=' + encodeURIComponent(texto);
         });
       })();</script>

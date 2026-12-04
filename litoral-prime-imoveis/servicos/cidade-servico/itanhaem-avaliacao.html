@@ -188,10 +188,10 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
 function handlePageLead(e){
   try {
     e.preventDefault();
-    const nome = (e.target.querySelector('input[type="text"]')?.value  '').trim();
-    const telefone = (e.target.querySelector('input[type="tel"]')?.value  '').trim();
-    const tipo = (e.target.querySelector('select')?.value  '').trim();
-    if(!nome  !telefone  !tipo){
+    const nome = (e.target.querySelector('input[type="text"]')?.value || '').trim();
+    const telefone = (e.target.querySelector('input[type="tel"]')?.value || '').trim();
+    const tipo = (e.target.querySelector('select')?.value || '').trim();
+    if(!nome || !telefone || !tipo){
       alert('Preencha nome, telefone e tipo de interesse.');
       return false;
     }

@@ -134,7 +134,7 @@
 <aside class="ia-service-notice" style="max-width:1100px;margin:24px auto;padding:20px;background:#fff;border:2px solid #6B21A8;border-radius:14px" aria-label="Funcionamento e contratação"><h2>O que funciona aqui e como contratar</h2><p>Modelos locais para inspirar conteúdo. Não há geração por IA conectada nem publicação em redes sociais. Para contratar, definimos canais, formatos, quantidade e processo de aprovação.</p><p><a href="mailto:comercial@praia.digital?subject=Proposta%20personalizada%20%E2%80%94%20marketing">Solicitar proposta personalizada →</a></p><p>O link abre seu aplicativo de e-mail. Você revisa e envia. Não há contratação automática, preço ou prazo confirmado sem proposta.</p></aside>
   <div class="wrap" id="gerador">
     <div class="marketing-panel">
-      <h2 class="section-title"></h2>
+      <h2 class="section-title">Gerador de conteúdo de marketing</h2>
       <div class="mk-form">
         <div class="field">
           <label for="mkCanal">Canal</label>
@@ -256,6 +256,11 @@
       const publico = document.getElementById('mkPublico').value;
       const diferencial = document.getElementById('mkDiferencial').value.trim();
       const objetivo = document.getElementById('mkObjetivo').value;
+      if(!['instagram','facebook','linkedin','tiktok','youtube','email','meta','google'].includes(canal) || !Object.prototype.hasOwnProperty.call(cidadeLabels,cidade) || !Object.prototype.hasOwnProperty.call(publicoLabels,publico) || !Object.prototype.hasOwnProperty.call(objetivoLabels,objetivo)){
+        document.getElementById('marketingResult').classList.remove('visible');
+        alert('Selecione canal, cidade, público e objetivo válidos.');
+        return;
+      }
       const cityLabel = cidadeLabels[cidade];
       const hook = pick(hooks[publico]).replace(':city', cityLabel);
       const tags = hashtags(cityLabel, publico);
@@ -289,6 +294,7 @@
 
       const copyPayload = blocks.map(b=>`${b.title}:\n${b.value}\n`).join('\n');
       window.__mkCopyText = copyPayload;
+      window.__mkBlocks = blocks;
 
       window.__mkBlocks = blocks;
       const html = blocks.map((b, index)=>`
@@ -304,9 +310,10 @@
       document.getElementById('marketingResult').scrollIntoView({behavior:'smooth'});
     }
 
-    function copyText(label, text){
+    async function copyText(label, text){
       const t = typeof text==='string'?text:window.__mkCopyText;
-      navigator.clipboard.writeText(t).then(()=>alert(`Copiado: ${label}`)).catch(()=>alert('Não foi possível copiar.'));
+      try { await navigator.clipboard.writeText(t); alert(`Copiado: ${label}`); }
+      catch { alert('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.'); }
     }
   </script>
 <script src="https://praia.digital/js/shared.js?v=2.0"></script>

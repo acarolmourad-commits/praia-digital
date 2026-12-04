@@ -209,9 +209,12 @@
   <script>
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function calcInvestor(){
+ document.getElementById("investorResult").classList.remove("visible");
+ if(["invPrice","invDown","invRent","invExp"].some(id=>!document.getElementById(id).value.trim())) { alert("Preencha os valores."); return; }
  const price=Number(document.getElementById('invPrice').value), down=Number(document.getElementById('invDown').value), rent=Number(document.getElementById('invRent').value), exp=Number(document.getElementById('invExp').value);
  if (![price,down,rent,exp].every(Number.isFinite) || price<=0 || down<=0 || down>price || rent<0 || exp<0) { alert('Informe preço e entrada positivos, entrada até o preço, aluguel e despesas não negativos.'); return; }
  const net=(rent-exp)*12;
+ if(![price,down,rent,exp,net,net/price*100,net/down*100,...(net>0?[price/net]:[])].every(v=>Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER)) { alert("Valores fora dos limites numéricos."); return; }
  const rows=[['Saldo anual antes de financiamento e tributos não informados',fmt(net)],['Rendimento operacional sobre o preço', (net/price*100).toFixed(2)+'%'],['Saldo anual / entrada (não é ROI total)',(net/down*100).toFixed(2)+'%'],['Prazo simples para igualar o preço',net>0?(price/net).toFixed(1)+' anos':'Não há recuperação com saldo não positivo']];
  const box=document.getElementById('kpis');box.replaceChildren();rows.forEach(([label,value])=>{const div=document.createElement('div');div.className='kpi';div.textContent=label+': '+value;box.appendChild(div)});
  document.getElementById('verdict').textContent='Simulação sem recomendação. Financiamento, vacância, impostos, aquisição, venda e valorização não foram modelados. Compare o cenário completo nas ferramentas de investimento.';

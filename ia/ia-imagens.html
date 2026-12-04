@@ -140,6 +140,7 @@
       const tipo = document.getElementById('iTipo').value;
       const cidade = document.getElementById('iCidade').value;
       const canal = document.getElementById('iCanal').value;
+      if(!['apartamento','casa','pousada'].includes(tipo) || !Object.prototype.hasOwnProperty.call(cityLabels,cidade) || !['anuncio','banner','rede'].includes(canal)){ document.getElementById('imgResult').classList.remove('visible'); alert('Selecione tipo, cidade e canal válidos.'); return; }
       const city = cityLabels[cidade] || cidade;
       const conceitos = {
         anuncio: [`Foto ampla do ${tipo} com iluminação natural, destaque para sala/área social.`,`Fachada ou fachada + área externa, foco em diferencial.`,`Interior com layout limpo e luz quente para anúncio.`],
