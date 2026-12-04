@@ -294,7 +294,7 @@
     "scripts": [
       "<script src=\"core.js\" defer>",
       "<script src=\"app.js?v=aa994c35015e\" defer>",
-      "<script src=\"accommodation.js?v=74c6954c46c3\" defer>"
+      "<script src=\"accommodation.js?v=9edc11dbe5b7\" defer>"
     ],
     "controls": [
       "<button id=\"example\" type=\"button\" class=\"button secondary\" disabled>",
