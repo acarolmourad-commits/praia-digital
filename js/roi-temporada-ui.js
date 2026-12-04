@@ -3,6 +3,8 @@
   const form = document.getElementById('roi-form');
   const result = document.getElementById('result');
   const status = document.getElementById('roi-status');
+  const submit = form?.querySelector('button[type="submit"]');
+  if (!result || !status || !submit || typeof window.PDRoiTemporada?.calculate !== 'function') return;
   const fields = ['valor','adr','ocup','noites','custos','plataforma','iptu','cond','ir'];
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -56,4 +58,5 @@
     status.textContent = 'Cálculo concluído. Resultado atualizado abaixo; as premissas são suas, não uma previsão de mercado.';
     document.getElementById('roi-result-title').focus();
   });
+  submit.disabled = false;
 })();
