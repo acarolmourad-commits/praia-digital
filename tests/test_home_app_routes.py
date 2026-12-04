@@ -95,6 +95,19 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertEqual(portfolio.count(f'id="{anchor}"'), 1)
         self.assertIn('Da divergência do calendário à próxima conferência', portfolio)
 
+    def test_home_links_to_checklist_problem_summary_once(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        target = '/apps/checklist-vistoria/#pendencias-da-vistoria'
+        matches = [(tag, attrs) for tag, attrs in Tags(home).elements if attrs.get('href') == target]
+        self.assertEqual(matches, [('a', {'href': target})])
+        self.assertIn(f'<a href="{target}">Revise os itens marcados como problema no Checklist</a>', home)
+        self.assertIn('href="/apps/checklist-vistoria/#groups"', home)
+        self.assertIn('href="/apps/relatorio-imovel/#evidencias-da-visita"', home)
+        checklist = (ROOT / 'apps/checklist-vistoria/index.html').read_text(encoding='utf-8')
+        self.assertEqual([(tag, attrs.get('aria-labelledby')) for tag, attrs in Tags(checklist).elements
+                          if attrs.get('id') == 'pendencias-da-vistoria'], [('section', 'visit-problems-title')])
+
+
     def test_secondary_links_remain_available_without_javascript(self):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         extra = home.split('<details class="home-app-more">', 1)[1].split("</details>", 1)[0]
