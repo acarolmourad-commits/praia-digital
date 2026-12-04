@@ -2158,7 +2158,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 7, 7, 2][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 7, 8, 2][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -2193,7 +2193,21 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/apps/simulador-roi-temporada/#roi-form-title',
     occupationPath,
     '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
+    '/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias',
   ]);
+  const splitGroupPath = '/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias';
+  const splitGroupLink = seasonalGroup.getByRole('link', {name:'Veja o exercício fictício de confirmação por categoria',exact:true});
+  const occupancyCorrection = seasonalGroup.getByRole('link', {name:'Veja como corrigir o preenchimento',exact:true});
+  await occupancyCorrection.focus();
+  await page.keyboard.press('Tab');
+  assert(await splitGroupLink.evaluate(a => a === document.activeElement), 'the new group exercise follows the original seasonal tools');
+  await followTopicWithKeyboard(page, splitGroupLink, splitGroupPath, 'home → confirmação fictícia por categoria');
+  const splitTitle = page.locator('h3#grupo-em-duas-categorias:target');
+  assert.equal(await splitTitle.innerText(), 'Um grupo dividido entre apartamentos e chalés');
+  assert.match(await splitTitle.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*uma confirmação não vale para o grupo todo/i);
+  await noOverflow(page, 'exercício de confirmação por categoria ' + width);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const twoMonthsPath = '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada';
   const twoMonths = seasonalGroup.getByRole('link', {name:'Experimente variar de 18 para 6 noites ocupadas',exact:true});
   assert.equal(await page.locator('a[href="' + twoMonthsPath + '"]').count(), 1);
