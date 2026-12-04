@@ -836,10 +836,20 @@ async function keyHandoffToReport(page, width, activeJs = true) {
     };
   });
   try {
-    const source = origin + '/apps/checklist-vistoria/#entrega-das-chaves';
-    await checklist.goto(source);
+    const handoverPath = '/apps/checklist-vistoria/#entrega-das-chaves';
+    const source = origin + handoverPath;
+    await checklist.goto(origin + '/');
+    const more = checklist.locator('details.home-app-more');
+    assert.equal(await more.getAttribute('open'), null);
+    await more.locator('summary').press('Enter');
+    const steps = more.locator('ul[aria-labelledby="home-paths-checklist"]');
+    assert.equal(await steps.getByRole('link', {name:'Salve o checklist do seu roteiro em texto ou PDF', exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#salvar-conferencias');
+    const handover = steps.getByRole('link', {name:'compare a vistoria de entrada com a de saída', exact:true});
+    await noOverflow(checklist, `home → entrega das chaves ${width}px`);
+    await followTopicWithKeyboard(checklist, handover, handoverPath, `home → entrega das chaves ${width}px`);
     const heading = checklist.locator('#entrega-das-chaves:target');
     await heading.waitFor({state:'visible'});
+    assert(await heading.evaluate(el => el === document.activeElement));
     const section = heading.locator('xpath=..');
     const mark = checklist.locator('#groups').getByRole('button', {name:/Problema Vagas de garagem conforme anúncio/});
     const status = checklist.locator('#storage-status');
