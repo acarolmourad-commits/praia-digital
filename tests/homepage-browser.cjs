@@ -2578,6 +2578,11 @@ async function homepage(page, width) {
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
   assert.equal(await page.locator('a[href="' + reviewPath + '"]').count(), 1);
+  const reviewGuidance = reviewLink.locator('xpath=..');
+  assert.match(await reviewGuidance.innerText(), /Confira lotação e camas separadamente; leve manualmente só as perguntas pendentes à Pauta de retorno do Relatório\./);
+  assert.deepEqual(await reviewGuidance.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+    [reviewPath, '/ia/ia-atendimento.html#triagem-camas-e-berco']);
+  await reviewGuidance.getByRole('link', { name: 'Veja um exemplo fictício sobre camas e berço', exact: true }).waitFor({ state: 'visible' });
   const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
   const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
   await existingGuide.focus();
