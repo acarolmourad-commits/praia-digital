@@ -42,6 +42,19 @@ for(const [id,value] of [['valor','0'],['noites','32'],['noites','1.5'],['taxa',
 await page.locator('#noites').fill('0');await page.locator('#anual').fill('0');await click();assert((await page.locator('#lt').textContent()).includes('-'));assert((await page.locator('#la').textContent()).includes('-'));
 await page.locator('#custos').fill('400');await click();assert((await page.locator('#dica').textContent()).includes('iguais'));
 await page.locator('#custos').fill('0');await page.locator('#custosAnual').fill('0');await click();await click();assert((await page.locator('#dica').textContent()).includes('iguais'));assert(!/NaN|Infinity/.test(await page.locator('#res').innerText()));
+for(const [expenses,rent,contractExpenses,seasonAmount,annualAmount,description] of [
+  ['126.25','150','151.12','-R$ 1,13','-R$ 1,12','O contrato anual tem saldo maior'],
+  ['126.25','150','151.13','-R$ 1,13','-R$ 1,13','Os saldos do mês são iguais'],
+  ['124','151.12','150','R$ 1,13','R$ 1,12','A temporada tem saldo maior'],
+  ['124','151.13','150','R$ 1,13','R$ 1,13','Os saldos do mês são iguais'],
+]){
+  for(const [id,value] of Object.entries({diaria:'250.25',noites:'1',taxa:'50',custos:expenses,anual:rent,custosAnual:contractExpenses}))await page.locator('#'+id).fill(value);
+  await page.locator('#calcular').press('Enter');
+  assert.equal(await page.locator('#lt').textContent(),seasonAmount);
+  assert.equal(await page.locator('#la').textContent(),annualAmount);
+  assert((await page.locator('#dica').textContent()).startsWith(description));
+}
+console.log(`${width}px: half-cent comparisons agree with balances displayed in the form`);
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
 const body=await page.locator('body').innerText();for(const text of ['1,8–2,5','ocupação real de plataformas','40%+','Yield anual'])assert(!body.includes(text));
 await checkAppLinkTargets(page, root);

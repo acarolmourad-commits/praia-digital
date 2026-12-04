@@ -529,6 +529,46 @@ async function seasonalOperationsFromHome(page, width) {
   console.log(`${width}px: home → roteiro ilustrativo da temporada → Central Stays → voltar`);
 }
 
+async function monthlyStaysFromHome(page, width, activeJs = true) {
+  const home = origin + '/';
+  const destination = '/anfitrioes/central-stays.html#calculadora';
+  await page.goto(home);
+  const card = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const shortcut = card.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
+  assert.equal(await page.locator(`a[href="${destination}"]`).count(), 1);
+  await noOverflow(page, `home da Central Stays ${width}px`);
+  await followTopicWithKeyboard(page, shortcut, destination, `home → Central Stays ${width}px; JS: ${activeJs}`);
+  const calculator = page.locator('#calculadora:target');
+  await calculator.getByRole('heading',{name:'Calculadora de cenário mensal',exact:true}).waitFor({state:'visible'});
+  // Poll from Node so the browser can finish the anchor scroll even with page JavaScript off.
+  const readGeometry = () => page.evaluate(() => {
+    const heading = document.querySelector('#calculator-title').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return {top: heading.top, bottom: heading.bottom, headerBottom: header?.bottom ?? null,
+      viewportHeight: innerHeight, scrollY, scrollMargin: getComputedStyle(document.querySelector('#calculadora')).scrollMarginTop};
+  });
+  const headingInView = rect => rect.headerBottom !== null && rect.top >= rect.headerBottom && rect.bottom <= rect.viewportHeight;
+  let geometry = await readGeometry();
+  const deadline = Date.now() + 3000;
+  while (!headingInView(geometry) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    geometry = await readGeometry();
+  }
+  assert(headingInView(geometry), `Central Stays title obscured at ${width}px (JS: ${activeJs}): ${JSON.stringify(geometry)}`);
+  const nights = calculator.getByRole('spinbutton',{name:'Noites ocupadas no mês',exact:true});
+  assert.ok(await nights.isVisible());
+  if (activeJs) {
+    await nights.fill('1');
+    assert.match(await calculator.locator('#gross').innerText(), /R\$\s*350,00/);
+    assert.match(await calculator.locator('#net').innerText(), /-R\$\s*902,50/);
+  }
+  await noOverflow(page, `calculadora mensal da Central Stays ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert.ok(await shortcut.isVisible());
+  console.log(`${width}px: home → calculadora mensal da Central Stays → voltar (JS: ${activeJs})`);
+}
+
 async function hostSafetyFromHome(page, width) {
   await page.goto(origin + '/');
   const arrivalPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
@@ -589,6 +629,38 @@ async function visitNotesFromHome(page, width) {
   assert.match(await caseSection.innerText(), /fechar ou recarregar.*não é salvo automaticamente/s);
   await noOverflow(page, 'exemplo de retorno da prévia ' + width);
   console.log(`${width}px: home → Relatório do imóvel → voltar → exemplo de retorno da prévia`);
+}
+
+async function visitQuestionFromHome(page, width, scripts = true) {
+  const mode = scripts ? '' : ' sem JavaScript';
+  const home = origin + '/';
+  const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
+  await page.goto(home);
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const previous = card.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
+  const next = card.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.match(await next.locator('xpath=..').innerText(), /Ficou dúvida sobre a vaga\?/);
+  await noOverflow(page, 'atalho para registrar a dúvida da vistoria na home ' + width + mode);
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement), 'Tab leva do exemplo da prévia ao exemplo de vistoria');
+  await followTopicWithKeyboard(page, next, guidePath, 'home → pergunta sobre a vaga' + mode);
+  const target = page.locator('#encaminhar-perguntas:target');
+  const heading = target.getByRole('heading', {name:'O que encaminhar ao proprietário depois da visita?',exact:true});
+  await heading.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const title = document.getElementById('encaminhar-perguntas-titulo');
+    const nav = document.querySelector('.pd-site-header');
+    return title && nav && title.getBoundingClientRect().top >= nav.getBoundingClientRect().bottom - 1;
+  }, null, {timeout:8000});
+  assert.match(await target.innerText(), /A vaga vista na visita pertence a esta unidade\?.*origem da informação/s);
+  assert.equal(await target.getByRole('link', {name:'pendências da vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#pendencias-da-vistoria');
+  await noOverflow(page, 'exemplo de pergunta sobre a vaga ' + width + mode);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(home);
+  assert(await next.isVisible());
+  console.log(`${width}px: home → pergunta sobre a vaga → voltar${mode}`);
 }
 
 async function postLeaseFromHome(page, width, scripts = true) {
@@ -1879,7 +1951,8 @@ async function homepage(page, width) {
   const listingGuide = appHighlight.getByRole('link', { name: 'Prepare e revise um anúncio de imóvel', exact: true });
   const areaExample = appHighlight.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
   const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
-  for (const next of [visitLink, visitNotes, previewExample, listingGuide, areaExample, networkCase, reviewLink]) {
+  const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
+  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, listingGuide, areaExample, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -2557,6 +2630,7 @@ async function houseListing(page,width){
         console.log(`${width}px: home → Encontrar um imóvel → perguntas de vistoria (sem JavaScript)`);
         await postLeaseFromHome(page, width, false);
         await occupancyFromHostingTopic(page, width, false);
+        await monthlyStaysFromHome(page, width, false);
         if (width === 320) {
           await accessQuestionFromHostingTopic(page, width, false);
           await separateServicesAnchorFromRevisor(page, width, false);
@@ -2567,6 +2641,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await visitQuestionFromHome(page, width, false);
           await retiredListingFromHome(page, width, false);
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
@@ -2637,9 +2712,11 @@ async function houseListing(page,width){
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
+        await visitQuestionFromHome(page, width);
         await revisitInspection(page, width);
         await inspectionQuestionGuide(page, width);
         await hostSafetyFromHome(page, width);
+        await monthlyStaysFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
         await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
