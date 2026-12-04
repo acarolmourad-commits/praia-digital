@@ -151,6 +151,20 @@ class HomeAppRoutes(unittest.TestCase):
         cost_tool = '/apps/custo-de-compra/#valor'
         self.assertEqual(extra.count(f'href="{cost_tool}"'), 1)
         self.assertIn(f'<a href="{cost_tool}">Some os custos de compra informados</a>', extra)
+        purchase = extra.split('<ul class="home-app-paths" aria-labelledby="home-paths-compra">', 1)[1].split("</ul>", 1)[0]
+        self.assertEqual(purchase.count("<li>"), 3)
+        self.assertIn("Separe a entrada e os custos pontuais do que você vai pagar todo mês.", purchase)
+        self.assertIn("(ITBI e cartório, por exemplo).", purchase)
+        self.assertIn("use a proporção dos custos, sem incluir a entrada", purchase)
+        self.assertIn("Para estimar a renda indicativa com a primeira parcela e o percentual escolhido,", purchase)
+        self.assertEqual(re.findall(r'href="([^"]+)"', purchase), [
+            '/apps/custo-de-compra/#valor',
+            '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento',
+            '/apps/renda-para-financiar/#pd-app-title',
+            '/apps/calculadora-financiamento/#calculator',
+            '/cases.html#caso-cidade-e-imovel-ficticio',
+            '/cases.html#caso-estimador-vistoria',
+        ])
         self.assertIn('href="/apps/guia-de-uso.html#comprar"', home)
         self.assertIn('href="/apps/#objetivos-apps"', home)
         cost_page = (ROOT / 'apps/custo-de-compra/index.html').read_text(encoding='utf-8')
