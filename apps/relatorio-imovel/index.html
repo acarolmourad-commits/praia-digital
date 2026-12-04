@@ -170,6 +170,7 @@
   const onlyPending = document.getElementById('only-pending');
   const copyStatus = document.getElementById('agenda-copy-status');
   let usingExample = false;
+  let copyRevision = 0;
   function displayDate(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
@@ -198,6 +199,7 @@
     const text = onlyPending.checked ? questions : sections.join('\n\n');
     copyAgenda.textContent = onlyPending.checked ? 'Copiar pendências' : 'Copiar pauta completa';
     if (agenda.value !== text) {
+      copyRevision++;
       agenda.value = text;
       copyStatus.textContent = '';
     }
@@ -207,11 +209,19 @@
   copyAgenda.addEventListener('click', async () => {
     const text = agenda.value;
     if (!text) return;
+    const revision = ++copyRevision;
+    const startingFocus = document.activeElement;
+    const success = onlyPending.checked ? 'Pendências copiadas.' : 'Pauta copiada.';
+    copyStatus.textContent = '';
     try {
       await navigator.clipboard.writeText(text);
-      if (agenda.value === text) copyStatus.textContent = onlyPending.checked ? 'Pendências copiadas.' : 'Pauta copiada.';
+      if (revision === copyRevision) copyStatus.textContent = success;
     } catch {
-      if (agenda.value !== text) return;
+      if (revision !== copyRevision) return;
+      if (document.activeElement !== startingFocus) {
+        copyStatus.textContent = 'Não foi possível copiar. Selecione o texto da pauta para copiá-lo manualmente.';
+        return;
+      }
       agenda.focus();
       agenda.select();
       copyStatus.textContent = 'Texto selecionado. Use a opção Copiar do dispositivo.';

@@ -328,7 +328,7 @@
   "apps/relatorio-imovel/index.html": {
     "heading_id": null,
     "scripts": [
-      "<script> sha256:b25f0df34274af5bbbd326d225d7aa067ba9e26e95fe56433184aa1376d9159f"
+      "<script> sha256:8584231580f7e89d560f0a8a9b073cd16311b7769406def4ac7ff8597058c3d7"
     ],
     "controls": [
       "<input disabled id=\"partner\" name=\"partner\" maxlength=\"100\" placeholder=\"Nome comercial\">",
