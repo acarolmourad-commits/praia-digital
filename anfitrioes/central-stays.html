@@ -86,9 +86,9 @@
     label{display:block;font-weight:700;font-size:.92rem;margin-bottom:.3rem}
     input,select{width:100%;min-height:44px;border:1px solid #bdcdd7;border-radius:.55rem;padding:.65rem .75rem;font:inherit;background:#fff;color:var(--ink)}
     .field{min-width:0}.hint{font-size:.88rem;color:var(--muted)}
-    #nights[aria-invalid="true"]{border-color:#a12117}
-    #nights-error{margin:.35rem 0 0;color:#a12117}
-    #nights-error:empty{margin:0}
+    #calculadora input[aria-invalid="true"]{border-color:#a12117}
+    #calculadora .calc-field-error{margin:.35rem 0 0;color:#a12117}
+    #calculadora .calc-field-error:empty{margin:0}
     .result{margin-top:1rem;padding:1rem;background:#edf7f6;border-radius:.75rem;border:1px solid #c9e7e4}
     .result strong{font-size:1.15rem}
     .checklist{list-style:none;padding:0;margin:.7rem 0;display:grid;gap:.55rem}
@@ -212,14 +212,15 @@
       <p class="lead">Insira seus próprios valores para ter uma visão simples do resultado estimado. Use a mesma base de cálculo para comparar períodos.</p>
       <div class="panel">
         <div class="field-grid">
-          <div class="field"><label for="nightly">Diária média (R$)</label><input id="nightly" type="number" min="0" step="0.01" value="350"></div>
-          <div class="field"><label for="nights">Noites ocupadas no mês</label><input id="nights" type="number" inputmode="numeric" min="0" max="31" step="1" value="15" required aria-describedby="nights-help nights-error"><p id="nights-help" class="hint">Para conferir o mesmo imóvel e mês, <a href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo" target="_blank" rel="noopener noreferrer">confira o calendário na calculadora de ocupação (abre em nova aba)</a>. Informe manualmente o número de noites efetivamente ocupadas, não a porcentagem. Exclua cancelamentos e reservas em que o hóspede não compareceu. Nenhum dado é transferido.</p><p id="nights-error" class="hint" role="status"></p></div>
-          <div class="field"><label for="fees">Comissões e taxas (%)</label><input id="fees" type="number" min="0" max="100" step="0.1" value="15"></div>
-          <div class="field"><label for="expenses">Outros custos mensais (R$)</label><input id="expenses" type="number" min="0" step="0.01" value="1200"></div>
+          <div class="field"><label for="nightly">Diária média (R$)</label><input id="nightly" type="number" min="0" step="0.01" value="350" required aria-describedby="nightly-error"><p id="nightly-error" class="hint calc-field-error" role="status"></p></div>
+          <div class="field"><label for="nights">Noites ocupadas no mês</label><input id="nights" type="number" inputmode="numeric" min="0" max="31" step="1" value="15" required aria-describedby="nights-help nights-error"><p id="nights-help" class="hint">Para conferir o mesmo imóvel e mês, <a href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo" target="_blank" rel="noopener noreferrer">confira o calendário na calculadora de ocupação (abre em nova aba)</a>. Informe manualmente o número de noites efetivamente ocupadas, não a porcentagem. Exclua cancelamentos e reservas em que o hóspede não compareceu. Nenhum dado é transferido.</p><p id="nights-error" class="hint calc-field-error" role="status"></p></div>
+          <div class="field"><label for="fees">Comissões e taxas (%)</label><input id="fees" type="number" min="0" max="100" step="0.1" value="15" required aria-describedby="fees-error"><p id="fees-error" class="hint calc-field-error" role="status"></p></div>
+          <div class="field"><label for="expenses">Outros custos mensais (R$)</label><input id="expenses" type="number" min="0" step="0.01" value="1200" required aria-describedby="expenses-error"><p id="expenses-error" class="hint calc-field-error" role="status"></p></div>
         </div>
-        <button id="calculate" class="btn btn-primary" type="button" style="margin-top:1rem">Calcular estimativa</button>
+        <button id="calculate" class="btn btn-primary" type="button" style="margin-top:1rem" disabled>Calcular estimativa</button>
+        <noscript><p class="hint">Ative o JavaScript para calcular. Nenhum resultado é exibido sem ele.</p></noscript>
         <div role="status">
-          <div id="calc-result" class="result">
+          <div id="calc-result" class="result" hidden>
             <p>Receita bruta estimada: <strong id="gross">R$ 5.250,00</strong></p>
             <p>Taxas estimadas: <strong id="fee-value">R$ 787,50</strong></p>
             <p>Resultado após taxas e custos informados: <strong id="net">R$ 3.262,50</strong></p>
@@ -328,38 +329,66 @@
       document.getElementById('reset-checklist').addEventListener('click', () => {
         document.querySelectorAll('#checklist input[type="checkbox"]').forEach(item => item.checked = false);
       });
-      const nightsInput = document.getElementById('nights');
-      const nightsError = document.getElementById('nights-error');
       const calcResult = document.getElementById('calc-result');
-      function calculate(){
-        const nights = nightsInput.valueAsNumber;
-        let error = '';
-        if (nightsInput.validity.badInput) error = 'Informe um número inteiro de noites (de 0 a 31).';
-        else if (nightsInput.value === '') error = 'Informe quantas noites ficaram ocupadas. Se nenhuma, digite 0.';
-        else if (!Number.isInteger(nights)) error = 'Informe um número inteiro de noites (de 0 a 31).';
-        else if (nights < 0 || nights > 31) error = 'Informe de 0 a 31 noites ocupadas.';
-        if (nightsError.textContent !== error) nightsError.textContent = error;
-        if (error) {
-          nightsInput.setAttribute('aria-invalid','true');
-          calcResult.hidden = true;
-          return false;
+      const calculateButton = document.getElementById('calculate');
+      const monthlyFields = ['nightly','nights','fees','expenses'].map(id => ({
+        id, input: document.getElementById(id), feedback: document.getElementById(id + '-error')
+      }));
+      function monthlyError(field){
+        const {id, input} = field;
+        const value = input.valueAsNumber;
+        if (id === 'nights') {
+          if (input.validity.badInput) return 'Informe um número inteiro de noites (de 0 a 31).';
+          if (input.value === '') return 'Informe quantas noites ficaram ocupadas. Se nenhuma, digite 0.';
+          if (!Number.isInteger(value)) return 'Informe um número inteiro de noites (de 0 a 31).';
+          if (value < 0 || value > 31) return 'Informe de 0 a 31 noites ocupadas.';
+          return '';
         }
-        nightsInput.removeAttribute('aria-invalid');
-        const nightly = Math.max(0, Number(document.getElementById('nightly').value)||0);
-        const rate = Math.min(100,Math.max(0,Number(document.getElementById('fees').value)||0))/100;
-        const expenses = Math.max(0,Number(document.getElementById('expenses').value)||0);
+        const label = {nightly:'a diária média',fees:'as comissões e taxas',expenses:'os outros custos mensais'}[id];
+        if (input.validity.badInput) return 'Informe um número válido para ' + label + '.';
+        if (input.value === '') return 'Informe ' + label + '. Use 0 se o valor for zero.';
+        if (!Number.isFinite(value)) return 'Informe um número válido para ' + label + '.';
+        if (id === 'fees') {
+          if (value < 0 || value > 100) return 'Informe uma porcentagem de 0 a 100.';
+          if (input.validity.stepMismatch) return 'Use até uma casa decimal na porcentagem.';
+        } else {
+          if (value < 0) return 'Informe um valor igual ou maior que zero.';
+          if (input.validity.stepMismatch) return 'Use até duas casas decimais no valor em reais.';
+        }
+        return '';
+      }
+      function setMonthlyError({input, feedback}, message){
+        if (feedback.textContent !== message) feedback.textContent = message;
+        if (message) input.setAttribute('aria-invalid','true');
+        else input.removeAttribute('aria-invalid');
+      }
+      function calculate(){
+        const errors = monthlyFields.map(monthlyError);
+        if (!errors.some(Boolean)) {
+          const [nightly,nights] = monthlyFields.map(field => field.input.valueAsNumber);
+          if (!Number.isFinite(nightly*nights)) errors[0] = 'A diária é alta demais para calcular o total. Confira o valor.';
+        }
+        monthlyFields.forEach((field,index) => setMonthlyError(field,errors[index]));
+        const invalidIndex = errors.findIndex(Boolean);
+        if (invalidIndex !== -1) {
+          calcResult.hidden = true;
+          return monthlyFields[invalidIndex].input;
+        }
+        const [nightly,nights,fees,expenses] = monthlyFields.map(field => field.input.valueAsNumber);
+        const rate = fees/100;
         const gross = nightly*nights, fee = gross*rate, net = gross-fee-expenses;
         document.getElementById('gross').textContent = money(gross);
         document.getElementById('fee-value').textContent = money(fee);
         document.getElementById('net').textContent = money(net);
         calcResult.hidden = false;
-        return true;
+        return null;
       }
-      document.getElementById('calculate').addEventListener('click', () => {
-        if (!calculate()) nightsInput.focus();
+      calculateButton.addEventListener('click', () => {
+        calculate()?.focus();
       });
-      ['nightly','nights','fees','expenses'].forEach(id => document.getElementById(id).addEventListener('input',calculate));
+      monthlyFields.forEach(field => field.input.addEventListener('input',calculate));
       calculate();
+      calculateButton.disabled = false;
       const diagnose = document.getElementById('diagnose');
       const diagnosticStatus = document.getElementById('diagnostic-status');
       const result = document.getElementById('diagnostic-result');
