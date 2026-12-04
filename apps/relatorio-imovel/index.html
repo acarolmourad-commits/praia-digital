@@ -103,7 +103,7 @@
       <noscript><p>Para montar a pauta manualmente, anote a referência do imóvel, a fonte com a data, a pergunta pendente e quem fará o retorno.</p></noscript>
       <div id="agenda-fields" hidden>
       <p id="agenda-help">Preencha as fontes, as dúvidas ou os próximos passos no formulário. Revise os trechos que deseja compartilhar e copie o texto abaixo.</p>
-      <label class="agenda-scope" id="perguntas-para-encaminhar"><input type="checkbox" id="only-pending"> Mostrar apenas os pontos a confirmar</label>
+      <label class="agenda-scope" id="perguntas-para-encaminhar"><input type="checkbox" id="only-pending" aria-describedby="agenda-help"> Mostrar apenas os pontos a confirmar</label>
       <label for="agenda-text">Texto da pauta</label>
       <textarea id="agenda-text" readonly rows="7" aria-describedby="agenda-help" placeholder="A pauta aparece quando você registra uma fonte, uma dúvida ou um próximo passo."></textarea>
       <div class="agenda-actions"><button id="copy-agenda" type="button" disabled>Copiar pauta completa</button><p id="agenda-copy-status" class="status" role="status"></p></div>
@@ -166,6 +166,9 @@
   const status = document.getElementById('status');
   const notice = document.getElementById('example-notice');
   const agenda = document.getElementById('agenda-text');
+  const agendaHelp = document.getElementById('agenda-help');
+  const fullHelp = agendaHelp.textContent;
+  const fullPlaceholder = agenda.placeholder;
   const copyAgenda = document.getElementById('copy-agenda');
   const onlyPending = document.getElementById('only-pending');
   const copyStatus = document.getElementById('agenda-copy-status');
@@ -197,6 +200,12 @@
     const pending = form.elements.namedItem('pending').value.trim();
     const questions = usingExample && pending ? 'Exemplo fictício\n\n' + pending : pending;
     const text = onlyPending.checked ? questions : sections.join('\n\n');
+    const help = onlyPending.checked
+      ? 'Para copiar só as perguntas, preencha “Pontos a confirmar”. Fontes e próximos passos não entram nesta cópia.' : fullHelp;
+    const placeholder = onlyPending.checked
+      ? 'Registre uma pergunta em “Pontos a confirmar”.' : fullPlaceholder;
+    if (agendaHelp.textContent !== help) agendaHelp.textContent = help;
+    if (agenda.placeholder !== placeholder) agenda.placeholder = placeholder;
     copyAgenda.textContent = onlyPending.checked ? 'Copiar pendências' : 'Copiar pauta completa';
     if (agenda.value !== text) {
       copyRevision++;
