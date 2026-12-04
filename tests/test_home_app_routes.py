@@ -79,7 +79,9 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('href="/apps/#objetivos-apps"', home)
         cost_page = (ROOT / 'apps/custo-de-compra/index.html').read_text(encoding='utf-8')
         self.assertEqual([tag for tag, attrs in Tags(cost_page).elements if attrs.get('id') == 'valor'], ['input'])
-        self.assertIn('href="/apps/?objetivo=comparar#buscar-apps"', extra)
+        self.assertIn('href="/apps/?objetivo=comparar#grupo-comparar"', extra)
+        catalog = (ROOT / 'apps/index.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(catalog).elements if attrs.get('id') == 'grupo-comparar' and attrs.get('tabindex') == '-1'], ['h2'])
         self.assertIn('href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html"', extra)
 
 
