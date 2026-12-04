@@ -22,7 +22,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/shared.js\">",
-      "<script defer src=\"/js/app-catalog.js?v=fc8e3d3f8b78\">",
+      "<script defer src=\"/js/app-catalog.js?v=e9a327916159\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [

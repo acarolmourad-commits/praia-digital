@@ -457,6 +457,37 @@ try{for(const width of [360,768,1280]){
   await marketplaceNav.click();
   assert.equal(await visibleCards.count(),16,'Objective links restore hidden targets');
   const catalogUrl = origin + '/apps/';
+  // A regular search-heading anchor does not register the original shared URL
+  // as an objective jump would. Back must still use that URL, and Forward
+  // must restore the subsequent private edit without putting it in the address.
+  const sharedHeadingSearch = catalogUrl + '?objetivo=planejar&busca=entrada#buscar-apps';
+  const editedHeadingSearch = catalogUrl + '?objetivo=planejar#buscar-apps-titulo';
+  await page.goto(sharedHeadingSearch);
+  assert.equal(await finder.inputValue(), 'entrada');
+  await page.getByRole('link',{name:'Buscar ferramenta',exact:true}).press('Enter');
+  await page.waitForURL(catalogUrl + '?objetivo=planejar&busca=entrada#buscar-apps-titulo');
+  const headingPrivateTerm = 'financiamento';
+  await finder.fill(headingPrivateTerm);
+  await page.waitForURL(editedHeadingSearch);
+  assert.deepEqual(await appPaths(), ['/apps/calculadora-financiamento/']);
+  await page.goBack();
+  await page.waitForURL(sharedHeadingSearch);
+  assert.equal(await finder.inputValue(), 'entrada');
+  assert.equal(await visibleCards.count(), 1);
+  await page.goForward();
+  await page.waitForURL(editedHeadingSearch);
+  assert.equal(await finder.inputValue(), headingPrivateTerm);
+  assert.deepEqual(await appPaths(), ['/apps/calculadora-financiamento/']);
+  assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
+  assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), headingPrivateTerm), false);
+  await finder.press('Escape');
+  assert.equal(await finder.inputValue(), '');
+  await page.goBack();
+  assert.equal(await finder.inputValue(), 'entrada');
+  await page.goForward();
+  await page.waitForURL(editedHeadingSearch);
+  assert.equal(await finder.inputValue(), '');
+
   const marketAnchor = catalogUrl + '#grupo-marketplaces';
   const privateTerm = 'ENTRÁDA';
   for (const shared of [false, true]) {
