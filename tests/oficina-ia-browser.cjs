@@ -291,6 +291,34 @@ async function assertCurrentExports(browser, width) {
   } finally { await context.close(); }
 }
 
+async function assertFictitiousExerciseShortcut(page, { draft, width }) {
+  const route = '/cases/rede-aplicativos-praia-digital.html#oficina-voltar-ao-formulario';
+  const link = page.getByRole('link', { name: 'Veja como voltar aos campos sem perder a revisão (abre em nova aba)', exact: true });
+  assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+  assert.equal(await link.getAttribute('href'), route);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(await link.locator('xpath=ancestor::form').count(), 0);
+  assert.match(await link.locator('xpath=..').innerText(), /dados fictícios.*rascunho editado permanece nesta aba; nenhum dado é transferido/s);
+  const lastToolLink = page.locator('#result-handoff').getByRole('link', { name: 'campos de evidências do Relatório do imóvel (abre em nova aba)', exact: true });
+  await lastToolLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el => el === document.activeElement), 'exercise shortcut is next in the keyboard sequence');
+  const [exercise] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await exercise.waitForURL(origin + route);
+    const title = exercise.locator('#oficina-voltar-ao-formulario:target');
+    assert.equal(await title.innerText(), 'Volte ao formulário de origem sem perder a revisão');
+    assert.match(await title.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício/);
+    assert.equal(await exercise.evaluate(() => window.opener), null);
+    assert(!((await exercise.locator('body').textContent()).includes('MARCADOR-OFICINA-SEM-TRANSFERENCIA')));
+  } finally { await exercise.close(); }
+  assert.equal(page.url(), appUrl);
+  if (draft !== undefined) assert.equal(await page.locator('#output').inputValue(), draft);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `no horizontal overflow at ${width}px`);
+  console.log(`PASS: ${width}px — local Oficina → fictional exercise by keyboard in separate tab, ${draft === undefined ? 'available without JavaScript' : 'manual edit kept without data transfer'}`);
+}
+
 async function assertResultHandoff(browser, width) {
   const { context, page, documents, unexpected } = await fixture(browser, { width, handoff: true });
   try {
@@ -334,7 +362,9 @@ async function assertResultHandoff(browser, width) {
       } finally { await destination.close(); }
       assert.equal(await output.inputValue(), edited);
     }
-    assert.deepEqual(unexpected.filter(request => request.method !== 'GET'), []);
+    await assertFictitiousExerciseShortcut(page, { draft: edited, width });
+    assert.deepEqual(documents, [appUrl]);
+    assert.deepEqual(unexpected.filter(request => request.method !== 'GET' || request.url.includes('MARCADOR-OFICINA-SEM-TRANSFERENCIA')), []);
     console.log(`PASS: ${width}px — both keyboard links open a separate tab and keep the edited Oficina draft in its original tab`);
   } finally { await context.close(); }
 }
@@ -348,7 +378,11 @@ async function assertResultHandoff(browser, width) {
         assert.equal(await page.locator('[data-oficina-control]:enabled').count(), 0);
         assert(await page.locator('#startup-status').isVisible());
         assert(await page.locator('#startup-status a').isVisible());
-        if (mode.javaScriptEnabled === false) assert(await page.locator('noscript').isVisible());
+        if (mode.javaScriptEnabled === false) {
+          assert(await page.locator('noscript').isVisible());
+          await assertFictitiousExerciseShortcut(page, { width: 390 });
+          await assertNoNavigation(page, documents, unexpected);
+        }
         assert(await page.locator('#result-source').isHidden());
         assert.equal(await page.locator('#result-source').getAttribute('href'), null);
         // Exercise the second defense independently, including submit() which bypasses listeners.
