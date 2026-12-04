@@ -3008,7 +3008,10 @@ async function homepage(page, width) {
   const catalogPath = '/apps/?objetivo=preparar#grupo-preparar';
   const returnCatalog = review.getByRole('link', { name: 'Abrir catálogo de preparação de anúncios', exact: true });
   assert.equal(await review.locator('a[href="' + catalogPath + '"]').count(), 1);
-  const originalGuide = review.getByRole('link', { name: 'Voltar ao roteiro de conferência', exact: true });
+  const originalGuide = review.getByRole('link', { name: 'Consultar roteiro de conferência (abre em nova aba)', exact: true });
+  assert.equal(await originalGuide.getAttribute('href'), '/apps/guia-de-uso.html#conferencia-reservas');
+  assert.equal(await originalGuide.getAttribute('target'), '_blank');
+  assert.equal(await originalGuide.getAttribute('rel'), 'noopener noreferrer');
   const originalReport = review.getByRole('link', { name: 'Conferir a pauta de retorno no Relatório do imóvel (abre em nova aba)', exact: true });
   assert.equal(await originalReport.getAttribute('href'), '/apps/relatorio-imovel/#pauta-de-retorno');
   assert.equal(await originalReport.getAttribute('target'), '_blank');

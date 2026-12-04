@@ -1,6 +1,38 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
+const guideDestination='https://praia.digital/apps/guia-de-uso.html#conferencia-reservas';
+const revisorDestination='https://praia.digital/apps/revisor-anuncios/#conferencia-hospedagem';
+const guideLinkName='Consultar roteiro de conferência (abre em nova aba)';
+async function visitGuidePreservingTab(page, compareBackForward=false){
+ const link=page.getByRole('link',{name:guideLinkName,exact:true});
+ assert.equal(await link.count(),1);
+ assert.equal(await link.getAttribute('href'),new URL(guideDestination).pathname+new URL(guideDestination).hash);
+ assert.equal(await link.getAttribute('target'),'_blank');
+ assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+ const source=page.url();
+ const [guide]=await Promise.all([page.waitForEvent('popup'),link.press('Enter')]);
+ try{
+  await guide.waitForURL(guideDestination);
+  const section=guide.locator('#conferencia-reservas:target');
+  await section.getByRole('heading',{name:'Confira uma categoria no site e no canal de reservas',exact:true}).waitFor({state:'visible'});
+  assert.equal(await guide.evaluate(()=>window.opener===null),true);
+  if(compareBackForward){
+   await section.getByRole('link',{name:'lista de conferência por acomodação do Revisor',exact:true}).press('Enter');
+   await guide.waitForURL(revisorDestination);
+   assert.equal(await guide.locator('#accommodation-notes').inputValue(),'');
+   await guide.goBack();await guide.waitForURL(guideDestination);
+   await section.waitFor({state:'visible'});
+   await guide.goForward();await guide.waitForURL(revisorDestination);
+   assert.equal(await guide.locator('#accommodation-notes').inputValue(),'');
+  }
+ }finally{await guide.close();}
+ await page.bringToFront();
+ assert.equal(page.url(),source);
+ assert.equal(await link.evaluate(a=>a===document.activeElement),true,'O foco volta ao link que abriu o guia');
+ await page.keyboard.press('Tab');
+ assert.equal(await page.locator(':focus').getAttribute('href'),'/apps/relatorio-imovel/#pauta-de-retorno','Tab continua a partir do ponto de saída');
+}
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});try{
 for(const width of [390,1280]){
  const context=await browser.newContext({viewport:{width,height:900}});
@@ -201,6 +233,11 @@ for(const width of [390,1280]){
  const sourceFields = accommodation.locator('input, textarea');
  const readSource = ()=>sourceFields.evaluateAll(nodes=>nodes.map(input=>[input.value,input.checked]));
  const sourceSnapshot = await readSource();
+ await visitGuidePreservingTab(page,true);
+ assert.deepEqual(await readSource(),sourceSnapshot);
+ assert.equal(await pendingBox.inputValue(),pendingText);
+ assert.equal(await page.locator('#accommodation-text').inputValue(),summary);
+ console.log('Guide consultation preserves draft and next Tab at '+width+'px; native back/forward remains inside the guide tab');
  const [agendaPage] = await Promise.all([page.waitForEvent('popup'),agendaLink.press('Enter')]);
  try {
   await agendaPage.waitForURL(new URL(agendaPath,sourceUrl).href);
@@ -445,8 +482,11 @@ try {
  const noScriptUrl = 'https://praia.digital/apps/revisor-anuncios/#conferencia-hospedagem';
  await noScriptContext.route('**/*', route=>{
   const url = new URL(route.request().url());
-  if (url.origin !== 'https://praia.digital' || url.pathname !== '/apps/revisor-anuncios/') return route.abort();
-  return route.fulfill({body:fs.readFileSync(path.resolve(root,'apps/revisor-anuncios/index.html')),contentType:'text/html'});
+  if (url.origin !== 'https://praia.digital') return route.abort();
+  const htmlByPath={'/apps/revisor-anuncios/':'apps/revisor-anuncios/index.html','/apps/guia-de-uso.html':'apps/guia-de-uso.html'};
+  const file=htmlByPath[url.pathname];
+  if(!file) return route.abort();
+  return route.fulfill({body:fs.readFileSync(path.resolve(root,file)),contentType:'text/html'});
  });
  const noScript = await noScriptContext.newPage();
  await noScript.goto(noScriptUrl);
@@ -458,6 +498,10 @@ try {
  assert.equal(await noScript.locator('#accommodation-result').isVisible(),false);
  assert.match(await noScript.locator('#accommodation-form noscript').innerText(),/botões de gerar resumo e limpar a ficha ficam indisponíveis/);
  assert.equal(await tempDraft.inputValue(),'Rascunho fictício sem JavaScript.');
+ await visitGuidePreservingTab(noScript,true);
+ assert.equal(await tempDraft.inputValue(),'Rascunho fictício sem JavaScript.');
+ assert.equal(await noScript.locator('#accommodation-result').isVisible(),false);
+ console.log('Guide consultation preserves temporary typing, disabled calculation and next Tab without JavaScript');
 } finally { await noScriptContext.close(); }
 // Marketplace results must never survive changed or invalid pricing inputs.
 for(const width of [360,1280]){
