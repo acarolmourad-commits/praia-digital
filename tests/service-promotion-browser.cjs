@@ -358,6 +358,32 @@ const groupBack=lodging.getByRole('link',{name:'Veja como organizar uma consulta
 assert.equal(await groupBack.getAttribute('href'),groupPath);
 await groupBack.press('Enter');
 await lodging.waitForURL('https://praia.digital'+groupPath);
+const bedsPath = '/ia/ia-atendimento.html#triagem-camas-e-berco';
+const bedsLink = lodging.getByRole('link', {name:'Camas e berço para um grupo', exact:true});
+assert.equal(await bedsLink.count(), 1);
+assert.equal(await bedsLink.getAttribute('href'), '#triagem-camas-e-berco');
+await bedsLink.press('Enter');
+await lodging.waitForURL('https://praia.digital'+bedsPath);
+await lodging.locator('#triagem-camas-e-berco:target:focus').waitFor({state:'visible'});
+const beds = lodging.locator('#triagem-camas-e-berco:target');
+await beds.getByRole('heading', {name:'Camas e berço para um grupo', exact:true}).waitFor({state:'visible'});
+const bedsCopy = await beds.innerText();
+assert.match(bedsCopy, /Exemplo fictício.*até seis hóspedes.*camas separadas e um berço/s);
+assert.match(bedsCopy, /A equipe confere a configuração, a possibilidade de berço e se o bebê entra no limite anunciado/);
+assert.match(bedsCopy, /O limite anunciado não informa o tipo nem a quantidade de camas.*não calcula lotação, não confirma disponibilidade, não faz reservas nem envia mensagens/s);
+assert.equal(await beds.locator('form,input,button,textarea,select').count(),0);
+assert.ok(await beds.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Beds example overflow');
+const checkBeds = beds.getByRole('link', {name:'Use o roteiro de conferência do anúncio', exact:true});
+assert.deepEqual(await beds.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href'))), ['/apps/guia-de-uso.html#revisao-anuncios']);
+await lodging.keyboard.press('Tab');
+assert.ok(await checkBeds.evaluate(link=>link===document.activeElement));
+await Promise.all([
+ lodging.waitForURL('https://praia.digital/apps/guia-de-uso.html#revisao-anuncios'),
+ lodging.keyboard.press('Enter'),
+]);
+const bedsGuide = lodging.locator('#revisao-anuncios:target');
+await bedsGuide.getByRole('heading', {name:'Da ficha à conferência do anúncio publicado', exact:true}).waitFor({state:'visible'});
+assert.match(await bedsGuide.innerText(), /capacidade de hóspedes e quantidade de camas/);
 await lodging.close();
 const stays=await context.newPage();
 await stays.goto('https://praia.digital/anfitrioes/central-stays.html');
