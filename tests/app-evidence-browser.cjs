@@ -16,6 +16,61 @@ const deadline = setTimeout(() => {
   process.exit(1);
 }, 300000);
 
+async function verifyCityComparisonFallback(page, width, javaScriptEnabled) {
+  const path = '/apps/comparador-cidades/';
+  await page.goto('https://praia.digital' + path + '#ranking-title');
+  const profiles = page.getByRole('group', {name:'Escolha seu perfil', exact:true});
+  const comparison = page.getByRole('region', {name:'Tabela de cidades por perfil', exact:true});
+  const fallback = page.getByRole('link', {name:'Ir à tabela de referências históricas', exact:true});
+  const method = page.locator('main a[href="#metodologia"]');
+  await method.focus();
+  await page.keyboard.press('Tab');
+  if (javaScriptEnabled) {
+    assert.equal(await profiles.getByRole('button').count(), 3);
+    assert.equal(await fallback.count(), 0);
+    const first = profiles.getByRole('button', {name:/Investidor/});
+    assert(await first.evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Tab');
+    const seasonal = profiles.getByRole('button', {name:/Renda de temporada/});
+    assert(await seasonal.evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Enter');
+    assert.equal(await seasonal.getAttribute('aria-pressed'), 'true');
+    assert.match(await comparison.locator('caption').textContent(), /Renda de temporada: 12 cidades/);
+    assert.equal(await comparison.locator('tbody tr').count(), 12);
+  } else {
+    assert.equal(await profiles.count(), 0);
+    assert.equal(await comparison.count(), 0);
+    assert(await fallback.evaluate(el => el === document.activeElement), 'next native Tab skips inert profile controls');
+    assert.equal(await fallback.getAttribute('href'), '#references-title');
+    await Promise.all([page.waitForURL('**' + path + '#references-title'), page.keyboard.press('Enter')]);
+    const heading = page.locator('#references-title:target');
+    assert.match(await heading.textContent(), /Referências de preço e aluguel.*não revalidadas/s);
+    for (let i = 0; i < 20; i++) {
+      if (await heading.evaluate(el => {
+        const rect = el.getBoundingClientRect(), sticky = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+        return el === document.activeElement && rect.top >= Math.max(0, sticky - 1) && rect.bottom <= innerHeight;
+      })) break;
+      if (i === 19) assert.fail(`historic heading must be focused and unobscured at ${width}px`);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    await page.keyboard.press('Tab');
+    const references = page.locator('[role="region"][aria-labelledby="references-title"]');
+    assert(await references.evaluate(el => el === document.activeElement), 'table follows its heading in keyboard order');
+    assert.equal(await references.locator('tbody tr').count(), 13, 'existing 12 rows plus header retained');
+    assert.match(await references.locator('caption').textContent(), /setembro de 2026; valores não revalidados/);
+    if (width < 600) {
+      assert(await references.evaluate(el => el.scrollWidth > el.clientWidth));
+      await page.keyboard.press('ArrowRight');
+      for (let i = 0; i < 20 && !await references.evaluate(el => el.scrollLeft > 0); i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      assert(await references.evaluate(el => el.scrollLeft > 0 && el === document.activeElement));
+    }
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log(`${width}px: Comparador usa o ranking ou a tabela histórica certa, por teclado (JS ${javaScriptEnabled})`);
+}
+
 async function verifyValueEstimator(page, width) {
   const errors = [];
   const onError = error => errors.push(error.message);
@@ -332,6 +387,10 @@ async function verifyValueEstimator(page, width) {
           const region = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
           await region.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
           assert.ok(await region.getByText('Esquadrias sem corrosão (alumínio/anodizado)', { exact: true }).isVisible());
+        }
+        if ([360, 390, 1280].includes(width)) {
+          phase = `${width}px Comparador de Cidades – ranking ou referências históricas`;
+          await verifyCityComparisonFallback(page, width, javaScriptEnabled);
         }
         if (!javaScriptEnabled && [390, 1280].includes(width)) {
           phase = `${width}px Estimador de Valor – fallback sem JavaScript`;

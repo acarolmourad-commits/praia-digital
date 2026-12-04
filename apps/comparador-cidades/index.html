@@ -68,6 +68,7 @@
     .table-scroll:focus-visible{outline:3px solid #0E7C7B;outline-offset:3px}
     .comparison-table{min-width:920px}
     .reference-table{min-width:620px}
+    #references-title{scroll-margin-top:6rem}
     caption{text-align:left;font-weight:600;padding:12px;background:#F8FAFC;color:#334155}
     th[scope="row"]{font-size:14px;text-transform:none;letter-spacing:normal;background:#fff;color:#0F172A}
     .unscored td,.unscored th{background:#F8FAFC}
@@ -93,6 +94,9 @@
 {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Qual cidade do litoral é melhor para investir?", "acceptedAnswer": {"@type": "Answer", "text": "Não há uma resposta validada nesta base. O score pondera referências legadas por perfil e não usa o rendimento de aluguel. Compare imóveis equivalentes, custos, riscos e fontes atualizadas antes de decidir."}}, {"@type": "Question", "name": "Qual cidade tem a temporada mais forte?", "acceptedAnswer": {"@type": "Answer", "text": "A resposta depende do período, bairro, tipo de imóvel e custos. Diária alta ou ocupação alta, isoladamente, não garantem maior retorno. A base atual não documenta recortes equivalentes entre cidades."}}, {"@type": "Question", "name": "Qual cidade é mais barata para morar?", "acceptedAnswer": {"@type": "Answer", "text": "A tabela mostra referências históricas de compra e aluguel, não cotações atuais. Inclua condomínio, transporte, serviços e as características do imóvel na comparação."}}, {"@type": "Question", "name": "Como escolher entre Baixada Santista e Litoral Norte?", "acceptedAnswer": {"@type": "Answer", "text": "Compare bairros e imóveis compatíveis com seu orçamento e rotina. Avalie acesso, mobilidade, serviços e sazonalidade com fontes atuais, sem decidir apenas por médias municipais."}}]}
   </script>
 <link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
+<noscript><style>
+#ranking-title ~ .profiles, #ranking-title ~ .table-scroll, #profile-weights, #ranking-help {display:none}
+</style></noscript>
 </head>
 <body data-pd-app="comparador-cidades">
 <a class="pd-skip" href="#pd-app-title">Ir para a ferramenta</a>
@@ -128,7 +132,7 @@
       </table>
     </div>
     <p id="ranking-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
-    <noscript><p>A comparação por perfil precisa de JavaScript. A tabela de referências e a metodologia continuam disponíveis abaixo.</p></noscript>
+    <noscript><p>A comparação por perfil precisa de JavaScript. <a href="#references-title">Ir à tabela de referências históricas</a>. A metodologia continua disponível abaixo.</p></noscript>
     <p class="note">Caraguatatuba está incluída, mas não há ocupação, diária, valorização, liquidez e infraestrutura na base original. Por isso, aparece sem score em todos os perfis. <a href="/cases/rede-aplicativos-praia-digital.html#cidade-sem-pontuacao">Veja como registrar essa lacuna ao analisar um imóvel.</a></p>
   </section>
 
@@ -167,7 +171,7 @@
   </section>
 
   <section class="card" aria-labelledby="references-title">
-    <h2 id="references-title">Referências de preço e aluguel <span class="tag">set/2026 · não revalidadas</span></h2>
+    <h2 id="references-title" tabindex="-1">Referências de preço e aluguel <span class="tag">set/2026 · não revalidadas</span></h2>
     <p class="table-help" id="references-help">Deslize na horizontal ou use as setas com a tabela em foco para ver todas as colunas.</p>
     <div class="table-scroll" role="region" aria-labelledby="references-title" aria-describedby="references-help" tabindex="0">
     <table class="reference-table">
