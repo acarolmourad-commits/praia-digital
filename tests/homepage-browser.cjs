@@ -34,11 +34,17 @@ async function offlineContext(browser, width, options = {}) {
   return { context, sideEffects };
 }
 
-async function followTopicWithKeyboard(page, link, path, description) {
+async function followTopicWithKeyboard(page, link, path, description, focusSettleMs = 0) {
   assert.equal(await link.count(), 1, description + ': unique link');
   assert.equal(await link.getAttribute('href'), path, description + ': exact destination');
   await link.focus();
-  assert(await link.evaluate(el => el === document.activeElement), description + ': keyboard focus');
+  let focused = await link.evaluate(el => el === document.activeElement);
+  const focusDeadline = Date.now() + focusSettleMs;
+  while (!focused && Date.now() < focusDeadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    focused = await link.evaluate(el => el === document.activeElement);
+  }
+  assert(focused, description + ': keyboard focus');
   const committed = [];
   const onNavigation = frame => { if (frame === page.mainFrame()) committed.push(frame.url()); };
   page.on('framenavigated', onNavigation);
@@ -737,7 +743,9 @@ async function staysDiagnosticRefresh(page, width, activeJs = true) {
   await page.goto(origin + subject);
   const entry = page.locator('section[aria-labelledby="diagnostico-hospedagem"]').getByRole('link',{name:'diagnóstico da Central Stays',exact:true});
   const path = '/anfitrioes/central-stays.html#diagnostico';
-  await followTopicWithKeyboard(page, entry, path, 'caso → diagnóstico da Central Stays');
+  // The previous journey may have closed a popup; restore the source tab first.
+  if (!activeJs) await page.bringToFront();
+  await followTopicWithKeyboard(page, entry, path, 'caso → diagnóstico da Central Stays', activeJs ? 0 : 1500);
   await page.locator('#diagnostico:target').getByRole('heading',{name:'Diagnóstico operacional guiado',exact:true}).waitFor({state:'visible'});
   await page.goto(origin + '/');
   const seasonal = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
@@ -2075,7 +2083,58 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     const input = annualInputs.getByLabel(label, {exact:true});
     assert.equal(await input.inputValue(), await input.getAttribute('value'), 'no monthly example values are transferred');
   }
-  if (!activeJs) assert(await annualInputs.getByRole('button', {name:'Calcular rentabilidade',exact:true}).isDisabled());
+  const annualSubmit = annualInputs.getByRole('button', {name:'Calcular rentabilidade',exact:true});
+  const annualResult = page.locator('#result');
+  const annualOccupation = annualInputs.getByLabel('Ocupação das noites disponíveis (%)',{exact:true});
+  await annualOccupation.fill('42');
+  await annualInputs.locator('#noites').fill('137');
+  await annualInputs.locator('#adr').fill('410');
+  if (activeJs) {
+    await annualSubmit.press('Enter');
+    await annualResult.waitFor({state:'visible'});
+  } else {
+    assert(await annualSubmit.isDisabled());
+    assert(await annualResult.isHidden());
+  }
+  const previousResult = await annualResult.textContent();
+  const scenarioInputs = annualInputs.locator('input, select');
+  const annualSnapshot = await scenarioInputs.evaluateAll(fields=>fields.map(field=>field.value));
+  const periodHelp = page.locator('#ocup-help');
+  const openPeriod = periodHelp.getByRole('link',{name:'calcule a ocupação pela agenda da acomodação (abre em nova aba)',exact:true});
+  assert.equal(await annualInputs.locator('a[href="'+occupationPath+'"]').count(),1);
+  assert.equal(await openPeriod.getAttribute('href'),occupationPath);
+  assert.equal(await openPeriod.getAttribute('target'),'_blank');
+  assert.equal(await openPeriod.getAttribute('rel'),'noopener noreferrer');
+  assert.match(await periodHelp.innerText(), /Seu cenário fica nesta aba\. Um período isolado não representa o ano, e nenhum dado é transferido/);
+  await annualOccupation.focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await openPeriod.evaluate(el=>el===document.activeElement),true);
+  const [roiPeriod] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+  try {
+    await roiPeriod.waitForURL(origin + occupationPath);
+    const periodForm = roiPeriod.locator('#ocupacao-do-periodo:target');
+    await periodForm.getByRole('heading',{name:'Qual foi a ocupação do período?',exact:true}).waitFor({state:'visible'});
+    assert.equal(new URL(roiPeriod.url()).search,'');
+    assert.equal(await roiPeriod.evaluate(()=>window.opener===null),true);
+    for (const id of ['periodo-total','periodo-bloqueadas','periodo-reservadas']) {
+      assert.equal(await periodForm.locator('#'+id).inputValue(),'','ROI values must not prefill PriceLabs');
+    }
+    if(activeJs) {
+      for (const [id,value] of [['periodo-total','20'],['periodo-bloqueadas','5'],['periodo-reservadas','3']]) {
+        await periodForm.locator('#'+id).fill(value);
+      }
+      await periodForm.getByRole('button',{name:'Calcular ocupação do período',exact:true}).press('Enter');
+      assert.match(await periodForm.locator('#periodo-resultado').innerText(), /Ocupação do período: 20%/);
+    }
+    assert.equal(page.url(),origin+roiPath);
+    assert.deepEqual(await scenarioInputs.evaluateAll(fields=>fields.map(field=>field.value)),annualSnapshot);
+    assert.equal(await annualResult.textContent(),previousResult);
+  } finally { await roiPeriod.close(); }
+  assert.equal(page.url(),origin+roiPath);
+  assert.deepEqual(await scenarioInputs.evaluateAll(fields=>fields.map(field=>field.value)),annualSnapshot);
+  if (activeJs) assert(await annualResult.isVisible());
+  else assert(await annualResult.isHidden());
+  console.log('ROI → PriceLabs protected handoff passed at '+width+'px (JS '+activeJs+'): no transfer, scenario and result retained');
   await noOverflow(page, 'ROI anual a partir da home ' + width);
   console.log(`${width}px: home → formulário de ROI anual por teclado (JS ${activeJs})`);
   await page.goto(origin + '/');
