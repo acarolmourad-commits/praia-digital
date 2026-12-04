@@ -2601,12 +2601,16 @@ async function homepage(page, width) {
   const returnCatalog = review.getByRole('link', { name: 'Abrir catálogo de preparação de anúncios', exact: true });
   assert.equal(await review.locator('a[href="' + catalogPath + '"]').count(), 1);
   const originalGuide = review.getByRole('link', { name: 'Voltar ao roteiro de conferência', exact: true });
-  const originalReport = review.getByRole('link', { name: 'Conferir a pauta de retorno no Relatório do imóvel', exact: true });
+  const originalReport = review.getByRole('link', { name: 'Conferir a pauta de retorno no Relatório do imóvel (abre em nova aba)', exact: true });
+  assert.equal(await originalReport.getAttribute('href'), '/apps/relatorio-imovel/#pauta-de-retorno');
+  assert.equal(await originalReport.getAttribute('target'), '_blank');
+  assert.equal(await originalReport.getAttribute('rel'), 'noopener noreferrer');
   await originalGuide.focus();
   for (const next of [originalReport, returnCatalog]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
+  assert.equal(page.url(), origin + reviewPath);
   await page.keyboard.press('Enter');
   await page.waitForURL(origin + catalogPath);
   await page.waitForFunction(() => document.getElementById('app-goal')?.value === 'grupo-preparar');
