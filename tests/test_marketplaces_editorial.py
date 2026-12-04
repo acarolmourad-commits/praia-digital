@@ -61,8 +61,9 @@ class EditorialTests(unittest.TestCase):
             return editorial.load_editorial(path)
 
     def test_source_dates_and_coverage(self):
-        self.assertEqual(len(self.data['articles']), 10)
-        self.assertEqual(sum(a['platform'] == 'Booking.com' for a in self.data['articles']), 2)
+        self.assertGreaterEqual(len(self.data['articles']), 15)
+        self.assertGreaterEqual(sum(a['platform'] == 'Booking.com' for a in self.data['articles']), 3)
+        self.assertTrue({'Airbnb', 'Booking.com', 'Stays', 'Hostaway'} <= {a['platform'] for a in self.data['articles']})
         by_file = {a['file']: a for a in self.data['articles']}
         for old in self.state['articles']:
             # New detections after this edition can remain explicitly unreviewed.
@@ -70,6 +71,14 @@ class EditorialTests(unittest.TestCase):
                 self.assertIn(old['file'], by_file)
         self.assertEqual(by_file['novidades-20261021-194712-airbnb-resources.html']['source_published'], '2026-09-30')
         self.assertEqual(by_file['novidades-20261110-111146-airbnb-news.html']['source_published'], '2026-11-09')
+
+    def test_brazilian_installments_require_eligible_reservation(self):
+        article = next(a for a in self.data['articles'] if a['file'] == 'novidades-booking-parcelamento-brasil-2026.html')
+        facts = ' '.join(article['details'])
+        for condition in ('até seis', 'acomodação está no Brasil', 'em reais', 'cartão de crédito elegível emitido no país', 'Pagamentos via Booking.com'):
+            self.assertIn(condition, facts)
+        for page in ('anfitrioes/central-booking.html', 'apps/revisor-anuncios/index.html'):
+            self.assertIn('/blog/' + article['file'], (ROOT / page).read_text())
 
     def test_reviewed_sitemap(self):
         import validate_sitemap_targets as validator
@@ -80,14 +89,41 @@ class EditorialTests(unittest.TestCase):
         expected = {'https://praia.digital/blog/' + a['file'] for a in self.data['articles']}
         expected.add('https://praia.digital/blog/novidades-airbnb-booking.html')
         self.assertEqual({u.findtext('s:loc', namespaces=ns) for u in urls}, expected)
+        dates = {a['file']: a['reviewed_on'] for a in self.data['articles']}
+        dates['novidades-airbnb-booking.html'] = self.data['reviewed_on']
         for url in urls:
-            self.assertEqual(url.findtext('s:lastmod', namespaces=ns), self.data['reviewed_on'])
+            name = url.findtext('s:loc', namespaces=ns).rsplit('/', 1)[-1]
+            self.assertEqual(url.findtext('s:lastmod', namespaces=ns), dates[name])
+        self.assertEqual(dates['novidades-20261021-194712-airbnb-resources.html'], '2026-11-11')
+
+    def test_pending_pages_are_noindex_and_not_in_general_sitemap(self):
+        hub = (ROOT / 'blog' / 'novidades-airbnb-booking.html').read_text()
+        pending_html = re.search(
+            r'Links detectados ainda sem revisão</h3>(.*?)<h3>Estado das fontes monitoradas</h3>', hub, re.S
+        ).group(1)
+        pending_files = re.findall(r'href="/blog/(novidades-[^"]+\.html)"', pending_html)
+        ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+        locs = {loc.text for loc in ET.parse(ROOT / 'sitemap.xml').findall('s:url/s:loc', ns)}
+        for filename in pending_files:
+            with self.subTest(filename=filename):
+                html = (ROOT / 'blog' / filename).read_text()
+                head = html.partition('</head>')[0]
+                self.assertEqual(head.count('<meta name="robots" content="noindex">'), 1)
+                self.assertIn('sem revisão editorial', html)
+                self.assertNotIn('https://praia.digital/blog/' + filename, locs)
+        self.assertIn('https://praia.digital/blog/novidades-airbnb-booking.html', locs)
+        self.assertNotRegex(hub, r'<meta\s+name="robots"[^>]*\bnoindex\b')
+        for article in self.data['articles']:
+            rendered = (ROOT / 'blog' / article['file']).read_text()
+            self.assertNotRegex(rendered, r'<meta\s+name="robots"[^>]*\bnoindex\b')
 
     def test_invalid_source_paths_dates_and_duplicates_rejected(self):
         mutations = [
             lambda d: d.update(reviewed_on='2099-01-01'),
             lambda d: d['articles'][0].update(file='../index.html'),
             lambda d: d['articles'][0].update(source_published='2099-01-01'),
+            lambda d: d['articles'][0].update(reviewed_on='2099-01-01'),
+            lambda d: d['articles'][0].update(reviewed_on='2026-01-01'),
             lambda d: d['articles'][0]['sources'][0].update(url='javascript:alert(1)'),
             lambda d: d['articles'][0]['sources'][0].update(url='https://news.airbnb.com.evil.example/test'),
             lambda d: d['articles'][0]['sources'][0].update(date='2099-01-01'),
@@ -147,6 +183,7 @@ class EditorialTests(unittest.TestCase):
         body = monitor.article_html('Airbnb', 'Link detectado', '2026-11-11 10:00 UTC', [('https://news.airbnb.com/new-long-news-title', 'Título da fonte')], source, False, 'novidades-test.html')
         self.assertIn('Data original de publicação não confirmada', body)
         self.assertIn('sem revisão editorial', body)
+        self.assertEqual(body.partition('</head>')[0].count('<meta name="robots" content="noindex">'), 1)
         self.assertIn('href="https://praia.digital/blog/novidades-test.html"', body)
 
     def test_extract_official_absolute_relative_links_only(self):
@@ -174,7 +211,7 @@ class EditorialTests(unittest.TestCase):
         after, report, pages = self.run_monitor(state, source, (200, '<h1>Changed page</h1>'))
         self.assertEqual(after['articles'], [])
         self.assertIn('Nenhum post publicado', report)
-        self.assertEqual(len(pages), 11)  # reviewed pages + index, no hash article
+        self.assertEqual(len(pages), len(self.data["articles"]) + 1)  # reviewed pages + index, no hash article
 
     def test_unavailable_source_retains_history(self):
         source = monitor.SOURCES[1]
@@ -190,7 +227,11 @@ class EditorialTests(unittest.TestCase):
         state = {'sources': {source['id']: {'seen': {'https://news.airbnb.com/existing-official-news': 'Existing'}}}, 'articles': []}
         after, report, pages = self.run_monitor(state, source, (200, '<a href="/another-official-news-headline">New official headline</a>'))
         self.assertEqual(len(after['articles']), 1)
-        self.assertIn('sem revisão editorial', pages[after['articles'][0]['file']])
+        automatic = pages[after['articles'][0]['file']]
+        self.assertIn('sem revisão editorial', automatic)
+        self.assertIn('<meta name="robots" content="noindex">', automatic)
+        for reviewed_or_hub in [pages['novidades-airbnb-booking.html'], *[pages[a['file']] for a in self.data['articles']]]:
+            self.assertNotRegex(reviewed_or_hub, r'<meta\s+name="robots"[^>]*\bnoindex\b')
         self.assertIn('LiDAR', pages['novidades-20261021-194712-airbnb-resources.html'])
         self.assertIn('Links detectados ainda sem revisão', pages['novidades-airbnb-booking.html'])
 

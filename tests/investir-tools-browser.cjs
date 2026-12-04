@@ -49,6 +49,47 @@ const root = path.resolve(__dirname, "..");
           body: fs.readFileSync(f),
         });
       });
+      await page.goto("https://pd.test/");
+      await page.locator('.topic-card[href="/temas/aplicativos.html"]').press("Enter");
+      await page.waitForURL("https://pd.test/temas/aplicativos.html");
+      const exercise = page.getByRole("link", { name: "Compare o prazo com dois aportes mensais", exact: true });
+      assert.equal(await exercise.getAttribute("href"), "/apps/planejador-entrada/#comparar-aportes");
+      await exercise.press("Enter");
+      await page.waitForURL("https://pd.test/apps/planejador-entrada/#comparar-aportes");
+      await page.getByRole("heading", { name: "Compare dois aportes mensais", exact: true }).waitFor({ state: "visible" });
+      await page.waitForFunction(() => {
+        const title = document.querySelector("#comparar-aportes:target");
+        const header = document.querySelector(".pd-site-header");
+        if (!title || !header || title !== document.activeElement) return false;
+        const bounds = title.getBoundingClientRect();
+        return bounds.top >= header.getBoundingClientRect().bottom && bounds.bottom <= innerHeight;
+      }).catch(async (error) => {
+        const measured = await page.evaluate(() => {
+          const title = document.querySelector("#comparar-aportes");
+          const header = document.querySelector(".pd-site-header");
+          const r = title?.getBoundingClientRect();
+          return { width: innerWidth, height: innerHeight, activeId: document.activeElement?.id,
+            activeTag: document.activeElement?.tagName, activeDoc: document.hasFocus(), hash: location.hash,
+            tabindex: title?.getAttribute("tabindex"), top: r?.top, bottom: r?.bottom, scrollY,
+            margin: title && getComputedStyle(title).scrollMarginTop,
+            headerBottom: header?.getBoundingClientRect().bottom, headerPosition: header && getComputedStyle(header).position };
+        });
+        throw new Error("Exercise focus/geometry: " + JSON.stringify(measured), { cause: error });
+      });
+
+      if (width <= 1080) {
+        const toggle = page.getByRole("button", { name: "Abrir menu de navegação", exact: true });
+        assert.ok(await toggle.evaluate((button) => {
+          const row = button.closest(".pd-site-wrap");
+          const rowStyle = getComputedStyle(row);
+          const available = row.clientWidth - parseFloat(rowStyle.paddingLeft) - parseFloat(rowStyle.paddingRight);
+          const bounds = button.getBoundingClientRect();
+          const rowBounds = row.getBoundingClientRect();
+          return bounds.width < available && bounds.left >= rowBounds.left && bounds.right <= rowBounds.right
+            && getComputedStyle(button).marginTop === "0px";
+        }), "The down-payment calculator’s button styles must not stretch the shared menu toggle.");
+      }
+
       await page.goto("https://pd.test/apps/calculadora-financiamento/");
       await page.getByRole("button", { name: "Comparar SAC e Price" }).click();
       assert.match(await page.locator("#rows").innerText(), /7\.195,56/);
