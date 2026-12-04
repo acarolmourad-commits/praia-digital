@@ -925,7 +925,52 @@ async function lateCheckoutFromHome(page, width) {
   await page.waitForURL(origin + '/');
 }
 
+async function availabilityBetweenChannelsFromHome(page, width) {
+  await page.goto(origin + '/');
+  const host = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const source = host.getByRole('link',{name:'Veja como registrar a pendência e combinar a próxima checagem',exact:true});
+  const examplePath = '/cases/rede-aplicativos-praia-digital.html#disponibilidade-em-dois-canais';
+  const next = host.getByRole('link',{name:'Veja um exercício fictício de conferência da disponibilidade',exact:true});
+  const monthly = host.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
+  assert.equal(await source.getAttribute('href'), '/cases.html#caso-divergencia-ical');
+  assert.equal(await page.locator('a[href="' + examplePath + '"]').count(), 1);
+  await source.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await monthly.evaluate(el => el === document.activeElement));
+  await noOverflow(page, 'chamada de disponibilidade na home ' + width);
+  await followTopicWithKeyboard(page, next, examplePath, 'home → disponibilidade entre canais ' + width);
+  const heading = page.locator('h2#disponibilidade-em-dois-canais:target');
+  await heading.waitFor({state:'visible'});
+  assert.equal(await heading.innerText(), 'Quando dois canais discordam sobre a disponibilidade');
+  const section = page.locator('section[aria-labelledby="disponibilidade-em-dois-canais"]');
+  assert.match(await section.innerText(), /Exercício fictício.*dois adultos.*mesma categoria.*mesma categoria, ocupação e datas.*recepção que confirme/s);
+  const readPosition = () => heading.evaluate(el => {
+    const box=el.getBoundingClientRect(), sticky=document.querySelector('.pd-site-header');
+    return {top:box.top, bottom:box.bottom, header:sticky?.getBoundingClientRect().bottom ?? 0, viewport:innerHeight};
+  });
+  const inView = g => g.top >= g.header - 1 && g.bottom <= g.viewport;
+  let placement = await readPosition();
+  const until = Date.now() + 3000;
+  while (!inView(placement) && Date.now() < until) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    placement = await readPosition();
+  }
+  assert(inView(placement), 'availability case title must be visible: '+JSON.stringify(placement));
+  await noOverflow(page, 'caso de disponibilidade ' + width);
+  const route = section.getByRole('link',{name:'Abra o roteiro com os três aplicativos',exact:true});
+  await followTopicWithKeyboard(page, route, '/apps/guia-de-uso.html#validade-disponibilidade', 'exercício → Guia de conferência');
+  const guide = page.locator('#validade-disponibilidade:target');
+  await guide.getByRole('heading',{name:'A disponibilidade ainda vale para estas datas?',exact:true}).waitFor({state:'visible'});
+  assert.deepEqual(await guide.locator('ol').getByRole('link').evaluateAll(links=>links.map(a=>a.getAttribute('href'))), [
+    '/apps/oficina-ia-imobiliaria/','/apps/revisor-anuncios/#conferencia-hospedagem','/apps/relatorio-imovel/#pauta-de-retorno',
+  ]);
+  console.log(width + 'px: home → exercício de disponibilidade → Guia com três aplicativos');
+}
+
 async function hostSafetyFromHome(page, width) {
+  await availabilityBetweenChannelsFromHome(page, width);
   await lateCheckoutFromHome(page, width);
   await page.goto(origin + '/');
   const arrivalPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
@@ -3445,6 +3490,7 @@ async function houseListing(page,width){
         await page.waitForURL(origin + calendarCase);
         await page.locator('#caso-divergencia-ical:target').getByRole('heading',{name:'Da divergência do calendário à próxima conferência',exact:true}).waitFor({state:'visible'});
         await noOverflow(page, 'calendar discrepancy case from home without JavaScript ' + width);
+        await availabilityBetweenChannelsFromHome(page, width);
         await lateCheckoutFromHome(page, width);
         await page.goto(origin + '/');
         const groupTopic = page.locator('.topic-card[href="/temas/airbnb-e-temporada.html"]');
