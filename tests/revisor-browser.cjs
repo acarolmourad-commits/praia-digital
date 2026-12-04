@@ -133,11 +133,27 @@ for(const width of [390,1280]){
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(text){window.pendingTextCopied = text;return Promise.resolve();}}}));
  await page.getByRole('button',{name:'Copiar pendências da lista'}).click();
  assert.equal(await page.evaluate(()=>window.pendingTextCopied), pendingText);
- const target = await page.getByRole('link',{name:'Abrir pontos a confirmar no relatório'}).getAttribute('href');
- const reportPage = await context.newPage();
- await reportPage.goto(new URL(target,page.url()).href);
- assert.equal(await reportPage.locator('#pending').isEditable(),true);
- await reportPage.close();
+ const toPending = accommodation.getByRole('link',{name:'Abrir pontos a confirmar no relatório (abre em nova aba)',exact:true});
+ const target = '/apps/relatorio-imovel/#pending';
+ assert.equal(await toPending.getAttribute('href'), target);
+ assert.equal(await toPending.getAttribute('target'), '_blank');
+ assert.equal(await toPending.getAttribute('rel'), 'noopener noreferrer');
+ assert.match(await page.locator('#accommodation-pending-panel .helper').innerText(), /Esta ficha continua aberta e nenhum dado é transferido automaticamente/);
+ const sourceUrl = page.url();
+ const [reportPage] = await Promise.all([page.waitForEvent('popup'), toPending.press('Enter')]);
+ try {
+  await reportPage.waitForURL(new URL(target,sourceUrl).href);
+  const reportPending = reportPage.locator('#pending:target');
+  await reportPending.waitFor({state:'visible'});
+  assert.equal(await reportPending.isEditable(),true);
+  assert.equal(await reportPending.inputValue(),'','the report does not import copied or typed notes');
+  assert.equal(await reportPage.evaluate(()=>window.opener===null),true);
+  assert.equal(page.url(), sourceUrl);
+  assert.equal(await page.locator('#accommodation-notes').inputValue(), 'Confirmar foto do banheiro com a recepção.');
+  assert.equal(await page.locator('#accommodation-text').inputValue(), summary);
+  assert.equal(await pendingBox.inputValue(),pendingText);
+  assert.equal(await checks.first().isChecked(),true);
+ } finally { await reportPage.close(); }
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){return Promise.reject(new Error('denied'));}}}));
  await page.locator('#accommodation-copy').click();
  assert.match(await page.locator('#accommodation-status').textContent(),/Texto selecionado/);
