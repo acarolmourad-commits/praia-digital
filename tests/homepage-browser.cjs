@@ -1935,7 +1935,9 @@ async function homepage(page, width) {
   }
   const anonymizedCase = highlights.filter({ has: page.getByRole('heading', { name: 'Venda financiada com entrega formalizada', exact: true }) });
   assert.equal(await anonymizedCase.count(), 1);
-  assert.equal((await anonymizedCase.locator('.tag').innerText()).trim(), 'Caso real anonimizado');
+  const anonymizedTag = anonymizedCase.locator('.tag');
+  await anonymizedTag.waitFor({ state: 'visible' });
+  assert.equal((await anonymizedTag.textContent()).trim(), 'Caso real anonimizado');
   await anonymizedCase.getByText('Relato anonimizado; não é promessa de resultado nem depoimento atribuído à plataforma.', { exact: true }).waitFor({ state: 'visible' });
   const anonymizedPath = '/cases/case-venda-financiada-entrega-formalizada-2026.html';
   const anonymizedLink = anonymizedCase.getByRole('link', { name: /Ler case profissional/ });
