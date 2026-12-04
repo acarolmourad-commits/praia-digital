@@ -1773,6 +1773,24 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const roiHeading = page.locator('#roi-form-title:target');
   await roiHeading.waitFor({state:'visible'});
   assert.equal(await roiHeading.innerText(), 'Monte seu cenário');
+  const readRoiTarget = () => roiHeading.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    const offset = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
+      ? header.getBoundingClientRect().bottom : 0;
+    return {top: rect.top, bottom: rect.bottom, offset, height: innerHeight,
+      focused: el === document.activeElement, margin: parseFloat(getComputedStyle(el).scrollMarginTop)};
+  });
+  const roiTargetReady = ({top, bottom, offset, height, focused, margin}) => focused && margin > 0 && top >= offset - 1 && bottom <= height;
+  let roiTarget = await readRoiTarget();
+  const roiDeadline = Date.now() + 3000;
+  while (!roiTargetReady(roiTarget) && Date.now() < roiDeadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    roiTarget = await readRoiTarget();
+  }
+  assert(roiTargetReady(roiTarget), `ROI heading not focused or obscured at ${width}px (JS: ${activeJs}): ${JSON.stringify(roiTarget)}`);
+  await page.keyboard.press('Tab');
+  assert(await page.locator('#roi-form #valor').evaluate(el => el === document.activeElement), 'the first Tab from the ROI heading reaches the first form field');
   const annualInputs = page.locator('#roi-form');
   for (const label of ['Noites disponíveis por ano', 'Ocupação das noites disponíveis (%)']) {
     const input = annualInputs.getByLabel(label, {exact:true});
