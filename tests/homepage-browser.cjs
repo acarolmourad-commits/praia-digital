@@ -1817,6 +1817,38 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   }
   if (!activeJs) assert.match(await page.locator('main noscript').innerText(), /JavaScript/);
   await noOverflow(page, `Home → SAC e Price ${width}px (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  const examplePath = '/apps/guia-de-uso.html#mesmo-cenario-financiamento';
+  const sameTerms = more.getByRole('link',{name:'Compare os dois simuladores com as mesmas premissas em um exercício fictício',exact:true});
+  assert(await sameTerms.isHidden(), 'the exercise stays in the existing disclosure');
+  await more.locator('summary').press('Enter');
+  await sameTerms.waitFor({state:'visible'});
+  assert.equal(await page.locator('a[href="' + examplePath + '"]').count(), 1);
+  await comparison.focus();
+  await page.keyboard.press('Tab');
+  assert(await sameTerms.evaluate(el => el === document.activeElement), 'the exercise follows the existing SAC and Price link');
+  await noOverflow(page, 'home financing exercise ' + width);
+  await followTopicWithKeyboard(page, sameTerms, examplePath, 'home → exercício das mesmas parcelas ' + width);
+  const target = page.locator('#mesmo-cenario-financiamento:target:focus');
+  await target.getByRole('heading',{name:'Da renda indicativa à comparação de parcelas',exact:true}).waitFor({state:'visible'});
+  assert.match(await target.innerText(), /cenário fictício.*digite manualmente as mesmas premissas.*As ferramentas não transferem valores.*Nenhuma das simulações é oferta ou aprovação de crédito/s);
+  assert.deepEqual(await target.getByRole('link').evaluateAll(links => links.map(a=>a.getAttribute('href'))), [
+    '/apps/renda-para-financiar/#pd-app-title', comparisonDestination,
+  ]);
+  const getPlacement = () => target.evaluate(el => {
+    const title = el.querySelector('h3').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return {titleTop:title.top, titleBottom:title.bottom, header, viewport:innerHeight};
+  });
+  const visibleTitle = g => g.titleTop >= g.header - 1 && g.titleBottom <= g.viewport;
+  let placement = await getPlacement();
+  const until = Date.now() + 3000;
+  while (!visibleTitle(placement) && Date.now() < until) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    placement = await getPlacement();
+  }
+  assert(visibleTitle(placement), 'financing exercise heading must not be obscured: ' + JSON.stringify(placement));
+  await noOverflow(page, 'same financing assumptions ' + width);
 }
 
 async function checklistExportFromHome(page, width, activeJs = true) {
@@ -2030,7 +2062,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 6, 7, 2][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 7, 7, 2][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -2046,6 +2078,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento',
     '/apps/renda-para-financiar/#pd-app-title',
     '/apps/calculadora-financiamento/#calculator',
+    '/apps/guia-de-uso.html#mesmo-cenario-financiamento',
     '/cases.html#caso-cidade-e-imovel-ficticio',
     '/cases.html#caso-estimador-vistoria',
   ]);
