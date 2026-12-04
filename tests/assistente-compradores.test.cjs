@@ -15,8 +15,8 @@ test('FGTS still receives eligibility caveat with cash purchase',()=>assert.ok(a
 test('Sources link rather than invented rates',()=>{assert.ok(api.guidance('Financiamento e FGTS').some(x=>x.url==='#fontes'));for(const word of ['15%','8-12%','595 mil','GA4_MEASUREMENT_ID'])assert.ok(!html.includes(word)&&!js.includes(word));});
 test('Profile submission prepares local preview, no outbound call',()=>{const {w,get}=load();let calls=0;w.open=()=>calls++;get('buyer-city').value='Santos';get('buyer-budget').value='800000';get('buyer-profile').dispatchEvent(new w.Event('submit',{cancelable:true}));assert.equal(get('buyer-preview').hidden,false);assert.match(get('buyer-summary').value,/Santos/);assert.equal(calls,0);assert.equal(w.localStorage.length,0);w.close();});
 test('Changed profile invalidates old summary',()=>{const {w,get}=load();get('buyer-profile').dispatchEvent(new w.Event('submit',{cancelable:true}));get('buyer-city').dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(get('buyer-preview').hidden,true);assert.equal(get('buyer-summary').value,'');w.close();});
-test('WhatsApp includes only reviewed summary, safely encoded',()=>{const {w,get}=load();let opened;w.open=(...a)=>opened=a;get('buyer-summary').value='Olá! A&B #1';get('buyer-whatsapp').click();assert.equal(new URL(opened[0]).searchParams.get('text'),'Olá! A&B #1');assert.equal(new URL(opened[0]).pathname,'/5511954346288');assert.match(opened[2],/noopener/);assert.match(get('buyer-status').textContent,/não confirma entrega/);w.close();});
-test('Empty summary cannot open WhatsApp',()=>{const {w,get}=load();w.open=()=>assert.fail('unexpected open');get('buyer-whatsapp').click();assert.match(get('buyer-status').textContent,/Preencha/);w.close();});
+test('Email includes only reviewed summary, safely encoded',()=>{const {w,get}=load();let opened;w.open=(...a)=>opened=a;get('buyer-summary').value='Olá! A&B #1';get('buyer-whatsapp').click();assert.equal(new URL(opened[0]).searchParams.get('body'),'Olá! A&B #1');assert.equal(new URL(opened[0]).pathname,'comercial@praia.digital');assert.match(opened[2],/noopener/);assert.match(get('buyer-status').textContent,/não confirma entrega/);w.close();});
+test('Empty summary cannot open an email',()=>{const {w,get}=load();w.open=()=>assert.fail('unexpected open');get('buyer-whatsapp').click();assert.match(get('buyer-status').textContent,/Preencha/);w.close();});
 test('Untrusted query only prefills and is length bounded',()=>{const {w,get}=load('?q='+encodeURIComponent('<img src=x onerror=alert(1)>'.repeat(100)));assert.equal(get('msg').value.length,2000);assert.equal(get('chat').children.length,0);assert.equal(w.document.querySelectorAll('#chat img').length,0);w.close();});
 test('Chat renders user text without HTML execution',()=>{const {w,get}=load();get('msg').value='<img src=x onerror=alert(1)> & "';get('buyer-ask').click();assert.equal(get('chat').querySelectorAll('img').length,0);assert.match(get('chat').textContent,/<img/);assert.ok(get('chat').querySelector('a'));w.close();});
 test('Chip prefills only; Enter sends and Shift Enter does not',()=>{const {w,get}=load();w.document.querySelector('[data-q]').click();assert.match(get('msg').value,/Bertioga/);assert.equal(get('chat').children.length,0);get('msg').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',shiftKey:true,cancelable:true}));assert.equal(get('chat').children.length,0);get('msg').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',cancelable:true}));assert.ok(get('chat').children.length>=2);w.close();});
@@ -25,3 +25,21 @@ test('Clear deletes local profile, question, summary and chat',()=>{const {w,get
 test('Copy failure provides manual fallback',async()=>{const {w,get}=load();get('buyer-summary').value='Meu resumo';get('buyer-copy').click();await new Promise(r=>setTimeout(r,0));assert.match(get('buyer-status').textContent,/manualmente/);w.close();});
 test('All in-page references exist; single footer marker',()=>{const {w}=load();for(const a of w.document.querySelectorAll('a[href^="#"]'))assert.ok(w.document.querySelector(a.getAttribute('href')),a.href);assert.equal(w.document.querySelectorAll('meta[name="pd-shared-footer"]').length,1);assert.equal(w.document.querySelectorAll('h1').length,1);w.close();});
 test('Local transcript stays bounded',()=>{const {w,get}=load();for(let i=0;i<30;i++){get('msg').value='Bertioga temporada';get('buyer-ask').click();}assert.ok(get('chat').children.length<=36);w.close();});
+
+test('a reviewed visit question reaches the addressed email once', () => {
+  const {w, get} = load();
+  let destination;
+  w.open = href => { destination = new URL(href); };
+  get('buyer-visit').value = 'A vaga A&B está disponível?';
+  get('buyer-profile').dispatchEvent(new w.Event('submit', {cancelable: true}));
+  const summary = get('buyer-summary');
+  assert.equal(summary.value.split('Pergunta para a visita:').length, 2);
+  assert.ok(summary.value.includes(get('buyer-visit').value));
+  summary.value = summary.value.replace('disponível', 'coberta');
+  get('buyer-whatsapp').click();
+  assert.equal(destination.pathname, 'comercial@praia.digital');
+  assert.equal(destination.searchParams.get('body'), summary.value);
+  get('buyer-clear').click();
+  assert.equal(get('buyer-visit').value, '');
+  w.close();
+});

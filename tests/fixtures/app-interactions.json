@@ -2,18 +2,19 @@
   "index.html": {
     "heading_id": null,
     "scripts": [
-      "<script src=\"/js/property-search.js\" defer>",
-      "<script src=\"/js/home-search.js\" defer>",
-      "<script src=\"https://praia.digital/js/shared.js?v=2.0\" defer>"
+      "<script defer src=\"/js/pd-navigation.js?v=5\">",
+      "<script src=\"/js/property-search.js?v=quartos-max-1\" defer>",
+      "<script src=\"/js/home-search.js\" defer>"
     ],
     "controls": [
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
-      "<button type=\"button\" aria-haspopup=\"true\">",
+      "<button aria-controls=\"pd-site-menu\" aria-expanded=\"false\" aria-label=\"Abrir menu de navegação\" class=\"pd-site-toggle\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-0\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-1\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-2\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-3\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
+      "<button aria-controls=\"pd-site-submenu-4\" aria-expanded=\"false\" aria-haspopup=\"true\" class=\"pd-site-label\" type=\"button\">",
       "<select id=\"finalidade\" name=\"finalidade\" required>",
-      "<input type=\"search\" name=\"q\" id=\"q\" aria-label=\"Busca inteligente de imóveis\" placeholder=\"Ex.: apartamento de 2 quartos em Bertioga, perto da praia, com potencial para temporada\">",
+      "<input type=\"search\" name=\"q\" id=\"q\" aria-describedby=\"home-search-help\" placeholder=\"Ex.: apartamento em Bertioga\">",
       "<button class=\"btn\" type=\"submit\">"
     ]
   },
@@ -21,12 +22,12 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/shared.js\">",
-      "<script defer src=\"/js/app-catalog.js?v=be4366bb22df\">",
+      "<script defer src=\"/js/app-catalog.js?v=e9a327916159\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
-      "<input id=\"app-query\" type=\"search\" maxlength=\"100\" placeholder=\"Ex.: revisar anúncio\" aria-controls=\"catalogo-apps\" aria-describedby=\"app-query-help\" autocomplete=\"off\">",
-      "<select id=\"app-goal\" aria-controls=\"catalogo-apps\">",
+      "<input id=\"app-query\" type=\"search\" maxlength=\"100\" placeholder=\"Ex.: revisar anúncio\" aria-controls=\"catalogo-apps app-resource-results\" aria-describedby=\"app-query-help\" autocomplete=\"off\">",
+      "<select id=\"app-goal\" aria-controls=\"catalogo-apps app-resource-results\">",
       "<button id=\"app-clear\" type=\"button\">",
       "<button id=\"app-jump-results\" type=\"button\" aria-controls=\"catalogo-apps\" hidden>",
       "<button type=\"button\" id=\"app-print\">",
@@ -75,7 +76,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/investir-tools-core.js?v=20261112\">",
-      "<script defer src=\"/js/financiamento-ui.js?v=20261124\">",
+      "<script defer src=\"/js/financiamento-ui.js?v=a7b55746ec43\">",
       "<script defer src=\"/js/shared.js\">"
     ],
     "controls": [
@@ -92,7 +93,7 @@
   "apps/calculadora-consorcio/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:54aa284f35aecceb0ba085c034d88cceea0e424105b384559d29c5a451282095",
+      "<script> sha256:f949b849e0f47833284da7840b9eac5728c22601e35b3b268db2ea5011d96d1f",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -108,7 +109,7 @@
   "apps/custo-de-compra/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/custo-de-compra/calculadora.js\">",
+      "<script src=\"/apps/custo-de-compra/calculadora.js?v=5d8e8446e19d\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -118,14 +119,14 @@
       "<input id=\"escritura\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"registro\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"banco\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
-      "<input id=\"outros\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
+      "<input id=\"outros\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" aria-describedby=\"outros-ajuda\">",
       "<button type=\"button\" id=\"calcular\">"
     ]
   },
   "apps/planejador-entrada/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/planejador-entrada/calculadora.js?v=7bf3a5955bba\">",
+      "<script src=\"/apps/planejador-entrada/calculadora.js?v=d5306f90c701\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -135,13 +136,13 @@
       "<input id=\"guardado\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"15000\">",
       "<input id=\"mensal\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"2500\">",
       "<input id=\"rend\" type=\"number\" min=\"0\" max=\"100\" step=\"0.01\" value=\"0\">",
-      "<button type=\"submit\" id=\"calcular\">"
+      "<button type=\"submit\" id=\"calcular\" disabled>"
     ]
   },
   "apps/renda-para-financiar/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/renda-para-financiar/calculadora.js\">",
+      "<script src=\"/apps/renda-para-financiar/calculadora.js?v=003e56afd641\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -171,13 +172,13 @@
   "apps/valor-imovel/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:e6702723c7840d3d06d94eafb61cae4d3783930d3866e7c774efa537d30b1416",
+      "<script> sha256:a1cb9d0d15efdba0ca1f354eb71c67cba3319ee2281ed0be69e587932d0a4955",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
-      "<select id=\"cidade\">",
-      "<input type=\"number\" id=\"area\" value=\"105\">",
+      "<select id=\"cidade\" aria-describedby=\"referencia-ajuda\">",
+      "<input type=\"number\" id=\"area\" value=\"105\" required step=\"any\" aria-describedby=\"area-ajuda area-erro\">",
       "<select id=\"quartos\">",
       "<select id=\"estado\">",
       "<input type=\"checkbox\" id=\"frente\">",
@@ -185,7 +186,7 @@
       "<input type=\"checkbox\" id=\"cond\">",
       "<input type=\"checkbox\" id=\"mobilia\">",
       "<input type=\"checkbox\" id=\"vaga\">",
-      "<button onclick=\"calc()\">"
+      "<button type=\"submit\">"
     ]
   },
   "apps/calculadora-valorizacao/index.html": {
@@ -207,8 +208,8 @@
   "apps/simulador-roi-temporada/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script defer src=\"/js/roi-temporada-core.js?v=20261111-1\">",
-      "<script defer src=\"/js/roi-temporada-ui.js?v=20261111-1\">",
+      "<script defer src=\"/js/roi-temporada-core.js?v=20261202-valor-minimo\">",
+      "<script defer src=\"/js/roi-temporada-ui.js?v=5bd1de665310\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -223,13 +224,13 @@
       "<input type=\"number\" inputmode=\"decimal\" id=\"cond\" value=\"7200\" min=\"0\" step=\"0.01\" required aria-describedby=\"cond-error\">",
       "<input type=\"number\" inputmode=\"decimal\" id=\"ir\" value=\"15\" min=\"0\" max=\"100\" step=\"any\" required aria-describedby=\"ir-help ir-error\">",
       "<select id=\"cidade\" aria-describedby=\"cidade-help\">",
-      "<button class=\"roi-button\" type=\"submit\">"
+      "<button class=\"roi-button\" type=\"submit\" disabled>"
     ]
   },
   "apps/temporada-ou-anual/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/temporada-ou-anual/calculadora.js\">",
+      "<script src=\"/apps/temporada-ou-anual/calculadora.js?v=414801dec6c3\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -241,7 +242,7 @@
       "<input id=\"custos\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"1200\">",
       "<input id=\"anual\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"2800\">",
       "<input id=\"custosAnual\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"400\">",
-      "<button type=\"button\" id=\"calcular\">"
+      "<button type=\"submit\" id=\"calcular\" disabled>"
     ]
   },
   "apps/checklist-vistoria/index.html": {
@@ -261,7 +262,7 @@
   "apps/oficina-ia-imobiliaria/index.html": {
     "heading_id": null,
     "scripts": [
-      "<script type=\"module\" src=\"./app.mjs?v=af79b518ae9f\">"
+      "<script type=\"module\" src=\"./app.mjs?v=254c552fba9a\">"
     ],
     "controls": [
       "<input data-oficina-control disabled name=\"tipo\" maxlength=\"500\" placeholder=\"Apartamento, casa, sala comercial…\" required>",
@@ -292,13 +293,13 @@
     "heading_id": "title",
     "scripts": [
       "<script src=\"core.js\" defer>",
-      "<script src=\"app.js\" defer>",
-      "<script src=\"accommodation.js?v=20261125-txt\" defer>"
+      "<script src=\"app.js?v=aa994c35015e\" defer>",
+      "<script src=\"accommodation.js?v=74c6954c46c3\" defer>"
     ],
     "controls": [
       "<button id=\"example\" type=\"button\" class=\"button secondary\" disabled>",
       "<input id=\"property\" type=\"text\" maxlength=\"120\" placeholder=\"Ex.: código interno do imóvel\" autocomplete=\"off\">",
-      "<input id=\"confirmed\" type=\"checkbox\">",
+      "<input id=\"confirmed\" type=\"checkbox\" aria-describedby=\"reconfirmar-ficha\">",
       "<button class=\"button primary\" type=\"submit\">",
       "<button class=\"button secondary\" id=\"clear\" type=\"button\">",
       "<button id=\"copy\" type=\"button\" class=\"button secondary\" disabled>",
@@ -307,6 +308,8 @@
       "<input id=\"accommodation-name\" type=\"text\" maxlength=\"120\" placeholder=\"Ex.: Suíte jardim\">",
       "<input id=\"accommodation-source-one\" type=\"text\" maxlength=\"500\" placeholder=\"Nome do canal, link ou referência\">",
       "<input id=\"accommodation-source-two\" type=\"text\" maxlength=\"500\" placeholder=\"Nome do canal, link ou referência\">",
+      "<input id=\"accommodation-date-one\" type=\"date\" aria-describedby=\"accommodation-dates-help\">",
+      "<input id=\"accommodation-date-two\" type=\"date\" aria-describedby=\"accommodation-dates-help\">",
       "<input type=\"checkbox\">",
       "<input type=\"checkbox\">",
       "<input type=\"checkbox\">",
@@ -316,7 +319,10 @@
       "<button id=\"accommodation-generate\" type=\"button\" class=\"button primary\" disabled>",
       "<button type=\"reset\" class=\"button secondary\">",
       "<textarea id=\"accommodation-text\" rows=\"12\" readonly>",
-      "<button id=\"accommodation-copy\" type=\"button\" class=\"button secondary\">"
+      "<button id=\"accommodation-copy\" type=\"button\" class=\"button secondary\">",
+      "<textarea id=\"accommodation-pending\" rows=\"5\" readonly>",
+      "<button id=\"accommodation-first-pending\" type=\"button\" class=\"button secondary\">",
+      "<button id=\"accommodation-copy-pending\" type=\"button\" class=\"button secondary\">"
     ]
   },
   "apps/relatorio-imovel/index.html": {
@@ -354,7 +360,7 @@
   "apps/calculadora-precificacao-shopee/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:e6aecc4c0479d4977e3804b7dabca597f00824b39e9c600f0a500935c540028c"
+      "<script> sha256:a9b4dac94cb00b56e67d159349eb3b6ae537bd18c2c14a33752e8582aac7399c"
     ],
     "controls": [
       "<select id=\"plat\">",

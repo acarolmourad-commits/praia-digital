@@ -17,3 +17,18 @@
 }
 
 .guide-export{flex-basis:100%;max-width:42rem;display:grid;gap:8px;margin-bottom:8px}.guide-export label{font-weight:650}.guide-select{position:relative;display:block}.guide-select::after{content:"";position:absolute;right:18px;top:18px;width:8px;height:8px;border-right:2px solid #0b5145;border-bottom:2px solid #0b5145;transform:rotate(45deg);pointer-events:none}.guide-export select{appearance:none;width:100%;max-width:100%;min-height:46px;padding:10px 42px 10px 12px;border:1px solid #0b5145;border-radius:8px;background:#fff;color:#173c35;font:inherit}.guide-export select:focus-visible{outline:3px solid #075b5c;outline-offset:3px}.guide-export p{font-size:.9rem;margin:0}
+
+/* The guide shares the app workspace palette while keeping its print styles. */
+@media screen {
+  body[data-pd-app] .guide-hero {
+    background:linear-gradient(120deg,#102b38 28%,#12494e 100%) !important;
+    border-bottom:3px solid #40b9a8;
+  }
+  body[data-pd-app] .guide-toc a,
+  body[data-pd-app] .guide-route {
+    border-color:#d6e2df;
+    box-shadow:0 8px 24px -18px rgba(16,43,56,.34);
+  }
+  body[data-pd-app] .guide-toc a:hover { background:#e9f3f1; border-color:#006d66; }
+  body[data-pd-app] .route-number { color:#006d66; }
+}

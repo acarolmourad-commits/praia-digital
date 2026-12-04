@@ -22,9 +22,10 @@ def read(url):
 
 class FinancingJourney(unittest.TestCase):
     def test_home_analysis_uses_maintained_simulator(self):
-        analysis = re.search(r'<section id="analise">(.*?)</section>', read("/"), re.S)[1]
-        self.assertIn(f'<a class="card" href="{FINANCE}"><h3>Financiamento</h3>', analysis)
-        self.assertIn("Compare parcelas SAC e Price com suas premissas.", analysis)
+        self.assertIn('href="/temas/comprar-e-investir.html"', read("/"))
+        analysis = read("/temas/comprar-e-investir.html")
+        self.assertIn(f'href="{FINANCE}"', analysis)
+        self.assertIn("SAC", analysis)
         self.assertNotIn(LEGACY, analysis)
 
     def test_official_limits_subsidy_and_nominal_rates(self):

@@ -8,6 +8,8 @@
   const goal = document.getElementById('app-goal');
   const clear = document.getElementById('app-clear');
   const status = document.getElementById('app-results');
+  const resourceResults = document.getElementById('app-resource-results');
+  const resourceList = document.getElementById('app-resource-list');
   const onlyResult = document.getElementById('app-only-result');
   const jumpToResults = document.getElementById('app-jump-results');
   const empty = document.getElementById('app-empty');
@@ -28,6 +30,14 @@
     }))
   }));
   const total = groups.reduce((sum, group) => sum + group.cards.length, 0);
+  const resources = resourceResults && resourceList
+    ? Array.from(document.querySelectorAll('a[data-catalog-resource]'), link => {
+      const title = link.querySelector('.info b')?.textContent.trim() || link.textContent.trim();
+      const description = link.querySelector('.info small')?.textContent || '';
+      return {title, href: link.getAttribute('href'), group: link.dataset.catalogResource,
+        text: normalize(title + ' ' + description)};
+    })
+    : [];
   function shareUrl() {
     const url = new URL('/apps/', window.location.origin);
     if (goal.value) url.searchParams.set('objetivo', goal.value.slice('grupo-'.length));
@@ -35,7 +45,34 @@
     url.hash = 'buscar-apps';
     return url.href;
   }
-  function filter() {
+  // Keep locally typed terms in this document only. The browser history gets
+  // an opaque reference, never the term itself, even when it saves the tab.
+  const historyKey = 'pdAppCatalogEntry';
+  const historyFilters = new Map();
+  const documentKey = Date.now() + '-' + Math.random();
+  let historySequence = 0;
+  function rememberFilters(create = false) {
+    const current = window.history.state;
+    const key = current?.[historyKey];
+    const known = historyFilters.has(key);
+    if (!create && !known) return;
+    const saved = {query: query.value, includeQuery: Boolean(includeQuery?.checked)};
+    if (known) {
+      historyFilters.set(key, saved);
+      return;
+    }
+    const next = documentKey + '-' + ++historySequence;
+    historyFilters.set(next, saved);
+    window.history.replaceState({...current, [historyKey]: next}, '', window.location.href);
+  }
+  function readSearchFromUrl() {
+    return (new URLSearchParams(window.location.search).get('busca') || '').slice(0, query.maxLength);
+  }
+  function restoreFilters(saved) {
+    query.value = saved.query;
+    if (includeQuery) includeQuery.checked = saved.includeQuery;
+  }
+  function filter(remember = true) {
     const terms = normalize(query.value).split(' ').filter(Boolean);
     let count = 0;
     let otherMatches = 0;
@@ -55,7 +92,28 @@
       group.section.hidden = visible === 0;
       count += visible;
     }
+    const related = [];
+    let otherResources = 0;
+    for (const resource of resources) {
+      if (!terms.length || !terms.every(term => resource.text.includes(term))) continue;
+      if (!goal.value || resource.group === goal.value) related.push(resource);
+      else otherResources++;
+    }
+    if (resourceResults && resourceList) {
+      resourceResults.hidden = related.length === 0;
+      resourceList.replaceChildren(...related.map(resource => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = resource.href;
+        link.textContent = resource.title;
+        item.append(link);
+        return item;
+      }));
+    }
     status.textContent = count === 1 ? '1 de ' + total + ' aplicativos encontrado.' : count + ' de ' + total + ' aplicativos encontrados.';
+    if (related.length) status.textContent += related.length === 1
+      ? ' 1 recurso complementar encontrado.'
+      : ' ' + related.length + ' recursos complementares encontrados.';
     if (jumpToResults) jumpToResults.hidden = count < 2 || (!goal.value && terms.length === 0);
     if (onlyResult) {
       onlyResult.hidden = count !== 1;
@@ -69,14 +127,18 @@
         onlyResult.textContent = '';
       }
     }
-    empty.hidden = count !== 0;
-    if (keepGoal) keepGoal.hidden = count !== 0 || !goal.value;
+    const noMatches = count === 0 && related.length === 0;
+    empty.hidden = !noMatches;
+    if (keepGoal) keepGoal.hidden = !noMatches || !goal.value;
     if (broaden) {
-      broaden.hidden = count !== 0 || otherMatches === 0;
+      broaden.hidden = !noMatches || otherMatches + otherResources === 0;
       if (!broaden.hidden) {
-        status.textContent += otherMatches === 1
+        if (otherMatches) status.textContent += otherMatches === 1
           ? ' Há uma ferramenta correspondente em outro objetivo.'
           : ' Há ' + otherMatches + ' ferramentas correspondentes em outros objetivos.';
+        if (otherResources) status.textContent += otherResources === 1
+          ? ' Há um recurso complementar em outro objetivo.'
+          : ' Há ' + otherResources + ' recursos complementares em outros objetivos.';
       }
     }
     if (printSelection) printSelection.disabled = count === 0;
@@ -87,6 +149,7 @@
     if (shareLink) shareLink.value = shareUrl();
     if (copySelection) copySelection.textContent = includeQuery?.checked ? 'Copiar link da busca' : 'Copiar link do objetivo';
     if (copyStatus) copyStatus.textContent = '';
+    if (remember) rememberFilters();
   }
   function readObjective() {
     const name = new URLSearchParams(window.location.search).get('objetivo');
@@ -101,18 +164,26 @@
     window.history.replaceState(window.history.state, '', url);
   }
 
-  function saveObjective() {
+  function saveObjective(normalizeFragment = false) {
     const url = new URL(window.location.href);
+    if (normalizeFragment && goal.value && groups.some(group => '#' + group.id === url.hash) && url.hash !== '#' + goal.value) {
+      // A different goal belongs to the search, not the previously visited group.
+      url.hash = 'buscar-apps';
+    }
     if (goal.value) url.searchParams.set('objetivo', goal.value.slice('grupo-'.length));
     else url.searchParams.delete('objetivo');
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
   }
 
-  function reset() {
+  function resetValues() {
     query.value = '';
     if (includeQuery) includeQuery.checked = false;
-    removeIncomingQuery();
     goal.value = '';
+  }
+
+  function reset() {
+    resetValues();
+    removeIncomingQuery();
     saveObjective();
     filter();
   }
@@ -132,15 +203,19 @@
       copyStatus.textContent = 'Selecione e copie o endereço no campo Link para compartilhar.';
     }
   });
+  function filterAndRememberEdit() {
+    filter(false);
+    rememberFilters(true);
+  }
   query.addEventListener('input', () => {
     removeIncomingQuery();
     if (includeQuery) includeQuery.checked = false;
-    filter();
+    filterAndRememberEdit();
   });
   function clearSearch() {
     query.value = '';
     removeIncomingQuery();
-    filter();
+    filterAndRememberEdit();
     query.focus();
   }
   query.addEventListener('keydown', event => {
@@ -148,13 +223,13 @@
     event.preventDefault();
     clearSearch();
   });
-  includeQuery?.addEventListener('change', filter);
+  includeQuery?.addEventListener('change', filterAndRememberEdit);
   goal.addEventListener('change', () => {
-    saveObjective();
+    saveObjective(true);
     filter();
   });
   form.addEventListener('submit', event => event.preventDefault());
-  clear.addEventListener('click', () => { reset(); query.focus(); });
+  clear.addEventListener('click', () => { reset(); rememberFilters(true); query.focus(); });
   if (keepGoal) keepGoal.addEventListener('click', clearSearch);
   if (broaden) broaden.addEventListener('click', () => {
     goal.value = '';
@@ -164,31 +239,79 @@
   });
   const objectives = document.getElementById('objetivos-apps');
   let handledHash = window.location.hash;
+  let pendingGroupHash = '';
+  function finishGroupNavigation() {
+    if (!pendingGroupHash || window.location.hash !== pendingGroupHash) return false;
+    handledHash = pendingGroupHash;
+    pendingGroupHash = '';
+    // The anchor has created the new history entry. Clear only that URL, never
+    // the filtered view the browser needs when the visitor goes Back.
+    reset();
+    rememberFilters(true);
+    return true;
+  }
   if (objectives) objectives.addEventListener('click', event => {
+    // Preserve the current tab when opening a group in another tab/window.
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const link = event.target.closest('a[href^="#grupo-"]');
-    if (link) {
+    if (!link) return;
+    const target = link.getAttribute('href');
+    if (target === window.location.hash) {
+      if (!query.value && !goal.value && !new URLSearchParams(window.location.search).has('busca')) return;
+      // A native click on the same fragment does not add a history entry.
+      // Keep the filtered view Back can restore, without putting the term in the URL.
+      event.preventDefault();
+      rememberFilters(true);
+      const url = new URL(window.location.href);
+      url.searchParams.delete('objetivo');
+      url.searchParams.delete('busca');
+      window.history.pushState(null, '', url);
       reset();
-      handledHash = link.getAttribute('href');
+      rememberFilters(true);
+      const heading = document.getElementById(target.slice(1));
+      heading?.focus({preventScroll: true});
+      heading?.scrollIntoView();
+      return;
     }
+    rememberFilters(true);
+    pendingGroupHash = target;
+    resetValues();
+    filter(false); // Reveal and keep the native anchor's scroll and focus.
   });
   window.addEventListener('hashchange', () => {
-    // The click already restored the target; do not erase a subsequent query.
-    if (window.location.hash === handledHash) return;
+    if (finishGroupNavigation() || window.location.hash === handledHash) return;
     handledHash = window.location.hash;
     if (groups.some(group => '#' + group.id === window.location.hash)) reset();
   });
   // Browsers may restore form values when returning from an app.
   window.addEventListener('pageshow', () => {
     readObjective();
+    const saved = historyFilters.get(window.history.state?.[historyKey]);
+    if (saved) restoreFilters(saved);
     filter();
   });
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', event => {
+    if (finishGroupNavigation()) return;
     readObjective();
+    const key = event.state?.[historyKey];
+    // Ordinary anchors can leave an older, shared URL without a private state key.
+    // Its explicit search must still replace the term from the entry being left.
+    if (key || new URLSearchParams(window.location.search).has('busca')) {
+      restoreFilters(historyFilters.get(key) || {query: readSearchFromUrl(), includeQuery: false});
+    }
+    if (key) handledHash = window.location.hash;
     filter();
   });
   readObjective();
-  const incomingQuery = new URLSearchParams(window.location.search).get('busca');
-  if (incomingQuery) query.value = incomingQuery.slice(0, query.maxLength);
+  const saved = historyFilters.get(window.history.state?.[historyKey]);
+  if (saved) restoreFilters(saved);
+  else query.value = readSearchFromUrl();
   form.hidden = false;
   filter();
+  // A direct group fragment must still locate its heading after applying filters.
+  const initialGroup = groups.find(group => '#' + group.id === window.location.hash);
+  if (initialGroup?.section.hidden) {
+    reset();
+    initialGroup.section.querySelector('h2')?.scrollIntoView();
+  }
 })();

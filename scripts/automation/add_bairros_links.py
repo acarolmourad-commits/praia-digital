@@ -22,7 +22,7 @@ default_links = [
     ('../blog/captacao-imoveis-sem-anuncios-pagos-corretores-litoral-2026.html', 'Captação orgânica', 'Sem depender só de anúncios.'),
     ('../blog/aluguel-por-temporada-dicas-proprietarios-2026.html', 'Aluguel temporada', 'Dicas para proprietários.'),
     ('../blog/investir-imoveis-litoral-paulista-2026.html', 'Investir no litoral', 'O que analisar antes de comprar.'),
-    ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+    ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
 ]
 
 city_links = {
@@ -31,56 +31,56 @@ city_links = {
         ('../blog/investir-imoveis-litoral-paulista-2026.html', 'Investir no litoral', 'O que analisar antes de comprar.'),
         ('../blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html', 'SEO local', 'Passo a passo para imobiliárias.'),
         ('../blog/captacao-imoveis-sem-anuncios-pagos-corretores-litoral-2026.html', 'Captação orgânica', 'Sem depender só de anúncios.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
     'guarujá': [
         ('../blog/aluguel-por-temporada-dicas-proprietarios-2026.html', 'Aluguel temporada', 'Dicas para proprietários.'),
         ('../blog/investir-imoveis-litoral-paulista-2026.html', 'Investir no litoral', 'O que analisar antes de comprar.'),
         ('../blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html', 'SEO local', 'Passo a passo para imobiliárias.'),
         ('../blog/captacao-leads-whatsapp-litoral-paulista-2026.html', 'Captação por WhatsApp', 'Roteiro para leads qualificados.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
     'praia grande': [
         ('../blog/aluguel-por-temporada-dicas-proprietarios-2026.html', 'Aluguel temporada', 'Dicas para proprietários.'),
         ('../blog/investir-imoveis-litoral-paulista-2026.html', 'Investir no litoral', 'O que analisar antes de comprar.'),
         ('../blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html', 'SEO local', 'Passo a passo para imobiliárias.'),
         ('../blog/captacao-leads-whatsapp-litoral-paulista-2026.html', 'Captação por WhatsApp', 'Roteiro para leads qualificados.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
     'bertioga': [
         ('../blog/como-escolher-imovel-litoral.html', 'Como escolher imóvel', 'Checklist e custos ocultos.'),
         ('../blog/financiamento-imovel-litoral.html', 'Financiamento', 'Passo a passo para aprovar.'),
         ('../blog/mapas-bairros-seo-imobiliarias-litoral-2026.html', 'SEO por bairro', 'Estratégia local por bairro.'),
         ('../blog/rentabilidade-imoveis-praia-2026.html', 'Rentabilidade na praia', 'Números e cidades.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
     'itanhaém': [
         ('../blog/aluguel-por-temporada-dicas-proprietarios-2026.html', 'Aluguel temporada', 'Dicas para proprietários.'),
         ('../blog/investir-imoveis-litoral-paulista-2026.html', 'Investir no litoral', 'O que analisar antes de comprar.'),
         ('../blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html', 'SEO local', 'Passo a passo para imobiliárias.'),
         ('../blog/captacao-imoveis-sem-anuncios-pagos-corretores-litoral-2026.html', 'Captação sem anúncios', 'Captação orgânica para corretores.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
     'mongaguá': [
         ('../blog/como-escolher-imovel-litoral.html', 'Como escolher imóvel', 'Checklist e custos ocultos.'),
         ('../blog/financiamento-imovel-litoral.html', 'Financiamento', 'Passo a passo para aprovar.'),
         ('../blog/seo-local-vs-anuncios-pagos-litoral-2026.html', 'SEO local vs anúncios', 'Quando usar cada canal.'),
         ('../blog/aluguel-por-temporada-dicas-proprietarios-2026.html', 'Aluguel temporada', 'Dicas para proprietários.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
     'são vicente': [
         ('../blog/investir-imoveis-litoral-paulista-2026.html', 'Investir no litoral', 'O que analisar antes de comprar.'),
         ('../blog/temporada-verao-imovel-praia.html', 'Temporada de verão', 'Ocupação, preço e retorno.'),
         ('../blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html', 'SEO local', 'Passo a passo para imobiliárias.'),
         ('../blog/captacao-leads-whatsapp-litoral-paulista-2026.html', 'Captação por WhatsApp', 'Roteiro para leads qualificados.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
     'peruíbe': [
         ('../blog/aluguel-por-temporada-dicas-proprietarios-2026.html', 'Aluguel temporada', 'Dicas para proprietários.'),
         ('../blog/investir-imoveis-litoral-paulista-2026.html', 'Investir no litoral', 'O que analisar antes de comprar.'),
         ('../blog/seo-local-imobiliaria-litoral-passo-a-passo-2026-08-11.html', 'SEO local', 'Passo a passo para imobiliárias.'),
         ('../blog/rentabilidade-imoveis-praia-2026.html', 'Rentabilidade na praia', 'Números e cidades.'),
-        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Case real', '35 leads qualificados em 30 dias.'),
+        ('../cases/case-imobiliaria-porto-da-lua-35-leads-2026.html', 'Exemplo de captação', 'Como identificar e contar contatos qualificados em um cenário fictício.'),
     ],
 }
 

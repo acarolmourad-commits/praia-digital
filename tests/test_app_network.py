@@ -60,11 +60,32 @@ class NetworkTests(unittest.TestCase):
                 text=(ROOT/path).read_text();page=Page(text)
                 self.assertEqual(page.h1,1);self.assertEqual(len(page.ids),len(set(page.ids)))
                 self.assertTrue(set(page.labels)<=set(page.ids));self.assertNotIn('//',page.links)
-                self.assertIn('/css/app-network.css',text)
+                self.assertIn('/css/home-topics.css' if path == 'index.html' else '/css/app-network.css',text)
                 if path.startswith('apps/'):
                     self.assertIn('pd-network-title',page.ids)
                     for slug in SLUGS:
                         if path!='apps/'+slug+'/index.html':self.assertIn('/apps/'+slug+'/',page.links)
+    def test_consolidated_navigation_keeps_the_search_route(self):
+        preserved = {
+            'calculadora-consorcio': 'comprar', 'custo-de-compra': 'comprar',
+            'renda-para-financiar': 'comprar', 'comparador-cidades': 'comprar',
+            'valor-imovel': 'comprar', 'calculadora-valorizacao': 'comprar',
+            'temporada-ou-anual': 'locar', 'checklist-vistoria': 'anunciar',
+        }
+        search = '/encontrar-imovel.html'
+        self.assertTrue((ROOT / search.lstrip('/')).is_file())
+        for slug, route in preserved.items():
+            with self.subTest(slug=slug):
+                source = (ROOT / 'apps' / slug / 'index.html').read_text(encoding='utf-8')
+                page = Page(source)
+                self.assertNotIn('Explore todos os apps gratuitos da Praia Digital', source)
+                self.assertEqual(page.ids.count('pd-network-title'), 1)
+                self.assertEqual(page.links.count('#pd-network-title'), 1)
+                self.assertIn('/apps/guia-de-uso.html#' + route, page.links)
+                footer = source.split('<section class="pd-network"', 1)[1].split('</section>', 1)[0]
+                self.assertEqual(Page(footer).links.count('/temas/aplicativos.html#jornadas-apps'), 1, slug)
+                self.assertIn(search, page.links)
+
     def test_interactions_match_reviewed_pages(self):
         expected = json.loads(FIXTURE.read_text(encoding='utf-8'))
         self.assertEqual(set(expected), set(PAGES))
@@ -77,8 +98,44 @@ class NetworkTests(unittest.TestCase):
             with self.subTest(page=path, element='controls'):
                 self.assertEqual(page.controls, expected[path]['controls'])
 
+    def test_same_day_turnover_links_to_report_handoff(self):
+        guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        self.assertEqual(Page(guide).ids.count('troca-no-mesmo-dia'), 1)
+        example = guide.split('id="troca-no-mesmo-dia"', 1)[1].split('</aside>', 1)[0]
+        report_path = '/apps/relatorio-imovel/#evidencias-da-visita'
+        self.assertEqual(Page(example).links.count(report_path), 1)
+        self.assertIn('/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas', Page(example).links)
+        self.assertIn('/anfitrioes/central-stays.html#msg-checkin', Page(example).links)
+        report = (ROOT / 'apps/relatorio-imovel/index.html').read_text(encoding='utf-8')
+        for control in ('evidencias-da-visita', 'sources', 'pending', 'nextSteps', 'pauta-de-retorno', 'copy-agenda'):
+            self.assertEqual(Page(report).ids.count(control), 1, control)
+        self.assertIn('Copiar pauta completa', report)
+        self.assertIn('Copiar pauta completa', example)
+
+    def test_same_day_turnover_keeps_late_checkout_pending(self):
+        cases = (ROOT / 'cases/rede-aplicativos-praia-digital.html').read_text(encoding='utf-8')
+        slug = 'troca-e-mensagem-de-chegada'
+        self.assertEqual(Page(cases).ids.count(slug), 1)
+        example = cases.split(f'id="{slug}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Pedido de saída tardia no mesmo exemplo fictício', example)
+        self.assertIn('às 13h em vez de 11h', example)
+        self.assertIn('próxima chegada está combinada para as 15h', example)
+        self.assertIn('faltam 60 minutos', example)
+        self.assertEqual((15 - 13) * 60 - 3 * 60, -60)
+        self.assertIn('Pedido de saída às 13h recebido; ainda não confirmado', example)
+        self.assertIn('Mantenha os horários combinados enquanto a equipe verifica uma alternativa.', example)
+        for href in ('/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas',
+                     '/anfitrioes/central-stays.html#msg-checkin',
+                     '/apps/relatorio-imovel/#pending'):
+            path, fragment = href.split('#')
+            target = ROOT / path.lstrip('/')
+            if path.endswith('/'):
+                target /= 'index.html'
+            self.assertEqual(Page(example).links.count(href), 1, href)
+            self.assertEqual(Page(target.read_text(encoding='utf-8')).ids.count(fragment), 1, href)
+
     def test_home_has_single_journeys_section(self):
-        text=(ROOT/'index.html').read_text();page=Page(text)
+        text=(ROOT/'temas/aplicativos.html').read_text();page=Page(text)
         self.assertEqual(page.ids.count('jornadas-apps'),1)
         for slug in SLUGS:self.assertIn('/apps/'+slug+'/',page.links)
 if __name__=='__main__':unittest.main()

@@ -3,11 +3,20 @@
   const boxes = [...document.querySelectorAll('.guide-route input[type="checkbox"]')];
   const progress = document.getElementById('guide-progress');
   const reset = document.getElementById('guide-reset');
+  const routeChoice = document.getElementById('guide-export-route');
+  const selectionStatus = document.getElementById('guide-selection-status');
+  const downloadStatus = document.getElementById('guide-download-status');
   const undo = document.createElement('button');
   undo.type = 'button';
   undo.textContent = 'Desfazer limpeza';
   reset.after(undo);
   let cleared = [];
+  let lastExport = null;
+  const selectedScope = () => {
+    const route = document.getElementById(routeChoice.value);
+    const selectedBoxes = route ? boxes.filter(box => route.contains(box)) : boxes;
+    return { route, selectedBoxes, key: routeChoice.value + ':' + selectedBoxes.map(box => Number(box.checked)).join('') };
+  };
 
   const update = () => {
     const count = boxes.filter(box => box.checked).length;
@@ -15,6 +24,13 @@
     undo.hidden = cleared.length === 0;
     reset.disabled = count === 0;
     progress.textContent = `${count} de ${boxes.length} conferências marcadas`;
+    const { route, selectedBoxes, key } = selectedScope();
+    if (lastExport !== null && lastExport !== key) {
+      lastExport = null;
+      downloadStatus.textContent = 'A seleção mudou. Baixe uma nova cópia para registrar os roteiros e as marcações atuais.';
+    }
+    const selectedCount = selectedBoxes.filter(box => box.checked).length;
+    selectionStatus.textContent = `${route ? route.querySelector('h2').textContent.trim() : 'Todos os quatro roteiros'}: ${selectedCount} de ${selectedBoxes.length} conferências marcadas para salvar. As demais marcações permanecem na página.`;
   };
   boxes.forEach(box => box.addEventListener('change', update));
   // Back/forward navigation can restore checkbox state without firing change.
@@ -30,7 +46,7 @@
     update();
     reset.focus();
   });
-  const routeChoice = document.getElementById('guide-export-route');
+  routeChoice.addEventListener('change', update);
   const printScope = document.createElement('p');
   printScope.className = 'guide-print-scope';
   document.querySelector('.guide-hero .guide-width').appendChild(printScope);
@@ -40,7 +56,10 @@
     const chosen = routes.find(route => route.id === selected);
     document.body.dataset.guidePrintScope = chosen ? 'single' : 'all';
     routes.forEach(route => route.toggleAttribute('data-guide-print-selected', route === chosen));
-    printScope.textContent = chosen ? `Roteiro: ${chosen.querySelector('h2').textContent.trim()}` : 'Todos os quatro roteiros';
+    const timestamp = new Intl.DateTimeFormat('pt-BR', {
+      dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo'
+    }).format(new Date());
+    printScope.textContent = `${chosen ? `Roteiro: ${chosen.querySelector('h2').textContent.trim()}` : 'Todos os quatro roteiros'} — Preparado em ${timestamp} (America/Sao_Paulo).`;
   };
   const finishPrint = () => {
     delete document.body.dataset.guidePrintScope;
@@ -55,7 +74,8 @@
     window.print();
   });
   document.getElementById('guide-download').addEventListener('click', () => {
-    const selected = document.getElementById('guide-export-route').value;
+    const selected = routeChoice.value;
+    const { key } = selectedScope();
     const routes = [...document.querySelectorAll('.guide-route')].filter(route => !selected || route.id === selected);
     const now = new Date();
     const timestamp = new Intl.DateTimeFormat('pt-BR', {
@@ -85,7 +105,6 @@
     });
     lines.push('Revise o arquivo antes de compartilhar. Complete os campos somente com informações confirmadas.',
       'Os dados não são transferidos automaticamente entre os aplicativos.');
-    const status = document.getElementById('guide-download-status');
     let url;
     let anchor;
     try {
@@ -95,9 +114,11 @@
       anchor.download = `praia-digital-checklist${selected ? `-${selected}` : ''}-${fileDate}.txt`;
       document.body.appendChild(anchor);
       anchor.click();
-      status.textContent = `${selected ? 'Arquivo do roteiro “' + routes[0].querySelector('h2').textContent.trim() + '” preparado.' : 'Arquivo dos quatro roteiros preparado.'} Confira os downloads do navegador antes de fechar esta página.`;
+      lastExport = key;
+      downloadStatus.textContent = `${selected ? 'Arquivo do roteiro “' + routes[0].querySelector('h2').textContent.trim() + '” preparado.' : 'Arquivo dos quatro roteiros preparado.'} Confira os downloads do navegador antes de fechar esta página.`;
     } catch {
-      status.textContent = 'Não foi possível preparar o arquivo. Use Imprimir ou salvar em PDF para guardar suas marcações.';
+      lastExport = null;
+      downloadStatus.textContent = 'Não foi possível preparar o arquivo. Use Imprimir ou salvar em PDF para guardar suas marcações.';
     } finally {
       anchor?.remove();
       if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);

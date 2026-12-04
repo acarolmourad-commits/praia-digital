@@ -1,9 +1,8 @@
-/* Litoral Prime Imóveis — dataset inicial + busca + CTA WhatsApp */
+/* Litoral Prime Imóveis — dataset inicial + busca + contato por e-mail */
 (function () {
-  const WHATSAPP_NUMBER = '5511954346288';
 
-  function waLink(message) {
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message || '')}`;
+  function contactEmailLink(message) {
+    return `mailto:comercial@praia.digital?subject=Consulta%20sobre%20im%C3%B3vel&body=${encodeURIComponent(message || '')}`;
   }
 
   const detailUrl = (p) => p.slug.startsWith('../')
@@ -25,13 +24,54 @@
         </p>
         <p class="property-meta">${p.bedrooms != null && p.bedrooms !== '' ? `${escapeHtml(p.bedrooms)} quartos · ` : ''}${escapeHtml(p.area)}</p>
         <p class="property-meta">${escapeHtml((p.tags||[]).join(', '))}</p>
-        ${p.detailsOnly ? '' : (p.contactEmail ? `<a class="btn-secondary" href="mailto:${escapeHtml(p.contactEmail)}?subject=${encodeURIComponent('Interesse: ' + p.title)}">Consultar por e-mail</a>` : `<a class="btn-whatsapp" href="${waLink(`Olá! Tenho interesse no imóvel: ${p.title} — ${p.price} — ${p.locationLabel || p.city}. ${new URL(detailUrl(p), 'https://praia.digital/').href} Pode me enviar mais detalhes?`)}" target="_blank" rel="noopener">Conversar no WhatsApp</a>`)}
+        ${p.detailsOnly ? '' : (p.contactEmail ? `<a class="btn-secondary" href="mailto:${escapeHtml(p.contactEmail)}?subject=${encodeURIComponent('Interesse: ' + p.title)}">Consultar por e-mail</a>` : `<a class="btn-whatsapp" href="${contactEmailLink(`Olá! Tenho interesse no imóvel: ${p.title} — ${p.price} — ${p.locationLabel || p.city}. ${new URL(detailUrl(p), 'https://praia.digital/').href} Pode me enviar mais detalhes?`)}" target="_blank" rel="noopener">Consultar por e-mail</a>`)}
         <a class="btn-secondary" href="${detailUrl(p)}">Ver detalhes</a>
       </div>
     </article>
   `;
   
   const properties = [
+{
+  "id": 24,
+  "title": "Apartamento mobiliado de 65 m² na Chácara Vista Linda, Bertioga",
+  "slug": "apartamento-chacara-vista-linda-65m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Chácara Vista Linda",
+  "type": "Venda",
+  "price": "R$ 298.000",
+  "bedrooms": "2",
+  "area": "65 m² de área útil",
+  "image": "https://praia.digital/assets/apartamento-chacara-vista-linda-65m2/01.webp",
+  "tags": [
+    "Mobiliado",
+    "Sacada",
+    "1 vaga"
+  ],
+  "description": "Apartamento mobiliado à venda por R$ 298.000 na Chácara Vista Linda, em Bertioga. São 65 m² de área útil, dois quartos, um banheiro, uma vaga e sacada.",
+  "contactEmail": "comercial@praia.digital",
+  "availabilityUnconfirmed": true
+},
+{
+  "id": 23,
+  "title": "Apartamento de 77 m² na Vista Linda com sacada e vista para o mar",
+  "slug": "apartamento-vista-linda-77m2",
+  "city": "Bertioga",
+  "locationLabel": "Bertioga · Vista Linda",
+  "type": "Venda",
+  "price": "R$ 425.000",
+  "bedrooms": "2",
+  "area": "77 m²",
+  "image": "https://praia.digital/assets/apartamento-vista-linda-77m2/01-vista-mar.webp",
+  "tags": [
+    "Porteira fechada",
+    "Condomínio frente mar",
+    "Sacada com vista para o mar",
+    "1 vaga fixa",
+    "Aceita financiamento bancário"
+  ],
+  "description": "Apartamento de 77 m² à venda por R$ 425.000 na Vista Linda, em Bertioga. Dois quartos, sacada com vista para o mar e uma vaga fixa. Venda com os móveis incluídos. Aceita financiamento bancário.",
+  "contactEmail": "comercial@praia.digital"
+},
 {
   "id": 22,
   "title": "Apartamento de 2 dormitórios no Vicente de Carvalho II (SAOC)",
@@ -220,7 +260,7 @@
         "slug": "apartamento-indaia-88m2",
         "city": "Bertioga",
         "type": "Venda",
-        "price": "R$ 950.000",
+        "price": "R$ 850.000",
         "bedrooms": "2",
         "area": "88 m² úteis",
         "image": "https://praia.digital/assets/apartamento-indaia-88m2/IMG_0142.jpeg",
@@ -230,9 +270,10 @@
                 "2 vagas",
                 "100% mobiliado",
                 "Vista para o mar",
-                "Lazer no condomínio"
+                "Lazer no condomínio",
+                "Preço à vista"
         ],
-        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 950.000. Fotos reais e cenários ilustrativos."
+        "description": "Apartamento no Indaiá, Bertioga: 88 m² úteis, 2 dormitórios, 1 suíte, 2 vagas e vista para o mar no 5º andar. 100% mobiliado. R$ 850.000,00 à vista. Fotos reais e cenários ilustrativos."
 },
       {
         "id": 12,
@@ -334,7 +375,7 @@
 
   const search = window.PDPropertySearch;
   let state;
-  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', preco_max:'preco-filtro'};
+  const fields = {cidade:'cidade-filtro', finalidade:'tipo-filtro', tipo:'categoria-filtro', quartos:'quartos-filtro', quartos_max:'quartos-max-filtro', preco_max:'preco-filtro'};
   const {budgetUnit,withoutBudget}=search || {};
   function initFilters() {
     const citySelect=document.getElementById('cidade-filtro');
@@ -356,6 +397,11 @@
     if(state.unsupportedSuites) {
       document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">A busca por suítes ainda não está disponível. Retire esse requisito da busca para consultar os anúncios por quartos e confirme as suítes com a equipe.</p>';
       document.getElementById('search-status').textContent='Quantidade de suítes não verificada. Nenhum anúncio foi selecionado como correspondente a esse requisito.';
+      return;
+    }
+    if(state.quartos && state.quartos_max !== '' && Number(state.quartos) > Number(state.quartos_max)) {
+      document.getElementById('lista-imoveis').innerHTML='<p class="imoveis-empty">O mínimo de quartos não pode ser maior que o máximo. Ajuste um dos filtros.</p>';
+      document.getElementById('search-status').textContent='Intervalo de quartos inválido.';
       return;
     }
     if(state.preco_max && !state.finalidade) {
@@ -427,7 +473,14 @@
         }
         // A manual selector choice supersedes purpose words in the old query.
         if(key==='finalidade') state.q=state.q.replace(/\b(?:comprar|compra|venda|alugar|aluguel|loca[cç][aã]o)\b/gi,' ').replace(/\s+/g,' ').trim();
-        state[key]=this.value; updateControls(); saveSearch(true);
+        let value=this.value;
+        if(key==='quartos_max' && value!=='') {
+          const numeric=Number(value);
+          if(!Number.isInteger(numeric) || numeric<0 || numeric>99) return;
+          value=String(numeric); // Normalize valid number-input forms (e.g. 1e1).
+        }
+        if(key==='quartos_max') state.q=search.updateMaximumBedroomsQuery(state.q,value);
+        state[key]=value; updateControls(); saveSearch(true);
         if(unitChanged) document.getElementById('search-status').textContent+=' Orçamento limpo: informe o valor para a nova finalidade.';
       });
       document.getElementById('limpar-busca').addEventListener('click',function(){ state={q:'',...search.parse('')}; updateControls(); saveSearch(true); input.focus(); });
