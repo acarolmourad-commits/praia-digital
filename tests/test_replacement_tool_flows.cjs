@@ -94,7 +94,8 @@ async function main() {
   season.set({pPreco:200,pAlta:450,pOcupacao:70,pDespesa:600}); season.context.runSeason('pricing');
   assert.match(season.context.__seasonText, /Receita mensal estimada: R\$ 6\.825/);
   assert.match(season.context.__seasonText, /Saldo antes de tributos e custos não informados: R\$ 6\.225/);
-  assert.doesNotMatch(season.context.__seasonText, /Yield estimado/);
+  assert.doesNotMatch(season.context.__seasonText, /Yield estimado|Desconto sugerido/);
+  assert.match(season.context.__seasonText, /Margem após despesas informadas: 91.2%/);
   season.set({pOcupacao:101}); season.context.runSeason('pricing');
   assert.match(season.context.__seasonText, /ocupação entre 0% e 100%/);
   season.set({pOcupacao:0}); season.context.runSeason('pricing');

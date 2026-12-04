@@ -227,19 +227,18 @@
           const media=(baixa+alta)/2;
           const receitaEstimada=media*ocup/100*30;
           const lucro=receitaEstimada-despesa;
-          const relacaoResultadoDiaria=lucro/media*100;
-          const descontoSugerido = relacaoResultadoDiaria<30 ? Math.round((media*0.9)) : Math.round((media*0.95));
-          if(![media, receitaEstimada, lucro, relacaoResultadoDiaria, descontoSugerido].every(Number.isFinite) || [media, receitaEstimada, lucro, descontoSugerido].some(value => Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
+          const margem=receitaEstimada > 0 ? lucro/receitaEstimada*100 : 0;
+          if(![media, receitaEstimada, lucro, margem].every(Number.isFinite) || [media, receitaEstimada, lucro, margem].some(value => Math.abs(value) > Number.MAX_SAFE_INTEGER)) {
             text='Os valores excedem o limite de precisão do cálculo. Revise os preços e as despesas.';
           } else {
-            text=`Preço baixa: ${fmt(baixa)}/noite\nAlta: ${fmt(alta)}/noite\nMédia estimada: ${fmt(media)}\nOcupação alvo: ${ocup}%\nReceita mensal estimada: ${fmt(receitaEstimada)}\nSaldo antes de tributos e custos não informados: ${fmt(lucro)}\nDesconto sugerido (se necessário): ${fmt(descontoSugerido)}/noite\nEstimativa simplificada: não representa retorno sobre o valor do imóvel. Revise custos e sazonalidade antes de definir preços.`;
+            text=`Preço baixa: ${fmt(baixa)}/noite\nAlta: ${fmt(alta)}/noite\nMédia estimada: ${fmt(media)}\nOcupação alvo: ${ocup}%\nReceita mensal estimada: ${fmt(receitaEstimada)}\nSaldo antes de tributos e custos não informados: ${fmt(lucro)}\nMargem após despesas informadas: ${margem.toFixed(1)}%\nEstimativa simplificada: não representa retorno sobre o valor do imóvel. Revise custos e sazonalidade antes de definir preços.`;
           }
         }
       } else if(mode==='respostas'){
         const tipo=document.getElementById('rTipo').value;
         const respostas = {
-          disponibilidade: 'Olá! O imóvel está disponível para esta data. Para reservar, siga pelo link do booking ou me confirme os dados.',
-          limpeza: 'Pedimos desculpa pelo transtorno. Vamos reforçar a limpeza e já encaminhei uma compensação para esta estadia.',
+          disponibilidade: 'Olá! Vamos consultar a disponibilidade para a data desejada antes de confirmar qualquer reserva.',
+          limpeza: 'Pedimos desculpa pelo transtorno. Vamos avaliar o ocorrido e combinar as providências com a equipe responsável.',
           regras: 'Nossa prioridade é a vizinhança e os demais hóspedes. Podemos alinhar o horário combinado antecipadamente.'
         };
         text=tipo==='disponibilidade'?respostas.disponibilidade:tipo==='limpeza'?respostas.limpeza:respostas.regras;

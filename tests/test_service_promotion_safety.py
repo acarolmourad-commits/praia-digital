@@ -20,7 +20,7 @@ class ServicePromotionSafety(unittest.TestCase):
         page, included = transform(source, (ROOT / 'partials/header.html').read_text(encoding='utf-8'))
         self.assertTrue(included)
         self.assertEqual(page.count('id="main"'), 1)
-        self.assertRegex(page, r'<body>\s*<a class="skip-link" href="#main">Pular para o conteúdo</a>\s*<header')
+        self.assertRegex(page, r'<body>\s*<a class="skip-link(?: pd-skip-link)?" href="#main">Pular para o conteúdo</a>\s*<header')
         self.assertIn('<main id="main" tabindex="-1">', page)
         self.assertLess(page.index('<header'), page.index('<main id="main"'))
         self.assertLess(page.index('<main id="main"'), re.search(r'<h1\b', page).start())
