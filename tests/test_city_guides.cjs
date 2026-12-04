@@ -54,9 +54,9 @@ console.log(`16 guides, regions 4/9/3, metadata, schemas, ${checkedLinks} local 
 
 // Owner requested withdrawal of the old Bertioga rental, retaining existing offers and adding the authorized apartment.
 assert(!catalog.some(p=>p.id===8||p.slug==='apartamento-alto-padrao-bertioga'));
-assert.deepEqual(catalog.filter(p=>p.city==='Bertioga').map(p=>p.id).sort((a,b)=>a-b),[9,10,11,12,13,14,15,16,17,18,19,20,21,22]);
+assert.deepEqual(catalog.filter(p=>p.city==='Bertioga').map(p=>p.id).sort((a,b)=>a-b),[9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]);
 assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Aluguel'})))).length,0);
-assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda'})))).length,14);
+assert.equal(catalog.filter(p=>search.matches(p,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda'})))).length,16);
 assert(!read('imoveis.html').includes('Apartamento alto padrão - Bertioga'));
 assert(!read('encontrar-imovel.html').includes('apartamento-alto-padrao-bertioga'));
 assert(!read('fix_broken_links.py').includes('apartamento-alto-padrao-bertioga'));
@@ -79,7 +79,17 @@ assert(matchesSaoc({cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quar
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Venda',tipo:'casa'}));
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Aluguel'}));
 assert(!matchesSaoc({cidade:'Bertioga',finalidade:'Venda',preco_max:'234999'}));
-console.log('Withdrawn Bertioga rental absent; fourteen real sale offers and the empty rental filter checked.');
+const vistaLinda=catalog.find(p=>p.id===23);
+assert.equal(vistaLinda.slug,'apartamento-vista-linda-77m2');
+assert(search.matches(vistaLinda,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quartos:'2',preco_max:'425000'}))));
+assert(!search.matches(vistaLinda,search.fromParams(new URLSearchParams({cidade:'Bertioga',finalidade:'Aluguel'}))));
+const chacara=catalog.find(p=>p.id===24);
+assert.equal(chacara.slug,'apartamento-chacara-vista-linda-65m2');
+const matchesChacara=params=>search.matches(chacara,search.fromParams(new URLSearchParams(params)));
+assert(matchesChacara({q:'Chácara Vista Linda',cidade:'Bertioga',finalidade:'Venda',tipo:'apartamento',quartos:'2',preco_max:'298000'}));
+assert(!matchesChacara({cidade:'Bertioga',finalidade:'Venda',preco_max:'297999'}));
+assert(!matchesChacara({cidade:'Bertioga',finalidade:'Aluguel'}));
+console.log('Withdrawn Bertioga rental absent; sixteen sale offers and the empty rental filter checked.');
 
 const accessibleGuides=data.cities.filter(c=>c.accessibleBeachService);
 assert.deepEqual(accessibleGuides.map(c=>c.slug),['caraguatatuba']);
@@ -154,3 +164,49 @@ assert(bertiogaAgendaPage.includes('id="dezembro-2026"'));
 assert(bertiogaAgendaPage.includes('href="#dezembro-2026"'));
 assert(bertiogaAgendaPage.includes('<a href="/cidades/bertioga.html">Guia local de Bertioga</a>'),'Keep the existing return link');
 console.log('Bertioga city guide and agenda are connected in both directions.');
+
+assert.deepEqual(data.cities.filter(c=>c.islandVisitorAccess).map(c=>c.slug),['cananeia']);
+const cardosoPage=read('cidades/cananeia.html');
+const cardosoSection=cardosoPage.match(/<section id="visita">([\s\S]*?)<\/section>/)?.[1];
+const cardosoAdvice=cardosoSection?.match(/<article class="card" id="ilha-do-cardoso"[\s\S]*?<\/article>/)?.[0];
+assert(cardosoAdvice,'Ilha do Cardoso guidance under Referências locais');
+assert.equal((cardosoPage.match(/id="ilha-do-cardoso"/g)||[]).length,1);
+assert.match(cardosoAdvice,/aria-labelledby="ilha-do-cardoso-titulo"/);
+for(const term of ['sede administrativa','área urbana de Cananéia','Perequê e Marujá','só são acessíveis por barco','recomenda combinar a visita com antecedência','grupos, excursões','períodos de maior procura']) assert(cardosoAdvice.includes(term),term);
+assert.deepEqual([...cardosoAdvice.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['https://guiadeareasprotegidas.sp.gov.br/ap/parque-estadual-ilha-do-cardoso/']);
+assert(!/obrigat|gratu|R\$|\b\d{1,2}:\d{2}\b|tel:|mailto:/i.test(cardosoAdvice));
+console.log('Cananéia: urban headquarters, boat-only visitor sites and recommended arrangements correctly distinguished.');
+
+const accessExpected=['guaruja','praia-grande','santos'];
+assert.deepEqual([...data.accessNotice.citySlugs].sort(),accessExpected);
+for(const c of data.cities){
+ const doc=read(`cidades/${c.slug}.html`);
+ const visitor=doc.match(/<section id="visita">([\s\S]*?)<\/section>/)?.[1];
+ assert(visitor,'missing Ref. locais: '+c.slug);
+ const notice=visitor.match(/<div id="pedagio-anchieta-imigrantes">([\s\S]*?)<\/div>/)?.[1];
+ assert.equal((doc.match(/id="pedagio-anchieta-imigrantes"/g)||[]).length,accessExpected.includes(c.slug)?1:0,c.slug);
+ if(!accessExpected.includes(c.slug)){assert(!notice,c.slug);continue;}
+ assert(notice,c.slug);
+ for(const term of ['1º de dezembro de 2026','cobrança nos dois sentidos','sem tag','30 dias após a passagem','15 e 30 de novembro de 2026','tarifa integral','pelo mesmo sistema','com o mesmo veículo','compensada automaticamente','registros da placa ou da tag'])
+   assert(notice.includes(term),`${c.slug}: ${term}`);
+ assert.deepEqual([...notice.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),[data.accessNotice.paymentSource[0],data.accessNotice.transitionSource[0]]);
+ assert(!notice.includes('R$')&&!/266401|266802/.test(notice),c.slug);
+}
+console.log('Siga Fácil: launch and conditional transition inside Referências locais, on three cities only.');
+
+const works='https://novolitoral.com.br/obras/';
+const worksReference=data.sp055WorksReference;
+assert.deepEqual(worksReference, {
+ citySlugs:['itanhaem','mongagua'],
+ context:'Antes de sair, confira avisos e mudanças de acesso para o seu trajeto:',
+ source:[works,'Obras e desvios na SP-055 (Concessionária Novo Litoral)']
+});
+const worksParagraph=`<p class="src">${worksReference.context} <a href="${works}">${worksReference.source[1]}</a>.</p>`;
+for(const {slug} of data.cities) {
+ const html=read(`cidades/${slug}.html`), worksCount=worksReference.citySlugs.includes(slug)?1:0;
+ const visit=html.match(/<section id="visita">([\s\S]*?)<\/section>/)?.[1];
+ assert.equal(html.split(works).length-1,worksCount,slug+': only intended guides link to CNL');
+ assert.equal(visit?.split(worksParagraph).length-1,worksCount,slug+': permanent link within Referências locais');
+}
+assert(!read('cidades/index.html').includes(works));
+console.log('Permanent SP-055 link scoped to the Itanhaém and Mongaguá visitor sections.');

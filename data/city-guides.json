@@ -1,6 +1,34 @@
 {
   "reviewed": "2026-11-02",
   "regionalSource": "https://semil.sp.gov.br/sma/gerco/",
+  "accessNotice": {
+    "citySlugs": [
+      "guaruja",
+      "praia-grande",
+      "santos"
+    ],
+    "start": "Desde 1º de dezembro de 2026, o pedágio eletrônico Siga Fácil está em operação no Sistema Anchieta–Imigrantes, com cobrança nos dois sentidos. Quando houver tarifa, o débito com tag ativa é automático; sem tag, consulte pela placa e pague em até 30 dias após a passagem pelo pórtico.",
+    "transition": "A isenção na subida vale até 28 de fevereiro de 2027 para quem pagou a tarifa integral na descida entre 15 e 30 de novembro de 2026 e retorna pelo mesmo sistema, com o mesmo veículo. A cobrança na subida é compensada automaticamente com os registros da placa ou da tag, sem cadastro ou pedido.",
+    "paymentSource": [
+      "https://www.ecoviasimigrantes.com.br/noticias/releases-institucionais/pedagio-eletronico-comeca-a-operar-no-sistema-anchieta-imigrantes-a-0h-de-1o-de-dezembro-267057",
+      "Veja o comunicado da Ecovias Imigrantes de 30/11 e os canais de pagamento"
+    ],
+    "transitionSource": [
+      "https://www.casacivil.sp.gov.br/sec_casa_civil/noticias/sistemaanchietaimigrantes",
+      "Confira o comunicado do Governo de São Paulo de 30/11"
+    ]
+  },
+  "sp055WorksReference": {
+    "citySlugs": [
+      "itanhaem",
+      "mongagua"
+    ],
+    "context": "Antes de sair, confira avisos e mudanças de acesso para o seu trajeto:",
+    "source": [
+      "https://novolitoral.com.br/obras/",
+      "Obras e desvios na SP-055 (Concessionária Novo Litoral)"
+    ]
+  },
   "cities": [
     {
       "slug": "ubatuba",
@@ -11,7 +39,19 @@
       "visit": "Use Itaguá como referência para observar serviços e circulação a pé. Praia urbanizada e proximidade do mar não dispensam a consulta à balneabilidade antes do banho.",
       "check": "Compare a distância real entre o endereço, os serviços e a praia escolhida. Não trate todas as praias de Ubatuba como um único mercado.",
       "source": "https://turismo.ubatuba.sp.gov.br/praias/praia-do-itagua/",
-      "sourceLabel": "Turismo de Ubatuba — Itaguá"
+      "sourceLabel": "Turismo de Ubatuba — Itaguá",
+      "iperoigTrafficNotice": {
+        "title": "Trânsito na avenida Iperoig: 4 a 6 de dezembro de 2026",
+        "start": "2026-12-04T17:00:00-03:00",
+        "startLabel": "4 de dezembro, às 17h",
+        "end": "2026-12-06T18:00:00-03:00",
+        "endLabel": "6 de dezembro, às 18h",
+        "detour": "Em direção ao Perequê-Açu, siga pela rua conhecida como a rua do Burger King e depois pela Rua Salvador Corrêa.",
+        "source": [
+          "https://www.ubatuba.sp.gov.br/noticias/carrosantigos26",
+          "Confira o aviso de trânsito da Prefeitura de Ubatuba"
+        ]
+      }
     },
     {
       "slug": "caraguatatuba",
@@ -165,7 +205,23 @@
       "visit": "Percorra o trecho da orla próximo ao endereço e depois visite as ruas internas. A caminhada ajuda a comparar acessos, circulação e distância até comércio e transporte.",
       "check": "Em apartamentos, peça informações sobre manutenção do edifício e despesas condominiais. Compare imóveis semelhantes no mesmo entorno antes de extrapolar preços para toda Santos.",
       "source": "https://www.turismosantos.com.br/pt-br/content/jardim-da-orla",
-      "sourceLabel": "Turismo Santos — Jardim da Orla"
+      "sourceLabel": "Turismo Santos — Jardim da Orla",
+      "santosOrlaTraffic": {
+        "title": "Faixa reversível na orla de Santos",
+        "operation": "A faixa reversível da Avenida Presidente Wilson, entre os canais 1 e 2, começou a funcionar em 1º de dezembro de 2026. A Prefeitura informa que ela é exclusiva para carros e motos, das 7h às 10h (horário de Brasília), exceto aos domingos.",
+        "bus": "Os ônibus seguem pelo canal 1 (Avenida Pinheiro Machado), pela Avenida Floriano Peixoto e pelo canal 2 (Avenida Bernardino de Campos), antes de voltar à orla.",
+        "pause": "A Prefeitura prevê uma pausa nas obras de 19 de dezembro de 2026 a 31 de janeiro de 2027. Antes de sair, confira se a operação e o desvio continuam em vigor.",
+        "sources": [
+          [
+            "https://www.santos.sp.gov.br/?q=node/175439",
+            "Regras da faixa e desvio dos ônibus"
+          ],
+          [
+            "https://www.santos.sp.gov.br/?q=node/175488",
+            "Comunicado da Prefeitura de 1º de dezembro"
+          ]
+        ]
+      }
     },
     {
       "slug": "sao-vicente",
@@ -191,6 +247,12 @@
     },
     {
       "slug": "praia-grande",
+      "reviewed": "2026-11-29",
+      "neighborhoodMap": {
+        "summary": "A prefeitura lista 32 bairros. Tupi e Tupiry, por exemplo, têm mapas próprios.",
+        "article": ["/blog/praia-grande-bairros-imoveis-2026.html", "Veja os bairros na ordem municipal e confira a quadra no mapa de divisas"],
+        "source": ["https://www2.praiagrande.sp.gov.br/Cidade/mapa", "Prefeitura de Praia Grande — mapa do município e divisas dos bairros"]
+      },
       "name": "Praia Grande",
       "region": "Baixada Santista",
       "intro": "A escolha do bairro e da distância até os serviços ajuda a tornar a busca na orla mais concreta. Canto do Forte é uma das referências de visita.",
@@ -263,6 +325,15 @@
       "local": "Cananéia integra o Complexo Estuarino-Lagunar com Iguape e Ilha Comprida. O portal municipal oferece canais de turismo e planejamento que ajudam a conferir o destino antes da visita.",
       "visit": "Planeje o deslocamento até o endereço exato e consulte os canais locais sobre travessias e passeios. Uma referência a Cananéia em um anúncio não esclarece, sozinha, como chegar ao imóvel.",
       "check": "Diferencie o uso pretendido para moradia de uma estadia turística. Verifique acesso, serviços e situação documental antes de projetar despesas ou receitas de locação.",
+      "islandVisitorAccess": {
+        "title": "Como visitar o Parque Estadual da Ilha do Cardoso",
+        "access": "A sede administrativa do parque fica na área urbana de Cananéia. Os núcleos de visitação Perequê e Marujá ficam na ilha e só são acessíveis por barco. Ir à sede não é o mesmo que chegar a um dos núcleos.",
+        "planning": "Antes de sair, confirme como chegar de barco ao núcleo escolhido. O guia estadual recomenda combinar a visita com antecedência, especialmente para grupos, excursões e períodos de maior procura.",
+        "source": [
+          "https://guiadeareasprotegidas.sp.gov.br/ap/parque-estadual-ilha-do-cardoso/",
+          "Guia oficial do Parque Estadual da Ilha do Cardoso"
+        ]
+      },
       "source": "https://cananeia.sp.gov.br/",
       "sourceLabel": "Prefeitura de Cananéia — canais municipais"
     }

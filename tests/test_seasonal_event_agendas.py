@@ -36,6 +36,12 @@ class EventHTML(HTMLParser):
         return [attrs for name, attrs in self.nodes if name == tag]
 
 
+BERTIOGA_NEW_YEAR_MARKET_SOURCE = (
+    "https://www.crecisp.gov.br/comunicacao/noticiasinterna/"
+    "17259-diarias-de-locacao-de-temporada-mais-baratas-no-natal-e-ano-novo"
+)
+
+
 class MunicipalEventGuideTests(unittest.TestCase):
     def test_all_agenda_urls_and_own_metadata(self):
         expected = {f"agenda-eventos-{key}.html" for key in SOURCES}
@@ -105,7 +111,7 @@ class MunicipalEventGuideTests(unittest.TestCase):
 
 
 class NewYearGuideTests(unittest.TestCase):
-    def test_seven_existing_urls_use_only_city_sources_and_routes(self):
+    def test_seven_existing_urls_use_only_reviewed_sources_and_routes(self):
         date_markers = ["2026-12-31", "2027-01-01"]
         central = f"/{SECTION}.html"
         cities = {slug: source for slug, source in SOURCES.items() if slug != "santos"}
@@ -130,6 +136,8 @@ class NewYearGuideTests(unittest.TestCase):
                 for target in (official, central, f"/{SECTION}/agenda-eventos-{slug}.html", f"/cidades/{slug}.html"):
                     self.assertIn(target, anchors)
                 expected_external = [official]
+                if slug == "bertioga":
+                    expected_external.append(BERTIOGA_NEW_YEAR_MARKET_SOURCE)
                 if slug == "praia-grande":
                     expected_external.append(
                         "https://www2.praiagrande.sp.gov.br/noticia/"
@@ -142,6 +150,27 @@ class NewYearGuideTests(unittest.TestCase):
                     self.assertIn("Comunicado da Prefeitura sobre os cubos de LED, de 30/09/2026", raw)
                     self.assertIn("a Prefeitura anunciou que os cubos de LED voltariam no Réveillon", raw)
                     self.assertIn("O comunicado deixou a localização e os detalhes para outra divulgação.", raw)
+
+
+    def test_bertioga_lodging_compares_totals_without_using_regional_means_as_local_prices(self):
+        raw = (ROOT / SECTION / "reveillon-bertioga.html").read_text(encoding="utf-8")
+        match = re.search(r'<section id="hospedagem">([\s\S]*?)</section>', raw)
+        self.assertIsNotNone(match)
+        section = match.group(1)
+        elsewhere = raw[:match.start()] + raw[match.end():]
+        self.assertEqual(raw.count('href="#hospedagem"'), 1)
+        self.assertNotIn(BERTIOGA_NEW_YEAR_MARKET_SOURCE, elsewhere)
+        self.assertIn(SOURCES["bertioga"], elsewhere)
+        self.assertFalse(EventHTML(section).get("time"))
+        self.assertNotRegex(section, r"(?i)\b(?:programação|fogos|shows?|interdições)\b")
+        self.assertEqual([anchor["href"] for anchor in EventHTML(section).get("a")],
+                         [BERTIOGA_NEW_YEAR_MARKET_SOURCE])
+        for term in ("mesma entrada e saída", "mesmo número de hóspedes", "limpeza",
+                     "taxa de serviço da plataforma", "Mínimo de noites", "Ocupação",
+                     "Cancelamento", "19 de novembro de 2026", "Litoral Norte",
+                     "altas e baixas", "médias regionais", "não um preço de Bertioga"):
+            self.assertIn(term, section)
+        self.assertNotIn("R$", section)
 
 
 class RegionalNewYearNavigationTests(unittest.TestCase):

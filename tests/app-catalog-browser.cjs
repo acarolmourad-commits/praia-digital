@@ -21,6 +21,50 @@ try{for(const width of [360,768,1280]){
   await page.goto(origin+'/apps/');
   assert.equal(await page.locator('.pd-site-header').count(),1);
   assert.equal(await page.locator('.pd-catalog-group .card').count(),16);
+  // The compact home only lists topics. Go straight to the published task combinations.
+  const routesPath = '/temas/aplicativos.html#jornadas-apps';
+  const catalogFooter = page.locator('.pd-network').getByRole('link', {name:'Roteiros por tarefa', exact:true});
+  assert.equal(await catalogFooter.getAttribute('href'), routesPath);
+  const routesShortcut = page.getByRole('link', {name:'Roteiros de análise', exact:true});
+  assert.equal(await routesShortcut.getAttribute('href'), routesPath);
+  await routesShortcut.press('Enter');
+  await page.waitForURL(origin + routesPath);
+  const generalRoutes = page.locator('#jornadas-apps:target');
+  await generalRoutes.getByRole('heading', {name:'Combine os apps e avance na sua decisão', exact:true}).waitFor({state:'visible'});
+  assert.equal(await generalRoutes.locator('.app-steps').count(),4);
+  assert.equal(await page.getByRole('link', {name:'Escolher outro assunto', exact:true}).getAttribute('href'),'/#temas');
+  await page.getByRole('link', {name:'Abrir catálogo de aplicativos', exact:true}).press('Enter');
+  await page.waitForURL(origin + '/apps/');
+
+  const filteredCatalog = '/apps/?objetivo=planejar&busca=entrada#buscar-apps';
+  await page.goto(origin + filteredCatalog);
+  const routePicker = page.getByRole('link', {name:'Explore os roteiros de análise por tarefa', exact:true});
+  const pickerPath = '/temas/aplicativos.html#atalhos-roteiros';
+  assert.equal(await routePicker.getAttribute('href'), pickerPath);
+  await routePicker.press('Enter');
+  await page.waitForURL(origin + pickerPath);
+  const pickerNav = page.locator('#atalhos-roteiros:target');
+  await pickerNav.getByRole('link',{name:'Custos e vistoria',exact:true}).waitFor({state:'visible'});
+  assert.equal(await pickerNav.getByRole('link').count(),4);
+  await page.goBack();
+  await page.waitForURL(origin + filteredCatalog);
+  await page.getByRole('searchbox',{name:'O que você quer fazer?'}).waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#app-query').value==='entrada' && document.querySelector('#app-goal').value==='grupo-planejar');
+  assert.equal(await page.locator('.pd-catalog-group .card:visible').count(),1);
+  // The next journey starts from the unfiltered catalog.
+  await page.goto(origin + '/apps/');
+  const hostHubPath = '/temas/airbnb-e-temporada.html#central-airbnb-booking';
+  const hostHubLink = page.getByRole('link', {name:'Central Airbnb + Booking', exact:true});
+  assert.equal(await hostHubLink.count(),1);
+  assert.equal(await page.locator('a[href="' + hostHubPath + '"]').count(),1);
+  assert.equal(await hostHubLink.getAttribute('href'),hostHubPath);
+  await hostHubLink.press('Enter');
+  await page.waitForURL(origin + hostHubPath);
+  const hostHub = page.locator('section#central-airbnb-booking:target');
+  await hostHub.getByRole('heading', {name:'Anuncie seu imóvel ou organize a temporada', exact:true}).waitFor({state:'visible'});
+  assert.equal(await hostHub.getByRole('link', {name:'Guias do anfitrião', exact:true}).getAttribute('href'),'/anfitrioes/index.html');
+  await page.goBack();
+  await page.waitForURL(origin + '/apps/');
   assert.equal(await page.locator('#guia-premissas').count(),1);
   const notes=page.locator('section[aria-labelledby="guia-premissas"]');
   const evidenceLink=notes.getByRole('link',{name:'Evidências e encaminhamento',exact:true});
@@ -47,18 +91,121 @@ try{for(const width of [360,768,1280]){
     assert.equal(new URL(page.url()).pathname, inspectionPath);
   }
   await page.goto(origin + '/');
+  await page.locator('.topic-card[href="/temas/aplicativos.html"]').press('Enter');
+  await page.waitForURL(origin + '/temas/aplicativos.html');
+  const routeNav=page.getByRole('navigation',{name:'Atalhos dos roteiros de aplicativos',exact:true});
+  const routeIds=['roteiro-destino','roteiro-orcamento','roteiro-uso','roteiro-fechamento'];
+  assert.deepEqual(await routeNav.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href'))),routeIds.map(id=>'#'+id));
+  // Cover the smallest phone without rerunning unrelated journeys at this extra width.
+  for (const routeWidth of width===360?[320,360]:[width]) {
+    await page.setViewportSize({width:routeWidth,height:900});
+    assert.ok(await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)<=innerWidth+1), 'routes must fit at '+routeWidth);
+    for (const id of routeIds) {
+      await routeNav.locator('a[href="#'+id+'"]').press('Enter');
+      await page.waitForURL(origin+'/temas/aplicativos.html#'+id);
+      await page.waitForFunction(id=>{
+        const title=document.getElementById(id);
+        const header=document.querySelector('.pd-site-header');
+        const headerBottom=header&&['fixed','sticky'].includes(getComputedStyle(header).position)?header.getBoundingClientRect().bottom:0;
+        return document.activeElement===title && title.getBoundingClientRect().top>=Math.max(0,headerBottom)-2 && title.getBoundingClientRect().bottom<=innerHeight;
+      },id);
+    }
+    await page.getByRole('link',{name:'Voltar aos atalhos dos roteiros',exact:true}).press('Enter');
+    await page.waitForURL(origin+'/temas/aplicativos.html#atalhos-roteiros');
+    await page.waitForFunction(()=>document.activeElement?.id==='atalhos-roteiros');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').getAttribute('href'),'#roteiro-destino');
+    assert.ok(await page.locator(':focus-visible').evaluate(link=>getComputedStyle(link).outlineStyle==='solid'));
+  }
+  const budget=page.getByRole('article',{name:'2. Planejar o orçamento da compra',exact:true});
+  const exercise=budget.getByRole('link',{name:'Pratique com um exercício fictício',exact:true});
+  const exercisePath='/blog/simulado-tti-questoes-gabarito-comentado.html#praticar-sac-price';
+  assert.equal(await exercise.getAttribute('href'),exercisePath);
+  assert.match(await budget.innerText(),/mesmo valor financiado, prazo, juros e encargos informados.*primeira parcela e o total das parcelas sem entrada/);
+  assert.equal(await budget.getByRole('link',{name:'Comparar financiamento SAC e Price',exact:true}).getAttribute('href'),'/apps/calculadora-financiamento/');
+  await exercise.press('Enter');
+  await page.waitForURL(origin + exercisePath);
+  const practice=page.locator('#praticar-sac-price:target');
+  await practice.getByRole('heading',{name:'Confira as questões 7 e 8 no simulador',exact:true}).waitFor({state:'visible'});
+  assert.match(await practice.innerText(),/cenário fictício.*não oferta de crédito/s);
+  await practice.getByRole('link',{name:'Simulador de financiamento: SAC × Price',exact:true}).press('Enter');
+  await page.waitForURL(origin + '/apps/calculadora-financiamento/');
+  await page.getByRole('heading',{name:'Simulador de financiamento: SAC × Price',exact:true}).waitFor({state:'visible'});
+  await page.goBack();
+  await page.waitForURL(origin + exercisePath);
+  await page.goBack();
+  await exercise.waitFor({state:'visible'});
   await page.locator('a[href="/apps/checklist-vistoria/#entrega-das-chaves"]').press('Enter');
   await page.waitForURL(origin + inspectionPath + '#entrega-das-chaves');
   const handover = page.getByRole('region', {name: 'Como comparar a vistoria de entrada com a de saída'});
   await handover.waitFor({state: 'visible'});
-  await handover.getByRole('link', {name:'Relatório do imóvel'}).press('Enter');
+  const handoverReport = handover.getByRole('link', {name:'Relatório do imóvel (abre em nova aba)', exact:true});
+  const handoverReportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  assert.equal(await handoverReport.getAttribute('href'), handoverReportPath);
+  assert.equal(await handoverReport.getAttribute('target'), '_blank');
+  assert.match(await handoverReport.getAttribute('rel'), /\bnoopener\b/);
+  const [reportTab] = await Promise.all([page.waitForEvent('popup'), handoverReport.press('Enter')]);
+  try {
+    await reportTab.waitForURL(origin + handoverReportPath, {waitUntil:'domcontentloaded'});
+    await reportTab.locator('#evidencias-da-visita:target').waitFor({state:'visible'});
+    assert(await reportTab.evaluate(() => window.opener === null));
+    assert.equal(page.url(), origin + inspectionPath + '#entrega-das-chaves');
+  } finally { await reportTab.close(); }
+  const rentalInventory = '/blog/modelo-contrato-aluguel-temporada-litoral.html';
+  const inventoryAnchor = '#exemplo-inventario-mobiliado';
+  await page.goto(origin + rentalInventory);
+  const indexInventory = page.getByRole('navigation', {name:'Neste artigo', exact:true}).getByRole('link', {name:'Exemplo fictício de inventário mobiliado', exact:true});
+  await indexInventory.press('Enter');
+  await page.waitForURL(origin + rentalInventory + inventoryAnchor);
+  const inventoryHeading = page.getByRole('heading', {name:'Exemplo fictício de inventário de imóvel mobiliado', exact:true});
+  await inventoryHeading.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#exemplo-inventario-mobiliado');
+    const rect = heading.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    const top = header && ['fixed','sticky'].includes(getComputedStyle(header).position) ? header.getBoundingClientRect().bottom : 0;
+    return rect.top >= Math.max(0,top) - 2 && rect.bottom <= innerHeight;
+  });
+  assert.ok(await inventoryHeading.evaluate(el => document.activeElement === el), 'summary link must focus its heading');
+  const inventoryRows = page.locator('#exemplo-inventario-mobiliado + p + ul > li');
+  assert.equal(await inventoryRows.count(),3);
+  for (let i=0;i<3;i++){
+    const row = await inventoryRows.nth(i).innerText();
+    assert.match(row,/unidade(?:s)?\./i);
+    assert.ok(row.includes('ENT-0'+(i+1)) && row.includes('SAI-0'+(i+1)));
+  }
+  assert.match(await inventoryRows.nth(1).innerText(),/Contagem a confirmar\./);
+  assert.match(await inventoryRows.nth(2).innerText(),/Funcionamento não verificado\./);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'inventory must fit the viewport');
+  const comparison = page.getByRole('link',{name:'Checklist de Vistoria para comparar entrada e saída', exact:true});
+  assert.equal(await comparison.getAttribute('href'),inspectionPath + '#entrega-das-chaves');
+  assert.equal(await page.locator('article a[href^="/apps/checklist-vistoria/"]').count(),1,'keep a single Checklist link');
+  await comparison.press('Enter');
+  await page.waitForURL(origin + inspectionPath + '#entrega-das-chaves');
+  await handover.waitFor({state:'visible'});
+  await page.goBack();
+  await page.waitForURL(origin + rentalInventory + inventoryAnchor);
+  const inventoryReport = page.getByRole('link',{name:'Relatório do Imóvel para organizar evidências e pendências',exact:true});
+  assert.equal(await inventoryReport.getAttribute('href'),'/apps/relatorio-imovel/#evidencias-da-visita');
+  await inventoryReport.press('Enter');
   await page.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita');
-  await page.locator('#evidencias-da-visita').waitFor({state: 'visible'});
+  await page.locator('#evidencias-da-visita').waitFor({state:'visible'});
   const roiPath = '/apps/simulador-roi-temporada/';
   const marketPath = '/apps/calculadora-precificacao-shopee/';
   const dailyResource = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
   const bookingResource = '/blog/novidades-airbnb-booking.html';
+  const noScriptCase = origin + '/cases.html#caso-catalogo-sem-javascript';
+  const headingAnchor = origin + '/apps/#buscar-apps-titulo';
+  const caseSearchLink = {name:'painel “Encontre a ferramenta para sua próxima etapa”', exact:true};
+  await page.goto(noScriptCase);
+  await page.locator('#caso-catalogo-sem-javascript:target').getByRole('link',caseSearchLink).press('Enter');
+  await page.waitForURL(headingAnchor);
+  assert.ok(await page.getByRole('searchbox',{name:'O que você quer fazer?',exact:true}).isVisible());
+  assert.ok(await page.getByLabel('Objetivo',{exact:true}).isVisible());
+  assert.equal(await page.locator('#buscar-apps noscript a').count(),0);
   await page.goto(origin+'/apps/#buscar-apps');
+  assert.ok(await page.locator('#catalog-search-form .catalog-filter-intro').isVisible());
+  assert.equal(await page.locator('#buscar-apps noscript a').count(),0);
   const finder = page.getByRole('searchbox', {name:'O que você quer fazer?'});
   const related = page.locator('#app-resource-results');
   const relatedLinks = related.getByRole('link');
@@ -96,9 +243,24 @@ try{for(const width of [360,768,1280]){
   assert.ok(await related.isHidden());
   assert.equal(await visibleCards.count(),16);
   await finder.fill('Booking');
-  await related.getByRole('link',{name:'Novidades Airbnb e Booking'}).press('Enter');
+  await related.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway'}).press('Enter');
   await page.waitForURL(origin+bookingResource);
-  assert.ok(await page.getByRole('heading',{name:'Novidades Airbnb e Booking',exact:true}).isVisible());
+  assert.ok(await page.getByRole('heading',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
+  const inventoryLab = '/ia/marketplaces/piloto/';
+  const marketplaceSearch = '/apps/?objetivo=marketplaces#buscar-apps';
+  await page.goto(origin + marketplaceSearch);
+  assert.deepEqual(await appPaths(), [marketPath], 'initial marketplace app is still listed');
+  await finder.fill('estoque');
+  assert.equal(page.url(), origin + marketplaceSearch, 'typing does not add the search term to the address');
+  assert.deepEqual(await appPaths(), [], 'the lab is not one of the 16 apps');
+  assert.deepEqual(await resourcePaths(), [inventoryLab]);
+  assert.ok(await related.getByRole('link', {name:'Experimentar o Laboratório Estoque Vivo',exact:true}).isVisible());
+  assert.match(await page.locator('#app-results').innerText(), /^0 de 16 aplicativos encontrados\. 1 recurso complementar encontrado\.$/);
+  assert.ok(await page.locator('#app-empty').isHidden());
+  assert.ok(await page.locator('#app-only-result').isHidden());
+  await page.goto(origin + '/apps/?objetivo=marketplaces&busca=estoque#buscar-apps');
+  assert.deepEqual(await appPaths(), []);
+  assert.deepEqual(await resourcePaths(), [inventoryLab], 'a link that explicitly includes the term shows the same resource');
   await page.goto(origin+'/apps/#buscar-apps');
   const costPath = '/apps/custo-de-compra/';
   for (const term of ['ITBI', 'escritura', 'registro']) {
@@ -294,6 +456,110 @@ try{for(const width of [360,768,1280]){
   }
   await marketplaceNav.click();
   assert.equal(await visibleCards.count(),16,'Objective links restore hidden targets');
+  const catalogUrl = origin + '/apps/';
+  // A regular search-heading anchor does not register the original shared URL
+  // as an objective jump would. Back must still use that URL, and Forward
+  // must restore the subsequent private edit without putting it in the address.
+  const sharedHeadingSearch = catalogUrl + '?objetivo=planejar&busca=entrada#buscar-apps';
+  const editedHeadingSearch = catalogUrl + '?objetivo=planejar#buscar-apps-titulo';
+  await page.goto(sharedHeadingSearch);
+  assert.equal(await finder.inputValue(), 'entrada');
+  await page.getByRole('link',{name:'Buscar ferramenta',exact:true}).press('Enter');
+  await page.waitForURL(catalogUrl + '?objetivo=planejar&busca=entrada#buscar-apps-titulo');
+  const headingPrivateTerm = 'financiamento';
+  await finder.fill(headingPrivateTerm);
+  await page.waitForURL(editedHeadingSearch);
+  assert.deepEqual(await appPaths(), ['/apps/calculadora-financiamento/']);
+  await page.goBack();
+  await page.waitForURL(sharedHeadingSearch);
+  assert.equal(await finder.inputValue(), 'entrada');
+  assert.equal(await visibleCards.count(), 1);
+  await page.goForward();
+  await page.waitForURL(editedHeadingSearch);
+  assert.equal(await finder.inputValue(), headingPrivateTerm);
+  assert.deepEqual(await appPaths(), ['/apps/calculadora-financiamento/']);
+  assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
+  assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), headingPrivateTerm), false);
+  await finder.press('Escape');
+  assert.equal(await finder.inputValue(), '');
+  await page.goBack();
+  assert.equal(await finder.inputValue(), 'entrada');
+  await page.goForward();
+  await page.waitForURL(editedHeadingSearch);
+  assert.equal(await finder.inputValue(), '');
+
+  const marketAnchor = catalogUrl + '#grupo-marketplaces';
+  const privateTerm = 'ENTRÁDA';
+  for (const shared of [false, true]) {
+    const prior = catalogUrl + '?objetivo=planejar' + (shared ? '&busca=entrada' : '') + '#buscar-apps';
+    await page.goto(prior);
+    if (!shared) await finder.fill(privateTerm);
+    await page.waitForFunction(() => document.getElementById('app-goal').value === 'grupo-planejar');
+    assert.equal(await visibleCards.count(), 1);
+    await marketplaceNav.press('Enter');
+    await page.waitForURL(marketAnchor);
+    assert.equal(await visibleCards.count(), 16);
+    assert.equal(await page.locator(':focus').getAttribute('id'), 'grupo-marketplaces');
+    await page.goBack();
+    await page.waitForURL(prior);
+    assert.equal(await goal.inputValue(), 'grupo-planejar');
+    assert.equal(await finder.inputValue(), shared ? 'entrada' : privateTerm);
+    assert.equal(await visibleCards.count(), 1);
+    assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
+    assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), privateTerm), false);
+    assert.equal(new URL(page.url()).searchParams.has('busca'), shared);
+    await page.goForward();
+    await page.waitForURL(marketAnchor);
+    assert.equal(await goal.inputValue(), '');
+    assert.equal(await finder.inputValue(), '');
+    assert.equal(await visibleCards.count(), 16);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
+  // Changing the selector from a different group must produce a reloadable URL
+  // without transferring focus away from the current control.
+  await page.goto(marketAnchor);
+  await goal.focus();
+  await goal.selectOption('grupo-planejar');
+  const changedObjective = catalogUrl + '?objetivo=planejar#buscar-apps';
+  await page.waitForURL(changedObjective);
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'app-goal');
+  assert.equal(await visibleCards.count(), 6);
+  await page.reload();
+  await page.waitForURL(changedObjective);
+  await page.locator('#catalog-search-form').waitFor({state:'visible'});
+  assert.equal(await goal.inputValue(), 'grupo-planejar');
+  assert.equal(await visibleCards.count(), 6);
+
+  // Re-opening the already selected fragment is a new unfiltered view only
+  // if the user had applied compatible filters; Back restores the local view.
+  await page.goto(marketAnchor);
+  await goal.selectOption('grupo-marketplaces');
+  const privateMarketplaceTerm = 'SHÓPEE';
+  await finder.fill(privateMarketplaceTerm);
+  const sameFragmentFiltered = catalogUrl + '?objetivo=marketplaces#grupo-marketplaces';
+  assert.equal(page.url(), sameFragmentFiltered);
+  assert.equal(await visibleCards.count(), 1);
+  await marketplaceNav.press('Enter');
+  await page.waitForURL(marketAnchor);
+  assert.equal(await goal.inputValue(), '');
+  assert.equal(await finder.inputValue(), '');
+  assert.equal(await visibleCards.count(), 16);
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'grupo-marketplaces');
+  const groupHistoryLength = await page.evaluate(() => history.length);
+  await marketplaceNav.press('Enter');
+  assert.equal(await page.evaluate(() => history.length), groupHistoryLength, 'reopening an unfiltered group does not add a duplicate history entry');
+  await page.goBack();
+  await page.waitForURL(sameFragmentFiltered);
+  assert.equal(await goal.inputValue(), 'grupo-marketplaces');
+  assert.equal(await finder.inputValue(), privateMarketplaceTerm);
+  assert.equal(await visibleCards.count(), 1);
+  assert.equal(await page.evaluate(term => JSON.stringify(history.state).includes(term), privateMarketplaceTerm), false);
+  assert.equal(new URL(await page.locator('#app-share-link').inputValue()).searchParams.has('busca'), false);
+  await page.goForward();
+  await page.waitForURL(marketAnchor);
+  assert.equal(await goal.inputValue(), '');
+  assert.equal(await finder.inputValue(), '');
+  assert.equal(await visibleCards.count(), 16);
   await page.goto(origin + '/apps/?origem=guia&objetivo=planejar&busca=entrada#grupo-marketplaces');
   await page.locator('#grupo-marketplaces').waitFor({state:'visible'});
   assert.equal(await visibleCards.count(),16,'Direct conflicting group fragments still reveal the heading');
@@ -319,6 +585,18 @@ try{for(const width of [360,768,1280]){
   await page.screenshot({path:`/tmp/praia-catalog-${width}.png`,fullPage:true});
   for (const {link, group} of links) {
     await page.goto(origin+link);
+    if (link === '/apps/planejador-entrada/') {
+      const breadcrumb = page.getByRole('navigation', {name:'Navegação dos aplicativos', exact:true});
+      const taskRoutes = breadcrumb.getByRole('link', {name:'Roteiros de análise', exact:true});
+      assert.equal(await taskRoutes.getAttribute('href'), routesPath);
+      await taskRoutes.press('Enter');
+      await page.waitForURL(origin + routesPath);
+      const routes = page.locator('#jornadas-apps:target');
+      await routes.getByRole('heading', {name:'Combine os apps e avance na sua decisão', exact:true}).waitFor({state:'visible'});
+      assert.equal(await routes.locator('.app-steps').count(),4);
+      await page.goBack();
+      await page.waitForURL(origin + link);
+    }
     const shortcut = page.getByRole('link', {name: 'Ver aplicativos relacionados', exact: true});
     assert.ok(await shortcut.isVisible(), link);
     assert.ok((await shortcut.boundingBox()).height >= 44, link);
@@ -336,6 +614,15 @@ try{for(const width of [360,768,1280]){
     assert.equal(await menu.locator('li').count(),15,link);
     await overflow();
     assert.ok(await page.locator('.pd-network a[href="/apps/"]').isVisible(), link);
+    const footerRoutes = page.locator('.pd-network').getByRole('link', {name:'Roteiros por tarefa', exact:true});
+    assert.equal(await footerRoutes.getAttribute('href'), routesPath, link);
+    if (link === '/apps/oficina-ia-imobiliaria/') {
+      await footerRoutes.press('Enter');
+      await page.waitForURL(origin + routesPath);
+      await page.locator('#jornadas-apps:target .app-steps').first().waitFor({state:'visible'});
+      await page.goBack({waitUntil:'domcontentloaded'});
+      assert.equal(new URL(page.url()).pathname, link);
+    }
     const objective = group.slice('grupo-'.length);
     await page.locator(`.pd-network a[href="/apps/?objetivo=${objective}#${group}"]`).press('Enter');
     await page.waitForURL(origin + '/apps/?objetivo=' + objective + '#' + group);
@@ -360,6 +647,18 @@ try{for(const width of [360,768,1280]){
   await overflow();
   await page.getByRole('link', {name: 'Revisor de anúncios', exact: true}).click();
   assert.equal(new URL(page.url()).pathname, '/apps/revisor-anuncios/');
+  const accommodationPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
+  await page.goto(origin + '/apps/?objetivo=preparar#grupo-preparar');
+  await page.waitForFunction(() => document.getElementById('app-goal')?.value === 'grupo-preparar');
+  const preparation = page.locator('.pd-catalog-group[aria-labelledby="grupo-preparar"]');
+  const accommodation = preparation.getByRole('link', { name: 'abra a conferência por acomodação no Revisor', exact: true });
+  assert.equal(await page.locator('a[href="' + accommodationPath + '"]').count(), 1);
+  assert.equal(await accommodation.getAttribute('href'), accommodationPath);
+  await accommodation.press('Enter');
+  await page.waitForURL(origin + accommodationPath);
+  const accommodationSection = page.locator('#conferencia-hospedagem:target');
+  await accommodationSection.getByRole('heading', { name: 'Conferência por acomodação', exact: true }).waitFor({ state: 'visible' });
+  assert.ok(await accommodationSection.getByLabel('Primeiro canal e fonte consultada', { exact: true }).isVisible());
   await page.goto(origin + '/apps/');
   const dailyPath='/ferramentas/calculadora-diaria-ideal-airbnb-2026.html';
   const dailyCard=page.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Calculadora de diária de temporada/});
@@ -369,6 +668,9 @@ try{for(const width of [360,768,1280]){
   assert.ok(await page.locator('#form-calculo').isVisible());
   await overflow();
   const nextSteps=page.getByRole('navigation',{name:'Compare o próximo cenário da temporada'});
+  assert.match(await nextSteps.innerText(), /Exercício fictício:.*12 noites reservadas.*quatro estadias de três noites.*seis estadias de duas/s);
+  assert.match(await nextSteps.innerText(), /Custos operacionais anuais.*sem contá-las de novo.*Diária média — ADR.*não some a taxa de limpeza.*manualmente.*não como receita recebida/s);
+  assert.ok(await page.getByLabel('Custo de limpeza por reserva (R$)',{exact:true}).isVisible());
   for(const [ordinal,[name,target]] of [
     [/Projetar receita/, '/apps/simulador-roi-temporada/'],
     [/Comparar temporada/, '/apps/temporada-ou-anual/'],
@@ -381,16 +683,54 @@ try{for(const width of [360,768,1280]){
     await nextSteps.getByRole('link',{name}).press('Enter');
     assert.equal(new URL(page.url()).pathname,target);
     assert.ok(await page.locator('h1').isVisible(), target);
+    if(ordinal===0){
+      assert.ok(await page.getByLabel('Custos operacionais anuais (R$)',{exact:true}).isVisible());
+      assert.ok(await page.getByLabel('Diária média — ADR (R$)',{exact:true}).isVisible());
+      assert.match(await page.locator('#adr-help').innerText(), /sem somar uma taxa de limpeza cobrada à parte/);
+    }
   }
   await context.close();
   const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width,height:900}});
   await noJs.route('**/*',routeSite);
   const plain=await noJs.newPage();
+  await plain.goto(origin + '/temas/aplicativos.html');
+  await plain.getByRole('link',{name:'Abrir catálogo de aplicativos',exact:true}).press('Enter');
+  await plain.waitForURL(origin + '/apps/');
+  await plain.getByRole('link',{name:'Buscar ferramenta',exact:true}).press('Enter');
+  await plain.waitForURL(origin + '/apps/#buscar-apps-titulo');
+  const fallback = plain.locator('#buscar-apps noscript a[href="#catalogo-apps"]');
+  assert.ok(await fallback.isVisible());
+  assert.match(await fallback.innerText(), /ver os 16 aplicativos por objetivo/);
+  assert.ok(await plain.locator('#catalog-search-form .catalog-filter-intro').isHidden());
+  await plain.keyboard.press('Tab');
+  assert.equal(await fallback.evaluate(a=>document.activeElement===a),true,'Fallback follows the search heading by keyboard');
+  await plain.keyboard.press('Enter');
+  await plain.waitForURL(origin + '/apps/#catalogo-apps');
+  assert.equal(await plain.locator('main#catalogo-apps:target:focus').count(),1);
+  assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
+  assert.ok(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await plain.goto(noScriptCase);
+  await plain.locator('#caso-catalogo-sem-javascript:target').getByRole('link',caseSearchLink).press('Enter');
+  await plain.waitForURL(headingAnchor);
+  assert.ok(await plain.locator('#catalog-search-form').isHidden());
+  const viaCaseFallback = plain.locator('#buscar-apps noscript a[href="#catalogo-apps"]');
+  assert.ok(await viaCaseFallback.isVisible());
+  await viaCaseFallback.press('Enter');
+  await plain.waitForURL(origin + '/apps/#catalogo-apps');
+  assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
+  assert.ok(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await plain.goto(origin+'/apps/?busca=Airbnb#buscar-apps');
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
   assert.ok(await plain.locator('#catalog-search-form').isHidden());
+  const plainPrior = plain.url();
+  const plainMarket = plain.locator('#objetivos-apps a[href="#grupo-marketplaces"]');
+  await plainMarket.press('Enter');
+  assert.equal(await plain.locator('#grupo-marketplaces:target').count(), 1);
+  assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(), 16);
+  await plain.goBack();
+  await plain.waitForURL(plainPrior);
   assert.ok(await plain.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Calculadora de diária de temporada para Airbnb/}).isVisible());
-  assert.ok(await plain.getByRole('link',{name:'Novidades Airbnb e Booking',exact:true}).isVisible());
+  assert.ok(await plain.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
   await noJs.close();
   console.log(`Catalog, 16 return journeys and seasonal paths passed at ${width}px`);
 }assert.deepEqual(problems,[],'All app pages must fit the viewport');}
