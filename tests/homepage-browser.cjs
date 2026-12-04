@@ -104,7 +104,7 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   await routes.locator('summary').press('Enter');
   const purchase = routes.locator('ul[aria-labelledby="home-paths-compra"]');
   const costs = purchase.getByRole('link', {name:'Some os custos de compra informados',exact:true});
-  assert.match(await costs.locator('xpath=..').innerText(), /estimar a renda em outra aba sem perder o orçamento/);
+  assert.match(await costs.locator('xpath=..').innerText(), /use a proporção dos custos, sem incluir a entrada.*estimar a renda em outra aba sem perder o orçamento/s);
   await noOverflow(page, `home → custos e renda ${width}px`);
   await followTopicWithKeyboard(page, costs, source, `home → orçamento de compra ${width}px`);
   await page.locator('#valor:target').waitFor({state:'visible'});
@@ -202,66 +202,90 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
   } else {
     await page.getByText('Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.', { exact: true }).waitFor({ state: 'visible' });
   }
-  const link = page.getByRole('link', { name: 'abra o campo “Custos de aquisição (% do preço)”', exact: true });
-  await followTopicWithKeyboard(page, link, target, `transferência manual de custos ${width}px`);
-  const field = page.getByLabel('Custos de aquisição (% do preço)', { exact: true });
-  await field.waitFor({ state: 'visible' });
-  // On a cross-document fragment, Chromium can reveal the native disclosure
-  // before it assigns focus (including with page JavaScript disabled).
-  await page.locator('#advanced-costs[open] #custoCompra:target:focus').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#advanced-costs[open]').count(), 1);
-  assert(await field.evaluate(el => el === document.activeElement && el.matches(':target')));
-  assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination starts with its own example, not data from the source');
-  await page.waitForFunction(() => {
-    const a = document.getElementById('custoCompra').getBoundingClientRect();
-    const top = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
-    return a.top >= top - 1 && a.bottom <= innerHeight;
-  });
-  await noOverflow(page, `custos de aquisição ${width}px`);
-  console.log(`${width}px: Custos de Compra → campo de aquisição, teclado e foco (JS ${activeJs})`);
-  const incomePath = '/apps/renda-para-financiar/#pd-app-title';
-  const income = page.locator('#res a[href="' + incomePath + '"]');
-  assert.equal(await income.count(), 1);
-  const result = page.locator('#res');
-  if (!activeJs) {
-    assert(await result.isHidden());
-    assert(await income.isHidden(), 'no shortcut without a comparison when JavaScript is off');
-    return;
+  const sourcePage = page;
+  const sourceTotal = activeJs ? await sourcePage.locator('#total').innerText() : null;
+  const link = sourcePage.getByRole('link', { name: 'abra o campo “Custos de aquisição (% do preço)” (abre em nova aba)', exact: true });
+  assert.equal(await link.getAttribute('href'), target);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.match(await link.getAttribute('rel'), /\bnoopener\b/);
+  assert.match(await link.locator('xpath=..').innerText(), /O orçamento fica nesta aba.*transcreva a proporção manualmente/s);
+  await link.focus();
+  assert(await link.evaluate(el => el === document.activeElement));
+  const [comparison] = await Promise.all([sourcePage.waitForEvent('popup'), sourcePage.keyboard.press('Enter')]);
+  page = comparison;
+  try {
+    await page.waitForURL(origin + target);
+    assert(await page.evaluate(() => window.opener === null));
+    assert.equal(new URL(page.url()).search, '', 'no data transferred through the URL');
+    const field = page.getByLabel('Custos de aquisição (% do preço)', { exact: true });
+    await field.waitFor({ state: 'visible' });
+    // On a cross-document fragment, Chromium can reveal the native disclosure
+    // before it assigns focus (including with page JavaScript disabled).
+    await page.locator('#advanced-costs[open] #custoCompra:target:focus').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#advanced-costs[open]').count(), 1);
+    assert(await field.evaluate(el => el === document.activeElement && el.matches(':target')));
+    assert.equal(await field.inputValue(), await field.getAttribute('value'), 'the destination starts with its own example, not data from the source');
+    await page.waitForFunction(() => {
+      const a = document.getElementById('custoCompra').getBoundingClientRect();
+      const top = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
+      return a.top >= top - 1 && a.bottom <= innerHeight;
+    });
+    await noOverflow(page, `custos de aquisição ${width}px`);
+    console.log(`${width}px: Custos de Compra → campo de aquisição, teclado e foco (JS ${activeJs})`);
+    const incomePath = '/apps/renda-para-financiar/#pd-app-title';
+    const income = page.locator('#res a[href="' + incomePath + '"]');
+    assert.equal(await income.count(), 1);
+    const result = page.locator('#res');
+    if (!activeJs) {
+      assert(await result.isHidden());
+      assert(await income.isHidden(), 'no shortcut without a comparison when JavaScript is off');
+      return;
+    }
+    await result.waitFor({state:'visible'});
+    assert(await income.isVisible(), 'the initial example is a valid result with a shortcut');
+    const price = page.locator('#valor');
+    const compare = page.getByRole('button', {name:'Comparar patrimônios',exact:true});
+    await page.waitForFunction(() => !document.querySelector('#rent-buy-form button[type="submit"]').disabled);
+    await price.fill('0');
+    assert(await result.isHidden() && await income.isHidden(), 'editing clears the stale comparison');
+    await compare.press('Enter');
+    await page.locator('#error-summary').waitFor({state:'visible'});
+    assert.equal(await price.getAttribute('aria-invalid'), 'true');
+    assert(await result.isHidden() && await income.isHidden(), 'an invalid comparison has no shortcut');
+    const fictitiousPrice = '610000';
+    await price.fill(fictitiousPrice);
+    await compare.press('Enter');
+    await result.waitFor({state:'visible'});
+    assert(await income.isVisible(), 'a valid custom comparison has the shortcut');
+    assert.equal(await income.innerText(), 'abra Renda para Financiar');
+    const hint = income.locator('xpath=..');
+    assert.match(await hint.innerText(), /informe manualmente.*entrada em percentual.*prazo em meses/);
+    assert.match(await hint.innerText(), /apenas principal e juros, sem seguros, tarifas, correção do saldo ou outros compromissos/);
+    await followTopicWithKeyboard(page, income, incomePath, 'comparação patrimonial → renda indicativa');
+    assert.match(await page.locator('h1#pd-app-title:target').innerText(), /Renda para Financiar/);
+    const incomingPrice = page.locator('#valor');
+    assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
+    assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
+    await noOverflow(page, 'renda indicativa após comparação ' + width);
+    if (width === 390) {
+      await page.goto(origin + '/cases/rede-aplicativos-praia-digital.html#do-patrimonio-a-renda-indicativa');
+      const tutorial = page.locator('section[aria-labelledby="do-patrimonio-a-renda-indicativa"]');
+      await tutorial.locator('h2#do-patrimonio-a-renda-indicativa:target').waitFor({state:'visible'});
+      assert.match(await tutorial.innerText(), /Do patrimônio projetado à renda indicativa.*Exercício com dados fictícios, não resultado de cliente/s);
+      assert.match(await tutorial.innerText(), /Capital inicial e primeiro mês.*Nenhum dado segue pelo link.*principal e juros.*Nenhuma simulação é proposta ou aprovação de crédito/s);
+      assert.deepEqual(await tutorial.getByRole('link').evaluateAll(links => links.map(a=>a.getAttribute('href'))), ['/apps/alugar-ou-comprar/', incomePath]);
+    }
+  } finally {
+    await comparison.close();
+    assert.equal(sourcePage.url(), origin + source);
+    if (activeJs) {
+      assert.equal(await sourcePage.locator('#valor').inputValue(), '700000');
+      assert.equal(await sourcePage.locator('#itbi').inputValue(), '14000');
+      assert.equal(await sourcePage.locator('#total').innerText(), sourceTotal);
+      assert(await sourcePage.locator('#res').isVisible());
+    }
   }
-  await result.waitFor({state:'visible'});
-  assert(await income.isVisible(), 'the initial example is a valid result with a shortcut');
-  const price = page.locator('#valor');
-  const compare = page.getByRole('button', {name:'Comparar patrimônios',exact:true});
-  await page.waitForFunction(() => !document.querySelector('#rent-buy-form button[type="submit"]').disabled);
-  await price.fill('0');
-  assert(await result.isHidden() && await income.isHidden(), 'editing clears the stale comparison');
-  await compare.press('Enter');
-  await page.locator('#error-summary').waitFor({state:'visible'});
-  assert.equal(await price.getAttribute('aria-invalid'), 'true');
-  assert(await result.isHidden() && await income.isHidden(), 'an invalid comparison has no shortcut');
-  const fictitiousPrice = '610000';
-  await price.fill(fictitiousPrice);
-  await compare.press('Enter');
-  await result.waitFor({state:'visible'});
-  assert(await income.isVisible(), 'a valid custom comparison has the shortcut');
-  assert.equal(await income.innerText(), 'abra Renda para Financiar');
-  const hint = income.locator('xpath=..');
-  assert.match(await hint.innerText(), /informe manualmente.*entrada em percentual.*prazo em meses/);
-  assert.match(await hint.innerText(), /apenas principal e juros, sem seguros, tarifas, correção do saldo ou outros compromissos/);
-  await followTopicWithKeyboard(page, income, incomePath, 'comparação patrimonial → renda indicativa');
-  assert.match(await page.locator('h1#pd-app-title:target').innerText(), /Renda para Financiar/);
-  const incomingPrice = page.locator('#valor');
-  assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
-  assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
-  await noOverflow(page, 'renda indicativa após comparação ' + width);
-  if (width === 390) {
-    await page.goto(origin + '/cases/rede-aplicativos-praia-digital.html#do-patrimonio-a-renda-indicativa');
-    const tutorial = page.locator('section[aria-labelledby="do-patrimonio-a-renda-indicativa"]');
-    await tutorial.locator('h2#do-patrimonio-a-renda-indicativa:target').waitFor({state:'visible'});
-    assert.match(await tutorial.innerText(), /Do patrimônio projetado à renda indicativa.*Exercício com dados fictícios, não resultado de cliente/s);
-    assert.match(await tutorial.innerText(), /Capital inicial e primeiro mês.*Nenhum dado segue pelo link.*principal e juros.*Nenhuma simulação é proposta ou aprovação de crédito/s);
-    assert.deepEqual(await tutorial.getByRole('link').evaluateAll(links => links.map(a=>a.getAttribute('href'))), ['/apps/alugar-ou-comprar/', incomePath]);
-  }
+
 }
 
 async function financingExamplesFromTheme(page, width, activeJs = true) {
