@@ -30,8 +30,14 @@
 </script>
 <link rel="stylesheet" href="/css/home-topics.css?v=2">
 <link rel="stylesheet" href="/css/home-editorial.css">
+<style>
+.portal-home .home-app-more h4 { margin: .8rem 0 .25rem; color: var(--sea-d); font-size: .9rem; }
+.portal-home .home-app-more .home-app-paths { margin: 0; padding-inline-start: 1.1rem; }
+.portal-home .home-app-more .home-app-paths li + li { margin-block-start: .35rem; }
+.portal-home .home-app-more .home-app-paths p { margin: 0; font-size: .875rem; line-height: 1.55; }
+</style>
 <link rel="stylesheet" href="/assets/css/pd-navigation.css?v=3">
-<script defer src="/js/pd-navigation.js?v=4"></script>
+<script defer src="/js/pd-navigation.js?v=5"></script>
 </head>
 <body class="portal-home">
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -128,7 +134,7 @@
 <label for="q">Que imóvel você procura?<input type="search" name="q" id="q" aria-describedby="home-search-help" placeholder="Ex.: apartamento em Bertioga"></label>
 <button class="btn" type="submit">Buscar imóveis</button>
 </form>
-<p class="search-hint" id="home-search-help">Informe cidade, tipo e quartos. Para preço, use o valor de compra ou o aluguel por mês.</p>
+<p class="search-hint" id="home-search-help">Informe cidade, tipo e quartos. Use “até 2 quartos” para definir um máximo. Para preço, use o valor de compra ou o aluguel por mês.</p>
 <p class="search-hint" id="home-search-status" role="status" aria-live="polite"></p>
     </div>
     <a class="topic-jump" href="#temas">Explorar por assunto</a>
@@ -138,7 +144,7 @@
 <p class="kicker">Explore a Praia Digital</p><h2 id="temas-titulo">Sobre o que você quer saber?</h2>
 <p class="lead">O essencial aqui. Os detalhes, ferramentas e guias dentro de cada tema.</p>
 <ul class="topic-grid">
-<li><a class="topic-card" id="imoveis" href="/temas/encontrar-imovel.html"><span class="home-topic-mark" aria-hidden="true">01</span><h3>Encontrar um imóvel</h3><p>Explore imóveis, cidades e bairros do litoral paulista.</p><span class="topic-action">Explorar tema</span></a></li>
+<li><a class="topic-card" id="imoveis" href="/temas/encontrar-imovel.html"><span class="home-topic-mark" aria-hidden="true">01</span><h3>Encontrar um imóvel</h3><p>Defina critérios de busca ou consulte o checklist da visita.</p><span class="topic-action">Explorar tema</span></a></li>
 <li><span class="legacy-anchor" id="ia" aria-hidden="true"></span><a class="topic-card" id="analise" href="/temas/comprar-e-investir.html"><span class="home-topic-mark" aria-hidden="true">02</span><h3>Comprar e investir</h3><p>Compare cidades, estime o valor de um imóvel e planeje a entrada e os custos de compra.</p><span class="topic-action">Explorar tema</span></a></li>
 <li><a class="topic-card" id="anunciar" href="/temas/anunciar-imovel.html"><span class="home-topic-mark" aria-hidden="true">03</span><h3>Anunciar meu imóvel</h3><p>Monte a ficha do imóvel e revise o texto antes de divulgar.</p><span class="topic-action">Explorar tema</span></a></li>
 <li><span class="legacy-anchor" id="produtos-comparacao" aria-hidden="true"></span><a class="topic-card" id="central-airbnb-booking" href="/temas/airbnb-e-temporada.html"><span class="home-topic-mark" aria-hidden="true">04</span><h3>Airbnb e temporada</h3><p>Guias, checklists, triagem de pedidos para grupos e conferência da capacidade anunciada.</p><span class="topic-action">Explorar tema</span></a></li>
@@ -147,22 +153,48 @@
 <li><span class="legacy-anchor" id="ia-marketplaces-title" aria-hidden="true"></span><a class="topic-card" id="profissionais" href="/temas/profissionais-e-empresas.html"><span class="home-topic-mark" aria-hidden="true">07</span><h3>Profissionais e empresas</h3><p>Conheça os serviços de IA, veja como preparar e revisar anúncios na Oficina gratuita e experimente o laboratório de estoque para marketplaces com dados fictícios. Veja como organizar um pedido de manutenção não emergencial e registrar o próximo passo no Relatório do imóvel.</p><span class="topic-action">Explorar tema</span></a></li>
 <li><span class="legacy-anchor" id="conteudos-relacionados" aria-hidden="true"></span><a class="topic-card" id="inteligencia" href="/temas/guias-e-mercado.html"><span class="home-topic-mark" aria-hidden="true">08</span><h3>Guias e mercado</h3><p>Aprofunde-se em cidades, bairros e mercado imobiliário.</p><span class="topic-action">Explorar tema</span></a></li>
 </ul>
-<p class="hub-links"><strong>Hospedagem:</strong> <a href="/ia/ia-atendimento.html#triagem-grupo-evento">Triagem fictícia de grupos: pedido não é reserva</a>. <span aria-hidden="true">·</span> <strong>Imobiliárias:</strong> <a href="/servicos/ia-para-imobiliarias.html#teste-um-anuncio">Teste a revisão de um anúncio antes de um piloto de IA</a>. <span aria-hidden="true">·</span> <strong>Atendimento:</strong> <a href="/ia/ia-atendimento.html#chatbot">Experimente uma conversa de demonstração</a> com respostas prontas, sem enviar mensagens.</p>
+<p class="hub-links"><strong>Hospedagem:</strong> <a href="/ia/ia-atendimento.html#triagem-grupo-evento">Triagem fictícia de grupos: pedido não é reserva</a>. Simulou a temporada? <a href="/apps/guia-de-uso.html#temporada-a-confirmar">Veja o que confirmar com o condomínio antes de anunciar</a>. <span aria-hidden="true">·</span> <strong>Imobiliárias:</strong> <a href="/servicos/ia-para-imobiliarias.html#teste-um-anuncio">Teste a revisão de um anúncio</a> ou <a href="/ia/ia-atendimento.html#triagem-visita-sem-referencia">veja a triagem de visita sem referência</a>. <span aria-hidden="true">·</span> <strong>Atendimento:</strong> <a href="/ia/ia-atendimento.html#chatbot">Experimente uma conversa de demonstração</a> com respostas prontas, sem envio.</p>
 </div></section>
 <section class="highlights" aria-labelledby="destaques-titulo"><div class="wrap">
 <p class="kicker">Para explorar agora</p><h2 id="destaques-titulo">Destaques</h2>
 <div class="highlight-grid">
-<article class="highlight"><span class="tag">Aplicativos</span><h3>Da simulação à próxima decisão</h3><p>Escolha o que você quer decidir. Cada roteiro indica por onde começar e o que conferir antes de avançar.</p>
+<article class="highlight"><span class="tag">Aplicativos</span><h3>Da simulação à próxima decisão</h3><p><a href="/apps/#objetivos-apps">Veja os aplicativos por objetivo no catálogo</a> ou siga um dos roteiros para saber por onde começar e o que conferir.</p>
 <nav class="home-app-routes" id="roteiros-apps-home" aria-label="Roteiros dos aplicativos por objetivo">
 <ul>
 <li><a href="/apps/guia-de-uso.html#comprar">Planejar a compra</a></li>
 <li><a href="/apps/guia-de-uso.html#locar">Comparar locações</a></li>
 <li><a href="/apps/guia-de-uso.html#anunciar">Revisar um anúncio</a></li>
-<li><a href="/apps/guia-de-uso.html#vender">Precificar um produto</a></li>
+<li><a href="/apps/guia-de-uso.html#vender">Precificar e simular descontos</a></li>
 </ul>
 </nav>
-<a href="/apps/guia-de-uso.html">Abrir guia de uso dos apps</a><small>Vai visitar um imóvel? <a href="/apps/checklist-vistoria/#groups">Abra os itens do Checklist de Vistoria</a> e <a href="/apps/relatorio-imovel/#evidencias-da-visita">registre as dúvidas no Relatório do imóvel</a>.</small><small><a href="/cases/rede-aplicativos-praia-digital.html#aplicacao">Prepare e revise um anúncio de imóvel</a>. Metragem sem tipo informado? <a href="/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar">Veja como a Oficina sinaliza a dúvida em um exemplo fictício</a>.</small><small><a href="/cases.html#rede-asf-links">Veja como corrigimos sete links da rede ASF</a></small><small>Hospedagem: <a href="/apps/revisor-anuncios/#conferencia-hospedagem">Confira a capacidade da acomodação no site e no canal de reservas</a>. A conferência é manual.</small><details class="home-app-more"><summary>Mais caminhos pelos aplicativos</summary><small>Vende na Shopee? <a href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html">Veja como calcular o preço e estimar a margem</a>. Já vendeu? <a href="/cases/rede-aplicativos-praia-digital.html#conferir-repasse">Veja como comparar a margem estimada com o repasse de um pedido fictício</a>.</small><small>Vende no TikTok Shop? <a href="/apps/calculadora-precificacao-shopee/#pd-app-title">Simule a margem de um pedido com comissão de afiliado</a>. Selecione TikTok Shop na calculadora.</small><small>Quer montar o orçamento? <a href="/apps/?objetivo=planejar#buscar-apps">Abra as ferramentas de compra</a>. Para estimar a renda do seu cenário, <a href="/apps/renda-para-financiar/#pd-app-title">abra Renda para Financiar</a>. <a href="/cases.html#caso-cidade-e-imovel-ficticio">Veja no exercício fictício como comparar cidades e estimar um imóvel</a>. Para comparar locações, <a href="/apps/?objetivo=comparar#buscar-apps">veja as ferramentas de comparação</a>. Quer entender a sazonalidade? <a href="/apps/guia-de-uso.html#meses-de-temporada">Compare um mês de alta procura com um de baixa</a>. Ao calcular a ocupação, as noites reservadas passaram das disponíveis? <a href="/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade">Veja como corrigir o preenchimento</a>.</small><small>Vai registrar uma conferência? <a href="/apps/guia-de-uso.html#salvar-conferencias">Salve o checklist do seu roteiro em texto ou PDF</a>. Se mudar a seleção, gere uma nova cópia.</small></details></article>
-<article class="highlight"><span class="tag">Verão no litoral</span><h3>Prepare a chegada dos hóspedes</h3><p>Organize a hospedagem e saiba onde consultar os avisos de segurança antes da estadia. Na troca no mesmo dia, <a href="/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas">estime o tempo entre reservas</a> antes de combinar a chegada.</p><a href="/anfitrioes/checklists-anfitrioes.html#safety-title">Ver checklist de segurança</a><small>O hóspede estaciona em um lugar e segue a pé? <a href="/apps/guia-de-uso.html#ficha-de-chegada">Monte as instruções de chegada com os apps</a>.</small><small>Calendários divergentes? <a href="/cases.html#caso-divergencia-ical">Veja como registrar a pendência e combinar a próxima checagem</a>.</small></article>
+<a href="/apps/guia-de-uso.html">Abrir guia de uso dos apps</a><small>Vai visitar um imóvel? <a href="/apps/checklist-vistoria/#groups">Abra os itens do Checklist de Vistoria</a> e <a href="/apps/relatorio-imovel/#evidencias-da-visita">registre as dúvidas no Relatório do imóvel</a>. Em um exemplo fictício, <a href="/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa">veja como voltar da prévia ao preenchimento</a>. Ficou dúvida sobre a vaga? <a href="/apps/guia-de-uso.html#encaminhar-perguntas">Veja que pergunta encaminhar ao proprietário</a>. Terminou a visita? <a href="/apps/checklist-vistoria/#pendencias-da-vistoria">Revise os itens marcados como problema no Checklist</a> antes de montar a lista do que falta confirmar.</small><small><a href="/cases/rede-aplicativos-praia-digital.html#aplicacao">Prepare e revise um anúncio de imóvel</a>. Metragem sem tipo informado? <a href="/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar">Veja como a Oficina sinaliza a dúvida em um exemplo fictício</a>. Venda e temporada pedem informações diferentes. <a href="/blog/uma-ficha-tres-anuncios-imobiliarios.html#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes">Veja um exemplo fictício com uma única ficha</a>.</small><small><a href="/cases.html#rede-asf-links">Veja como corrigimos sete links da rede ASF</a></small><small>Hospedagem: <a href="/apps/revisor-anuncios/#conferencia-hospedagem">Confira a capacidade da acomodação no site e no canal de reservas</a>. A conferência é manual. Lotação não informa as camas. <a href="/ia/ia-atendimento.html#triagem-camas-e-berco">Veja um exemplo fictício sobre camas e berço</a>.</small><details class="home-app-more">
+<summary>Mais caminhos pelos aplicativos</summary>
+<h4 id="home-paths-marketplaces">Marketplaces</h4>
+<ul class="home-app-paths" aria-labelledby="home-paths-marketplaces">
+<li><p>Vende na Shopee? <a href="/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html">Veja como calcular o preço e estimar a margem</a>. Já vendeu? <a href="/cases/rede-aplicativos-praia-digital.html#conferir-repasse">Veja como comparar a margem estimada com o repasse de um pedido fictício</a>.</p></li>
+<li><p>Vende no TikTok Shop? <a href="/apps/calculadora-precificacao-shopee/#pd-app-title">Simule a margem de um pedido com comissão de afiliado</a>. Selecione TikTok Shop na calculadora.</p></li>
+<li><p>Vende em dois canais? <a href="/ia/marketplaces/piloto/#laboratorio">Teste a reserva e o cancelamento de uma unidade fictícia</a> para ver como muda o saldo de estoque.</p></li>
+</ul>
+<h4 id="home-paths-compra">Orçamento e escolha do imóvel</h4>
+<ul class="home-app-paths" aria-labelledby="home-paths-compra">
+<li><p>Já tem os valores de ITBI e cartório? <a href="/apps/custo-de-compra/#valor">Some os custos de compra informados</a>. Para comparar compra com aluguel, use a proporção dos custos, sem incluir a entrada. Depois, <a href="/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento">veja o exercício para estimar a renda em outra aba sem perder o orçamento</a>.</p></li>
+<li><p>Para estimar a renda do seu cenário, <a href="/apps/renda-para-financiar/#pd-app-title">abra Renda para Financiar</a>. Já tem valor do imóvel, entrada, juros e prazo? <a href="/apps/calculadora-financiamento/#calculator">Compare as parcelas em SAC e Price</a>.</p></li>
+<li><p><a href="/cases.html#caso-cidade-e-imovel-ficticio">Veja no exercício fictício como comparar cidades e estimar um imóvel</a>. Já simulou? <a href="/cases.html#caso-estimador-vistoria">Veja como abrir a vistoria sem perder a simulação</a>.</p></li>
+</ul>
+<h4 id="home-paths-locacoes">Temporada e aluguel anual</h4>
+<ul class="home-app-paths" aria-labelledby="home-paths-locacoes">
+<li><p>Para comparar locações, <a href="/apps/?objetivo=comparar#grupo-comparar">veja as ferramentas de comparação</a>.</p></li>
+<li><p>Para um mesmo mês hipotético, <a href="/apps/temporada-ou-anual/#pd-app-title">compare temporada e aluguel anual</a>.</p></li>
+<li><p>Quer entender a sazonalidade? <a href="/apps/guia-de-uso.html#meses-de-temporada">Compare um mês de alta procura com um de baixa</a>. Para projetar o ano, <a href="/apps/simulador-roi-temporada/#roi-form-title">simule o retorno com suas próprias premissas</a>. Dois meses não representam o ano inteiro.</p></li>
+<li><p><a href="/anfitrioes/central-priceplabs.html#ocupacao-do-periodo">Calcule a ocupação de um imóvel no período</a> com o total de noites, as bloqueadas e as reservadas. As reservas passaram das noites disponíveis? <a href="/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade">Veja como corrigir o preenchimento</a>.</p></li>
+</ul>
+<h4 id="home-paths-checklist">Cópias do checklist</h4>
+<ul class="home-app-paths" aria-labelledby="home-paths-checklist">
+<li><p>Vai registrar uma conferência? <a href="/apps/guia-de-uso.html#salvar-conferencias">Salve o checklist do seu roteiro em texto ou PDF</a>. Se mudar a seleção, gere uma nova cópia. Na entrega das chaves, <a href="/apps/checklist-vistoria/#entrega-das-chaves">compare a vistoria de entrada com a de saída</a> antes de registrar diferenças.</p></li>
+</ul>
+</details></article>
+<article class="highlight"><span class="tag">Verão no litoral</span><h3>Prepare a chegada dos hóspedes</h3><p>Antes do check-in, <a href="/anfitrioes/checklists-anfitrioes.html#pre-arrival-title">confira chaves, acesso e enxoval</a> e saiba onde consultar os avisos de segurança. Na troca no mesmo dia, <a href="/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas">estime o tempo entre reservas</a> antes de combinar a chegada. Pediram para sair mais tarde? <a href="/cases/rede-aplicativos-praia-digital.html#troca-e-mensagem-de-chegada">Veja como avaliar o pedido sem confirmar um novo horário</a>.</p><a href="/anfitrioes/checklists-anfitrioes.html#safety-title">Ver checklist de segurança</a><small>O hóspede estaciona em um lugar e segue a pé? <a href="/apps/guia-de-uso.html#ficha-de-chegada">Monte as instruções de chegada com os apps</a>.</small><small>Calendários divergentes? <a href="/cases.html#caso-divergencia-ical">Veja como registrar a pendência e combinar a próxima checagem</a>.</small><small>Para planejar o mês, <a href="/anfitrioes/central-stays.html#calculadora">estime a receita e o resultado da locação na Central Stays</a> com a diária, as noites efetivamente ocupadas, as taxas e os custos do mês. O campo de noites traz um atalho para conferir o calendário.</small><small>Vai cruzar Santos–Guarujá? A balsa é gratuita para pedestres e ciclistas. <a href="https://acquavias.com.br/santos-guaruja/">Consulte a travessia Santos–Guarujá na Acquavias</a>. Conferido em <time datetime="2026-12-03">03/12/2026</time>.</small></article>
+<article class="highlight"><span class="tag">Caso real anonimizado</span><h3>Venda financiada com entrega formalizada</h3><p>Conheça uma experiência profissional real no litoral paulista: organização documental, alinhamento das etapas bancárias e entrega de chaves formalizada — sem expor nomes, valores ou endereço.</p><a href="/cases/case-venda-financiada-entrega-formalizada-2026.html">Ler case profissional →</a><small>Relato anonimizado; não é promessa de resultado nem depoimento atribuído à plataforma.</small></article>
 <!-- Preserve the existing inbound fragment for the seasonal spotlight. -->
 <section class="highlight" id="especial-black-friday" aria-labelledby="black-friday-title"><span class="tag">Verão 2026/2027</span><h3 id="black-friday-title">O que levar para a praia e preparar para as festas</h3><p>Encontre 152 sugestões para arrumar a mala, receber hóspedes e escolher presentes para o Natal, o réveillon e o Carnaval 2027.</p><a href="/compras/verao.html" aria-describedby="aviso-afiliados-verao">Ver o guia de compras de verão</a><small id="aviso-afiliados-verao">O guia contém links de afiliados. Podemos receber comissão por compras qualificadas. Consulte preço, frete e disponibilidade na Amazon.</small></section>
 </div></div></section>
@@ -187,7 +219,7 @@
   </div>
 </div>
 </footer>
-<script src="/js/property-search.js" defer></script>
+<script src="/js/property-search.js?v=quartos-max-1" defer></script>
 <script src="/js/home-search.js" defer></script>
 </body></html>
 

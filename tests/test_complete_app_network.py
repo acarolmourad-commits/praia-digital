@@ -427,7 +427,7 @@ class CompleteAppNetworkTests(unittest.TestCase):
         self.assertNotIn('/gestao-marketplaces.html', page.links)
         self.assertEqual(page.ids.count('roteiro-precificacao-titulo'), 1)
         cta = calculator.split('aria-labelledby="roteiro-precificacao-titulo"', 1)[1].split('</section>', 1)[0]
-        self.assertEqual(Links(cta).links, ['/apps/guia-de-uso.html#vender'])
+        self.assertEqual(Links(cta).links, ['/ia/marketplaces/piloto/#ultima-unidade', '/apps/guia-de-uso.html#vender'])
         self.assertIn('Abrir roteiro de precificação', cta)
         self.assertIn('conferir os custos e as regras da sua conta', cta)
         self.assertNotIn('Gestão completa', cta)

@@ -66,15 +66,22 @@ async function verifyValueEstimator(page, width) {
   assert.deepEqual(errors, []);
   page.off('pageerror', onError);
   const visitPath = '/apps/checklist-vistoria/#groups';
-  const visit = result.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria', exact: true });
+  const sourceUrl = page.url();
+  const visit = result.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria (abre em nova aba)', exact: true });
   assert.equal(await visit.getAttribute('href'), visitPath);
+  assert.equal(await visit.getAttribute('target'), '_blank');
+  assert.equal(await visit.getAttribute('rel'), 'noopener noreferrer');
   assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
   assert.equal(await result.evaluate(node => node === document.activeElement), true);
   await page.keyboard.press('Tab');
   assert.equal(await visit.evaluate(node => node === document.activeElement), true);
-  await page.keyboard.press('Enter');
-  await page.waitForURL('**' + visitPath);
-  await page.locator('#groups:target').getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+  const [checklist] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  await checklist.waitForURL('https://praia.digital' + visitPath);
+  await checklist.locator('#groups:target').getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+  assert.equal(page.url(), sourceUrl);
+  assert.equal(await area.inputValue(), '105.5');
+  assert.equal(await result.locator('#valor').innerText(), 'R$ 535.974');
+  await checklist.close();
 }
 
 (async () => {

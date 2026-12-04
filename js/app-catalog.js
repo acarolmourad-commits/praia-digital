@@ -203,15 +203,19 @@
       copyStatus.textContent = 'Selecione e copie o endereço no campo Link para compartilhar.';
     }
   });
+  function filterAndRememberEdit() {
+    filter(false);
+    rememberFilters(true);
+  }
   query.addEventListener('input', () => {
     removeIncomingQuery();
     if (includeQuery) includeQuery.checked = false;
-    filter();
+    filterAndRememberEdit();
   });
   function clearSearch() {
     query.value = '';
     removeIncomingQuery();
-    filter();
+    filterAndRememberEdit();
     query.focus();
   }
   query.addEventListener('keydown', event => {
@@ -219,13 +223,13 @@
     event.preventDefault();
     clearSearch();
   });
-  includeQuery?.addEventListener('change', filter);
+  includeQuery?.addEventListener('change', filterAndRememberEdit);
   goal.addEventListener('change', () => {
     saveObjective(true);
     filter();
   });
   form.addEventListener('submit', event => event.preventDefault());
-  clear.addEventListener('click', () => { reset(); query.focus(); });
+  clear.addEventListener('click', () => { reset(); rememberFilters(true); query.focus(); });
   if (keepGoal) keepGoal.addEventListener('click', clearSearch);
   if (broaden) broaden.addEventListener('click', () => {
     goal.value = '';
@@ -290,10 +294,12 @@
     if (finishGroupNavigation()) return;
     readObjective();
     const key = event.state?.[historyKey];
-    if (key) {
+    // Ordinary anchors can leave an older, shared URL without a private state key.
+    // Its explicit search must still replace the term from the entry being left.
+    if (key || new URLSearchParams(window.location.search).has('busca')) {
       restoreFilters(historyFilters.get(key) || {query: readSearchFromUrl(), includeQuery: false});
-      handledHash = window.location.hash;
     }
+    if (key) handledHash = window.location.hash;
     filter();
   });
   readObjective();

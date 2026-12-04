@@ -24,6 +24,9 @@
 .agenda-scope{display:flex;align-items:center;gap:.6rem;min-height:44px;scroll-margin-top:6rem;cursor:pointer}.agenda-scope input{width:1.2rem;height:1.2rem;flex:none}.agenda-actions{margin-top:8px}.agenda-actions button{min-height:44px}.agenda-actions .status{margin:6px 0 0}
 @page{size:A4;margin:16mm}
 @media screen{.report .placeholder{color:#425b65}}
+#editor-title{scroll-margin-top:6rem}
+#editor-title:focus-visible,.preview-return:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.preview-return{display:inline-flex;align-items:center;min-height:44px;color:var(--teal);font-weight:650}
 @media print{body{background:white;font-size:11pt}body > .pd-site-header,body > .pd-preserved-intro{display:none!important}.app-header,.editor,.preview-title,.screen-note,.skip-link{display:none!important}.layout{display:block;padding:0;margin:0;max-width:none}.report{padding:0;border:0;box-shadow:none;color:#152d30;print-color-adjust:exact;-webkit-print-color-adjust:exact}.report .report-name{font-size:27pt}.report-header{padding-bottom:8px}.report section{margin-top:10px}.report-meta{margin-top:8px}.facts{gap:6px}.fact{padding:6px;min-height:0}.fact dd,.body-text{font-size:10pt}.report h3{font-size:12pt}.contact{margin-top:10px}.report-footer{font-size:8pt;margin-top:10px;padding-top:8px}.report section,.report-header,.contact{break-inside:avoid}.report-columns{display:block}.report a{color:inherit;text-decoration:none}.notice{margin-top:14px}.report .links{gap:12px}h3{break-after:avoid}}
 </style>
 <link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
@@ -44,9 +47,9 @@
 </header>
 <main class="layout" id="main-content">
   <aside class="editor" aria-labelledby="editor-title">
-    <h2 id="editor-title">Preencha o relatório</h2>
+    <h2 id="editor-title" tabindex="-1">Preencha o relatório</h2>
     <p class="hint">Os dados ficam apenas nesta página e não são enviados. Campos vazios aparecem como “A confirmar”. Ao fechar ou recarregar, o preenchimento será perdido; imprima, salve em PDF ou baixe em texto antes.</p>
-    <p class="hint">Tem versões diferentes do anúncio? <a href="/apps/revisor-anuncios/#input-heading">Compare os anúncios com a ficha de referência</a>. Anote as divergências ainda abertas em “Pontos a confirmar” e registre a fonte e a data dos dados conferidos.</p>
+    <p class="hint">Tem versões diferentes do anúncio? <a href="/apps/revisor-anuncios/#input-heading" target="_blank" rel="noopener noreferrer">Compare os anúncios com a ficha de referência (abre em nova aba)</a>. Mantenha o relatório aberto. Anote manualmente o que ainda falta esclarecer em “Pontos a confirmar” e registre a fonte e a data dos dados conferidos.</p>
     <p class="hint">Vai analisar uma locação por temporada? Antes de preencher, <a href="/apps/simulador-roi-temporada/">simule receitas, despesas e retorno</a> e anote as premissas separadas dos fatos confirmados. Os dados não passam de um app para o outro.</p>
     <a class="preview-jump" href="#report">Ir para a prévia do relatório</a>
     <p class="hint" id="startup-status" role="status">Aguarde a inicialização para preencher o relatório. Se os campos permanecerem desabilitados, recarregue a página.</p>
@@ -150,6 +153,7 @@
         <div class="links"><a href="https://praia.digital/ferramentas/" target="_blank" rel="noopener noreferrer">Ferramentas gratuitas</a><a href="https://praia.digital/apps/oficina-ia-imobiliaria/" target="_blank" rel="noopener noreferrer">Oficina de IA Imobiliária</a><a href="https://praia.digital/" target="_blank" rel="noopener noreferrer">Modelo de apoio · Praia Digital</a></div>
       </footer>
     </article>
+    <p class="screen-note"><a class="preview-return" href="#editor-title">Voltar ao preenchimento</a></p>
     <p class="screen-note"><a href="https://praia.digital/servicos/ia-para-imobiliarias.html">Conheça os serviços de apoio para imobiliárias</a>. A ferramenta de relatório é gratuita; serviços profissionais são contratados separadamente.</p>
     <p class="screen-note">A quantidade de páginas depende do texto preenchido. Na impressão, confira a prévia e desative os cabeçalhos e rodapés do navegador se desejar um documento limpo.</p>
   </div>

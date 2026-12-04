@@ -199,7 +199,9 @@
   <h3 id="troca-e-mensagem-de-chegada">Da troca no mesmo dia à mensagem de chegada</h3>
   <p>Na <a href="/#destaques-titulo">página inicial</a>, o destaque “Prepare a chegada dos hóspedes” abre a <a href="/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas">estimativa de intervalo entre reservas</a>. Depois de confirmar com a equipe a janela de check-in, abra o <a href="/anfitrioes/central-stays.html#msg-checkin">modelo de mensagem de chegada na Central Stays</a> para combinar o horário e explicar como avisar sobre atrasos.</p>
   <p>No exemplo fictício do planejador, a janela das 11h às 15h tem quatro horas. Limpeza, vistoria e margem somam três horas, deixando uma hora de folga.</p>
-  <p>Verificamos os três destinos no site. A estimativa ajuda a planejar, mas não confirma que o imóvel estará pronto. O modelo não preenche nem envia a mensagem automaticamente. Este é um relato de melhoria das ferramentas da Praia Digital, não um resultado de cliente.</p>
+  <p><strong>Pedido de saída tardia no mesmo exemplo fictício:</strong> o hóspede pede para sair às 13h em vez de 11h, e a próxima chegada está combinada para as 15h. Na estimativa, troque só o horário de saída. Sobram duas horas para três horas de preparação: faltam 60 minutos.</p>
+  <p>Em <a href="/apps/relatorio-imovel/#pending">Pontos a confirmar do Relatório do imóvel</a>, registre “Pedido de saída às 13h recebido; ainda não confirmado”. Em “Próximos passos”, indique quem vai conferir o intervalo e retornar. Mantenha os horários combinados enquanto a equipe verifica uma alternativa. Refaça a estimativa antes de comunicar qualquer mudança.</p>
+  <p>Confira os links do roteiro no site. A estimativa ajuda a planejar, mas não confirma que o imóvel estará pronto. O modelo não preenche nem envia a mensagem automaticamente. Este é um relato de melhoria das ferramentas da Praia Digital, não um resultado de cliente.</p>
 </section>
 <section aria-labelledby="conferir-alteracao">
   <h2 id="conferir-alteracao">Como conferir uma alteração de preço anunciado</h2>
@@ -322,6 +324,11 @@
   <p>Para guardar a revisão completa, use <a href="/apps/relatorio-imovel/#guardar-relatorio">Baixar relatório em texto</a>. O arquivo reúne os 17 campos, mantém as perguntas em aberto e identifica o exemplo fictício. Experimente alterar uma pergunta antes de baixar: a cópia deve refletir o texto atual. Confira os dados que deseja compartilhar e a data de referência registrada por quem preencheu. O horário da exportação indica quando o arquivo foi gerado. <a href="https://github.com/acarolmourad-commits/praia-digital/pull/344">Veja a implementação e a verificação do download</a>.</p>
   <p>Na verificação da pauta, a equipe preencheu uma pergunta fictícia sobre a vaga e um contato de teste. Ao acionar “Copiar pauta completa” pelo teclado, a cópia continha a pergunta e deixava de fora o contato. O <a href="https://github.com/acarolmourad-commits/praia-digital/blob/d8a01e83690ed4d53595c4c678b1b87d8505be16/tests/report-download-browser.cjs">teste público da cópia e da impressão</a> registra esse resultado. Para aplicar o mesmo cuidado a outros documentos, consulte <a href="/apps/guia-de-uso.html#qual-arquivo-guardar">qual arquivo guardar em cada etapa</a>.</p>
 </section>
+<section aria-labelledby="relatorio-voltar-da-previa">
+  <h2 id="relatorio-voltar-da-previa" tabindex="-1">Volte da prévia e continue de onde parou</h2>
+  <p>Exercício com dados fictícios no aplicativo da Praia Digital. Para reproduzir, <a href="/apps/relatorio-imovel/#evidencias-da-visita">abra os campos de evidências do Relatório do Imóvel</a>. Em “Pontos a confirmar”, escreva: <q>Confirmar se o interfone da entrada funciona.</q> Selecione “Ir para a prévia do relatório” e confira se a pergunta aparece.</p>
+  <p>No fim da prévia, escolha “Voltar ao preenchimento”. O foco retorna a “Preencha o relatório”, e a pergunta continua preenchida na mesma página. O atalho não aparece na impressão. Antes de fechar ou recarregar, <a href="/apps/relatorio-imovel/#guardar-relatorio">guarde uma cópia em texto ou PDF</a>: o preenchimento não é salvo automaticamente.</p>
+</section>
 <section aria-labelledby="marcacao-por-teclado">
   <h2 id="marcacao-por-teclado">Como identificar a vaga de garagem na lista de botões</h2>
   <p>Na lista de controles de acessibilidade do Checklist de Vistoria, “OK” se repetia 26 vezes, uma para cada observação. Os 26 botões “Problema” também tinham nomes idênticos. Agora o nome de cada botão inclui a observação correspondente.</p>
@@ -337,6 +344,11 @@
 <h2 id="custos-e-parcelas">Onde registrar o ITBI e onde comparar as parcelas</h2>
 <p>Quem tem em mãos uma guia de ITBI e um orçamento de escritura pode <a href="/apps/?busca=ITBI#buscar-apps">buscar ITBI no catálogo</a>. O atalho leva a <a href="/apps/custo-de-compra/">Custos de Compra</a>. A ferramenta soma os valores que a pessoa informa para montar seu orçamento de fechamento.</p>
 <p>Ao <a href="/apps/?busca=SAC#buscar-apps">buscar SAC</a>, aparecem duas ferramentas. O <a href="/apps/calculadora-financiamento/">Simulador de Financiamento</a> compara as parcelas de SAC e Price com os mesmos dados. Em <a href="/apps/alugar-ou-comprar/">Alugar ou Comprar?</a>, a pessoa escolhe um dos sistemas para comparar o patrimônio ao fim do prazo com o de quem aluga e investe. Os três cartões descrevem a decisão que cada ferramenta ajuda a tomar.</p>
+</section>
+<section aria-labelledby="custos-renda-sem-perder-orcamento">
+<h2 id="custos-renda-sem-perder-orcamento" tabindex="-1">Dos custos de compra à renda sem perder o orçamento</h2>
+<p><strong>Exercício ilustrativo da Praia Digital, com dados fictícios.</strong> Na home, abra “Mais caminhos pelos aplicativos” e siga o atalho de custos de compra. Para começar por aqui, <a href="/apps/custo-de-compra/#valor">abra o campo inicial de Custos de Compra</a>. Depois de preencher o exemplo, use “estime a renda para financiar”, em “Continue seu planejamento”.</p>
+<p>O simulador de renda abre em outra aba com os próprios valores iniciais; o orçamento permanece aberto com o que foi preenchido. Os dados não são transferidos. Para conferir o mesmo cenário, repita as informações manualmente. O teste verifica o percurso por teclado, não aprovação de crédito nem resultado de cliente.</p>
 </section>
 <section aria-labelledby="atalho-resultado-unico">
 <h2 id="atalho-resultado-unico">Encontrar a calculadora pelo nome</h2>

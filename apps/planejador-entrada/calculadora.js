@@ -43,6 +43,7 @@
       event.preventDefault();
       mostrarResultado();
     });
+    get('calcular').disabled = false;
   } else {
     // A previously cached page uses a standalone button.
     get('calcular').addEventListener('click', mostrarResultado);

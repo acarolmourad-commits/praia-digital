@@ -117,19 +117,22 @@ footer{padding:28px 0;font-size:.82rem;color:var(--ink2);text-align:center}
 
 <section class="panel" aria-labelledby="roteiro-precificacao-titulo" style="text-align:center">
   <h2 id="roteiro-precificacao-titulo" style="font-size:1.05rem">Antes de definir o preço</h2>
-  <p class="note" style="margin:6px 0 14px">Use o checklist para conferir os custos e as regras da sua conta na Shopee ou no TikTok Shop. Registre as premissas e refaça a simulação quando elas mudarem.</p>
+  <p class="note" style="margin:6px 0 14px">Use o checklist para conferir os custos e as regras da sua conta na Shopee ou no TikTok Shop. Registre as premissas e refaça a simulação quando elas mudarem. A margem estimada não confirma estoque. Se dois canais disputarem a última unidade, <a href="/ia/marketplaces/piloto/#ultima-unidade" target="_blank" rel="noopener noreferrer">veja o que combinar antes de testar a reserva (abre em nova aba)</a> no roteiro fictício. Os dados da calculadora não são transferidos.</p>
   <a class="btn" style="text-decoration:none" href="/apps/guia-de-uso.html#vender">Abrir roteiro de precificação</a>
 </section>
 </div></main>
 <footer><div class="wrap">© 2026 Praia Digital · <a href="/termos-de-uso.html">Termos</a> · <a href="/politica-de-privacidade.html">Privacidade</a> · <a href="/contato.html">Contato</a></div></footer>
 <script>
 const plat=document.getElementById('plat'),afWrap=document.getElementById('afWrap');
+const precoInput=document.getElementById('preco');
 plat.addEventListener('change',()=>{
   const tik=plat.value==='tiktok';
   afWrap.style.display=tik?'block':'none';
   document.getElementById('preco-label').textContent=tik?'Preço do item após desconto do vendedor (R$)':'Preço de venda (R$)';
 });
 function invalidar(){
+  precoInput.removeAttribute('aria-invalid');
+  precoInput.removeAttribute('aria-describedby');
   document.getElementById('res').classList.remove('show');
   for(const id of ['kLucro','kMargem','kTaxa','sugestao','alerta'])document.getElementById(id).textContent='';
   document.getElementById('detalheBody').innerHTML='';
@@ -199,11 +202,18 @@ function precoParaMargem(c,pl,af,ex,alvo){
 }
 function calc(){
   invalidar();
-  const c=parseFloat(document.getElementById('custo').value),p=parseFloat(document.getElementById('preco').value);
+  const c=parseFloat(document.getElementById('custo').value),p=parseFloat(precoInput.value);
   const pl=plat.value,af=pl==='tiktok'?Number(document.getElementById('afiliado').value):0,ex=Number(document.getElementById('frete').value);
   const alvo=document.getElementById('margemAlvo').value.trim()===''?15:Number(document.getElementById('margemAlvo').value);
   const res=document.getElementById('res'),al=document.getElementById('alerta');
   if (!['shopee','tiktok'].includes(pl) || ![c,p,af,ex,alvo].every(Number.isFinite) || c<0 || p<=0 || af<0 || af>100 || ex<0 || alvo<0 || alvo>=100){alert('Informe valores válidos: custo e despesas não negativos, preço positivo, afiliado de 0 a 100% e margem de 0 a menos de 100%.');return;}
+  if(pl==='shopee' && precoInput.validity.stepMismatch){
+    document.getElementById('calc-status').textContent='Informe um preço de venda em centavos, com até duas casas decimais. Nenhum resultado foi calculado.';
+    precoInput.setAttribute('aria-invalid','true');
+    precoInput.setAttribute('aria-describedby','calc-status');
+    precoInput.focus();
+    return;
+  }
   if(pl==='tiktok' && [c,p,af,ex,alvo].some(value=>toHundredths(value)===null)){alert('Para TikTok, use valores dentro do limite da simulação e no máximo duas casas decimais.');return;}
   const r=lucro(p,c,pl,af,ex),m=r.lucro/p*100;
   if(![r.lucro,r.taxa,m,c+ex].every(Number.isFinite)){alert('Os valores excedem o limite de cálculo. Revise os dados.');return;}

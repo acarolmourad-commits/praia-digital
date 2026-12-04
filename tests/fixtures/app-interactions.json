@@ -2,8 +2,8 @@
   "index.html": {
     "heading_id": null,
     "scripts": [
-      "<script defer src=\"/js/pd-navigation.js?v=4\">",
-      "<script src=\"/js/property-search.js\" defer>",
+      "<script defer src=\"/js/pd-navigation.js?v=5\">",
+      "<script src=\"/js/property-search.js?v=quartos-max-1\" defer>",
       "<script src=\"/js/home-search.js\" defer>"
     ],
     "controls": [
@@ -22,7 +22,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/shared.js\">",
-      "<script defer src=\"/js/app-catalog.js?v=fc8e3d3f8b78\">",
+      "<script defer src=\"/js/app-catalog.js?v=e9a327916159\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
@@ -76,7 +76,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/investir-tools-core.js?v=20261112\">",
-      "<script defer src=\"/js/financiamento-ui.js?v=20261112\">",
+      "<script defer src=\"/js/financiamento-ui.js?v=a7b55746ec43\">",
       "<script defer src=\"/js/shared.js\">"
     ],
     "controls": [
@@ -87,7 +87,7 @@
       "<input\n              id=\"meses\"\n              name=\"meses\"\n              type=\"number\"\n              value=\"240\"\n              min=\"1\"\n              max=\"600\"\n              step=\"1\"\n              required\n              aria-describedby=\"meses-help meses-error\"\n            />",
       "<input\n              id=\"seguros\"\n              name=\"seguros\"\n              type=\"number\"\n              value=\"0\"\n              min=\"0\"\n              max=\"1000000\"\n              step=\"any\"\n              required\n              aria-describedby=\"seguros-help seguros-error\"\n            />",
       "<input\n              id=\"comprometimento\"\n              name=\"comprometimento\"\n              type=\"number\"\n              value=\"30\"\n              min=\"1\"\n              max=\"100\"\n              step=\"any\"\n              required\n              aria-describedby=\"comprometimento-help comprometimento-error\"\n            />",
-      "<button type=\"submit\">"
+      "<button type=\"submit\" disabled>"
     ]
   },
   "apps/calculadora-consorcio/index.html": {
@@ -109,7 +109,7 @@
   "apps/custo-de-compra/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/custo-de-compra/calculadora.js\">",
+      "<script src=\"/apps/custo-de-compra/calculadora.js?v=5d8e8446e19d\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -119,14 +119,14 @@
       "<input id=\"escritura\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"registro\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"banco\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
-      "<input id=\"outros\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
+      "<input id=\"outros\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" aria-describedby=\"outros-ajuda\">",
       "<button type=\"button\" id=\"calcular\">"
     ]
   },
   "apps/planejador-entrada/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/planejador-entrada/calculadora.js?v=66e6cf233744\">",
+      "<script src=\"/apps/planejador-entrada/calculadora.js?v=d5306f90c701\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -136,7 +136,7 @@
       "<input id=\"guardado\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"15000\">",
       "<input id=\"mensal\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" value=\"2500\">",
       "<input id=\"rend\" type=\"number\" min=\"0\" max=\"100\" step=\"0.01\" value=\"0\">",
-      "<button type=\"submit\" id=\"calcular\">"
+      "<button type=\"submit\" id=\"calcular\" disabled>"
     ]
   },
   "apps/renda-para-financiar/index.html": {
@@ -209,7 +209,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/roi-temporada-core.js?v=20261202-valor-minimo\">",
-      "<script defer src=\"/js/roi-temporada-ui.js?v=20261111-1\">",
+      "<script defer src=\"/js/roi-temporada-ui.js?v=5bd1de665310\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -224,13 +224,13 @@
       "<input type=\"number\" inputmode=\"decimal\" id=\"cond\" value=\"7200\" min=\"0\" step=\"0.01\" required aria-describedby=\"cond-error\">",
       "<input type=\"number\" inputmode=\"decimal\" id=\"ir\" value=\"15\" min=\"0\" max=\"100\" step=\"any\" required aria-describedby=\"ir-help ir-error\">",
       "<select id=\"cidade\" aria-describedby=\"cidade-help\">",
-      "<button class=\"roi-button\" type=\"submit\">"
+      "<button class=\"roi-button\" type=\"submit\" disabled>"
     ]
   },
   "apps/temporada-ou-anual/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/temporada-ou-anual/calculadora.js?v=7e969da430bb\">",
+      "<script src=\"/apps/temporada-ou-anual/calculadora.js?v=414801dec6c3\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -360,7 +360,7 @@
   "apps/calculadora-precificacao-shopee/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script> sha256:a86f074985cfb05897df6d1f2022007bf0e1a51723727db6c18c6e91a655adaa"
+      "<script> sha256:a9b4dac94cb00b56e67d159349eb3b6ae537bd18c2c14a33752e8582aac7399c"
     ],
     "controls": [
       "<select id=\"plat\">",

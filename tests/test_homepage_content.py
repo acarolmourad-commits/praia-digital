@@ -113,13 +113,14 @@ class IllustrativeCases(unittest.TestCase):
         page = (ROOT / 'cases.html').read_text(encoding='utf-8')
         navigation = page.split('<nav class="cases-jumps" aria-label="Nesta página">', 1)[1].split('</nav>', 1)[0]
         links = [a['href'] for tag, a in Tags(navigation).tags if tag == 'a']
-        self.assertEqual(links, ['#casos-tecnicos', '#cenarios-ilustrativos'])
+        self.assertEqual(links, ['#casos-tecnicos', '#experiencia-real-titulo', '#cenarios-ilustrativos'])
         tags = Tags(page).tags
         for link in links:
             targets = [(tag, a.get('tabindex')) for tag, a in tags if a.get('id') == link[1:]]
             self.assertEqual(targets, [('h2', '-1')])
         self.assertLess(page.index('id="casos-tecnicos"'), page.index('id="evolucao-aplicativos"'))
-        self.assertLess(page.index('id="evolucao-aplicativos"'), page.index('id="cenarios-ilustrativos"'))
+        self.assertLess(page.index('id="evolucao-aplicativos"'), page.index('id="experiencia-real-anonimizada"'))
+        self.assertLess(page.index('id="experiencia-real-anonimizada"'), page.index('id="cenarios-ilustrativos"'))
 
     def test_attendance_demo_case_separates_demo_from_commercial_contact(self):
         index = (ROOT / 'cases.html').read_text(encoding='utf-8')
