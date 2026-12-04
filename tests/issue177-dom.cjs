@@ -130,6 +130,20 @@ test('maximum bedrooms survives homepage query, filter edits, URL restoration an
   assert.equal(reopened.els['preco-filtro'].value,'');
   assert.match(reopened.els.busca.value,/até 1 quarto/);
 });
+test('catalogue contact copy matches email draft behavior and distinguishes the separate WhatsApp CTA',()=>{
+  const page=read('imoveis.html');
+  const faq=page.split('<section id="faq"',2)[1].split('</section>',1)[0];
+  const answers=new Map([...faq.matchAll(/<summary[^>]*>([^<]+)<\/summary>\s*<p[^>]*>([^<]+)<\/p>/g)].map(m=>[m[1],m[2]]));
+  const schema=[...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).find(item=>item['@type']==='FAQPage');
+  for(const question of ['Como solicitar mais informações?','Como acompanhar meu contato?']){
+    const field=schema.mainEntity.find(item=>item.name===question);
+    assert.equal(field.acceptedAnswer.text,answers.get(question));
+  }
+  assert.match(answers.get('Como solicitar mais informações?'),/Consultar por e-mail.*abre um rascunho.*Falar no WhatsApp agora.*canal separado/);
+  assert.match(answers.get('Como acompanhar meu contato?'),/mesma conversa.*Abrir o rascunho não envia/);
+  assert.match(page,/Consultar por e-mail”, o link abre um rascunho para comercial@praia\.digital/);
+  assert.match(page,/<a href="https:\/\/wa\.me\/[^"]+"[^>]*>Falar no WhatsApp agora<\/a>/);
+});
 test('catalogue and detail email drafts include title, price, URL and correct destination',()=>{
   const {ctx}=catalogueHarness();const p=ctx.catalogue.properties.find(p=>p.id===9);
   const card=ctx.catalogue.propertyCardTemplate(p);const cardLink=card.match(/class="btn-whatsapp" href="([^"]+)"/)[1];
