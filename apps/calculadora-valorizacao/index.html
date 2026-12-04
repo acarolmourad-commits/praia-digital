@@ -18,6 +18,7 @@ button{margin-top:14px;width:100%;padding:13px;background:#0A3D2E;color:#fff;bor
 button:hover{background:#0c5c43}
 .res[hidden]{display:none}.res{background:#ECFDF5;border:1px solid #10B981;border-radius:12px;padding:16px;margin-top:14px}
 .res p{margin:6px 0;font-size:15px}
+#projection-result-title{font-size:20px;scroll-margin-top:8rem}
 a{color:#0EA5E9}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 td,th{padding:8px;border-bottom:1px solid #E5E7EB;text-align:left}
@@ -55,7 +56,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <label for="cdi">Taxa efetiva anual do cenário comparativo (% a.a.)</label><input id="cdi" type="number" min="-100" max="100" step="0.01" value="0">
 <p>Limites técnicos: valor inicial de R$ 0,01 a R$ 1 bilhão, prazo inteiro de 1 a 50 anos e taxas de −100% a 100% ao ano. Não são faixas de mercado. Taxa de −100% representa perda integral do valor neste modelo.</p>
 <button type="button" id="calcular">Projetar cenários</button><p id="erro" role="alert" hidden></p><noscript><p>Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.</p></noscript>
-<div class="res" id="res" aria-live="polite" hidden><table><caption>Valores nominais nas hipóteses informadas</caption><tr><th scope="col">Indicador</th><th scope="col">Imóvel</th><th scope="col">Comparativo hipotético</th></tr><tr><th scope="row">Valor em <span id="prazo"></span> anos</th><td id="vfImo"></td><td id="vfCdi"></td></tr><tr><th scope="row">Variação acumulada em reais</th><td id="gImo"></td><td id="gCdi"></td></tr></table><p id="dica" style="font-weight:700"></p></div>
+<section class="res" id="res" aria-labelledby="projection-result-title" hidden><h2 id="projection-result-title" tabindex="-1">Resultado da projeção</h2><table><caption>Valores nominais nas hipóteses informadas</caption><tr><th scope="col">Indicador</th><th scope="col">Imóvel</th><th scope="col">Comparativo hipotético</th></tr><tr><th scope="row">Valor em <span id="prazo"></span> anos</th><td id="vfImo"></td><td id="vfCdi"></td></tr><tr><th scope="row">Variação acumulada em reais</th><td id="gImo"></td><td id="gCdi"></td></tr></table><p id="dica" style="font-weight:700"></p></section>
 </div><div class="card"><h2>Fórmula e interpretação</h2>
 <p>Valor projetado = valor inicial × (1 + taxa anual/100)^anos. Variação acumulada = valor projetado − valor inicial. A taxa é efetiva anual e permanece constante em todos os anos. Com taxa zero, o valor não muda; com −100%, fica zero. Taxas abaixo de −100% são rejeitadas.</p>
 <h3 id="quanto-um-imovel-valoriza-por-ano">Quanto um imóvel valoriza por ano?</h3>
@@ -69,7 +70,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <p>Continue com o <a href="/blog/rentabilidade-imoveis-praia-2026.html">guia de rentabilidade sem promessas</a>, os <a href="/apps/custo-de-compra/">custos de compra</a> ou o <a href="/apps/simulador-roi-temporada/">simulador de temporada</a>. Explore também o <a href="/apps/comparador-cidades/">comparador de cidades</a> e o <a href="/apps/valor-imovel/">estimador de valor</a>, conferindo suas limitações.</p>
 <p><a href="/bairros/">Índice de bairros</a> · <a href="/bairros/santos/index.html">Santos</a> · <a href="/bairros/guaruja/index.html">Guarujá</a> · <a href="/bairros/sao-sebastiao/index.html">São Sebastião</a></p>
 </div></main>
-<script src="/apps/calculadora-valorizacao/calculadora.js"></script>
+<script src="/apps/calculadora-valorizacao/calculadora.js?v=84ee8c13d70a"></script>
 
 
 <script defer src="/js/shared.js"></script><script defer src="/assets/js/related-ads.js"></script>

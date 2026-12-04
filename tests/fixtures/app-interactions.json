@@ -192,7 +192,7 @@
   "apps/calculadora-valorizacao/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/calculadora-valorizacao/calculadora.js\">",
+      "<script src=\"/apps/calculadora-valorizacao/calculadora.js?v=84ee8c13d70a\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
