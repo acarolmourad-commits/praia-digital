@@ -1728,7 +1728,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const path = '/apps/guia-de-uso.html#meses-de-temporada';
   const link = more.getByRole('link', {name:'Compare um mês de alta procura com um de baixa',exact:true});
   await link.waitFor({state:'visible'});
-  assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#buscar-apps"]').count(), 1);
+  assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
   for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 4, 1][i], [4, 6, 6, 2][i]])) {
@@ -1758,13 +1758,47 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});
   const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
   assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
-    '/apps/?objetivo=comparar#buscar-apps',
+    '/apps/?objetivo=comparar#grupo-comparar',
     '/apps/temporada-ou-anual/#pd-app-title',
     '/apps/guia-de-uso.html#meses-de-temporada',
     '/apps/simulador-roi-temporada/#roi-form-title',
     occupationPath,
     '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
   ]);
+  const comparisonCatalogPath = '/apps/?objetivo=comparar#grupo-comparar';
+  const comparisonCatalogLink = seasonalGroup.getByRole('link', {name:'veja as ferramentas de comparação',exact:true});
+  await followTopicWithKeyboard(page, comparisonCatalogLink, comparisonCatalogPath, 'home → aplicativos para comparar');
+  const comparisonHeading = page.locator('h2#grupo-comparar:target');
+  assert.equal(await comparisonHeading.innerText(), 'Comparar cenários');
+  const assertComparison = async (checkFocus) => {
+    await page.waitForFunction(focus => {
+      const heading = document.querySelector('h2#grupo-comparar:target');
+      if (!heading || (focus && document.activeElement !== heading)) return false;
+      const rect = heading.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header');
+      const stickyBottom = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
+        ? header.getBoundingClientRect().bottom : 0;
+      return rect.top >= Math.max(0, stickyBottom) - 1 && rect.bottom <= innerHeight;
+    }, checkFocus);
+    const cards = page.locator('#catalogo-apps .pd-catalog-group .card:visible');
+    assert.equal(await cards.count(), activeJs ? 5 : 16);
+    assert.equal(await page.locator('section[aria-labelledby="grupo-comparar"] .card:visible').count(), 5);
+    if (activeJs) assert.equal(await page.locator('#app-goal').inputValue(), 'grupo-comparar');
+    else assert(await page.locator('#catalog-search-form').isHidden());
+  };
+  await assertComparison(true);
+  await page.keyboard.press('Tab');
+  assert(await page.locator('section[aria-labelledby="grupo-comparar"] .card').first().evaluate(el => el === document.activeElement));
+  await page.reload();
+  await page.waitForURL(origin + comparisonCatalogPath);
+  await assertComparison(false);
+  if (activeJs) {
+    await page.locator('#app-goal').selectOption('grupo-planejar');
+    await page.waitForURL(origin + '/apps/?objetivo=planejar#buscar-apps');
+    assert.equal(await page.locator('#catalogo-apps .pd-catalog-group .card:visible').count(), 6);
+  }
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const roiPath = '/apps/simulador-roi-temporada/#roi-form-title';
   const annual = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
   assert.equal(await page.locator('a[href="' + roiPath + '"]').count(), 1);
