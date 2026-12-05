@@ -2935,6 +2935,23 @@ async function visitTriageFromHome(page, width) {
   await noOverflow(page, `temporada a confirmar ${width}px`);
 }
 
+async function hectareExerciseFromHome(page, width) {
+  const route = '/apps/guia-de-uso.html#conferir-metragem';
+  const link = page.getByRole('link', { name:'Compare hectares e m² em um exercício fictício', exact:true });
+  await followTopicWithKeyboard(page, link, route, 'home → exercício fictício de unidades');
+  const section = page.locator('aside#conferir-metragem:target:focus');
+  const example = section.locator('details#exercicio-hectares-e-metros-quadrados');
+  assert.equal(await example.getAttribute('open'), null);
+  await example.getByText('Exercício fictício: quando ha e m² não batem', { exact:true }).press('Enter');
+  assert.equal(await example.getAttribute('open'), '');
+  assert.match(await example.innerText(), /3,4 ha de área total do terreno.*34\.000 m².*145 m² de área construída/s);
+  assert.match(await example.innerText(), /anote manualmente.*conferir unidade na fonte/s);
+  await noOverflow(page, 'exercício de hectares e metros quadrados ' + width);
+  console.log(`${width}px: home → exercício fictício de hectares aberto por teclado`);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+}
+
 async function listingExerciseFromHome(page) {
   const route = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes';
   const example = page.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
@@ -3012,6 +3029,7 @@ async function homepage(page, width) {
   await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
   await page.goBack();
   await page.waitForURL(origin + '/');
+  await hectareExerciseFromHome(page, width);
   await listingExerciseFromHome(page);
   await oficinaRevisionExerciseFromHome(page, width);
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
@@ -3027,13 +3045,14 @@ async function homepage(page, width) {
   await existingGuide.focus();
   const visitNotes = appHighlight.getByRole('link', { name: 'registre as dúvidas no Relatório do imóvel', exact: true });
   const listingGuide = appHighlight.getByRole('link', { name: 'Prepare e revise um anúncio de imóvel', exact: true });
+  const hectareExample = appHighlight.getByRole('link', { name:'Compare hectares e m² em um exercício fictício', exact:true });
   const areaExample = appHighlight.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
   const previewExample = appHighlight.getByRole('link', {name:'veja como voltar da prévia ao preenchimento',exact:true});
   const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
   const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
   const oficinaRevisionExercise = appHighlight.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
   const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
-  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
+  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -3639,6 +3658,7 @@ async function houseListing(page,width){
         await noOverflow(page, 'listing case from homepage without JavaScript ' + width);
         await page.goBack();
         await page.waitForURL(origin + '/');
+        await hectareExerciseFromHome(page, width);
         await listingExerciseFromHome(page);
         await oficinaRevisionExerciseFromHome(page, width);
         const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
