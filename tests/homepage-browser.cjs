@@ -1450,7 +1450,7 @@ async function postLeaseFromHome(page, width, scripts = true) {
   const mode = scripts ? '' : ' sem JS';
   await page.goto(origin + '/');
   const topic = page.locator('#profissionais');
-  assert.match(await topic.innerText(), /Veja como organizar um pedido de manutenção não emergencial e registrar o próximo passo no Relatório do imóvel\./);
+  assert.match(await topic.innerText(), /Veja exemplos fictícios de contestação de vistoria e manutenção não emergencial, com registro manual no Relatório do imóvel\./);
   const theme = '/temas/profissionais-e-empresas.html';
   await followTopicWithKeyboard(page, topic, theme, 'home → tema Profissionais' + mode);
   const details = page.locator('details#atendimento-pos-locacao');
