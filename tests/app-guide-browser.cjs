@@ -249,8 +249,19 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       await page.getByRole('button',{name:'Comparar as versões'}).click();
       const result = page.locator('#report');
       assert.equal(await result.getByRole('link', {name:'Registre as perguntas no Relatório do imóvel'}).getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
-      await result.getByRole('link', {name:'veja como guardar e passar a revisão'}).press('Enter');
-      assert.equal(new URL(page.url()).hash, '#passar-revisao');
+      const savingHelp = result.getByRole('link', {name:'veja como guardar e passar a revisão (abre em nova aba)',exact:true});
+      const originalComparison = page.url();
+      const originalText = await result.locator('#report-text').inputValue();
+      const [savingGuide] = await Promise.all([page.waitForEvent('popup'), savingHelp.press('Enter')]);
+      try {
+        await savingGuide.waitForURL('https://praia.digital/apps/guia-de-uso.html#passar-revisao');
+        await savingGuide.locator('#passar-revisao:target').getByRole('heading', {name:'Para passar a revisão de um anúncio a outra pessoa',exact:true}).waitFor({state:'visible'});
+        assert(await savingGuide.evaluate(() => window.opener === null));
+      } finally { await savingGuide.close(); }
+      assert.equal(page.url(), originalComparison);
+      assert.equal(new URL(page.url()).hash, '#input-heading');
+      assert(await result.isVisible());
+      assert.equal(await result.locator('#report-text').inputValue(), originalText);
       await page.goto('https://praia.digital/apps/guia-de-uso.html');
       assert.equal(await page.locator('.guide-route').count(), 4);
       assert.equal(await page.locator('input[type=checkbox]').count(), 12);
