@@ -242,7 +242,7 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertEqual(home.count(f'href="{rental_rule}"'), 1)
         self.assertIn(f'<a href="{rental_rule}">Veja o que confirmar com o condomínio antes de anunciar</a>', block)
         self.assertEqual(home.count(f'href="{visit_href}"'), 1)
-        self.assertIn(f'<a href="{visit_href}">veja a triagem de visita sem referência</a>', block)
+        self.assertIn(f'<a href="{visit_href}">veja como identificar o imóvel antes de confirmar a visita</a>', block)
         self.assertEqual(home.count(f'href="{area_href}"'), 1)
         self.assertIn(f'<a href="{area_href}">Exercício fictício: metragem mínima, menor só com elevador</a>', block)
         self.assertEqual(home.count(f'href="{partnership}"'), 1)
