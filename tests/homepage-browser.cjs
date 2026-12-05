@@ -1860,14 +1860,30 @@ async function beddingQuestion(page, width) {
   console.log(width + 'px: roupa de cama fictícia por acomodação → guia');
 }
 
-async function linenChangeFromHostChecklist(page, width, activeJs = true) {
-  const root = '/cases/rede-aplicativos-praia-digital.html#diagnostico-hospedagem';
-  const source = '/anfitrioes/central-stays.html#checklist';
+async function linenChangeFromHostChecklist(page, width, activeJs = true, fromHome = false) {
+  const root = fromHome ? '/' : '/cases/rede-aplicativos-praia-digital.html#diagnostico-hospedagem';
+  const source = '/anfitrioes/central-stays.html' + (fromHome ? '#exercicio-troca-de-enxoval' : '#checklist');
   await page.goto(origin + root);
-  const entry = page.locator('section[aria-labelledby="diagnostico-hospedagem"]').getByRole('link',
-    {name:'checklist de preparação do imóvel',exact:true});
-  await followTopicWithKeyboard(page, entry, source, 'caso de hospedagem → checklist operacional');
-  const checklist = page.locator('#checklist:target');
+  let entry;
+  if (fromHome) {
+    const card = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+    entry = card.getByRole('link',{name:'Diferencie a troca de enxoval prevista, confirmada e realizada',exact:true});
+    assert.equal(await page.locator('a[href="' + source + '"]').count(),1);
+    assert.match(await entry.locator('xpath=..').innerText(), /realizada em um exercício fictício/);
+    for (const href of ['/ferramentas/assistente-virtual.html#buyer-visit','/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo']) {
+      assert.equal(await page.locator('a[href="' + href + '"]').count(),1);
+    }
+    const late = card.getByRole('link',{name:'Veja como avaliar o pedido sem confirmar um novo horário',exact:true});
+    await late.focus();
+    await page.keyboard.press('Tab');
+    assert(await entry.evaluate(el=>el===document.activeElement),'the exercise follows the previous same-day case');
+    await noOverflow(page,'chamada sobre troca de enxoval na home ' + width);
+  } else {
+    entry = page.locator('section[aria-labelledby="diagnostico-hospedagem"]').getByRole('link',
+      {name:'checklist de preparação do imóvel',exact:true});
+  }
+  await followTopicWithKeyboard(page, entry, source, fromHome ? 'home → exercício de enxoval' : 'caso de hospedagem → checklist operacional');
+  const checklist = page.locator(fromHome ? '#checklist' : '#checklist:target');
   const options = checklist.getByRole('checkbox');
   assert.equal(await options.count(), 8);
   const exercise = checklist.locator('details#exercicio-troca-de-enxoval');
@@ -1876,9 +1892,24 @@ async function linenChangeFromHostChecklist(page, width, activeJs = true) {
   assert.equal(await exercise.getAttribute('open'),null);
   const before = checklist.getByRole('link',{name:'veja três exemplos fictícios de resposta sobre enxoval',exact:true});
   assert.equal(await before.getAttribute('href'),'/ia/ia-atendimento.html#triagem-enxoval');
-  await before.focus();
+  if (fromHome) {
+    await page.locator('#exercicio-troca-de-enxoval:target').waitFor({state:'visible'});
+    const bounds = () => summary.evaluate(el=>{
+      const b = el.getBoundingClientRect(), header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+      return {top:b.top, bottom:b.bottom, header:header?.bottom ?? null, height:innerHeight, scrollY};
+    });
+    const visible = b => b.header !== null && b.top >= b.header - 1 && b.bottom <= b.height;
+    let landed = await bounds();
+    for (let i=0; i<30 && !visible(landed); i++) {
+      await new Promise(resolve=>setTimeout(resolve,50));
+      landed = await bounds();
+    }
+    assert(visible(landed),`${width}px (JS ${activeJs}): directo ao exercício ${JSON.stringify(landed)}`);
+  } else {
+    await before.focus();
+  }
   await page.keyboard.press('Tab');
-  assert(await summary.evaluate(el=>el===document.activeElement),'the exercise follows the original bedding link by keyboard');
+  assert(await summary.evaluate(el=>el===document.activeElement),'the native summary is reached by the next Tab');
   await page.keyboard.press('Enter');
   const expanded = checklist.locator('details#exercicio-troca-de-enxoval[open]');
   await expanded.waitFor({state:'visible'});
@@ -1914,7 +1945,7 @@ async function linenChangeFromHostChecklist(page, width, activeJs = true) {
   assert.equal(page.url(),origin + source);
   assert.equal(await expanded.count(),1);
   assert.equal(await checklist.getByRole('checkbox',{checked:true}).count(),0,'read-only exercise does not mark tasks');
-  console.log(`${width}px: checklist Central Stays → três estados de troca de enxoval → Relatório vazio por teclado (JS ${activeJs})`);
+  console.log(`${width}px: ${fromHome ? 'Home → exercício direto' : 'checklist Central Stays'} → três estados de troca de enxoval → Relatório vazio por teclado (JS ${activeJs})`);
 }
 
 async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
@@ -3915,6 +3946,13 @@ async function houseListing(page,width){
       await acquisitionCostsFromHome(await purchasePlain.context.newPage(), 390, false);
       assert.deepEqual(purchasePlain.sideEffects, []);
     } finally { await purchasePlain.context.close(); }
+    for (const activeJs of [false,true]) {
+      const medium = await offlineContext(browser, 768, {javaScriptEnabled:activeJs});
+      try {
+        await linenChangeFromHostChecklist(await medium.context.newPage(), 768, activeJs, true);
+        assert.deepEqual(medium.sideEffects, []);
+      } finally { await medium.context.close(); }
+    }
     for (const width of [320,1280]) {
       const plain = await offlineContext(browser, width, {javaScriptEnabled:false});
       try {
@@ -4056,6 +4094,7 @@ async function houseListing(page,width){
           await parkingAndCheckinFromHostingTopic(page, width);
           await beddingQuestion(page, width);
           await linenChangeFromHostChecklist(page, width, false);
+          await linenChangeFromHostChecklist(page, width, false, true);
           await financingExamplesFromTheme(page, width, false);
           await separatePurchaseBudgetFromHome(page, width, false);
           await estimatorVisitCaseFromGuide(page, width, false);
@@ -4133,6 +4172,7 @@ async function houseListing(page,width){
         await separateServicesAnchorFromRevisor(page, width);
         await beddingQuestion(page, width);
         await linenChangeFromHostChecklist(page, width);
+        await linenChangeFromHostChecklist(page, width, true, true);
         await parkingAndCheckinFromHostingTopic(page, width);
         await pendingReportFromApps(page, width);
       }
