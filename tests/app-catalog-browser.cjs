@@ -53,7 +53,9 @@ try{for(const width of [360,768,1280]){
       assert.match(await table.nth(0).getByRole('row',{name:/Área informada/}).innerText(),/34.000 m².*34.000 m².*Coincide/s);
       assert.match(await table.nth(1).getByRole('row',{name:/Área informada/}).innerText(),/34.000 m².*Não informado na versão/s);
     } else {
-      assert.equal(await tab.locator('#review-controls').isDisabled(),true);
+      assert.equal(await tab.locator('#review-controls').getAttribute('disabled'),'');
+      assert.equal(await tab.getByRole('button',{name:'Comparar as versões',exact:true}).isDisabled(),true);
+      assert.equal(await tab.locator('#report').isHidden(),true);
     }
     await tab.goto(origin+path);
     await exercise.locator('summary').press('Enter');
