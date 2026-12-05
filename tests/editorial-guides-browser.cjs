@@ -232,35 +232,25 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
   const label = `${width}px JS ${scripts ? 'on' : 'off'}`;
   if (scripts) await context.addInitScript(() => {
     window.practicesReloadFocusCalls = 0;
-    window.practicesReloadTrace = [];
+    // Observe real focus without a Playwright DOM query, which synthesizes user activation.
     window.addEventListener('pageshow', event => {
-      if (location.hash !== '#boas-praticas' || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
-      const trace = (phase, extra) => {
-        const title = document.getElementById('praticas-title')?.getBoundingClientRect();
-        const nav = document.querySelector('.pd-site-header')?.getBoundingClientRect();
-        window.practicesReloadTrace.push({phase,ms:Math.round(performance.now()),active:document.activeElement?.id || document.activeElement?.tagName,
-          visibility:document.visibilityState,activated:navigator.userActivation?.hasBeenActive,top:title?.top,bottom:title?.bottom,menu:nav?.bottom,extra});
-      };
-      trace('pageshow', {persisted:event.persisted});
-      let frameCount = 0, reported = false;
-      function reportReady() {
+      if (event.persisted || location.hash !== '#boas-praticas' ||
+          performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+      let frame, timer, reported = false;
+      function report() {
         if (reported) return;
         reported = true;
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
         console.debug('qa:boas-praticas-reload-observed');
       }
-      // A passive page-side signal avoids Playwright/CDP evaluation synthesizing user activation.
-      setTimeout(reportReady, 520);
-      function frame() {
-        trace('animation-frame', ++frameCount);
-        if (document.activeElement?.id === 'boas-praticas') reportReady();
-        if (frameCount < 12) requestAnimationFrame(frame);
+      function observe() {
+        if (document.activeElement?.id === 'boas-praticas') report();
+        else frame = requestAnimationFrame(observe);
       }
-      requestAnimationFrame(frame);
-      for (const ms of [250, 450, 520]) setTimeout(() => trace('timer', ms), ms);
-      for (const type of ['pointerdown','touchstart','wheel']) addEventListener(type,
-        input => trace(type, {trusted:input.isTrusted}), {capture:true,passive:true,once:true});
-      document.addEventListener('visibilitychange', () => trace('visibility-change'), {once:true});
-    }, {capture:true});
+      timer = setTimeout(report, 520);
+      frame = requestAnimationFrame(observe);
+    });
     const original = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (options) {
       if (this.id === 'boas-praticas' && options?.preventScroll) window.practicesReloadFocusCalls++;
@@ -274,6 +264,7 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
     const measure = () => title.evaluate(el => {
       const box = el.getBoundingClientRect(), nav = document.querySelector('.pd-site-header').getBoundingClientRect();
       return {top:box.top,bottom:box.bottom,navBottom:nav.bottom,viewport:innerHeight,
+        scrollBehavior:getComputedStyle(document.documentElement).scrollBehavior,
         focused:document.activeElement === document.querySelector('#boas-praticas')};
     });
     const landed = b => b.top >= b.navBottom - 1 && b.bottom <= b.viewport + 1 && (!requireFocus || b.focused);
@@ -283,9 +274,8 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
       await new Promise(resolve => setTimeout(resolve, 100));
       layout = await measure();
     }
-    const trace = !landed(layout) && scripts && step === 'reload'
-      ? await page.evaluate(() => window.practicesReloadTrace) : undefined;
-    assert(landed(layout), `${label} ${step}: fully visible heading${requireFocus ? " and focused section" : ""} ${JSON.stringify(layout)} ${trace ? JSON.stringify(trace) : ''}`);
+    assert(landed(layout), `${label} ${step}: fully visible heading${requireFocus ? " and focused section" : ""} ${JSON.stringify(layout)}`);
+    assert.equal(layout.scrollBehavior, 'auto', 'the targeted heading uses native immediate scrolling');
   }
   async function assertFirstTab(page) {
     const first = page.locator('#boas-praticas').getByRole('link', {
@@ -301,7 +291,7 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
     await direct.goto(target, {waitUntil:'load'});
     await assertLanding(direct, 'direct');
     const observedReload = scripts ? direct.waitForEvent('console',{
-      predicate: message => message.text() === 'qa:boas-praticas-reload-observed',
+      predicate: message => message.text() === 'qa:boas-praticas-reload-observed', timeout: 5000,
     }) : Promise.resolve();
     await Promise.all([observedReload,direct.reload({waitUntil:'load'})]);
     await assertLanding(direct, 'reload', scripts);
@@ -319,6 +309,12 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
       await viaLink.goBack({waitUntil:'load'});
       await viaLink.waitForURL(target);
       assert.equal(await viaLink.evaluate(() => window.practicesReloadFocusCalls), 0, 'history return must not run the reload-only focus fix');
+      await viaLink.goto(start + '#pre-arrival-title', {waitUntil:'load'});
+      const arrival = viaLink.locator('#pre-arrival-title:target');
+      await arrival.waitFor({state:'visible'});
+      assert.deepEqual(await arrival.evaluate(el => [
+        getComputedStyle(document.documentElement).scrollBehavior, getComputedStyle(el).scrollMarginTop,
+      ]), ['smooth','88px'], 'changing to the before-arrival anchor keeps its original scrolling and offset');
       await viaLink.goto(start, {waitUntil:'load'});
       await viaLink.reload({waitUntil:'load'});
       assert.equal(await viaLink.evaluate(() => window.practicesReloadFocusCalls), 0, 'reload without the covered fragment must not move focus');

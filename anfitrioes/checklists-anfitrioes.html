@@ -42,6 +42,7 @@
     :root { color-scheme: light; --ink:#122b3d; --muted:#526575; --brand:#0b2942; --accent:#087e8b; --line:#dce5eb; --paper:#f4f8fa; --white:#fff; }
     * { box-sizing:border-box; }
     html { scroll-behavior:smooth; }
+    html:has(#boas-praticas:target) { scroll-behavior:auto; }
     body { margin:0; background:var(--paper); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.6; }
     a { color:#075e78; }
     a:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid #f4a340; outline-offset:3px; }
