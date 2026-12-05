@@ -3687,6 +3687,32 @@ async function openPurchaseCostsFromPlanner(page) {
   assert.equal(page.url(), sourceUrl);
 }
 
+async function openOneTimeDepositFromPlanner(page) {
+  const source = page.url();
+  const target = '/apps/guia-de-uso.html#aporte-pontual-confirmado';
+  const group = page.locator('section[aria-labelledby="comparar-aportes"]');
+  const costs = group.getByRole('link', {name:'Custos de compra (abre em nova aba)', exact:true});
+  const exercise = group.getByRole('link', {name:'Veja quando atualizar o saldo no exercício fictício (abre em nova aba)', exact:true});
+  assert.deepEqual(await group.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+    ['/apps/custo-de-compra/', target, '/temas/comprar-e-investir.html#analise']);
+  assert.equal(await exercise.getAttribute('target'), '_blank');
+  assert.equal(await exercise.getAttribute('rel'), 'noopener noreferrer');
+  await costs.focus();
+  await page.keyboard.press('Tab');
+  assert(await exercise.evaluate(el => el === document.activeElement), 'the one-time deposit link follows Costs in native Tab order');
+  const [guide] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await guide.waitForURL(origin + target);
+    const example = guide.locator('#aporte-pontual-confirmado:target');
+    await example.getByRole('heading', {name:'Aporte extra entrou: qual saldo usar?', exact:true}).waitFor({state:'visible'});
+    assert.match(await example.innerText(), /Exercício fictício.*atualizando apenas “Saldo já reservado para a entrada”.*não no valor que você guarda todo mês/s);
+    assert.equal(new URL(guide.url()).search, '');
+    assert(await guide.evaluate(() => window.opener === null && document.referrer === ''));
+  } finally { await guide.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), source);
+}
+
 async function downPaymentResultFocus(page, width) {
   await page.goto(origin + '/apps/guia-de-uso.html#comprar');
   const path = '/apps/planejador-entrada/';
@@ -3728,6 +3754,12 @@ async function downPaymentResultFocus(page, width) {
   assert.deepEqual(await result.locator('td').allTextContents(), rowsBeforeCosts);
   assert.equal(await result.locator('#tempo').textContent(), '15 mês(es)');
   console.log(`${width}px: Planejador 30→15 preservado ao abrir Custos vazio por teclado`);
+  await openOneTimeDepositFromPlanner(page);
+  assert.deepEqual(await fieldValues(), formBeforeCosts);
+  assert(await result.isVisible());
+  assert.deepEqual(await result.locator('td').allTextContents(), rowsBeforeCosts);
+  await noOverflow(page, 'Planejador → exercício de aporte pontual ' + width);
+  console.log(`${width}px: Planejador 30→15 preservado ao abrir exercício de aporte pontual por teclado`);
   await aporte.fill('');
   await aporte.press('Enter');
   assert.equal(await result.count(), 0);
@@ -3761,6 +3793,10 @@ async function downPaymentWithoutJs(page) {
   assert.equal(await aporte.inputValue(), '5000');
   assert(await page.locator('#res').isHidden());
   console.log('Planejador sem JS: Custos abre vazio e conserva o campo original');
+  await openOneTimeDepositFromPlanner(page);
+  assert.equal(await aporte.inputValue(), '5000');
+  assert(await page.locator('#res').isHidden());
+  console.log('Planejador sem JS: exercício de aporte pontual mantém o campo original');
 }
 
 async function bedsTriageFromHome(page, width) {
