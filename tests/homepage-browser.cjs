@@ -2310,7 +2310,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 7, 8, 2][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 7, 9, 2][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -2337,16 +2337,40 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   await noOverflow(page, 'home seasonal comparison shortcut ' + width);
   const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});
   const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
+  const dailyPath = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
   assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/?objetivo=comparar#grupo-comparar',
     '/apps/temporada-ou-anual/#pd-app-title',
     '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada',
     '/apps/guia-de-uso.html#meses-de-temporada',
+    dailyPath,
     '/apps/simulador-roi-temporada/#roi-form-title',
     occupationPath,
     '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
     '/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias',
   ]);
+  const estimate = seasonalGroup.getByRole('link', {name:'Estime uma diária com seus custos e uma hipótese de ocupação',exact:true});
+  const annualShortcut = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert(await estimate.evaluate(el=>el===document.activeElement), 'the new daily-rate link follows the seasons exercise');
+  await page.keyboard.press('Tab');
+  assert(await annualShortcut.evaluate(el=>el===document.activeElement), 'annual ROI remains the next keyboard stop');
+  await followTopicWithKeyboard(page, estimate, dailyPath, 'home → estimar diária de temporada');
+  const daily = page.locator('#form-calculo:target');
+  await daily.getByRole('spinbutton',{name:'Custos fixos mensais (R$)',exact:true}).waitFor({state:'visible'});
+  assert.equal(await daily.getByRole('button',{name:'Calcular diária',exact:true}).isEnabled(),activeJs);
+  assert.equal(await daily.locator('#diaria-sem-calculo').isVisible(),!activeJs);
+  assert(await page.locator('#resultado').isHidden(), 'opening the calculator never calculates or sends');
+  const dailyNext = page.locator('nav[aria-labelledby="proximos-passos-temporada"]');
+  assert.match(await dailyNext.innerText(), /Os dados não passam automaticamente entre as ferramentas/);
+  await followTopicWithKeyboard(page, dailyNext.getByRole('link',{name:'Projetar receita, despesas e retorno anual',exact:true}), '/apps/simulador-roi-temporada/', 'diária → ROI anual');
+  await page.getByRole('heading',{name:'Monte seu cenário',exact:true}).waitFor({state:'visible'});
+  assert(await page.locator('#result').isHidden(), 'the next tool opens without running a calculation');
+  await noOverflow(page, 'ROI after opening daily-rate calculator ' + width);
+  console.log(`${width}px: home → Diária → ROI por teclado (JS ${activeJs}); sem preencher, calcular ou enviar`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const splitGroupPath = '/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias';
   const splitGroupLink = seasonalGroup.getByRole('link', {name:'Veja o exercício fictício de confirmação por categoria',exact:true});
   const occupancyCorrection = seasonalGroup.getByRole('link', {name:'Veja como corrigir o preenchimento',exact:true});
@@ -2426,7 +2450,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.match(await annual.locator('xpath=..').innerText(), /Dois meses não representam o ano inteiro/);
   await link.focus();
   await page.keyboard.press('Tab');
-  assert(await annual.evaluate(el=>el===document.activeElement), 'the annual ROI link follows the monthly example');
+  assert(await estimate.evaluate(el=>el===document.activeElement), 'the daily-rate estimate follows the monthly example');
+  await page.keyboard.press('Tab');
+  assert(await annual.evaluate(el=>el===document.activeElement), 'annual ROI follows the daily-rate estimate');
   await followTopicWithKeyboard(page, annual, roiPath, 'home → cenário anual de temporada');
   const roiHeading = page.locator('#roi-form-title:target');
   await roiHeading.waitFor({state:'visible'});
