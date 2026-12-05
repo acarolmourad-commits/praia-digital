@@ -133,5 +133,66 @@ const root = path.resolve(__dirname, '..');
    assert.deepEqual(errors,[]);
    await context.close(); console.log(`PASS diária ${width}px: calculation, validation, download, keyboard, edit invalidation, email and race`);
   }
+  for (const width of [360,1280]) for (const activeJs of [true,false]) {
+   const context=await browser.newContext({javaScriptEnabled:activeJs,viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
+   try {
+    const nonLocal=[];
+    await context.route('**/*',async route=>{
+     const request=route.request(),url=new URL(request.url());
+     if(url.origin!=='https://praia.digital'||!['GET','HEAD'].includes(request.method())){
+      if(request.isNavigationRequest()||!['GET','HEAD'].includes(request.method())) nonLocal.push(request.method());
+      return route.abort();
+     }
+     const file=path.resolve(root,'.'+decodeURIComponent(url.pathname)+(url.pathname.endsWith('/')?'index.html':''));
+     if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+     return route.fulfill({contentType:({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[path.extname(file)]||'text/plain',body:fs.readFileSync(file)});
+    });
+    const page=await context.newPage();
+    await page.goto('https://praia.digital/apps/?objetivo=comparar#grupo-comparar',{waitUntil:'load'});
+    const link=page.getByRole('link',{name:/^Calculadora de diária de temporada para Airbnb/});
+    const target='/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
+    assert.equal(await link.getAttribute('href'),target);
+    await Promise.all([page.waitForURL('https://praia.digital'+target,{waitUntil:'load'}),link.press('Enter')]);
+    const form=page.locator('#form-calculo:target');
+    await form.waitFor({state:'visible'});
+    const note=form.locator('#diaria-sem-calculo'),calc=form.getByRole('button',{name:'Calcular diária',exact:true});
+    assert.equal(await calc.isEnabled(),activeJs);
+    assert(await page.locator('#resultado').isHidden());
+    const report=page.locator('#baixar-relatorio');
+    assert(await report.isHidden());
+    assert.equal(await report.getAttribute('href'),null,'download is inert before a result');
+    if(activeJs){
+     await note.waitFor({state:'hidden'});
+     const requests=[]; page.on('request',request=>requests.push(request.method()));
+     await calc.press('Enter');
+     await page.locator('#resultado:focus').waitFor({state:'visible'});
+     assert.match(await page.locator('#principal').innerText(),/378,77/);
+     assert.match(await report.getAttribute('href'),/^blob:/);
+     assert.deepEqual(requests,[],'local simulation never initiates a request');
+    }else{
+     await note.waitFor({state:'visible'});
+     assert.match(await note.innerText(),/cálculo precisa de JavaScript.*custos.*ocupação esperada.*diárias/);
+     const deadline=Date.now()+2500;
+     let visible=false;
+     do {
+      visible=await note.evaluate(el=>{
+       const rect=el.getBoundingClientRect(),header=document.querySelector('.pd-site-header')?.getBoundingClientRect();
+       return rect.top>=(header?.bottom??0)-1 && rect.bottom<=innerHeight;
+      });
+      if(visible)break;
+      await new Promise(resolve=>setTimeout(resolve,50));
+     }while(Date.now()<deadline);
+     assert(visible,'manual note remains visible without scrolling on the catalog deep link');
+     await page.locator('#estadia').focus();
+     await page.keyboard.press('Tab');
+     assert(!await calc.evaluate(el=>el===document.activeElement),'disabled control is outside the Tab order');
+    }
+    assert.equal(page.url(),'https://praia.digital'+target);
+    assert.deepEqual(nonLocal,[]);
+    assert.equal(context.pages().length,1);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    console.log(`PASS catálogo → diária ${width}px: cálculo local e alternativa sem JS (JS ${activeJs}); nenhum envio`);
+   } finally { await context.close(); }
+  }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
