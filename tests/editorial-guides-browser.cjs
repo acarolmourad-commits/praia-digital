@@ -142,6 +142,61 @@ async function listingModeMismatch(browser, preview, width, scripts = true) {
   } finally { await context.close(); }
 }
 
+async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
+  const {context,sideEffects} = await offlineContext(browser, preview, width, {
+    javaScriptEnabled:scripts,isMobile:width<1000,hasTouch:width<1000,
+  });
+  const start = origin + '/anfitrioes/checklists-anfitrioes.html';
+  const target = start + '#boas-praticas';
+  const firstLink = '/apps/relatorio-imovel/#evidencias-da-visita';
+  const label = `${width}px JS ${scripts ? 'on' : 'off'}`;
+  async function assertLanding(page, step) {
+    const section = page.locator('#boas-praticas:target');
+    const title = section.getByRole('heading',{name:'Boas práticas para uma operação mais profissional',exact:true});
+    await title.waitFor({state:'visible'});
+    const measure = () => title.evaluate(el => {
+      const box = el.getBoundingClientRect(), nav = document.querySelector('.pd-site-header').getBoundingClientRect();
+      return {top:box.top,bottom:box.bottom,navBottom:nav.bottom,viewport:innerHeight,
+        focused:document.activeElement === document.querySelector('#boas-praticas')};
+    });
+    const landed = b => b.top >= b.navBottom - 1 && b.bottom <= b.viewport + 1 && b.focused;
+    let layout = await measure();
+    // Fragment navigation smoothly scrolls when motion is enabled; wait for the actual final geometry.
+    for (let tries = 0; !landed(layout) && tries < 25; tries++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      layout = await measure();
+    }
+    assert(landed(layout), `${label} ${step}: focused section and fully visible heading ${JSON.stringify(layout)}`);
+  }
+  async function assertFirstTab(page) {
+    const first = page.locator('#boas-praticas').getByRole('link', {
+      name:'campos de evidências do Relatório do imóvel (abre em nova aba)',exact:true,
+    });
+    await page.keyboard.press('Tab');
+    assert(await first.evaluate(el => el === document.activeElement), `${label}: first Tab reaches the existing report link`);
+    assert.equal(await first.getAttribute('href'), firstLink);
+    assert.equal(await page.locator('.task-list input[type="checkbox"]').count(), 33);
+  }
+  try {
+    const direct = await context.newPage();
+    await direct.goto(target, {waitUntil:'load'});
+    await assertLanding(direct, 'direct');
+    await direct.reload({waitUntil:'load'});
+    await assertLanding(direct, 'reload');
+    await assertFirstTab(direct);
+    await direct.close();
+    const viaLink = await context.newPage();
+    await viaLink.goto(start, {waitUntil:'load'});
+    const link = viaLink.getByRole('link',{name:'Ver boas práticas',exact:true});
+    assert.equal(await link.getAttribute('href'),'#boas-praticas');
+    await Promise.all([viaLink.waitForURL(target),link.press('Enter')]);
+    await assertLanding(viaLink, 'Enter');
+    await assertFirstTab(viaLink);
+    assert.deepEqual(sideEffects, []);
+    console.log(`PASS: ${label} — boas práticas: direct, reload and Enter reveal the heading; first Tab reaches Relatório`);
+  } finally { await context.close(); }
+}
+
 async function hostChecklistToolbar(browser, preview, width, scripts) {
   const storageKey = 'praiaDigitalChecklistAnfitriaoV2';
   const previous = JSON.stringify(Array.from({length:33}, (_, i) => i === 1));
@@ -596,6 +651,10 @@ async function search(page) {
     browser = await chromium.launch({ headless: true });
     await hostChecklistToolbar(browser, preview, 320, false);
     await hostChecklistToolbar(browser, preview, 390, true);
+    await hostChecklistPracticesAnchor(browser, preview, 320, false);
+    await hostChecklistPracticesAnchor(browser, preview, 390, true);
+    await hostChecklistPracticesAnchor(browser, preview, 1280, false);
+    await hostChecklistPracticesAnchor(browser, preview, 1280, true);
     await listingModeMismatch(browser, preview, 320, false);
     await listingModeMismatch(browser, preview, 390);
     for (const width of [320, 390, 768]) await pendingRequest(browser, preview, width);
