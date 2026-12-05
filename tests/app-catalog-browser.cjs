@@ -560,6 +560,38 @@ try{for(const width of [360,768,1280]){
   await page.getByRole('button',{name:'Copiar link do objetivo'}).click();
   await page.locator('#app-copy-status').getByText(/Selecione e copie/).waitFor();
   assert.equal(await page.locator('#app-share-link').evaluate(el=>el===document.activeElement),true,'Manual copy remains available');
+  // Stub deferred writes so late failure and concurrent copies use the real keyboard path.
+  await page.evaluate(() => {
+    const attempts = [];
+    window.catalogClipboardAttempts = attempts;
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{
+      writeText: text => new Promise((resolve, reject) => attempts.push({text, resolve, reject})),
+    }});
+  });
+  const copyLink = page.getByRole('button',{name:'Copiar link do objetivo',exact:true});
+  const copyNotice = page.locator('#app-copy-status');
+  await copyLink.press('Enter');
+  await page.keyboard.press('Tab');
+  const nextCard = visibleCards.first();
+  assert(await nextCard.evaluate(el => el === document.activeElement), 'Tab advances normally while copying');
+  await page.evaluate(() => window.catalogClipboardAttempts[0].reject(new Error('delayed denial')));
+  await copyNotice.getByText(/Selecione e copie/).waitFor();
+  assert(await nextCard.evaluate(el => el === document.activeElement), 'late denial does not pull focus back');
+  await copyLink.press('Enter');
+  await copyLink.press('Enter');
+  assert.deepEqual(await page.evaluate(() => window.catalogClipboardAttempts.map(a => a.text)), [sharedUrl, sharedUrl, sharedUrl]);
+  await page.evaluate(() => window.catalogClipboardAttempts[2].resolve());
+  await copyNotice.getByText(/Link copiado/).waitFor();
+  await page.evaluate(() => window.catalogClipboardAttempts[1].reject(new Error('stale denial for the same link')));
+  assert.match(await copyNotice.innerText(), /^Link copiado/);
+  assert(await copyLink.evaluate(el => el === document.activeElement));
+  // A new local query can leave the same objective-only URL. Its old copy is still stale.
+  await copyLink.press('Enter');
+  await page.locator('#app-query').fill('vistoria nova');
+  assert.equal(await page.locator('#app-share-link').inputValue(), sharedUrl);
+  await page.evaluate(() => window.catalogClipboardAttempts[3].resolve());
+  assert.equal(await copyNotice.innerText(), '');
+  await page.locator('#app-query').fill('vistoria');
   const includeTerm = page.getByRole('checkbox',{name:'Incluir o termo da busca no link'});
   assert.equal(await includeTerm.isChecked(), false);
   await includeTerm.check();
