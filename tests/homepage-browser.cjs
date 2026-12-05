@@ -2905,11 +2905,21 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   await link.waitFor({state:'visible'});
   const tiktok = more.getByRole('link', {name:'Simule a margem de um pedido com comissão de afiliado',exact:true});
   assert.equal(await tiktok.getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
-  assert.match(await link.locator('xpath=..').innerText(), /^Depois de estimar a margem, confira o estoque\. Vende em dois canais\?.*distinguir saldo disponível de estoque físico\.$/);
+  assert.match(await link.locator('xpath=..').innerText(), /^Depois de estimar a margem, confira o estoque\. Vende em dois canais\?.*distinguir saldo disponível de estoque físico\. Veja um exercício fictício de troca entre TikTok Shop e Shopee\.$/);
   assert.equal(await tiktok.locator('xpath=..').getByRole('link').count(), 1, 'the stock lab is not presented as TikTok-only');
   await tiktok.focus();
   await page.keyboard.press('Tab');
-  assert(await link.evaluate(el=>el===document.activeElement), 'the marketplace links are adjacent in the Tab order');
+  assert(await link.evaluate(el=>el===document.activeElement), 'the existing marketplace links are still adjacent in the Tab order');
+  const switchPath = '/cases/rede-aplicativos-praia-digital.html#troca-de-plataforma-marketplace';
+  const platformExercise = marketplace.getByRole('link', {name:'Veja um exercício fictício de troca entre TikTok Shop e Shopee',exact:true});
+  assert.equal(await page.locator('a[href="' + switchPath + '"]').count(), 1);
+  assert.deepEqual(await marketplace.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+    '/blog/como-calcular-preco-shopee-2026-taxas-margem-calculadora.html',
+    '/cases/rede-aplicativos-praia-digital.html#conferir-repasse',
+    '/apps/calculadora-precificacao-shopee/#pd-app-title',
+    '/ia/marketplaces/piloto/#laboratorio',
+    switchPath,
+  ]);
   await noOverflow(page, 'home inventory shortcut ' + width);
   await followTopicWithKeyboard(page, link, '/ia/marketplaces/piloto/#laboratorio', 'home → laboratório de estoque fictício');
   const lab = page.locator('#laboratorio:target');
@@ -2963,6 +2973,36 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   }
   await stockExample.close();
   await calculatorPage.close();
+
+  await page.goto(origin + '/');
+  await more.locator('summary').press('Enter');
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert(await platformExercise.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + switchPath, {waitUntil:'domcontentloaded'}), page.keyboard.press('Enter')]);
+  const platformHeading = page.locator('h2#troca-de-plataforma-marketplace:target');
+  assert.equal(await platformHeading.innerText(), 'Trocar de plataforma sem misturar validações');
+  const measure = () => platformHeading.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return {top:box.top,bottom:box.bottom,height:innerHeight,
+      menu:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
+      focused:el === document.activeElement};
+  });
+  const visible = b => b.focused && b.top >= b.menu && b.bottom <= b.height;
+  let box = await measure();
+  for (let i=0; !visible(box) && i<30; i++) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    box = await measure();
+  }
+  assert(visible(box), `marketplace exercise at ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
+  const platformCase = page.locator('section[aria-labelledby="troca-de-plataforma-marketplace"]');
+  assert.match(await platformCase.innerText(), /Como conferimos com dados fictícios.*Não verifica tarifas comerciais/s);
+  const exerciseCalculator = platformCase.getByRole('link', {name:'Calculadora de Precificação Shopee e TikTok Shop',exact:true});
+  assert.equal(await exerciseCalculator.getAttribute('href'), '/apps/calculadora-precificacao-shopee/');
+  await page.keyboard.press('Tab');
+  assert(await exerciseCalculator.evaluate(el => el === document.activeElement));
+  await noOverflow(page, `troca de plataforma ${width}px`);
+  console.log(`PASS: ${width}px — home → exercício fictício de troca de plataforma por teclado (JS ${activeJs})`);
 }
 
 async function marketplaceGuideKeepsScenario(page, width, activeJs = true) {
@@ -3104,7 +3144,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 13, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 8, 13, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
