@@ -2865,7 +2865,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 11, 2][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 11, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -2874,6 +2874,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.deepEqual(await checklistGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/guia-de-uso.html#salvar-conferencias',
     '/apps/checklist-vistoria/#entrega-das-chaves',
+    '/anfitrioes/checklists-anfitrioes.html#boas-praticas',
   ]);
   const purchaseGroup = more.getByRole('list', {name:'Orçamento e escolha do imóvel',exact:true});
   assert.deepEqual(await purchaseGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
