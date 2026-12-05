@@ -86,6 +86,34 @@ for(const width of [390,1280]){
  assert.equal(await parking.getByRole('cell',{name:'Não informado',exact:true}).count(),1);
  assert.equal(await page.locator('#report').isVisible(),true);
  const comparisonText = await page.locator('#report-text').inputValue();
+ const savingPath = '/apps/guia-de-uso.html#passar-revisao';
+ const savingLink = page.locator('#report').getByRole('link', {name:'veja como guardar e passar a revisão (abre em nova aba)',exact:true});
+ assert.equal(await savingLink.getAttribute('href'), savingPath);
+ assert.equal(await savingLink.getAttribute('target'), '_blank');
+ assert.equal(await savingLink.getAttribute('rel'), 'noopener noreferrer');
+ const comparisonPage = page.url();
+ const readComparisonInputs = () => Promise.all(['#property','#ref-mode','#v1-name','#v2-name'].map(id => page.locator(id).inputValue()));
+ const comparisonInputs = await readComparisonInputs();
+ await savingLink.focus();
+ assert(await savingLink.evaluate(a => a === document.activeElement));
+ const [savingGuide] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+ try {
+  await savingGuide.waitForURL('https://praia.digital' + savingPath);
+  const section = savingGuide.locator('#passar-revisao:target');
+  await section.getByRole('heading', {name:'Para passar a revisão de um anúncio a outra pessoa',exact:true}).waitFor({state:'visible'});
+  assert.match(await section.innerText(), /Antes de fechar a página, use “Copiar relatório”/);
+  assert.equal(await section.getByRole('link', {name:'Revisor de anúncios',exact:true}).getAttribute('href'), '/apps/revisor-anuncios/#input-heading');
+  assert.equal(new URL(savingGuide.url()).search, '');
+  assert(await savingGuide.evaluate(() => window.opener === null && !document.referrer));
+  assert.equal(page.url(), comparisonPage);
+  assert.equal(await page.locator('#report-text').inputValue(), comparisonText);
+ } finally { await savingGuide.close(); }
+ await page.bringToFront();
+ assert(await savingLink.evaluate(a => a === document.activeElement), 'closing the guide returns to the opening link');
+ assert(await page.locator('#report').isVisible());
+ assert.equal(await page.locator('#report-text').inputValue(), comparisonText);
+ assert.deepEqual(await readComparisonInputs(), comparisonInputs);
+ console.log(`${width}px: guia em nova aba; revisão, ficha e foco mantidos no Revisor`);
  const toReport = page.getByRole('link', {name:'Registre as perguntas no Relatório do imóvel (abre em nova aba)',exact:true});
  assert.equal(await toReport.getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
  assert.equal(await toReport.getAttribute('rel'), 'noopener noreferrer');
