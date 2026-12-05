@@ -25,12 +25,13 @@ a{color:#0EA5E9}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Formulário de Interesse — Praia Digital","url":"https://praia.digital/interesse.html"}</script>
 </head>
 <body>
-<header><h1>💬 Fale com um especialista</h1><p>Preencha o formulário para preparar um e-mail à equipe comercial.</p></header>
+<header><h1>💬 Fale com um especialista</h1><p>Fale com a equipe comercial por e-mail.</p></header>
 <main class="wrap" id="main">
 <div class="card">
-  <form id="f" onsubmit="return enviar(event)">
-    <label for="nome">Seu nome *</label><input id="nome" name="nome" autocomplete="name" required placeholder="Ex.: Maria Silva">
-    <label for="tel">Seu telefone (opcional)</label><input id="tel" name="tel" autocomplete="tel" type="tel" placeholder="(13) 99999-0000">
+  <template id="interest-form-template">
+  <form id="f">
+    <label for="nome">Seu nome *</label><input id="nome" autocomplete="name" required placeholder="Ex.: Maria Silva">
+    <label for="tel">Seu telefone (opcional)</label><input id="tel" autocomplete="tel" type="tel" placeholder="(13) 99999-0000">
     <label for="cidade">Cidade *</label>
     <select id="cidade" required>
       <option value="">Selecione…</option>
@@ -68,11 +69,16 @@ a{color:#0EA5E9}
     <button type="submit">➤ Continuar por e-mail</button>
     <p class="hint">Revise e envie a mensagem para comercial@praia.digital no seu aplicativo de e-mail. Esta consulta não gera cobrança nem contratação; escopo e condições serão confirmados antes de qualquer compra. Ao continuar você concorda com a <a href="/politica-de-privacidade.html">Política de Privacidade</a>.</p>
   </form>
+  </template>
+  <p id="interest-fallback">Para entrar em contato sem o formulário, <a href="mailto:comercial@praia.digital">escreva para comercial@praia.digital</a>. Revise e envie a mensagem no seu aplicativo de e-mail.</p>
 </div>
 <p class="hint"><a href="/">← Voltar para praia.digital</a> · <a href="/apps/">Apps gratuitos</a></p>
 </main>
 <script>
-const produtoSelect=document.getElementById('produto');
+const interestTemplate=document.getElementById('interest-form-template');
+const interestForm=interestTemplate.content.querySelector('form').cloneNode(true);
+const field=id=>interestForm.querySelector('#'+id);
+const produtoSelect=field('produto');
 const contextos={
   'airbnb-booking':'Criação ou edição por anúncio e plataforma. Consulte entregas e condições antes de contratar.',
   'implantacao-airbnb':'Para receber uma proposta em pagamento único, conte a cidade e UF, quantas unidades quer preparar, quando recebe as chaves, se já tem fotos e quem fará a recepção e a limpeza.',
@@ -81,11 +87,11 @@ const contextos={
 };
 const pagos=['anunciar','airbnb-booking','implantacao-airbnb','pricelabs','temporada','planos','automacao'];
 function atualizarProduto(){
-  const opcional=document.getElementById('pagamento-opcional');
+  const opcional=field('pagamento-opcional');
   opcional.hidden=!pagos.includes(produtoSelect.value);
-  document.getElementById('pagto').disabled=opcional.hidden;
-  if(opcional.hidden)document.getElementById('pagto').value='';
-  document.getElementById('contexto-produto').textContent=contextos[produtoSelect.value]||'Converse com a equipe para entender as opções, sem obrigação de contratar.';
+  field('pagto').disabled=opcional.hidden;
+  if(opcional.hidden)field('pagto').value='';
+  field('contexto-produto').textContent=contextos[produtoSelect.value]||'Converse com a equipe para entender as opções, sem obrigação de contratar.';
 }
 function aplicarContexto(){
   const solicitado=new URLSearchParams(location.search).get('produto');
@@ -98,14 +104,14 @@ window.addEventListener('popstate',aplicarContexto);
 aplicarContexto();
 function enviar(e){
   e.preventDefault();
-  if(!document.getElementById('f').reportValidity())return false;
-  const nome=document.getElementById('nome').value.trim();
-  if(!nome){document.getElementById('nome').focus();return false;}
-  const tel=document.getElementById('tel').value.trim();
-  const cidade=document.getElementById('cidade').value;
+  if(!interestForm.reportValidity())return false;
+  const nome=field('nome').value.trim();
+  if(!nome){field('nome').focus();return false;}
+  const tel=field('tel').value.trim();
+  const cidade=field('cidade').value;
   const produto=produtoSelect.selectedOptions[0].textContent;
-  const mensagem=document.getElementById('mensagem').value.trim();
-  const pagto=document.getElementById('pagto').value;
+  const mensagem=field('mensagem').value.trim();
+  const pagto=field('pagto').value;
   let msg='Olá! Meu nome é '+nome+'\nCidade: '+cidade+'\nProduto de interesse: '+produto;
   if(pagto)msg+='\nPreferência de pagamento (consulta): '+pagto;
   if(mensagem)msg+='\nMinha dúvida: '+mensagem;
@@ -114,6 +120,9 @@ function enviar(e){
   window.location.href='mailto:comercial@praia.digital?subject=Contato%20%E2%80%94%20Fale%20com%20a%20Praia%20Digital%20%E2%80%94%20Formul%C3%A1rio%20de%20Interesse&body='+encodeURIComponent(msg);
   return false;
 }
+interestForm.addEventListener('submit',enviar);
+interestTemplate.replaceWith(interestForm);
+document.getElementById('interest-fallback').hidden=true;
 </script>
 </body>
 </html>

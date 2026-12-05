@@ -12,10 +12,34 @@ function setup(search) {
   const elements = {};
   for (const id of ['nome', 'tel', 'cidade', 'produto', 'pagto', 'mensagem', 'contexto-produto', 'pagamento-opcional']) elements[id] = { value: '', hidden: false, disabled: false, textContent: '', listeners: {}, addEventListener(event, fn) { this.listeners[event] = fn; } };
   elements.produto.options = options;
-  const window = { listeners: {}, addEventListener(event, fn) { this.listeners[event] = fn; } };
+  Object.defineProperty(elements.produto, 'selectedOptions', {get() {
+    return options.filter(option => option.value === this.value);
+  }});
+  let inserted = false;
+  const fallback = {hidden: false};
+  const form = {
+    listeners: {},
+    querySelector(selector) { return elements[selector.slice(1)]; },
+    cloneNode() { return this; },
+    reportValidity() { return true; },
+    addEventListener(event, fn) { this.listeners[event] = fn; }
+  };
+  const template = {
+    content: {querySelector: selector => selector === 'form' ? form : null},
+    replaceWith(node) {
+      assert.equal(node, form);
+      assert.equal(typeof form.listeners.submit, 'function', 'install draft-only handler before exposing the form');
+      inserted = true;
+    }
+  };
+  elements['interest-form-template'] = template;
+  elements['interest-fallback'] = fallback;
   const location = { search };
+  const window = { location, listeners: {}, addEventListener(event, fn) { this.listeners[event] = fn; } };
   vm.runInNewContext(script, { document: { getElementById: id => elements[id] }, window, location, URLSearchParams });
-  return { elements, window, location };
+  assert(inserted && fallback.hidden);
+  assert.equal(location.href, undefined, 'load does not navigate');
+  return { elements, window, location, form };
 }
 for (const value of ['', 'avaliacao', 'comprar', 'investir', 'outro']) {
   const { elements } = setup('?produto=' + value);
@@ -45,6 +69,22 @@ history.location.search = '';
 history.window.listeners.popstate();
 assert.equal(history.elements.produto.value, '');
 assert.equal(history.elements['pagamento-opcional'].hidden, true);
+const inert = html.match(/<template id="interest-form-template">([\s\S]*?)<\/template>/)?.[0];
+assert(inert && /<form id="f">/.test(inert));
+assert.doesNotMatch(html.replace(inert, ''), /<form\b|<button[^>]*type="submit"/i);
+assert.doesNotMatch(inert, /\bname="|\bonsubmit=/i);
+assert.match(html.replace(inert, ''), /id="interest-fallback"[\s\S]+?<a href="mailto:comercial@praia\.digital">/);
+const draft = setup('?produto=avaliacao');
+draft.elements.nome.value = 'Pessoa fictícia';
+draft.elements.cidade.value = 'Bertioga';
+draft.elements.mensagem.value = 'Mensagem fictícia';
+let canceled = false;
+draft.form.listeners.submit({preventDefault() { canceled = true; }});
+assert(canceled);
+const address = new URL(draft.location.href);
+assert.equal(address.protocol, 'mailto:');
+assert.equal(address.pathname, 'comercial@praia.digital');
+assert.match(address.searchParams.get('body'), /Pessoa fictícia[\s\S]+Mensagem fictícia/);
 assert(!/<select id="pagto"[^>]*\brequired\b/.test(html));
 for (const id of ['nome', 'tel', 'cidade', 'produto', 'pagto', 'mensagem']) assert(html.includes(`for="${id}"`));
 assert(!html.includes('href="//"'));
@@ -77,4 +117,4 @@ const schemas = [...cases.matchAll(/<script type="application\/ld\+json">([\s\S]
 const organization = schemas.find(schema => schema['@type'] === 'Organization');
 assert.equal(organization.contactPoint.email, 'comercial@praia.digital');
 assert.equal(organization.contactPoint.telephone, undefined);
-console.log('Contact/cases: contextual choices, optional payment, reset/history, labels, anonymized real case and illustrative copy passed. No submissions.');
+console.log('Contact/cases: no-JS isolation, simulated email draft, contextual choices, optional payment, reset/history, labels, anonymized real case and illustrative copy passed. No submissions.');
