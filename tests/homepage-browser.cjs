@@ -3904,7 +3904,7 @@ async function visitTriageFromHome(page, width) {
   const demos = page.getByRole('list', {name:'Atalhos por assunto',exact:true});
   const groups = demos.getByRole('listitem');
   assert.deepEqual(await groups.locator('strong').allTextContents(), ['Hospedagem:', 'Imobiliárias:', 'Atendimento:']);
-  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 3, 1]);
+  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 4, 1]);
   const geometry = await groups.evaluateAll(items => items.map(item => ({
     x:item.getBoundingClientRect().x,
     y:item.getBoundingClientRect().y,
@@ -3924,19 +3924,24 @@ async function visitTriageFromHome(page, width) {
   const areaPath = '/ia/ia-atendimento.html#triagem-area-excecao-elevador';
   const chatPath = '/ia/ia-atendimento.html#chatbot';
   const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
+  const partnershipPath = '/servicos/ia-para-imobiliarias.html#parceria-corretores';
   assert.deepEqual(await demos.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
-    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, areaPath, chatPath,
+    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, areaPath, partnershipPath, chatPath,
   ]);
   const listing = demos.locator('a[href="' + listingPath + '"]');
   const visit = demos.getByRole('link', {name:'veja a triagem de visita sem referência', exact:true});
   const area = demos.getByRole('link', {name:'Exercício fictício: metragem mínima, menor só com elevador', exact:true});
   assert.equal(await page.locator('a[href="' + areaPath + '"]').count(), 1);
+  const partnership = demos.getByRole('link', {name:'Parceria com corretores e imobiliárias', exact:true});
+  assert.equal(await page.locator('a[href="' + partnershipPath + '"]').count(), 1);
   const chat = demos.getByRole('link', {name:'Experimente uma conversa de demonstração', exact:true});
   await listing.focus();
   await page.keyboard.press('Tab');
   assert(await visit.evaluate(el => el === document.activeElement));
   await page.keyboard.press('Tab');
   assert(await area.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await partnership.evaluate(el => el === document.activeElement));
   await page.keyboard.press('Tab');
   assert(await chat.evaluate(el => el === document.activeElement));
   await noOverflow(page, `exemplos de atendimento na home ${width}px`);
@@ -3983,6 +3988,20 @@ async function visitTriageFromHome(page, width) {
   assert(await ruleExample.evaluate(el => el === document.activeElement));
   assert.match(await ruleExample.innerText(), /Exemplo fictício:.*locação por temporada a confirmar/s);
   await noOverflow(page, `temporada a confirmar ${width}px`);
+  await page.goto(origin + '/');
+  await area.focus();
+  await page.keyboard.press('Tab');
+  assert(await partnership.evaluate(el => el === document.activeElement));
+  await followTopicWithKeyboard(page, partnership, partnershipPath, `home → parceria com corretores ${width}px`);
+  const partnershipHeading = page.locator('h2#parceria-corretores:target:focus');
+  assert.equal(await partnershipHeading.innerText(), 'Parceria com corretores e imobiliárias');
+  await page.waitForFunction(() => {
+    const box = document.getElementById('parceria-corretores').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    return box.top >= (header?.getBoundingClientRect().bottom ?? 0) && box.bottom <= innerHeight;
+  });
+  await noOverflow(page, `parceria com corretores ${width}px`);
+  console.log(`${width}px: home → parceria com corretores por teclado`);
 }
 
 async function hectareExerciseFromHome(page, width) {
