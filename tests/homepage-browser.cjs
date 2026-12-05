@@ -2104,6 +2104,45 @@ async function parkingAndCheckinFromHostingTopic(page, width) {
   console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
 }
 
+async function oneTimeDepositFromBuyingGuide(page, width, activeJs = true) {
+  const guide = '/apps/guia-de-uso.html#comprar';
+  await page.goto(origin + '/');
+  const entry = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'}).getByRole('link',
+    {name:'Planejar a compra',exact:true});
+  await followTopicWithKeyboard(page,entry,guide,'home → roteiro de compra');
+  const block = page.locator('#comprar:target #aporte-pontual-confirmado');
+  await block.getByRole('heading',{name:'Aporte extra entrou: qual saldo usar?',exact:true}).waitFor({state:'visible'});
+  const copy = await block.innerText();
+  assert.match(copy,/Exercício fictício: no dia 10.*ainda não tinha entrado.*No dia 12, o extrato confirmou.*separado para a entrada/s);
+  assert.match(copy,/fonte e a data do saldo.*atualizando apenas “Saldo já reservado para a entrada”.*Mantenha meta, aporte mensal e rendimento.*cada um começa na data do saldo usado/s);
+  assert.match(copy,/despesas pontuais separadamente.*desconhecidas como pendências, não como zero.*Não some esses custos ao saldo reservado.*não transferem dados/s);
+  assert.doesNotMatch(copy,/R\$|%/);
+  await noOverflow(page,'aporte extra no roteiro ' + width);
+  const planner = '/apps/planejador-entrada/#pd-app-title', costs = '/apps/custo-de-compra/#valor';
+  const plannerLink = block.getByRole('link',{name:'Planejador de Entrada',exact:true});
+  const costsLink = block.getByRole('link',{name:'Custos de Compra',exact:true});
+  assert.equal(await block.getByRole('link').count(),2);
+  await plannerLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await costsLink.evaluate(el=>el===document.activeElement),'the separate costs link follows the planner by keyboard');
+  await followTopicWithKeyboard(page,plannerLink,planner,'roteiro → Planejador de Entrada');
+  await page.locator('#pd-app-title:target').waitFor({state:'visible'});
+  for (const id of ['valor','pct','guardado','mensal','rend']) {
+    const input = page.locator('#'+id);
+    assert.equal(await input.inputValue(),await input.getAttribute('value'),'no data transferred to '+id);
+  }
+  assert(await page.locator('#res').isHidden());
+  await page.goBack();
+  await page.waitForURL(origin + guide);
+  await followTopicWithKeyboard(page,costsLink,costs,'roteiro → Custos de Compra separado');
+  const value = page.locator('#valor:target');
+  await value.waitFor({state:'visible'});
+  assert.equal(await value.inputValue(),'');
+  assert(await page.locator('#res').isHidden());
+  await noOverflow(page,'custos separados sem dados recebidos ' + width);
+  console.log(`${width}px: Guia → aporte extra confirmado → Planejador e Custos separados por teclado (JS ${activeJs})`);
+}
+
 async function buyingGuideKeepsLocalScenarios(page, width, activeJs = true) {
   const guidePath = '/apps/guia-de-uso.html#comprar';
   const routes = [
@@ -4268,6 +4307,7 @@ async function houseListing(page,width){
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
           await buyingGuideKeepsLocalScenarios(page, width, false);
+          await oneTimeDepositFromBuyingGuide(page, width, false);
           await checklistExportFromHome(page, width, false);
           await marketplaceDeepLinkFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
@@ -4346,6 +4386,7 @@ async function houseListing(page,width){
         if (width === 390) {
           await visitPreparationFromHome(page, width);
           await buyingGuideKeepsLocalScenarios(page, width);
+          await oneTimeDepositFromBuyingGuide(page, width);
         }
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
