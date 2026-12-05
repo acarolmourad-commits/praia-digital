@@ -2907,6 +2907,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.getAttribute('open'), null);
   const listingModePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#modalidade-vitrine-ficha';
   const languagesPath = '/apps/guia-de-uso.html#conferencia-reservas';
+  const optionalServicePath = '/apps/guia-de-uso.html#reservas-separadas';
+  assert.equal(await page.locator('a[href="' + optionalServicePath + '"]').count(), 1);
+  assert(await more.locator('a[href="' + optionalServicePath + '"]').isHidden(), 'the optional-service example is in the collapsed details');
   assert.equal(await page.locator('a[href="' + languagesPath + '"]').count(), 1);
   assert(await more.locator('a[href="' + languagesPath + '"]').isHidden(), 'the languages example is in the collapsed details');
   assert.equal(await more.locator('a[href="' + listingModePath + '"]').count(), 1);
@@ -2918,7 +2921,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 12, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 13, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -2962,6 +2965,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     lodgingGuidePath,
     listingModePath,
     languagesPath,
+    optionalServicePath,
   ]);
   const estimate = seasonalGroup.getByRole('link', {name:'Estime uma diária com seus custos e uma hipótese de ocupação',exact:true});
   const annualShortcut = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
@@ -3089,6 +3093,36 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.match(await languageExample.innerText(), /português.*chave na recepção.*inglês.*entrada autônoma.*não traduz nem detecta/);
   await noOverflow(page, 'instruções de entrada entre idiomas no Guia ' + width);
   console.log(`PASS: ${width}px — home → exercício de entrada em dois idiomas, teclado (JS ${activeJs ? 'on' : 'off'})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
+  const optionalLink = seasonalGroup.getByRole('link', {name:'Veja o exemplo fictício da lavanderia confirmada e da retirada de roupas pendente', exact:true});
+  await languageLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await optionalLink.evaluate(el => el === document.activeElement), 'the optional-service example follows the languages example');
+  await followTopicWithKeyboard(page, optionalLink, optionalServicePath, 'home → comodidade confirmada e serviço opcional pendente');
+  const services = page.locator('#reservas-separadas:target');
+  const servicesTitle = services.getByRole('heading', {name:'Quem confirma cada parte da viagem?', exact:true});
+  await servicesTitle.waitFor({state:'visible'});
+  const measureServices = () => servicesTitle.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const menu = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return {top:rect.top,bottom:rect.bottom,menu,height:innerHeight};
+  });
+  const servicesVisible = d => d.top >= Math.max(0, d.menu) - 1 && d.bottom <= d.height + 1;
+  let servicesLayout = await measureServices();
+  for (let i = 0; !servicesVisible(servicesLayout) && i < 15; i++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    servicesLayout = await measureServices();
+  }
+  assert(servicesVisible(servicesLayout), 'service guide heading below menu: ' + JSON.stringify(servicesLayout));
+  assert(await services.evaluate(el => el === document.activeElement), 'keyboard focus reaches the service guide section');
+  const serviceExample = services.locator('p').filter({hasText:'Exemplo fictício: lavanderia confirmada, retirada de roupas pendente.'});
+  assert.match(await serviceExample.innerText(), /lavanderia compartilhada.*prestador independente é opcional.*ainda não foi confirmada.*Não anuncie a retirada como incluída.*nem transferem dados/);
+  const sheet = services.getByRole('link', {name:'ficha de acomodação em texto', exact:true});
+  await page.keyboard.press('Tab');
+  assert(await sheet.evaluate(el => el === document.activeElement), 'first Tab reaches existing TXT link without downloading');
+  await noOverflow(page, 'serviço independente pendente no Guia ' + width);
+  console.log(`PASS: ${width}px — home → exemplo de lavanderia e serviço pendente por teclado (JS ${activeJs ? 'on' : 'off'})`);
   await page.goto(origin + '/');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const twoMonthsPath = '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada';
