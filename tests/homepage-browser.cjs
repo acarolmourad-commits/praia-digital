@@ -4177,7 +4177,8 @@ async function visitTriageFromHome(page, width) {
     '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, areaPath, partnershipPath, chatPath,
   ]);
   const listing = demos.locator('a[href="' + listingPath + '"]');
-  const visit = demos.getByRole('link', {name:'veja a triagem de visita sem referência', exact:true});
+  const visit = demos.getByRole('link', {name:'veja como identificar o imóvel antes de confirmar a visita', exact:true});
+  assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
   const area = demos.getByRole('link', {name:'Exercício fictício: metragem mínima, menor só com elevador', exact:true});
   assert.equal(await page.locator('a[href="' + areaPath + '"]').count(), 1);
   const partnership = demos.getByRole('link', {name:'Parceria com corretores e imobiliárias', exact:true});
@@ -4197,7 +4198,7 @@ async function visitTriageFromHome(page, width) {
   const example = page.locator('#triagem-visita-sem-referencia:target');
   await example.getByRole('heading', {name:'Pedido de visita sem identificar o imóvel', exact:true}).waitFor({state:'visible'});
   assert(await example.evaluate(el => el === document.activeElement));
-  assert.match(await example.innerText(), /Exemplo fictício.*não confirma disponibilidade, não agenda visitas nem envia mensagens/s);
+  assert.match(await example.innerText(), /Exemplo fictício.*link ou código do anúncio.*data exata do sábado.*não confirma disponibilidade, não agenda visitas nem envia mensagens/s);
   await noOverflow(page, `triagem de visita ${width}px`);
   await page.goto(origin + '/');
   await visit.focus();
