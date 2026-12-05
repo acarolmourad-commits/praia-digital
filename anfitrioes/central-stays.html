@@ -79,7 +79,7 @@
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
     .template [role="note"] a{text-decoration:underline}
     .template [role="note"] a:focus-visible{outline-color:currentColor}
-    #calculadora,#diagnostico,#msg-checkin,#msg-pedido-recebido,#exemplo-chegada-fora-da-janela{scroll-margin-top:6rem}
+    #calculadora,#diagnostico,#instrucoes-checkin,#msg-checkin,#msg-pedido-recebido,#exemplo-chegada-fora-da-janela{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -156,7 +156,7 @@
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-confirm">Copiar mensagem</button></div>
         </article>
         <article class="template">
-          <h3>2. Instruções de chegada</h3>
+          <h3 id="instrucoes-checkin" tabindex="-1">2. Instruções de chegada</h3>
           <p id="msg-checkin">Olá, [nome]! Para sua chegada em [data], o check-in é das [início] às [fim]. Seu horário previsto é [horário previsto]; pode confirmá-lo? Se houver atraso ou previsão de chegar fora da janela, avise pelo [canal confirmado] para combinarmos a chegada. Endereço: [endereço]. Enviaremos as instruções de acesso separadamente, pelo canal combinado. Boa estadia!</p>
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-checkin">Copiar mensagem</button></div>
           <p class="hint" role="note">Antes de confirmar o horário, <a href="/anfitrioes/checklists-anfitrioes.html#pre-arrival-title">confira o acesso no checklist Antes da chegada</a>. Teste a entrada que será combinada e verifique a alternativa. Se algo estiver pendente, combine a próxima ação com a equipe antes de retomar o modelo.</p>
