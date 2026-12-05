@@ -1429,7 +1429,14 @@ async function postLeaseFromHome(page, width, scripts = true) {
 async function retiredListingFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/#anunciar');
   const theme = '/temas/anunciar-imovel.html';
-  await followTopicWithKeyboard(page, page.locator('a#anunciar'), theme, 'home → Anunciar meu imóvel');
+  const card = page.getByRole('link',{name:'Anunciar meu imóvel Monte a ficha do imóvel e revise o texto antes de divulgar. Explorar tema',exact:true});
+  await card.waitFor({state:'visible'});
+  assert.equal(await card.getAttribute('aria-describedby'), 'home-owner-retirada');
+  const note = card.locator('#home-owner-retirada');
+  await note.waitFor({state:'visible'});
+  assert.equal(await note.innerText(), 'Anúncio encerrado? Veja como conferir a retirada.');
+  await noOverflow(page, 'home → anúncio encerrado ' + width);
+  await followTopicWithKeyboard(page, card, theme, 'home → Anunciar meu imóvel');
   const start = page.getByRole('link',{name:'Oficina de IA Imobiliária',exact:true});
   const revisionPath = '/apps/oficina-ia-imobiliaria/#revisao-do-resultado';
   const revision = page.getByRole('link',{name:'confira como gerar de novo antes de copiar na Oficina',exact:true});
