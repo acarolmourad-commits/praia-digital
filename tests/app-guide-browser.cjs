@@ -69,6 +69,42 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       const arrivalChecklistPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
       await page.goto(rentalGuideURL);
       assert.equal(await page.title(), 'Aluguel para temporada no litoral — Guia prático — Praia Digital');
+      const announcePath = '/apps/guia-de-uso.html#anunciar';
+      const review = page.locator('section.servicos-section').filter({
+        has:page.getByRole('heading',{name:'Antes de divulgar, revise o anúncio',exact:true}),
+      });
+      const announceLink = review.getByRole('link',{name:'Abra o roteiro para preparar e revisar o anúncio',exact:true});
+      assert.equal(await page.locator(`a[href="${announcePath}"]`).count(), 1);
+      assert.equal(await announceLink.getAttribute('href'), announcePath);
+      assert.equal(await page.getByRole('heading',{name:'O que dizem nossos clientes',exact:true}).count(), 0);
+      assert.doesNotMatch(await page.locator('body').innerText(), /Cliente Praia Digital|checklist de compartilhamento/i);
+      const disclosure = page.getByRole('heading',{name:'4) Divulgue com foco',exact:true});
+      const question = page.getByRole('heading',{name:'Como divulgar para ter alta ocupação?',exact:true});
+      const publishedAnswer = await question.locator('xpath=..').locator('p').innerText();
+      assert.equal(publishedAnswer, 'Use fotos autorizadas, confirme as informações do imóvel e revise o anúncio antes de divulgar.');
+      assert.equal(await disclosure.locator('xpath=..').locator('p').innerText(), publishedAnswer);
+      const structured = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts =>
+        scripts.map(node => JSON.parse(node.textContent)).find(obj => obj['@type'] === 'FAQPage'));
+      const faqMatches = structured.mainEntity.filter(item => item.name === 'Como divulgar para ter alta ocupação?');
+      assert.equal(faqMatches.length, 1);
+      assert.equal(faqMatches[0].acceptedAnswer.text, publishedAnswer);
+      assert(await page.locator('a[href="mailto:comercial@praia.digital"]').count());
+      await announceLink.focus();
+      assert(await announceLink.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return document.activeElement === el && rect.left >= -1 && rect.right <= innerWidth + 1;
+      }), 'the new practical guide link accepts keyboard focus and fits the viewport');
+      await Promise.all([page.waitForURL('https://praia.digital'+announcePath), page.keyboard.press('Enter')]);
+      await page.locator('#anunciar:target').getByRole('heading',{name:'Uma ficha, versões consistentes',exact:true}).waitFor({state:'visible'});
+      await page.waitForFunction(() => {
+        const heading = document.getElementById('anunciar-titulo'), header = document.querySelector('.pd-site-header');
+        if (!heading || !header) return false;
+        const rect = heading.getBoundingClientRect();
+        return rect.top >= header.getBoundingClientRect().bottom - 1 && rect.bottom <= innerHeight;
+      });
+      await page.goBack();
+      await page.waitForURL(rentalGuideURL);
+      console.log(`${width}px: guia de temporada → revisão de anúncio, FAQ igual ao JSON-LD e nenhuma fala atribuída`);
       const relatedService = page.locator('section.servicos-section').filter({has:page.getByRole('heading',{name:'Veja também',exact:true})});
       assert.equal(await relatedService.locator('a.servico-card').count(), 4);
       assert.equal(await relatedService.locator('a[href="/outreach/checklist-compartilhamento.html"]').count(), 0);
