@@ -2239,6 +2239,31 @@ async function separateServicesAnchorFromRevisor(page, width, activeJs = true) {
   await noOverflow(page, 'ficha de serviços ' + width + mode);
 }
 
+async function checkInLanguagesFromHostingTopic(page, width, activeJs) {
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  await followTopicWithKeyboard(page, page.locator('#central-airbnb-booking'), '/temas/airbnb-e-temporada.html', 'home → Airbnb e temporada');
+  const guidePath = '/apps/guia-de-uso.html#conferencia-reservas';
+  const shortcut = page.getByRole('link', {name:'Compare uma categoria de acomodação nos dois canais', exact:true});
+  await followTopicWithKeyboard(page, shortcut, guidePath, 'tema → conferência por categoria');
+  const article = page.locator('#conferencia-reservas:target');
+  await article.getByRole('heading', {name:'Confira uma categoria no site e no canal de reservas', exact:true}).waitFor({state:'visible'});
+  const example = article.locator('p').filter({hasText:'Exemplo fictício: a forma de entrada difere entre idiomas.'});
+  await example.waitFor({state:'visible'});
+  assert.match(await example.innerText(), /português.*chave na recepção.*inglês.*entrada autônoma.*não traduz nem detecta.*cada fonte e a data.*transcreva manualmente.*Não inclua senhas nem códigos de acesso/);
+  await noOverflow(page, 'conferência de instruções entre idiomas ' + width);
+  const revisor = article.getByRole('link', {name:'lista de conferência por acomodação do Revisor', exact:true});
+  await followTopicWithKeyboard(page, revisor, '/apps/revisor-anuncios/#conferencia-hospedagem', 'guia → conferência manual no Revisor');
+  await page.locator('#conferencia-hospedagem:target').getByLabel('Pendências e próximo passo', {exact:true}).waitFor({state:'visible'});
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + guidePath);
+  const report = article.getByRole('link', {name:'Pontos a confirmar', exact:true});
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#pending', 'guia → pontos a confirmar no Relatório');
+  const pending = page.getByLabel('Pontos a confirmar', {exact:true});
+  await pending.and(page.locator('#pending:target')).waitFor({state:'visible'});
+  assert.equal(await pending.inputValue(), '', 'no information carries over');
+  console.log(`PASS: ${width}px — exemplo fictício entre idiomas → Revisor e Relatório por teclado (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function parkingAndCheckinFromHostingTopic(page, width) {
   await page.goto(origin + '/');
   const theme = '/temas/airbnb-e-temporada.html';
@@ -4608,6 +4633,7 @@ async function houseListing(page,width){
         await listingPreparationFromHome(page, width, false);
         await distinguishRentalOutputsFromHome(page, width, false);
         await hostMaintenanceExerciseFromHome(page, width, false);
+        await checkInLanguagesFromHostingTopic(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
@@ -4685,6 +4711,7 @@ async function houseListing(page,width){
         if (width === 390 || width === 1280) {
           await arrivalWifiFromHome(page, width);
           await hostMaintenanceExerciseFromHome(page, width, true);
+          await checkInLanguagesFromHostingTopic(page, width, true);
         }
         await monthlyStaysFromHome(page, width);
         await staysDiagnosticRefresh(page, width);
