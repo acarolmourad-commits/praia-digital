@@ -67,6 +67,44 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function guideObjectivesFocusFromHome(page, width, activeJs) {
+  const routes = [
+    ['Planejar a compra', 'comprar', 'Planejar antes de escolher', 'Comparador de cidades', '/apps/comparador-cidades/'],
+    ['Comparar temporada e aluguel anual', 'locar', 'Compare o mesmo período', 'Simulador de ROI de temporada', '/apps/simulador-roi-temporada/'],
+    ['Preparar e revisar anúncios', 'anunciar', 'Uma ficha, versões consistentes', 'Oficina de IA', '/apps/oficina-ia-imobiliaria/'],
+    ['Precificar e simular descontos', 'vender', 'Confira custos antes da margem', 'Calculadora de precificação Shopee e TikTok Shop', '/apps/calculadora-precificacao-shopee/'],
+  ];
+  for (const [label, id, title, firstLink, href] of routes) {
+    const path = '/apps/guia-de-uso.html#' + id;
+    await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+    const nav = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo', exact:true});
+    const link = nav.getByRole('link', {name:label, exact:true});
+    await followTopicWithKeyboard(page, link, path, 'home → roteiro ' + id);
+    const section = page.locator('section#' + id + ':target');
+    const heading = section.getByRole('heading', {name:title, exact:true});
+    assert.equal(await section.getAttribute('aria-labelledby'), await heading.getAttribute('id'));
+    const measure = () => heading.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return {top:box.top,bottom:box.bottom,height:innerHeight,
+        menu:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
+        focused:el.closest('.guide-route') === document.activeElement};
+    });
+    const visible = b => b.focused && b.top >= b.menu && b.bottom <= b.height;
+    let box = await measure();
+    for (let i=0; !visible(box) && i<30; i++) {
+      await new Promise(resolve => setTimeout(resolve,50));
+      box = await measure();
+    }
+    assert(visible(box), `roteiro ${id} ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
+    const first = section.getByRole('link', {name:firstLink,exact:true});
+    assert.equal(await first.getAttribute('href'), href);
+    await page.keyboard.press('Tab');
+    assert(await first.evaluate(el => el === document.activeElement), `primeiro Tab no roteiro ${id}`);
+    await noOverflow(page, `roteiro ${id} em ${width}px`);
+  }
+  console.log(`PASS: ${width}px — quatro roteiros da home: título, foco nativo e primeiro Tab (JS ${activeJs})`);
+}
+
 async function rentalComparisonFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
   const nav = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo', exact:true});
@@ -4839,6 +4877,7 @@ async function houseListing(page,width){
         await acquisitionCostsHandoff(page, width, false);
         await acquisitionCostsToIncome(page, width, false);
         await appreciationHandoff(page, width, false);
+        if (width === 320) await guideObjectivesFocusFromHome(page, width, false);
         await rentalComparisonFromHome(page, width, false);
         await page.goto(origin + '/');
         const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
@@ -5095,6 +5134,7 @@ async function houseListing(page,width){
         await bedsTriageFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
         if (width === 390 || width === 1280) {
+          await guideObjectivesFocusFromHome(page, width, true);
           await rentalComparisonFromHome(page, width);
           await listingPreparationFromHome(page, width, true);
           await distinguishRentalOutputsFromHome(page, width, true);
