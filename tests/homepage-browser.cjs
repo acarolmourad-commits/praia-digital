@@ -1938,7 +1938,7 @@ async function linenChangeFromHostChecklist(page, width, activeJs = true, fromHo
     if (activeJs) assert(await pending.isEnabled());
     else {
       assert(await pending.isDisabled());
-      assert(await report.locator('#pending-manual-note').isVisible());
+      await report.locator('#pending-manual-note').waitFor({state:'visible'});
     }
     await noOverflow(report,'Relatório → pontos a confirmar '+width);
   } finally { await report.close(); }
