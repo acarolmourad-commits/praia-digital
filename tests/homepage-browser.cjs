@@ -102,7 +102,7 @@ async function appreciationHandoff(page, width, activeJs = true) {
   await noOverflow(page, 'valorização → comparação patrimonial ' + width);
 }
 
-async function acquisitionCostsToIncome(page, width, activeJs = true) {
+async function acquisitionCostsFromHome(page, width, activeJs) {
   const source = '/apps/custo-de-compra/#valor';
   await page.goto(origin + '/');
   const routes = page.locator('details.home-app-more');
@@ -113,7 +113,42 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   assert.match(await costs.locator('xpath=..').innerText(), /use a proporção dos custos, sem incluir a entrada.*estimar a renda em outra aba sem perder o orçamento/s);
   await noOverflow(page, `home → custos e renda ${width}px`);
   await followTopicWithKeyboard(page, costs, source, `home → orçamento de compra ${width}px`);
-  await page.locator('#valor:target').waitFor({state:'visible'});
+  const reference = page.locator('#valor:target:focus');
+  await reference.waitFor({state:'visible'});
+  assert.equal(await reference.inputValue(), '');
+  const result = page.locator('#res');
+  const button = page.getByRole('button', {name:'Somar custos informados', exact:true});
+  const notice = page.locator('#valor + #calculo-indisponivel');
+  assert(await result.isHidden(), 'landing does not calculate');
+  if (activeJs) {
+    await notice.waitFor({state:'hidden'});
+    assert(await button.isEnabled());
+  } else {
+    assert(await button.isDisabled());
+    await notice.waitFor({state:'visible'});
+    assert.match(await notice.innerText(), /Ative JavaScript para calcular.*anote os valores separadamente/s);
+    await page.waitForFunction(() => {
+      const input = document.getElementById('valor').getBoundingClientRect();
+      const message = document.getElementById('calculo-indisponivel').getBoundingClientRect();
+      const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
+      return input.top >= headerBottom - 1 && message.bottom <= innerHeight;
+    });
+    for (const id of ['itbi','escritura','registro','banco','outros']) {
+      await page.keyboard.press('Tab');
+      assert(await page.locator('#'+id+':focus').count(), 'native field order: '+id);
+    }
+    await page.keyboard.press('Enter');
+    assert(await result.isHidden());
+    await page.keyboard.press('Tab');
+    assert(await page.locator('a:focus').count(), 'Tab skips calculation while unavailable');
+    assert.equal(page.url(), origin + source);
+  }
+  console.log(`${width}px: Home → Custos de Compra: foco de entrada e estado do cálculo (JS ${activeJs})`);
+  return source;
+}
+
+async function acquisitionCostsToIncome(page, width, activeJs = true) {
+  const source = await acquisitionCostsFromHome(page, width, activeJs);
   const sample = {valor:'700000', itbi:'14000', escritura:'0', registro:'0', banco:'0', outros:'0'};
   for (const [id, value] of Object.entries(sample)) await page.locator('#' + id).fill(value);
   const result = page.locator('#res');
@@ -227,7 +262,8 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
     assert(await costError.isHidden());
     assert.match(await page.locator('#pct').innerText(), /2(?:,0+)?\s*%/);
   } else {
-    await page.getByText('Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.', { exact: true }).waitFor({ state: 'visible' });
+    await page.locator('#calculo-indisponivel').waitFor({ state: 'visible' });
+    assert(await page.locator('#calcular').isDisabled());
   }
   const sourcePage = page;
   const sourceTotal = activeJs ? await sourcePage.locator('#total').innerText() : null;
@@ -2005,7 +2041,7 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   assert.equal(await page.getByLabel('Preço de referência do imóvel (R$), apenas para calcular a proporção', {exact:true}).getAttribute('id'), 'valor');
   assert.equal(await reference.inputValue(), '');
   assert.match(await page.locator('main').innerText(), /Não calcula tributos, aplica tabelas de cartório/);
-  if (!activeJs) assert.match(await page.locator('main noscript p').innerText(), /Ative JavaScript para calcular/);
+  if (!activeJs) assert.match(await page.locator('#calculo-indisponivel').innerText(), /Ative JavaScript para calcular/);
   await noOverflow(page, `Orçamento de Compra pela home ${width}px (JS ${activeJs})`);
 
   await page.goto(origin + '/');
@@ -3795,8 +3831,14 @@ async function houseListing(page,width){
     try {
       const page = await narrow.context.newPage();
       await homepage(page, 320);
+      await acquisitionCostsFromHome(page, 320, true);
       assert.deepEqual(narrow.sideEffects, []);
     } finally { await narrow.context.close(); }
+    const purchasePlain = await offlineContext(browser, 390, {javaScriptEnabled:false});
+    try {
+      await acquisitionCostsFromHome(await purchasePlain.context.newPage(), 390, false);
+      assert.deepEqual(purchasePlain.sideEffects, []);
+    } finally { await purchasePlain.context.close(); }
     for (const width of [320,1280]) {
       const plain = await offlineContext(browser, width, {javaScriptEnabled:false});
       try {

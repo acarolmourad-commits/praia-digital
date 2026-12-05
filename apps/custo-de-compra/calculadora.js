@@ -48,6 +48,9 @@
   event.preventDefault();
   runCalculation();
  }
- get('calcular').addEventListener('click',runCalculation);
+ const button=get('calcular');
+ button.addEventListener('click',runCalculation);
  ids.forEach(id=>get(id).addEventListener('keydown',onFieldEnter));
+ button.disabled=false;
+ get('calculo-indisponivel').hidden=true;
 })(typeof window==='undefined'?globalThis:window);
