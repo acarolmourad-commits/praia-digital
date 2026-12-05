@@ -84,6 +84,32 @@ async function rentalComparisonFromHome(page, width, activeJs = true) {
   console.log(`PASS: ${width}px — home → roteiro de locação → comparador por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
 
+async function listingPreparationFromHome(page, width, activeJs) {
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const nav = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo', exact:true});
+  assert.deepEqual(await nav.getByRole('link').allTextContents(), [
+    'Planejar a compra', 'Comparar temporada e aluguel anual',
+    'Preparar e revisar anúncios', 'Precificar e simular descontos',
+  ]);
+  const listing = nav.getByRole('link', {name:'Preparar e revisar anúncios', exact:true});
+  await noOverflow(page, `roteiros para anúncios ${width}px`);
+  await followTopicWithKeyboard(page, listing, '/apps/guia-de-uso.html#anunciar', 'home → preparar e revisar anúncios');
+  const section = page.locator('#anunciar:target');
+  await section.getByRole('heading', {name:'Uma ficha, versões consistentes', exact:true}).waitFor({state:'visible'});
+  const steps = section.locator(':scope > .guide-steps');
+  const briefing = steps.getByRole('link', {name:'Oficina de IA', exact:true});
+  assert.match(await briefing.locator('xpath=..').innerText(), /informação confirmada/);
+  await followTopicWithKeyboard(page, briefing, '/apps/oficina-ia-imobiliaria/', 'guia → preparar briefing');
+  await page.getByRole('heading', {level:1, name:/Da ficha do imóvel/}).waitFor({state:'visible'});
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + '/apps/guia-de-uso.html#anunciar');
+  const review = steps.getByRole('link', {name:'Revisor de anúncios', exact:true});
+  assert.match(await review.locator('xpath=..').innerText(), /da ficha e de duas versões/);
+  await followTopicWithKeyboard(page, review, '/apps/revisor-anuncios/', 'guia → comparar versões');
+  await page.getByRole('heading', {level:1, name:'Revisor de anúncios imobiliários', exact:true}).waitFor({state:'visible'});
+  console.log(`PASS: ${width}px — home → guia de anúncios → Oficina e Revisor por teclado (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function appreciationHandoff(page, width, activeJs = true) {
   await page.goto(origin + '/apps/guia-de-uso.html#comprar');
   const route = page.locator('#comprar:target').getByRole('link', {name:'Valorização projetada',exact:true});
@@ -4523,6 +4549,7 @@ async function houseListing(page,width){
           await seasonalComparisonFromHome(page, width, false);
           await catalogObjectivesFromHome(page, width);
         }
+        await listingPreparationFromHome(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
@@ -4603,7 +4630,10 @@ async function houseListing(page,width){
         await visitTriageFromHome(page, width);
         await bedsTriageFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
-        if (width === 390 || width === 1280) await rentalComparisonFromHome(page, width);
+        if (width === 390 || width === 1280) {
+          await rentalComparisonFromHome(page, width);
+          await listingPreparationFromHome(page, width, true);
+        }
         await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
