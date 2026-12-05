@@ -172,7 +172,10 @@ async function acquisitionCostsFromHome(page, width, activeJs) {
   await routes.locator('summary').press('Enter');
   const purchase = routes.locator('ul[aria-labelledby="home-paths-compra"]');
   const costs = purchase.getByRole('link', {name:'Some os custos de compra informados',exact:true});
-  assert.match(await costs.locator('xpath=..').innerText(), /use a proporção dos custos, sem incluir a entrada.*estimar a renda em outra aba sem perder o orçamento/s);
+  const description = await costs.locator('xpath=..').innerText();
+  assert.equal(await costs.getAttribute('aria-describedby'), 'home-itbi-fontes');
+  assert.equal(await purchase.locator('#home-itbi-fontes').innerText(), '(ITBI e cartório, por exemplo; veja no app o guia com fontes oficiais de Santos e Bertioga)');
+  assert.match(description, /use a proporção dos custos, sem incluir a entrada.*estimar a renda em outra aba sem perder o orçamento/s);
   await noOverflow(page, `home → custos e renda ${width}px`);
   await followTopicWithKeyboard(page, costs, source, `home → orçamento de compra ${width}px`);
   const reference = page.locator('#valor:target:focus');
