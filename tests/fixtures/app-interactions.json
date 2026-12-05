@@ -4,7 +4,8 @@
     "scripts": [
       "<script defer src=\"/js/pd-navigation.js?v=5\">",
       "<script src=\"/js/property-search.js?v=quartos-max-1\" defer>",
-      "<script src=\"/js/home-search.js\" defer>"
+      "<script src=\"/js/home-search.js\" defer>",
+      "<script> sha256:5dd526d429c1e9bad9236b31f308b5e58b517e89eda04f26f35c0646327f4189"
     ],
     "controls": [
       "<button aria-controls=\"pd-site-menu\" aria-expanded=\"false\" aria-label=\"Abrir menu de navegação\" class=\"pd-site-toggle\" type=\"button\">",
