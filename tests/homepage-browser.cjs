@@ -1367,6 +1367,52 @@ async function inspectionQuestionGuide(page, width, activeJs = true) {
   console.log(`${width}px: Checklist → exemplo de fonte e pergunta em nova aba (JS ${activeJs})`);
 }
 
+async function pendingReportFromApps(page, width, activeJs = true) {
+  const destination = '/apps/relatorio-imovel/#pending';
+  const sources = [
+    ['/apps/revisor-anuncios/#conferencia-hospedagem', 'Abrir pontos a confirmar no relatório (abre em nova aba)'],
+    ['/apps/checklist-vistoria/#pendencias-da-vistoria', 'Pontos a confirmar no Relatório do imóvel (abre em nova aba)'],
+  ];
+  for (const [source, label] of sources) {
+    await page.goto(origin + source, {waitUntil:'load'});
+    const link = page.getByRole('link', {name:label,exact:true});
+    assert.equal(await link.getAttribute('href'), destination);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+    const [report] = await Promise.all([page.waitForEvent('popup'), link.press('Enter')]);
+    try {
+      await report.waitForURL(origin + destination, {waitUntil:'load'});
+      assert(await report.evaluate(() => window.opener === null));
+      const pending = report.getByRole('textbox', {name:'Pontos a confirmar',exact:true}).and(report.locator('#pending:target'));
+      await pending.waitFor({state:'visible'});
+      assert.equal(await pending.inputValue(), '');
+      assert.equal(await pending.isEnabled(), activeJs);
+      const note = report.locator('#pending-manual-note');
+      if (activeJs) {
+        assert.equal(await note.count(), 0, 'regular flow does not render fallback text');
+      } else {
+        await note.waitFor({state:'visible'});
+        assert.match(await note.innerText(), /campo está desabilitado.*fora do formulário.*uma por linha.*fonte.*data da consulta.*quem pode responder/s);
+        const deadline = Date.now() + 2500;
+        let visible;
+        do {
+          visible = await note.evaluate(el => {
+            const nav = document.querySelector('.pd-site-header').getBoundingClientRect();
+            const rect = el.getBoundingClientRect();
+            return rect.top >= nav.bottom - 1 && rect.bottom <= innerHeight;
+          });
+          if (visible) break;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        } while (Date.now() < deadline);
+        assert(visible, 'manual fallback is in view at the pending-field deep link without scrolling');
+      }
+      await noOverflow(report, `pendências ${width}px (JS ${activeJs})`);
+    } finally { await report.close(); }
+    assert.equal(page.url(), origin + source);
+  }
+  console.log(`${width}px: Revisor e Checklist → Pontos a confirmar (JS ${activeJs}); fallback apenas sem JS`);
+}
+
 async function revisitInspection(page, width) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const report = origin + '/apps/relatorio-imovel/#pending';
@@ -3786,6 +3832,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await pendingReportFromApps(page, width, false);
           await keyHandoffToReport(page, width, false);
           await visitQuestionFromHome(page, width, false);
           await retiredListingFromHome(page, width, false);
@@ -3855,6 +3902,7 @@ async function houseListing(page,width){
         await separateServicesAnchorFromRevisor(page, width);
         await beddingQuestion(page, width);
         await parkingAndCheckinFromHostingTopic(page, width);
+        await pendingReportFromApps(page, width);
       }
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
