@@ -242,9 +242,17 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
           visibility:document.visibilityState,activated:navigator.userActivation?.hasBeenActive,top:title?.top,bottom:title?.bottom,menu:nav?.bottom,extra});
       };
       trace('pageshow', {persisted:event.persisted});
-      let frameCount = 0;
+      let frameCount = 0, reported = false;
+      function reportReady() {
+        if (reported) return;
+        reported = true;
+        console.debug('qa:boas-praticas-reload-observed');
+      }
+      // A passive page-side signal avoids Playwright/CDP evaluation synthesizing user activation.
+      setTimeout(reportReady, 520);
       function frame() {
         trace('animation-frame', ++frameCount);
+        if (document.activeElement?.id === 'boas-praticas') reportReady();
         if (frameCount < 12) requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
@@ -292,7 +300,10 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
     const direct = await context.newPage();
     await direct.goto(target, {waitUntil:'load'});
     await assertLanding(direct, 'direct');
-    await direct.reload({waitUntil:'load'});
+    const observedReload = scripts ? direct.waitForEvent('console',{
+      predicate: message => message.text() === 'qa:boas-praticas-reload-observed',
+    }) : Promise.resolve();
+    await Promise.all([observedReload,direct.reload({waitUntil:'load'})]);
     await assertLanding(direct, 'reload', scripts);
     await assertFirstTab(direct);
     await direct.close();
