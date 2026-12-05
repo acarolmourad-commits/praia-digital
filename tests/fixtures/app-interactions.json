@@ -110,7 +110,7 @@
   "apps/custo-de-compra/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/custo-de-compra/calculadora.js?v=50dd58e69566\">",
+      "<script src=\"/apps/custo-de-compra/calculadora.js?v=385b5c0e904e\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -121,7 +121,7 @@
       "<input id=\"registro\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"banco\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\">",
       "<input id=\"outros\" type=\"number\" min=\"0\" max=\"1000000000\" step=\"0.01\" aria-describedby=\"outros-ajuda\">",
-      "<button type=\"button\" id=\"calcular\">"
+      "<button type=\"button\" id=\"calcular\" disabled>"
     ]
   },
   "apps/planejador-entrada/index.html": {

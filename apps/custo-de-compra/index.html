@@ -14,8 +14,10 @@ header{background:linear-gradient(135deg,#0A3D2E,#0EA5E9);color:#fff;padding:26p
 .card{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
 input,select{width:100%;padding:10px;border:1px solid #CBD5E1;border-radius:10px;font-size:15px}
-button{margin-top:14px;width:100%;padding:13px;background:#0A3D2E;color:#fff;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
-button:hover{background:#0c5c43}
+#calcular{margin-top:14px;width:100%;padding:13px;background:#0A3D2E;color:#fff;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer}
+#calcular:not(:disabled):hover{background:#0c5c43}
+#calcular:disabled{background:#475569;cursor:not-allowed}
+#valor:target{scroll-margin-top:7rem}
 .res[hidden]{display:none}.res{background:#ECFDF5;border:1px solid #10B981;border-radius:12px;padding:16px;margin-top:14px}
 .res p{margin:6px 0;font-size:15px}
 a{color:#0EA5E9}
@@ -51,6 +53,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <main class="wrap"><div class="card">
 <p>Este orçamento apenas soma os valores que você informar. Não calcula tributos, aplica tabelas de cartório ou presume despesas por haver financiamento. Consulte os documentos e orçamentos da sua operação.</p>
 <label for="valor">Preço de referência do imóvel (R$), apenas para calcular a proporção</label><input id="valor" type="number" min="0.01" max="1000000000" step="0.01">
+<p id="calculo-indisponivel">Ative JavaScript para calcular. Enquanto o cálculo estiver indisponível, anote os valores separadamente para usar depois.</p>
 <label for="itbi">ITBI informado na guia ou no seu orçamento (R$)</label><input id="itbi" type="number" min="0" max="1000000000" step="0.01">
 <label for="escritura">Escritura ou instrumento: custo informado (R$)</label><input id="escritura" type="number" min="0" max="1000000000" step="0.01">
 <label for="registro">Registro: total informado, sem duplicar atos ou contrato (R$)</label><input id="registro" type="number" min="0" max="1000000000" step="0.01">
@@ -59,7 +62,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <p id="outros-ajuda">Inclua só custos pontuais da aquisição que ainda não foram informados. Mantenha IPTU e condomínio no orçamento recorrente.</p>
 <p>Preencha todos os campos. Informe zero explicitamente para um item sem custo no seu orçamento; isso não declara isenção ou dispensa legal. Se ainda não conhece um valor, deixe-o pendente e obtenha a informação antes de concluir. Não trate valor desconhecido como zero.</p>
 <p>Limites técnicos: preço de referência de R$ 0,01 a R$ 1 bilhão; cada custo de zero a R$ 1 bilhão. Não são limites de cobrança. Nenhum item é considerado obrigatório ou calculado automaticamente pela ferramenta.</p>
-<button type="button" id="calcular">Somar custos informados</button><p id="erro" role="alert" hidden></p><noscript><p>Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.</p></noscript>
+<button type="button" id="calcular" disabled>Somar custos informados</button><p id="erro" role="alert" hidden></p>
 <div class="res" id="res" aria-live="polite" hidden>
 <p><strong>Soma dos custos informados:</strong> <span id="total"></span></p>
 <p><strong>Proporção sobre o preço de referência:</strong> <span id="pct"></span></p>
@@ -74,7 +77,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <p>Depois de separar os custos da compra, <a href="/apps/renda-para-financiar/#pd-app-title" target="_blank" rel="noopener noreferrer">estime a renda para financiar (abre em nova aba)</a> com o preço e a entrada do cenário, sem misturar gastos pontuais com a parcela mensal. Nenhum valor é transferido entre as ferramentas.</p>
 <p>Explore também o <a href="/bairros/">índice de bairros</a>, <a href="/bairros/santos/index.html">Santos</a>, <a href="/bairros/guaruja/index.html">Guarujá</a> e <a href="/bairros/sao-sebastiao/index.html">São Sebastião</a>.</p>
 </div></main>
-<script src="/apps/custo-de-compra/calculadora.js?v=50dd58e69566"></script>
+<script src="/apps/custo-de-compra/calculadora.js?v=385b5c0e904e"></script>
 
 
 <script defer src="/js/shared.js"></script><script defer src="/assets/js/related-ads.js"></script>
