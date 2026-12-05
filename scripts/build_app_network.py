@@ -28,11 +28,14 @@ def render(groups, current=None, guidance=None):
     practical = ''
     if guide:
         next_links = ''.join(f'<li><a href="/apps/{esc(slug)}/">{esc(titles[slug])}</a></li>' for slug in guide['next'])
+        keep_marketplace_scenario = current == 'calculadora-precificacao-shopee'
+        route_attrs = ' target="_blank" rel="noopener noreferrer"' if keep_marketplace_scenario else ''
+        route_hint = ' (abre em nova aba)' if keep_marketplace_scenario else ''
         practical = ('<div class="pd-workflow" aria-labelledby="pd-workflow-title">'
             '<h3 id="pd-workflow-title">Use este resultado na sua rotina</h3>'
             '<dl><div><dt>Antes de começar</dt><dd>' + esc(guide['prepare']) + '</dd></div>'
             '<div><dt>O que registrar</dt><dd>' + esc(guide['record']) + '</dd></div></dl>'
-            + '<p class="pd-route-link"><a href="/apps/guia-de-uso.html#' + esc(guide['route']) + '">Abrir roteiro: ' + esc(ROUTES[guide['route']]) + '</a></p>'
+            + '<p class="pd-route-link"><a href="/apps/guia-de-uso.html#' + esc(guide['route']) + '"' + route_attrs + '>Abrir roteiro: ' + esc(ROUTES[guide['route']]) + route_hint + '</a></p>'
             + '<p>Antes de abrir outra ferramenta, <a href="/apps/guia-de-uso.html#qual-arquivo-guardar">guarde uma cópia do que conferiu</a>. Os dados preenchidos não acompanham o link.</p>'
             + ('<p><strong>Continue sua análise</strong></p><ul class="pd-next-links" role="list">' + next_links + '</ul>' if next_links else '<p>Explore outras ferramentas no catálogo ao final desta seção.</p>') + '</div>')
     sections = []
