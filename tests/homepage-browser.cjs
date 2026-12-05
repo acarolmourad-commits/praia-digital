@@ -3601,6 +3601,21 @@ async function searchJourney(page, width) {
   }
 }
 
+async function interestWithoutJavaScript(page, width) {
+  const url = origin + '/interesse.html';
+  await page.goto(url, {waitUntil:'load'});
+  assert.equal(await page.locator('#f').count(), 0, 'no live form without JavaScript');
+  assert.equal(await page.locator('main button[type=submit], main input, main select, main textarea').count(), 0, 'no native submission controls');
+  const fallback = page.getByRole('link', {name:'escreva para comercial@praia.digital',exact:true});
+  await fallback.waitFor({state:'visible'});
+  assert.equal(await fallback.getAttribute('href'), 'mailto:comercial@praia.digital');
+  await fallback.focus();
+  assert(await fallback.evaluate(el=>document.activeElement===el), 'email fallback accepts keyboard focus');
+  assert.equal(page.url(), url);
+  await noOverflow(page, `contato sem JavaScript ${width}px`);
+  console.log(`${width}px: contato sem JS usa e-mail simples, sem formulário ativo`);
+}
+
 async function contactAndCases(page, width) {
   await page.goto(origin + '/captura-leads.html', { waitUntil: 'load' });
   assert(!/Lead registrado|Finalizar pagamento/.test(await page.locator('body').innerText()));
@@ -3608,6 +3623,10 @@ async function contactAndCases(page, width) {
   await page.waitForURL('**/interesse.html?produto=avaliacao');
   assert.equal(await page.locator('#produto').inputValue(), 'avaliacao');
   assert.equal(await page.locator('#pagamento-opcional').isVisible(), false);
+  await page.getByRole('button', {name:/Continuar por e-mail/}).waitFor({state:'visible'});
+  assert(await page.locator('#interest-fallback').isHidden());
+  assert.equal(await page.locator('#f [name]').count(), 0, 'interest details cannot go into a native form request');
+  assert.equal(await page.locator('#f').getAttribute('onsubmit'), null);
 
   for (const product of ['pricelabs', 'airbnb-booking', 'avaliacao']) {
     await page.goto(origin + '/interesse.html?produto=' + product, { waitUntil: 'load' });
@@ -3618,7 +3637,7 @@ async function contactAndCases(page, width) {
     await page.locator('#nome').fill('Teste local');
     await page.locator('#cidade').selectOption('Bertioga');
     assert.equal(await page.locator('#f').evaluate(form => form.checkValidity()), true, 'payment is optional');
-    // Validate only: never submit this form or click its WhatsApp button.
+    // Validate only: never open the recipient's email composer from this test.
     await noOverflow(page, `contact ${product} ${width}px`);
   }
   await page.locator('#produto').selectOption('pricelabs');
@@ -3871,6 +3890,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await interestWithoutJavaScript(page, width);
           await pendingReportFromApps(page, width, false);
           await keyHandoffToReport(page, width, false);
           await visitQuestionFromHome(page, width, false);
