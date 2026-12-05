@@ -2104,6 +2104,67 @@ async function parkingAndCheckinFromHostingTopic(page, width) {
   console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
 }
 
+async function buyingGuideKeepsLocalScenarios(page, width, activeJs = true) {
+  const guidePath = '/apps/guia-de-uso.html#comprar';
+  const routes = [
+    { slug:'planejador-entrada', entry:'Planejador de entrada', button:'Planejar minha entrada', output:'#res',
+      example:{ valor:'313713.57', mensal:'3571.23' }, guideLinks:1 },
+    { slug:'calculadora-financiamento', entry:'Financiamento SAC e Price', button:'Comparar SAC e Price', output:'#resultado',
+      example:{ valor:'314713.57', entrada:'43651.23' }, guideLinks:1 },
+    { slug:'calculadora-consorcio', entry:'Consórcio', button:'Simular consórcio', output:'#result',
+      example:{ credito:'315713.57', lance:'7.41' }, guideLinks:2 },
+  ];
+  for (const {slug,entry,button,output,example,guideLinks} of routes) {
+    await page.goto(origin + guidePath);
+    const purchase = page.locator('#comprar:target');
+    const source = '/apps/' + slug + '/';
+    await followTopicWithKeyboard(page,purchase.getByRole('link',{name:entry,exact:true}),source,
+      'Guia de compra → '+slug);
+    for (const [id,value] of Object.entries(example)) await page.locator('#'+id).fill(value);
+    const result = page.locator(output);
+    let snapshot;
+    if (activeJs) {
+      await page.getByRole('button',{name:button,exact:true}).press('Enter');
+      await result.waitFor({state:'visible'});
+      snapshot = await result.innerText();
+      assert.match(snapshot,/R\$/);
+    } else assert(await result.isHidden());
+
+    const links = page.locator('a[href="' + guidePath + '"]');
+    assert.equal(await links.count(),guideLinks);
+    const title = links.filter({hasText:'Abrir roteiro: Planejar uma compra (abre em nova aba)'});
+    assert.equal(await title.count(),1);
+    for (const link of await links.all()) {
+      assert.match(await link.innerText(), /\(abre em nova aba\)$/);
+      assert.equal(await link.getAttribute('target'),'_blank');
+      assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+      await link.focus();
+      assert(await link.evaluate(el=>el===document.activeElement));
+      const [guidePage] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+      try {
+        await guidePage.waitForURL(origin + guidePath);
+        const originalGuide = guidePage.locator('#comprar:target');
+        await originalGuide.getByRole('heading',{name:'Planejar antes de escolher',exact:true}).waitFor({state:'visible'});
+        assert(await guidePage.evaluate(()=>window.opener===null && location.search === '' && location.hash === '#comprar'));
+        const text = await originalGuide.innerText();
+        for (const value of Object.values(example)) {
+          assert(!text.includes(value) && !text.includes(value.replace('.',',')), 'scenario values do not reach the guide');
+        }
+        await noOverflow(guidePage, 'guia de compra novamente '+width);
+      } finally { await guidePage.close(); }
+      await page.bringToFront();
+      assert.equal(page.url(),origin + source);
+      assert(await link.evaluate(el=>el===document.activeElement),'closing the guide restores the originating link');
+      for (const [id,value] of Object.entries(example)) assert.equal(await page.locator('#'+id).inputValue(),value);
+      if (activeJs) {
+        assert(await result.isVisible());
+        assert.equal(await result.innerText(),snapshot);
+      } else assert(await result.isHidden());
+    }
+    console.log(`${width}px: Guia → ${slug} → Guia (${guideLinks} link(s)); cenário e foco preservados (JS ${activeJs})`);
+  }
+}
+
 async function incomeCalculatorFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
@@ -4206,6 +4267,7 @@ async function houseListing(page,width){
           await retiredListingFromHome(page, width, false);
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
+          await buyingGuideKeepsLocalScenarios(page, width, false);
           await checklistExportFromHome(page, width, false);
           await marketplaceDeepLinkFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
@@ -4281,7 +4343,10 @@ async function houseListing(page,width){
         await visitQuestionFromHome(page, width);
         await revisitInspection(page, width);
         await inspectionQuestionGuide(page, width);
-        if (width === 390) await visitPreparationFromHome(page, width);
+        if (width === 390) {
+          await visitPreparationFromHome(page, width);
+          await buyingGuideKeepsLocalScenarios(page, width);
+        }
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
         await monthlyStaysFromHome(page, width);
