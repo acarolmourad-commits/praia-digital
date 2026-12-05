@@ -1860,6 +1860,63 @@ async function beddingQuestion(page, width) {
   console.log(width + 'px: roupa de cama fictícia por acomodação → guia');
 }
 
+async function linenChangeFromHostChecklist(page, width, activeJs = true) {
+  const root = '/cases/rede-aplicativos-praia-digital.html#diagnostico-hospedagem';
+  const source = '/anfitrioes/central-stays.html#checklist';
+  await page.goto(origin + root);
+  const entry = page.locator('section[aria-labelledby="diagnostico-hospedagem"]').getByRole('link',
+    {name:'checklist de preparação do imóvel',exact:true});
+  await followTopicWithKeyboard(page, entry, source, 'caso de hospedagem → checklist operacional');
+  const checklist = page.locator('#checklist:target');
+  const options = checklist.getByRole('checkbox');
+  assert.equal(await options.count(), 8);
+  const exercise = checklist.locator('details#exercicio-troca-de-enxoval');
+  const summary = exercise.locator('summary');
+  assert.equal(await summary.innerText(),'Exercício fictício: troca de enxoval prevista, confirmada e realizada');
+  assert.equal(await exercise.getAttribute('open'),null);
+  const before = checklist.getByRole('link',{name:'veja três exemplos fictícios de resposta sobre enxoval',exact:true});
+  assert.equal(await before.getAttribute('href'),'/ia/ia-atendimento.html#triagem-enxoval');
+  await before.focus();
+  await page.keyboard.press('Tab');
+  assert(await summary.evaluate(el=>el===document.activeElement),'the exercise follows the original bedding link by keyboard');
+  await page.keyboard.press('Enter');
+  const expanded = checklist.locator('details#exercicio-troca-de-enxoval[open]');
+  await expanded.waitFor({state:'visible'});
+  const rows = expanded.getByRole('listitem');
+  assert.equal(await rows.count(),3);
+  assert.match(await rows.nth(0).innerText(), /Prevista: terça-feira, dia 10.*pendente/s);
+  assert.match(await rows.nth(1).innerText(), /Confirmada: quinta-feira, dia 12.*quarta-feira, dia 11/s);
+  assert.match(await rows.nth(2).innerText(), /Realizada: marque a tarefa só depois de verificar.*deixe em aberto/s);
+  const next = expanded.getByRole('link',{name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)',exact:true});
+  const destination = '/apps/relatorio-imovel/#pending';
+  assert.equal(await next.getAttribute('href'),destination);
+  assert.equal(await next.getAttribute('target'),'_blank');
+  assert.equal(await next.getAttribute('rel'),'noopener noreferrer');
+  assert.match(await expanded.innerText(),/registre manualmente a pergunta.*As datas e marcações não passam para o Relatório; nada é enviado/s);
+  assert.equal(await expanded.locator('input, button, form').count(), 0);
+  await noOverflow(page,'exercício sobre troca de enxoval '+width);
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el=>el===document.activeElement),'the report is the next Tab stop');
+  const [report] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+  try {
+    await report.waitForURL(origin + destination);
+    assert(await report.evaluate(() => window.opener === null && location.search === ''));
+    const pending = report.getByRole('textbox',{name:'Pontos a confirmar',exact:true}).and(report.locator('#pending:target'));
+    await pending.waitFor({state:'visible'});
+    assert.equal(await pending.inputValue(),'');
+    if (activeJs) assert(await pending.isEnabled());
+    else {
+      assert(await pending.isDisabled());
+      assert(await report.locator('#pending-manual-note').isVisible());
+    }
+    await noOverflow(report,'Relatório → pontos a confirmar '+width);
+  } finally { await report.close(); }
+  assert.equal(page.url(),origin + source);
+  assert.equal(await expanded.count(),1);
+  assert.equal(await checklist.getByRole('checkbox',{checked:true}).count(),0,'read-only exercise does not mark tasks');
+  console.log(`${width}px: checklist Central Stays → três estados de troca de enxoval → Relatório vazio por teclado (JS ${activeJs})`);
+}
+
 async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
   const mode = activeJs ? '' : ' sem JS';
   await page.goto(origin + '/');
@@ -3998,6 +4055,7 @@ async function houseListing(page,width){
           await separateServicesAnchorFromRevisor(page, width, false);
           await parkingAndCheckinFromHostingTopic(page, width);
           await beddingQuestion(page, width);
+          await linenChangeFromHostChecklist(page, width, false);
           await financingExamplesFromTheme(page, width, false);
           await separatePurchaseBudgetFromHome(page, width, false);
           await estimatorVisitCaseFromGuide(page, width, false);
@@ -4074,6 +4132,7 @@ async function houseListing(page,width){
         await accessQuestionFromHostingTopic(page, width);
         await separateServicesAnchorFromRevisor(page, width);
         await beddingQuestion(page, width);
+        await linenChangeFromHostChecklist(page, width);
         await parkingAndCheckinFromHostingTopic(page, width);
         await pendingReportFromApps(page, width);
       }
