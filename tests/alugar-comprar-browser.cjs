@@ -155,6 +155,22 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.equal(await nojs.getByRole('button', { name: 'Comparar patrimônios' }).isEnabled(), false);
     assert.match(await nojs.locator('noscript').innerText(), /Ative JavaScript/);
     assert.equal(await nojs.locator('#rent-buy-form [name]').count(), 0);
+    const inertRestore = nojs.getByRole('button', { name: 'Restaurar exemplo', exact: true });
+    const nojsEnabled = await inertRestore.isEnabled();
+    const horizonOff = nojs.getByLabel('Horizonte da comparação (anos)', { exact: true });
+    await horizonOff.focus();
+    await nojs.keyboard.press('ControlOrMeta+A');
+    await nojs.keyboard.type('7');
+    assert.equal(await horizonOff.inputValue(), '7');
+    if (nojsEnabled) {
+      await inertRestore.focus();
+      assert(await inertRestore.evaluate(el => el === document.activeElement));
+      await nojs.keyboard.press('Enter');
+      assert.equal(await horizonOff.inputValue(), '7');
+      assert.equal(await nojs.locator('#res').isHidden(), true);
+    }
+    console.log('Chromium sem JS: Restaurar exemplo enabled=' + nojsEnabled + ' horizon after Enter=' + await horizonOff.inputValue());
+    assert.equal(nojsEnabled, false, 'Restaurar exemplo is a dead keyboard stop when scripts do not execute');
     await nojs.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
