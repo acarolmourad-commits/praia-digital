@@ -92,8 +92,13 @@ fs.mkdirSync(artifacts, { recursive: true });
       await page.getByRole('button', { name: 'Comparar patrimônios' }).click();
       assert.equal(await page.locator('#advanced-costs').evaluate(element => element.open), true);
       assert.equal(await page.locator('#custoCompra').evaluate(element => element === document.activeElement), true);
-      await page.getByRole('button', { name: 'Restaurar exemplo' }).click();
+      const restore = page.getByRole('button', { name: 'Restaurar exemplo', exact: true });
+      assert.equal(await restore.isEnabled(), true);
+      await restore.press('Enter');
+      assert.equal(await page.locator('#custoCompra').inputValue(), '4', 'Restore restores the edited input');
       assert.equal(await page.locator('#result-label').innerText(), 'Exemplo ilustrativo');
+      assert.equal(await page.locator('#result-title').evaluate(el => el === document.activeElement), true);
+      assert.match(await page.locator('#owner-wealth').innerText(), /470\.301,80/);
       // Show every accordion so the accessibility audit covers advanced controls and tables.
       for (const details of await page.locator('#main details').all()) {
         if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
@@ -111,7 +116,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       console.log(`PASS ${width}px: layout, keyboard, validation, cash/financing, SAC, effective rate, indexation, tables, reset, menu, axe`);
       await context.close();
     }
-    const nojs = await browser.newPage({ javaScriptEnabled: false });
+    const nojs = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 900 }, locale: 'pt-BR' });
     await nojs.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.hostname !== 'pd.test') return route.abort();
@@ -121,8 +126,16 @@ fs.mkdirSync(artifacts, { recursive: true });
     });
     await nojs.goto('https://pd.test/apps/alugar-ou-comprar/index.html');
     assert.equal(await nojs.getByRole('button', { name: 'Comparar patrimônios' }).isEnabled(), false);
-    assert.match(await nojs.locator('noscript').innerText(), /Ative JavaScript/);
+    const restoreOff = nojs.getByRole('button', { name: 'Restaurar exemplo', exact: true });
+    assert.equal(await restoreOff.isDisabled(), true);
+    assert.match(await nojs.locator('noscript').innerText(), /Ative JavaScript para comparar patrimônios ou restaurar o exemplo/);
     assert.equal(await nojs.locator('#rent-buy-form [name]').count(), 0);
+    const lastInput = nojs.locator('#advanced-costs summary');
+    await lastInput.focus();
+    await nojs.keyboard.press('Tab');
+    assert(await nojs.evaluate(() => !document.activeElement.closest('.rb-actions')), 'Tab skips both unavailable actions');
+    assert.equal(await nojs.locator('#res').isHidden(), true);
+    console.log('PASS 320px sem JS: comparar e restaurar indisponíveis; nenhuma submissão');
     await nojs.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

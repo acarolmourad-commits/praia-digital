@@ -44,7 +44,7 @@
     "scripts": [
       "<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9562601722232986\" crossorigin=\"anonymous\">",
       "<script defer src=\"/js/alugar-comprar-core.js\">",
-      "<script defer src=\"/js/alugar-comprar-ui.js\">",
+      "<script defer src=\"/js/alugar-comprar-ui.js?v=09cb632849be\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
@@ -70,7 +70,7 @@
       "<input id=\"custoInquilino\" type=\"number\" inputmode=\"decimal\" min=\"0\" max=\"1000000\" step=\"0.01\" required value=\"0\" aria-describedby=\"custoInquilino-hint custoInquilino-error\">",
       "<input id=\"reajCustos\" type=\"number\" inputmode=\"decimal\" min=\"-50\" max=\"100\" step=\"0.01\" required value=\"4\" aria-describedby=\"reajCustos-hint reajCustos-error\">",
       "<button class=\"rb-button\" type=\"submit\" disabled>",
-      "<button class=\"rb-button rb-secondary\" type=\"button\" id=\"restore-example\">"
+      "<button class=\"rb-button rb-secondary\" type=\"button\" id=\"restore-example\" disabled>"
     ]
   },
   "apps/calculadora-financiamento/index.html": {
