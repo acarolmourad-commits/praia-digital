@@ -1116,6 +1116,42 @@ async function arrivalWifiFromHome(page, width, activeJs = true) {
   console.log(`PASS: ${width}px — home → guia de chegada e exemplo de Wi-Fi → checklist (JS ${activeJs ? 'on' : 'off'})`);
 }
 
+async function hostMaintenanceExerciseFromHome(page, width, activeJs) {
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const more = page.locator('details.home-app-more');
+  const summary = more.getByText('Mais caminhos pelos aplicativos', {exact:true});
+  const path = '/anfitrioes/checklists-anfitrioes.html#boas-praticas';
+  const links = more.locator('ul[aria-labelledby="home-paths-checklist"] a');
+  assert.equal(await more.getAttribute('open'), null);
+  await summary.press('Enter');
+  const hrefs = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+  assert.deepEqual(hrefs, ['/apps/guia-de-uso.html#salvar-conferencias', '/apps/checklist-vistoria/#entrega-das-chaves', path]);
+  const link = more.getByRole('link', {name:'Veja como registrar o que foi conferido e o que falta', exact:true});
+  assert.match(await link.locator('xpath=..').innerText(), /exercício fictício/);
+  await noOverflow(page, 'exercício de manutenção na home ' + width);
+  await followTopicWithKeyboard(page, link, path, 'home → exemplo de manutenção no checklist');
+  const practice = page.locator('#boas-praticas:target');
+  const title = practice.getByRole('heading', {name:'Boas práticas para uma operação mais profissional', exact:true});
+  await title.waitFor({state:'visible'});
+  assert(await title.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const nav = document.querySelector('.pd-site-header').getBoundingClientRect();
+    return el.closest('section') === document.activeElement && box.top >= nav.bottom - 1 && box.bottom <= innerHeight;
+  }), 'checklist heading is fully visible and its section focused');
+  const report = practice.getByRole('link', {name:'campos de evidências do Relatório do imóvel (abre em nova aba)', exact:true});
+  assert.match(await report.locator('xpath=..').innerText(), /No quarto A o chuveiro foi testado; no B ainda não\.\s*Nos .*anote manualmente.*Nenhum dado do checklist é transferido\./);
+  await page.keyboard.press('Tab');
+  assert(await report.evaluate(el => el === document.activeElement), 'first Tab reaches the existing protected Relatório link');
+  const [popup] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await popup.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita', {waitUntil:'domcontentloaded'});
+    await popup.locator('#evidencias-da-visita:target').waitFor({state:'visible'});
+    assert(await popup.evaluate(() => !window.opener && !document.referrer && !location.search));
+    assert.equal(page.url(), origin + path);
+  } finally { await popup.close(); }
+  console.log(`PASS: ${width}px — home → exercício de manutenção → Relatório por teclado (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function hostSafetyFromHome(page, width) {
   await availabilityBetweenChannelsFromHome(page, width);
   await lateCheckoutFromHome(page, width);
@@ -4570,6 +4606,7 @@ async function houseListing(page,width){
         }
         await listingPreparationFromHome(page, width, false);
         await distinguishRentalOutputsFromHome(page, width, false);
+        await hostMaintenanceExerciseFromHome(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
@@ -4644,7 +4681,10 @@ async function houseListing(page,width){
         }
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
-        if (width === 390 || width === 1280) await arrivalWifiFromHome(page, width);
+        if (width === 390 || width === 1280) {
+          await arrivalWifiFromHome(page, width);
+          await hostMaintenanceExerciseFromHome(page, width, true);
+        }
         await monthlyStaysFromHome(page, width);
         await staysDiagnosticRefresh(page, width);
         await visitTriageFromHome(page, width);
