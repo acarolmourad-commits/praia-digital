@@ -2720,7 +2720,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 9, 2][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 10, 2][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -2749,6 +2749,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});
   const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
   const dailyPath = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
+  const lodgingGuidePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#ficha-por-acomodacao';
   assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/?objetivo=comparar#grupo-comparar',
     '/apps/temporada-ou-anual/#pd-app-title',
@@ -2759,6 +2760,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     occupationPath,
     '/cases/rede-aplicativos-praia-digital.html#corrigir-reservas-acima-da-disponibilidade',
     '/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias',
+    lodgingGuidePath,
   ]);
   const estimate = seasonalGroup.getByRole('link', {name:'Estime uma diária com seus custos e uma hipótese de ocupação',exact:true});
   const annualShortcut = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
@@ -2793,6 +2795,40 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await splitTitle.innerText(), 'Um grupo dividido entre apartamentos e chalés');
   assert.match(await splitTitle.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*uma confirmação não vale para o grupo todo/i);
   await noOverflow(page, 'exercício de confirmação por categoria ' + width);
+
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
+  const lodgingGuideLink = seasonalGroup.getByRole('link', {name:'organize as fichas por categoria de acomodação',exact:true});
+  assert.equal(await page.locator('a[href="' + lodgingGuidePath + '"]').count(), 1);
+  await splitGroupLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await lodgingGuideLink.evaluate(a => a === document.activeElement), 'the listing guide follows the reservation exercise by keyboard');
+  await followTopicWithKeyboard(page, lodgingGuideLink, lodgingGuidePath, 'home → ficha por categoria de acomodação');
+  const lodgingGuide = page.locator('section[aria-labelledby="ficha-por-acomodacao"]');
+  const lodgingHeading = lodgingGuide.locator('h2#ficha-por-acomodacao:target');
+  await lodgingHeading.waitFor({state:'visible'});
+  assert.equal(await lodgingHeading.innerText(), 'Pousadas: uma ficha por categoria de acomodação');
+  const measureLodging = () => lodgingHeading.evaluate(heading => {
+    const rect = heading.getBoundingClientRect();
+    const nav = document.querySelector('.pd-site-header');
+    return {top:rect.top,bottom:rect.bottom,navBottom:nav?.getBoundingClientRect().bottom ?? 0,height:innerHeight};
+  });
+  const visibleLodging = (d) => d.top >= Math.max(0, d.navBottom) - 1 && d.bottom <= d.height + 1;
+  let lodgingLayout = await measureLodging();
+  for (let attempts = 0; !visibleLodging(lodgingLayout) && attempts < 15; attempts++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    lodgingLayout = await measureLodging();
+  }
+  assert(visibleLodging(lodgingLayout), 'lodging heading must be in the viewport below the shared menu: ' + JSON.stringify(lodgingLayout));
+  for (const [name, target] of [
+    ['Oficina de IA:', '/apps/oficina-ia-imobiliaria/'],
+    ['Revisor de anúncios:', '/apps/revisor-anuncios/'],
+    ['Relatório do imóvel:', '/apps/relatorio-imovel/'],
+  ]) {
+    assert.equal(await lodgingGuide.getByRole('link', {name,exact:true}).getAttribute('href'), target);
+  }
+  await noOverflow(page, 'ficha por categoria de acomodação ' + width);
+  console.log(`${width}px: home → ficha por categoria por teclado (JS ${activeJs}); sem preencher ou enviar`);
   await page.goto(origin + '/');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const twoMonthsPath = '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada';
