@@ -77,7 +77,7 @@ async function rentalComparisonFromHome(page, width, activeJs = true) {
   const section = page.locator('#locar:target');
   const heading = section.getByRole('heading', {name:'Compare o mesmo período', exact:true});
   await heading.waitFor({state:'visible'});
-  const comparison = section.getByRole('link', {name:'Temporada ou aluguel anual', exact:true});
+  const comparison = section.locator(':scope > .guide-steps').getByRole('link', {name:'Temporada ou aluguel anual', exact:true});
   assert.match(await comparison.locator('xpath=..').innerText(), /no mesmo mês e para o mesmo imóvel/);
   await followTopicWithKeyboard(page, comparison, '/apps/temporada-ou-anual/', 'roteiro → comparador');
   await page.getByRole('heading', {level:1, name:/Temporada ou Aluguel Anual/}).waitFor({state:'visible'});
