@@ -1313,6 +1313,31 @@ async function keyHandoffToReport(page, width, activeJs = true) {
   } finally { await checklist.close(); }
 }
 
+async function visitPreparationFromHome(page, width, activeJs = true) {
+  const source = '/#destaques-titulo';
+  const editor = '/ferramentas/assistente-virtual.html#buyer-visit';
+  const checklist = '/apps/checklist-vistoria/#perguntas-da-visita';
+  await page.goto(origin + source);
+  const link = page.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
+  const after = page.getByRole('link', {name:'Abra os itens do Checklist de Vistoria',exact:true});
+  assert.equal(await link.getAttribute('href'), editor);
+  assert.equal(await after.getAttribute('href'), '/apps/checklist-vistoria/#groups');
+  assert.equal(await page.locator('a[href="' + editor + '"]').count(), 1);
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert(await after.evaluate(el=>el===document.activeElement), 'the Checklist remains the next keyboard stop');
+  await followTopicWithKeyboard(page, link, editor, 'home → preparar pergunta da visita');
+  await page.getByRole('textbox', {name:'Pergunta para a visita (opcional)',exact:true}).and(page.locator('#buyer-visit:target')).waitFor({state:'visible'});
+  assert.equal(await page.getByRole('button',{name:'Preparar resumo',exact:true}).isEnabled(),activeJs);
+  assert.equal(await page.locator('#buyer-profile-fallback').isVisible(),!activeJs);
+  assert(await page.locator('#buyer-preview').isHidden(), 'navigating into the tool does not prepare or send a summary');
+  const next = page.getByRole('link', {name:'Consultar perguntas do checklist',exact:true});
+  await followTopicWithKeyboard(page, next, checklist, 'pergunta da visita → checklist de vistoria');
+  await page.locator('#perguntas-da-visita:target').getByRole('heading', {name:'Perguntas frequentes',exact:true}).waitFor({state:'visible'});
+  await noOverflow(page,`perguntas da vistoria ${width}px (JS ${activeJs})`);
+  console.log(`${width}px: home → pergunta da visita → perguntas do Checklist por teclado (JS ${activeJs})`);
+}
+
 async function inspectionQuestionGuide(page, width, activeJs = true) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
@@ -3161,7 +3186,8 @@ async function homepage(page, width) {
   const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
   const oficinaRevisionExercise = appHighlight.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
   const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
-  for (const next of [visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
+  const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -3890,6 +3916,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await visitPreparationFromHome(page, width, false);
           await interestWithoutJavaScript(page, width);
           await pendingReportFromApps(page, width, false);
           await keyHandoffToReport(page, width, false);
@@ -3969,6 +3996,7 @@ async function houseListing(page,width){
         await visitQuestionFromHome(page, width);
         await revisitInspection(page, width);
         await inspectionQuestionGuide(page, width);
+        if (width === 390) await visitPreparationFromHome(page, width);
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
         await monthlyStaysFromHome(page, width);
