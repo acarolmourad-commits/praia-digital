@@ -1213,7 +1213,7 @@ async function arrivalWifiFromHome(page, width, activeJs = true) {
     return el === document.activeElement && bounds.left >= -1 && bounds.right <= innerWidth + 1;
   }), 'the existing arrival link remains keyboard reachable and fits the viewport');
   await noOverflow(page, `home arrival guide ${width}px`);
-  const modelPath = '/anfitrioes/central-stays.html#msg-checkin';
+  const modelPath = '/anfitrioes/central-stays.html#instrucoes-checkin';
   const modelName = 'adapte o modelo de mensagem de check-in';
   const model = card.getByRole('link', {name:modelName, exact:true});
   assert.equal(await page.locator('a[href="' + modelPath + '"]').count(), 1);
@@ -1227,17 +1227,27 @@ async function arrivalWifiFromHome(page, width, activeJs = true) {
   page.on('request', track);
   try {
     await Promise.all([page.waitForURL(origin + modelPath, {waitUntil:'domcontentloaded'}), page.keyboard.press('Enter')]);
-    const message = page.locator('p#msg-checkin:target');
-    const template = page.getByRole('article').filter({has:message});
-    await template.getByRole('heading', {name:'2. Instruções de chegada', exact:true}).waitFor({state:'visible'});
-    await page.waitForFunction(() => {
-      const message = document.querySelector('p#msg-checkin:target');
-      const title = message?.closest('article')?.querySelector('h3');
-      if (!title) return false;
-      const header = document.querySelector('.pd-site-header');
-      return title.getBoundingClientRect().top >= (header?.getBoundingClientRect().bottom ?? 0)
-        && message.getBoundingClientRect().bottom <= innerHeight;
+    const title = page.locator('h3#instrucoes-checkin:target');
+    const template = page.getByRole('article').filter({has:title});
+    assert.equal(await title.innerText(), '2. Instruções de chegada');
+    assert.equal(await template.locator('p#msg-checkin').count(), 1);
+    const measure = () => title.evaluate(el => {
+      const heading = el.getBoundingClientRect();
+      const message = el.closest('article').querySelector('p#msg-checkin');
+      const top = message.getBoundingClientRect().top;
+      const line = parseFloat(getComputedStyle(message).lineHeight) || parseFloat(getComputedStyle(message).fontSize) * 1.3;
+      return {headingTop:heading.top, headingBottom:heading.bottom, start:top, firstLineEnd:top + line,
+        header:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
+        end:innerHeight, focused:el === document.activeElement};
     });
+    const visible = box => box.focused && box.headingTop >= box.header && box.headingBottom <= box.end
+      && box.start >= box.header && box.firstLineEnd <= box.end;
+    let box = await measure();
+    for (let i=0; !visible(box) && i<30; i++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      box = await measure();
+    }
+    assert(visible(box), `modelo ${width}px (JS ${activeJs}) com foco e início visível: ${JSON.stringify(box)}`);
     await page.keyboard.press('Tab');
     const copy = template.getByRole('button', {name:'Copiar mensagem', exact:true});
     assert(await copy.evaluate(el => el === document.activeElement), 'after the template, the next Tab reaches Copy without triggering it');
