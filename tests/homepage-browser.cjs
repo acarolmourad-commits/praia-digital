@@ -586,15 +586,27 @@ async function wealthToIncomeFromBuyingTheme(page, width, activeJs) {
   console.log(`PASS: ${width}px — tema compra → patrimônio e renda por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
 
+async function buyingTopicCard(page, width) {
+  const original = 'Compare cidades e estime o valor. Teste dois aportes para a entrada. Separe os custos.';
+  const example = 'Compare aluguel e compra e estime a renda necessária para financiar.';
+  const card = page.getByRole('link', { name: 'Comprar e investir ' + original + ' Explorar tema', exact: true });
+  await card.waitFor({state:'visible'});
+  assert.equal(await card.getAttribute('aria-describedby'), 'home-buy-topic-example');
+  assert.equal(await card.locator('p').innerText(), original + ' ' + example);
+  const description = card.locator('#home-buy-topic-example');
+  await description.waitFor({state:'visible'});
+  assert.equal(await description.innerText(), example);
+  await noOverflow(page, `comprar e investir home ${width}px`);
+  return card;
+}
+
 async function buyingAppsFromHome(page, width) {
   const home = '/#analise';
   const topic = '/temas/comprar-e-investir.html';
   const cities = '/apps/comparador-cidades/';
   const value = '/apps/valor-imovel/';
   await page.goto(origin + home);
-  await noOverflow(page, `comprar e investir home ${width}px`);
-  const card = page.getByRole('link', { name: /Comprar e investir Compare cidades/ });
-  assert.equal(await card.locator('p').innerText(), 'Compare cidades e estime o valor. Teste dois aportes para a entrada. Separe os custos.');
+  const card = await buyingTopicCard(page, width);
   await followTopicWithKeyboard(page, card, topic, `tema Comprar e investir ${width}px`);
   await noOverflow(page, `tema Comprar e investir ${width}px`);
   const topicContent = page.locator('main');
@@ -4772,7 +4784,7 @@ async function houseListing(page,width){
         await checkInLanguagesFromHostingTopic(page, width, false);
         await returnNoticeFromSellerGuide(page, width, false);
         await page.goto(origin + '/#analise', {waitUntil:'domcontentloaded'});
-        await followTopicWithKeyboard(page, page.getByRole('link', { name: /Comprar e investir Compare cidades/ }), '/temas/comprar-e-investir.html', 'home sem JS → tema de compra');
+        await followTopicWithKeyboard(page, await buyingTopicCard(page, width), '/temas/comprar-e-investir.html', 'home sem JS → tema de compra');
         await wealthToIncomeFromBuyingTheme(page, width, false);
         await page.close();
         for (const route of routes) {
