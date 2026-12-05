@@ -232,6 +232,27 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
   const label = `${width}px JS ${scripts ? 'on' : 'off'}`;
   if (scripts) await context.addInitScript(() => {
     window.practicesReloadFocusCalls = 0;
+    window.practicesReloadTrace = [];
+    window.addEventListener('pageshow', event => {
+      if (location.hash !== '#boas-praticas' || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+      const trace = (phase, extra) => {
+        const title = document.getElementById('praticas-title')?.getBoundingClientRect();
+        const nav = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+        window.practicesReloadTrace.push({phase,ms:Math.round(performance.now()),active:document.activeElement?.id || document.activeElement?.tagName,
+          visibility:document.visibilityState,activated:navigator.userActivation?.hasBeenActive,top:title?.top,bottom:title?.bottom,menu:nav?.bottom,extra});
+      };
+      trace('pageshow', {persisted:event.persisted});
+      let frameCount = 0;
+      function frame() {
+        trace('animation-frame', ++frameCount);
+        if (frameCount < 12) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      for (const ms of [250, 450, 520]) setTimeout(() => trace('timer', ms), ms);
+      for (const type of ['pointerdown','touchstart','wheel']) addEventListener(type,
+        input => trace(type, {trusted:input.isTrusted}), {capture:true,passive:true,once:true});
+      document.addEventListener('visibilitychange', () => trace('visibility-change'), {once:true});
+    }, {capture:true});
     const original = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (options) {
       if (this.id === 'boas-praticas' && options?.preventScroll) window.practicesReloadFocusCalls++;
@@ -254,7 +275,9 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
       await new Promise(resolve => setTimeout(resolve, 100));
       layout = await measure();
     }
-    assert(landed(layout), `${label} ${step}: fully visible heading${requireFocus ? " and focused section" : ""} ${JSON.stringify(layout)}`);
+    const trace = !landed(layout) && scripts && step === 'reload'
+      ? await page.evaluate(() => window.practicesReloadTrace) : undefined;
+    assert(landed(layout), `${label} ${step}: fully visible heading${requireFocus ? " and focused section" : ""} ${JSON.stringify(layout)} ${trace ? JSON.stringify(trace) : ''}`);
   }
   async function assertFirstTab(page) {
     const first = page.locator('#boas-praticas').getByRole('link', {
