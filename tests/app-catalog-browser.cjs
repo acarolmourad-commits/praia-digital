@@ -18,6 +18,58 @@ try{for(const width of [360,768,1280]){
   };
   await context.route('**/*',routeSite);
   const page=await context.newPage();
+  const assertHectareExercise=async (tab,activeJs)=>{
+    const path='/apps/guia-de-uso.html#conferir-metragem';
+    await tab.goto(origin+path);
+    const guide=tab.locator('#conferir-metragem:target');
+    const exercise=guide.locator('#exercicio-hectares-e-metros-quadrados');
+    assert.equal(await exercise.count(),1);
+    assert.equal(await exercise.getAttribute('open'),null);
+    const summary=exercise.locator('summary');
+    await summary.press('Enter');
+    assert.equal(await exercise.getAttribute('open'),'');
+    assert.match(await exercise.innerText(),/Exercício fictício.*3,4 ha de área total do terreno: 34.000 m².*“34.000 ha”.*145 m² de área construída/s);
+    assert.deepEqual(await exercise.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),['https://www.gov.br/inmetro/pt-br/assuntos/metrologia-cientifica/recursos-para-a-comunidade/publicacoes/documentos-tecnicos-em-metrologia/si_versao_final.pdf#page=37','/apps/revisor-anuncios/#input-heading','/apps/relatorio-imovel/#pending']);
+    const official=exercise.getByRole('link',{name:'1 ha equivale a 10.000 m² (Inmetro)',exact:true});
+    await official.focus();
+    await tab.keyboard.press('Tab');
+    const review=exercise.getByRole('link',{name:'Revisor de anúncios',exact:true});
+    assert(await review.evaluate(el=>el===document.activeElement));
+    await tab.keyboard.press('Enter');
+    await tab.waitForURL(origin+'/apps/revisor-anuncios/#input-heading');
+    await tab.locator('#input-heading:target').waitFor({state:'visible'});
+    if(activeJs){
+      await tab.locator('#ref-area').fill('34.000');
+      await tab.locator('#v1-area').fill('34.000');
+      await tab.locator('#v2-area').fill('34.000 ha');
+      await tab.locator('#confirmed').check();
+      const compare=tab.getByRole('button',{name:'Comparar as versões',exact:true});
+      await compare.press('Enter');
+      assert.equal(await tab.locator('#v2-area').getAttribute('aria-invalid'),'true');
+      assert.equal(await tab.locator('#report').isHidden(),true);
+      await tab.locator('#v2-area').fill('');
+      await compare.press('Enter');
+      const table=tab.locator('#report-tables .table-section');
+      assert.match(await table.nth(0).getByRole('row',{name:/Área informada/}).innerText(),/34.000 m².*34.000 m².*Coincide/s);
+      assert.match(await table.nth(1).getByRole('row',{name:/Área informada/}).innerText(),/34.000 m².*Não informado na versão/s);
+    } else {
+      assert.equal(await tab.locator('#review-controls').isDisabled(),true);
+    }
+    await tab.goto(origin+path);
+    await exercise.locator('summary').press('Enter');
+    await exercise.getByRole('link',{name:'Pontos a confirmar do Relatório do imóvel',exact:true}).press('Enter');
+    await tab.waitForURL(origin+'/apps/relatorio-imovel/#pending');
+    const pending=tab.locator('#pending:target');
+    await pending.waitFor({state:'visible'});
+    assert.equal(await pending.inputValue(),'');
+    if(activeJs){
+      const note='34.000 ha — conferir unidade na fonte';
+      await pending.fill(note);
+      assert.equal(await pending.inputValue(),note);
+    }
+    console.log(`Fictitious hectares units: Guide → Revisor → manual pending at ${width}px (JS ${activeJs})`);
+  };
+  await assertHectareExercise(page,true);
   const assertSplitGroupCase=async tab=>{
     const route='/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias';
     await tab.goto(origin+route);
@@ -895,6 +947,7 @@ try{for(const width of [360,768,1280]){
   const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width,height:900}});
   await noJs.route('**/*',routeSite);
   const plain=await noJs.newPage();
+  await assertHectareExercise(plain,false);
   await assertSplitGroupCase(plain);
   await plain.goto(origin + '/temas/aplicativos.html');
   await plain.getByRole('link',{name:'Abrir catálogo de aplicativos',exact:true}).press('Enter');
