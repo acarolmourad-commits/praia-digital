@@ -161,11 +161,11 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('<summary id="home-paths-marketplaces">Mais caminhos pelos aplicativos</summary>', extra)
         cost_tool = '/apps/custo-de-compra/#valor'
         self.assertEqual(extra.count(f'href="{cost_tool}"'), 1)
-        self.assertIn(f'<a href="{cost_tool}">Some os custos de compra informados</a>', extra)
+        self.assertIn(f'<a href="{cost_tool}" aria-describedby="home-itbi-fontes">Some os custos de compra informados</a>', extra)
         purchase = extra.split('<ul class="home-app-paths" aria-labelledby="home-paths-compra">', 1)[1].split("</ul>", 1)[0]
         self.assertEqual(purchase.count("<li>"), 3)
         self.assertIn("Separe a entrada e os custos pontuais do que você vai pagar todo mês.", purchase)
-        self.assertIn("(ITBI e cartório, por exemplo).", purchase)
+        self.assertIn('<span id="home-itbi-fontes">(ITBI e cartório, por exemplo; veja no app o guia com fontes oficiais de Santos e Bertioga)</span>.', purchase)
         self.assertIn("use a proporção dos custos, sem incluir a entrada", purchase)
         self.assertIn("Para estimar a renda indicativa com a primeira parcela e o percentual escolhido,", purchase)
         self.assertIn('<a href="/apps/guia-de-uso.html#mesmo-cenario-financiamento">Compare os dois simuladores com as mesmas premissas em um exercício fictício</a>', purchase)
