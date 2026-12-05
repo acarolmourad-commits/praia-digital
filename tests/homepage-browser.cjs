@@ -1591,12 +1591,27 @@ async function revisitInspection(page, width) {
   await page.getByRole('link', {name:'retome os itens marcados como problema', exact:true}).press('Enter');
   await page.waitForURL(checklist);
   const toReport = page.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)', exact:true});
+  const directions = await toReport.locator('xpath=..').innerText();
+  assert.match(directions, /cole manualmente.*até 1\.000 caracteres.*Imprimir \/ salvar PDF.*transcreva só as perguntas prioritárias/);
+  assert.match(directions, /Acrescente a observação de cada item e indique quem pode esclarecer a dúvida.*Confira se o texto ficou inteiro antes de abrir a pauta/);
+  await noOverflow(page, `orientação de capacidade do checklist ${width}px`);
+  await page.locator('#groups .item').first().waitFor({state:'visible'});
+  const labels = await page.locator('#groups .item > span').allTextContents();
+  assert.equal(labels.length, 26);
+  const longest = ['Itens a conferir na vistoria', ...labels.map(label => '• ' + label)].join('\n');
   const [reportPage] = await Promise.all([page.waitForEvent('popup'), toReport.press('Enter')]);
   try {
     await reportPage.waitForURL(report);
     assert.equal(page.url(), checklist);
     assert(await reportPage.evaluate(() => window.opener === null));
     const question = reportPage.getByLabel('Pontos a confirmar', {exact:true});
+    assert.equal(await question.inputValue(), '', 'the link does not import checklist data');
+    const limit = await question.evaluate(field => field.maxLength);
+    assert.equal(limit, 1000);
+    assert(longest.length > limit, 'the full set of 26 public criteria does not fit; no personal or live data used');
+    await question.focus();
+    await reportPage.keyboard.insertText(longest);
+    assert.equal(await question.inputValue(), longest.slice(0, limit), 'native text-entry limit does not retain the full list');
     const sample = 'A vaga vista pertence a esta unidade?';
     await question.fill(sample);
     const revisit = reportPage.getByRole('link', {name:'Consultar pendências da vistoria (abre em nova aba)', exact:true});
@@ -1613,7 +1628,7 @@ async function revisitInspection(page, width) {
     } finally { await inspection.close(); }
     assert.equal(await question.inputValue(), sample);
   } finally { await reportPage.close(); }
-  console.log(`${width}px: tema Aplicativos → checklist → relatório → pendências em nova aba; anotação mantida`);
+  console.log(`${width}px: tema Aplicativos → checklist → relatório; orientação de 1.000 caracteres e anotação/retorno protegido confirmados`);
 }
 
 async function summerAndArchive(page, width) {
