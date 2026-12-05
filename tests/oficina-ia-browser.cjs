@@ -326,7 +326,7 @@ async function assertCurrentExports(browser, width) {
     await output.fill('   ');
     await download.click();
     assert.match(await status.textContent(), /Gere um resultado antes de baixar/);
-    assert.equal(downloads.length, 6);
+    assert.equal(downloads.length, 7, 'includes the legitimate TXT download while copy is pending');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `no horizontal overflow at ${width}px`);
     await assertNoNavigation(page, documents, unexpected);
     console.log(`PASS: ${width}px — stale drafts blocked, manual edits protected, TXT and copy work, source isolation, clipboard fallback, four stages and reset`);
