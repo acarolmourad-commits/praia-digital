@@ -197,6 +197,8 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   await noOverflow(page, `custos de compra após abrir renda ${width}px`);
   const study = '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento';
   await page.goto(origin + '/');
+  const routes = page.locator('details.home-app-more');
+  const purchase = routes.locator('ul[aria-labelledby="home-paths-compra"]');
   await routes.locator('summary').press('Enter');
   const fromHome = purchase.getByRole('link', {name:'veja o exercício para estimar a renda em outra aba sem perder o orçamento', exact:true});
   await followTopicWithKeyboard(page, fromHome, study, `home → exercício de custos e renda ${width}px`);
