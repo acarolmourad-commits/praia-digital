@@ -67,6 +67,23 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function rentalComparisonFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const nav = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo', exact:true});
+  const link = nav.getByRole('link', {name:'Comparar temporada e aluguel anual', exact:true});
+  assert(await link.isVisible());
+  await noOverflow(page, `roteiros de aplicativos ${width}px`);
+  await followTopicWithKeyboard(page, link, '/apps/guia-de-uso.html#locar', 'home → roteiro de locação');
+  const section = page.locator('#locar:target');
+  const heading = section.getByRole('heading', {name:'Compare o mesmo período', exact:true});
+  await heading.waitFor({state:'visible'});
+  const comparison = section.locator(':scope > .guide-steps').getByRole('link', {name:'Temporada ou aluguel anual', exact:true});
+  assert.match(await comparison.locator('xpath=..').innerText(), /no mesmo mês e para o mesmo imóvel/);
+  await followTopicWithKeyboard(page, comparison, '/apps/temporada-ou-anual/', 'roteiro → comparador');
+  await page.getByRole('heading', {level:1, name:/Temporada ou Aluguel Anual/}).waitFor({state:'visible'});
+  console.log(`PASS: ${width}px — home → roteiro de locação → comparador por teclado (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function appreciationHandoff(page, width, activeJs = true) {
   await page.goto(origin + '/apps/guia-de-uso.html#comprar');
   const route = page.locator('#comprar:target').getByRole('link', {name:'Valorização projetada',exact:true});
@@ -4303,6 +4320,7 @@ async function houseListing(page,width){
         await acquisitionCostsHandoff(page, width, false);
         await acquisitionCostsToIncome(page, width, false);
         await appreciationHandoff(page, width, false);
+        await rentalComparisonFromHome(page, width, false);
         await page.goto(origin + '/');
         const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
         const routesByGoal = ['comprar', 'locar', 'anunciar', 'vender'];
@@ -4539,6 +4557,7 @@ async function houseListing(page,width){
         await visitTriageFromHome(page, width);
         await bedsTriageFromHome(page, width);
         await seasonalOperationsFromHome(page, width);
+        if (width === 390 || width === 1280) await rentalComparisonFromHome(page, width);
         await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
         assert.deepEqual(errors, [], 'no uncaught JavaScript errors');
