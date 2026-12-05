@@ -1801,7 +1801,7 @@ async function inspectionQuestionGuide(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const source = page.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
   assert.equal(await page.locator('a[href="/apps/checklist-vistoria/#pendencias-da-vistoria"]').count(), 1);
-  assert.match(await source.locator('xpath=..').innerText(), /Terminou a visita\?.*lista do que falta confirmar/);
+  assert.match(await source.locator('xpath=..').innerText(), /Terminou a visita\?.*veja como transformar uma pendência da vistoria em pergunta/);
   await followTopicWithKeyboard(page, source, '/apps/checklist-vistoria/#pendencias-da-vistoria', 'home → pendências da vistoria ' + width);
   const section = page.locator('#pendencias-da-vistoria:target');
   await section.getByRole('heading', {name:'Itens marcados como problema',exact:true}).waitFor({state:'visible'});
@@ -1847,6 +1847,39 @@ async function inspectionQuestionGuide(page, width, activeJs = true) {
     assert(await marked.isVisible());
   }
   console.log(`${width}px: Checklist → exemplo de fonte e pergunta em nova aba (JS ${activeJs})`);
+  // The new adjacent home link takes the visitor directly to a separate Guide example.
+  await page.goto(origin + '/');
+  const previous = page.getByRole('link',{name:'Revise os itens marcados como problema no Checklist',exact:true});
+  const route = '/apps/guia-de-uso.html#vistoria-para-relatorio';
+  const direct = previous.locator('xpath=..').getByRole('link',{name:'veja como transformar uma pendência da vistoria em pergunta',exact:true});
+  assert.equal(await page.locator('a[href="' + route + '"]').count(),1);
+  assert.equal(await direct.getAttribute('href'),route);
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await direct.evaluate(el => el===document.activeElement));
+  await Promise.all([page.waitForURL(origin + route),page.keyboard.press('Enter')]);
+  const directTarget = page.locator('#vistoria-para-relatorio:target');
+  const heading = directTarget.getByRole('heading',{name:'Da vistoria ao relatório do imóvel',exact:true});
+  await heading.waitFor({state:'visible'});
+  const measure = () => heading.evaluate(el => {
+    const r=el.getBoundingClientRect(), nav=document.querySelector('.pd-site-header');
+    return {top:r.top,bottom:r.bottom,nav:nav?.getBoundingClientRect().bottom ?? null,height:innerHeight};
+  });
+  const deadline = Date.now()+2000;
+  let rect;
+  do {
+    rect = await measure();
+    if (rect.nav!==null && rect.top>=Math.max(0,rect.nav)-1 && rect.bottom<=rect.height) break;
+    await new Promise(resolve => setTimeout(resolve,50));
+  } while (Date.now()<deadline);
+  assert(rect.nav!==null && rect.top>=Math.max(0,rect.nav)-1 && rect.bottom<=rect.height,
+    `Guia da vistoria em ${width}px (JS ${activeJs}): ${JSON.stringify(rect)}`);
+  assert.match(await directTarget.innerText(),/Exemplo fictício:.*O desnível observado junto à porta da sala já foi avaliado\?/s);
+  const first = directTarget.getByRole('link',{name:'Checklist de vistoria',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await first.evaluate(el => el===document.activeElement),'the first Tab from the fragment enters the Guide example');
+  await noOverflow(page,`home → exemplo de pergunta da vistoria ${width}px`);
+  console.log(`${width}px: home → exemplo de pergunta da vistoria (JS ${activeJs}), título abaixo do menu e primeiro Tab no exemplo ${JSON.stringify(rect)}`);
 }
 
 async function pendingReportFromApps(page, width, activeJs = true) {
@@ -4385,8 +4418,9 @@ async function homepage(page, width) {
   const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
   const oficinaRevisionExercise = appHighlight.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
   const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
+  const visitExample = appHighlight.getByRole('link',{name:'veja como transformar uma pendência da vistoria em pergunta',exact:true});
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
