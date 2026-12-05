@@ -1375,6 +1375,16 @@ async function pendingReportFromApps(page, width, activeJs = true) {
   ];
   for (const [source, label] of sources) {
     await page.goto(origin + source, {waitUntil:'load'});
+    if (source.startsWith('/apps/revisor-anuncios/')) {
+      if (!activeJs) {
+        const generatedLink = page.locator('#accommodation-pending-panel a[href="' + destination + '"]');
+        assert.equal(await generatedLink.count(), 1);
+        assert(await generatedLink.isHidden(), 'the generated Revisor link is unavailable without JavaScript');
+        continue;
+      }
+      await page.locator('#accommodation-name').fill('Categoria fictícia');
+      await page.getByRole('button', {name:'Gerar resumo da acomodação',exact:true}).press('Enter');
+    }
     const link = page.getByRole('link', {name:label,exact:true});
     assert.equal(await link.getAttribute('href'), destination);
     assert.equal(await link.getAttribute('target'), '_blank');
@@ -1410,7 +1420,7 @@ async function pendingReportFromApps(page, width, activeJs = true) {
     } finally { await report.close(); }
     assert.equal(page.url(), origin + source);
   }
-  console.log(`${width}px: Revisor e Checklist → Pontos a confirmar (JS ${activeJs}); fallback apenas sem JS`);
+  console.log(`${width}px: Pontos a confirmar via ${activeJs ? "Revisor e Checklist" : "Checklist"}; fallback ${activeJs ? "oculto" : "visível"}`);
 }
 
 async function revisitInspection(page, width) {
