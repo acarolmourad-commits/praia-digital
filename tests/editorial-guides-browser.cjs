@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'dados-ocupacao-temporada-litoral-sp-2026.html', 'anfitrioes/central-priceplabs.html', 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'partials/header.html']) {
+  for (const file of [...pages, 'dados-ocupacao-temporada-litoral-sp-2026.html', 'anfitrioes/central-priceplabs.html', 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'blog/uma-ficha-tres-anuncios-imobiliarios.html', 'apps/revisor-anuncios/index.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -33,8 +33,8 @@ function prepare() {
   return preview;
 }
 
-async function offlineContext(browser, preview, width) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+async function offlineContext(browser, preview, width, options = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', ...options });
   const sideEffects = [];
   await context.route('**/*', async route => {
     const request = route.request();
@@ -57,6 +57,61 @@ async function offlineContext(browser, preview, width) {
     return route.fulfill({ status: 200, contentType: mime[path.extname(filename)] || 'application/octet-stream', body: fs.readFileSync(filename) });
   });
   return { context, sideEffects };
+}
+
+async function listingModeMismatch(browser, preview, width, scripts = true) {
+  const { context, sideEffects } = await offlineContext(browser, preview, width, { javaScriptEnabled: scripts });
+  try {
+    const page = await context.newPage();
+    const article = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#modalidade-vitrine-ficha';
+    const comparison = '/apps/revisor-anuncios/#input-heading';
+    const response = await page.goto(origin + article, { waitUntil: 'load' });
+    assert.equal(response.status(), 200);
+    const checklist = page.locator('section[aria-labelledby="checklist-antes-de-publicar"]');
+    const heading = checklist.getByRole('heading', { name: 'Quando a vitrine e a ficha indicam modalidades diferentes', exact: true }).and(page.locator('#modalidade-vitrine-ficha:target'));
+    const paragraph = heading.locator('xpath=following-sibling::p[1]');
+    const link = paragraph.getByRole('link', { name: 'Revisor para comparar as modalidades informadas', exact: true });
+    assert.equal(await link.getAttribute('href'), comparison);
+    assert.match(await paragraph.innerText(), /Exemplo fictício:.*cobrança mensal.*temporada por diária.*fonte e a data.*qual modalidade foi autorizada.*antes de publicar.*não lê a vitrine nem valida a oferta/s);
+
+    async function headingBelowMenu(locator) {
+      let layout;
+      for (let attempts = 0; attempts < 20; attempts++) {
+        layout = await locator.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, menuBottom: document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom, viewport: innerHeight };
+        });
+        if (layout.top >= layout.menuBottom - 1 && layout.bottom <= layout.viewport + 1) return;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      assert.fail(`heading covered at ${width}px (JS ${scripts}): ${JSON.stringify(layout)}`);
+    }
+    await headingBelowMenu(heading);
+    await noOverflow(page, 'fictional listing example ' + width);
+    await page.keyboard.press('Tab');
+    assert(await link.evaluate(el => el === document.activeElement), 'Tab from the example heading reaches the reviewer');
+    await Promise.all([page.waitForURL(origin + comparison, {waitUntil: 'load'}), page.keyboard.press('Enter')]);
+    const compareTitle = page.locator('h2#input-heading:target');
+    assert.equal(await compareTitle.innerText(), 'Ficha e versões do anúncio');
+    await headingBelowMenu(compareTitle);
+    const fields = page.locator('#review-controls');
+    if (scripts) {
+      for (const id of ['ref-mode', 'v1-mode', 'v2-mode']) {
+        const mode = fields.locator('#' + id);
+        assert.equal(await mode.inputValue(), '');
+        assert.deepEqual(await mode.locator('option').allTextContents(), ['Não informado', 'Venda', 'Locação mensal', 'Temporada · por diária']);
+      }
+    } else {
+      assert.notEqual(await fields.getAttribute('disabled'), null, 'the no-JS fieldset stays natively disabled');
+      assert(await fields.locator('#property').isDisabled(), 'the first data field is also effectively disabled');
+      assert(await page.locator('#example').isDisabled(), 'the separate example button never activates without JS');
+      assert.equal(await fields.locator('select').count(), 0, 'no comparison controls are mounted without JS');
+    }
+    assert(await page.locator('#report').isHidden(), 'navigation never compares or populates a report');
+    await noOverflow(page, 'listing mode comparison ' + width);
+    assert.deepEqual(sideEffects, []);
+    console.log(`${width}px: vitrine × ficha → Revisor por teclado (JS ${scripts}), sem preencher ou enviar`);
+  } finally { await context.close(); }
 }
 
 async function occupancyArticleFromBlog(page, width) {
@@ -423,6 +478,8 @@ async function search(page) {
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
+    await listingModeMismatch(browser, preview, 320, false);
+    await listingModeMismatch(browser, preview, 390);
     for (const width of [320, 390, 768]) await pendingRequest(browser, preview, width);
     for (const width of [390, 768]) {
       await arrivalMessage(browser, preview, width);
