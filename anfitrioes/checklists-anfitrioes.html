@@ -62,6 +62,7 @@
     .progress-wrap { flex:1; min-width:210px; }
     .progress-label { display:flex; justify-content:space-between; gap:1rem; margin-bottom:.45rem; font-size:.92rem; font-weight:700; }
     progress { width:100%; height:.7rem; accent-color:var(--accent); }
+    .toolbar[hidden] { display:none; }
     .toolbar-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
     #checklist-storage { flex:1 0 100%; margin:0; }
     .button-dark { color:white; background:var(--brand); }
@@ -137,7 +138,7 @@
 
     <section id="listas" aria-labelledby="listas-title">
       <h2 id="listas-title">Listas de operação</h2>
-      <div class="toolbar" aria-label="Progresso geral dos checklists">
+      <div class="toolbar" id="checklist-toolbar" aria-label="Progresso geral dos checklists" hidden>
         <div class="progress-wrap">
           <div class="progress-label"><span>Progresso total</span><span id="progress-text" aria-live="polite">0 de 33 tarefas</span></div>
           <progress id="progress" value="0" max="33">0%</progress>
@@ -148,11 +149,11 @@
         </div>
         <p class="hint" id="checklist-storage" role="status"></p>
       </div>
-      <noscript><p class="hint">Sem JavaScript, as tarefas podem ser marcadas nesta página, mas o progresso não é atualizado nem salvo pela ferramenta. Use o menu de impressão do navegador para guardar uma cópia.</p></noscript>
 
       <div class="checklist-grid">
         <section class="checklist" aria-labelledby="pre-arrival-title">
           <h2 id="pre-arrival-title" tabindex="-1">1. Antes da chegada</h2>
+          <noscript><p class="hint">Sem JavaScript, as tarefas podem ser marcadas nesta página, mas o progresso não é atualizado nem salvo pela ferramenta. Use o menu de impressão do navegador para guardar uma cópia.</p></noscript>
           <p class="hint">Confirme informações e prepare o imóvel.</p>
           <ul class="task-list">
             <li><label class="task"><input type="checkbox"><span>Confirmar reserva, quantidade de hóspedes e horário previsto de chegada.</span></label></li>
@@ -352,6 +353,7 @@
 
       printButton.addEventListener('click', function () { window.print(); });
       updateProgress();
+      document.getElementById('checklist-toolbar').hidden = false;
     }());
   </script>
 </body>
