@@ -95,22 +95,50 @@ async function listingModeMismatch(browser, preview, width, scripts = true) {
     assert.equal(await compareTitle.innerText(), 'Ficha e versões do anúncio');
     await headingBelowMenu(compareTitle);
     const fields = page.locator('#review-controls');
+    const workspace = page.locator('section[aria-labelledby="input-heading"]');
+    const note = workspace.locator('noscript > p.notice');
+    const guide = note.getByRole('link', {name: 'guia de briefing imobiliário',exact:true});
+    const demo = page.locator('#example');
+    assert(await page.locator('#report').isHidden(), 'navigation never compares or populates a report');
     if (scripts) {
+      assert.equal(await note.count(), 0, 'no added visible notice when scripts run');
       for (const id of ['ref-mode', 'v1-mode', 'v2-mode']) {
         const mode = fields.locator('#' + id);
         assert.equal(await mode.inputValue(), '');
         assert.deepEqual(await mode.locator('option').allTextContents(), ['Não informado', 'Venda', 'Locação mensal', 'Temporada · por diária']);
       }
+      await demo.press('Enter');
+      assert(await page.locator('#report').isHidden(), 'loading a sample is not itself a comparison');
+      await fields.getByRole('button', {name:'Comparar as versões',exact:true}).press('Enter');
+      await page.locator('#report').waitFor({state:'visible'});
+      assert.equal(await page.locator('#different-count').textContent(), '3');
+      assert.match(await page.locator('#report-demo').innerText(), /DADOS FICTÍCIOS/);
     } else {
-      assert.notEqual(await fields.getAttribute('disabled'), null, 'the no-JS fieldset stays natively disabled');
-      assert(await fields.locator('#property').isDisabled(), 'the first data field is also effectively disabled');
-      assert(await page.locator('#example').isDisabled(), 'the separate example button never activates without JS');
-      assert.equal(await fields.locator('select').count(), 0, 'no comparison controls are mounted without JS');
+      const verifyManual = async () => {
+        assert.equal(await page.locator('.intro noscript > p.notice').count(), 0, 'the same notice was moved, not copied');
+        assert.equal(await workspace.locator(':scope > noscript + #format-help').count(), 1, 'notice precedes typing instructions');
+        assert.match(await note.innerText(), /Ative o JavaScript do navegador para preencher e comparar os campos/);
+        assert.equal(await guide.getAttribute('href'), 'https://praia.digital/blog/briefing-imobiliario-para-ia.html');
+        await headingBelowMenu(note);
+        assert.notEqual(await fields.getAttribute('disabled'), null, 'the no-JS fieldset stays natively disabled');
+        assert(await fields.locator('#property').isDisabled(), 'the first data field is also effectively disabled');
+        assert(await demo.isDisabled(), 'the separate example button never activates without JS');
+        assert.equal(await fields.locator('select').count(), 0, 'no comparison controls are mounted without JS');
+        assert(await page.locator('#report').isHidden());
+      };
+      await verifyManual();
+      await page.goto(origin + '/apps/revisor-anuncios/');
+      const start = page.getByRole('link', {name:'Começar a revisão',exact:true});
+      assert.equal(await start.getAttribute('href'), '#input-heading');
+      await Promise.all([page.waitForURL(origin + comparison), start.press('Enter')]);
+      await headingBelowMenu(compareTitle);
+      await verifyManual();
+      await page.keyboard.press('Tab');
+      assert(await guide.evaluate(el => el === document.activeElement), 'the manual guide is the first keyboard stop after the heading');
     }
-    assert(await page.locator('#report').isHidden(), 'navigation never compares or populates a report');
     await noOverflow(page, 'listing mode comparison ' + width);
     assert.deepEqual(sideEffects, []);
-    console.log(`${width}px: vitrine × ficha → Revisor por teclado (JS ${scripts}), sem preencher ou enviar`);
+    console.log(`${width}px: Revisor por teclado (JS ${scripts}) — ${scripts ? 'exemplo fictício e comparação locais' : 'aviso e alternativa manual nas duas entradas'}, sem requisições mutáveis`);
   } finally { await context.close(); }
 }
 
