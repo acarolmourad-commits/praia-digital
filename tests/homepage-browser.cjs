@@ -2939,10 +2939,34 @@ async function hectareExerciseFromHome(page, width) {
   const route = '/apps/guia-de-uso.html#conferir-metragem';
   const link = page.getByRole('link', { name:'Compare hectares e m² em um exercício fictício', exact:true });
   await followTopicWithKeyboard(page, link, route, 'home → exercício fictício de unidades');
-  const section = page.locator('aside#conferir-metragem:target:focus');
+  const section = page.locator('aside#conferir-metragem:target');
+  const heading = section.getByRole('heading', { name:'Qual metragem usar para comparar dois imóveis?', exact:true });
+  await heading.waitFor({state:'visible'});
+  const onScreen = () => heading.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    return box.top >= (header?.getBoundingClientRect().bottom ?? 0) && box.bottom <= innerHeight;
+  });
+  let reached = await onScreen();
+  const deadline = Date.now() + 3000;
+  while (!reached && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    reached = await onScreen();
+  }
+  assert(reached, 'the measurement guide opens below its sticky header');
   const example = section.locator('details#exercicio-hectares-e-metros-quadrados');
   assert.equal(await example.getAttribute('open'), null);
-  await example.getByText('Exercício fictício: quando ha e m² não batem', { exact:true }).press('Enter');
+  const summary = example.locator('summary');
+  for (const next of [
+    section.getByRole('link', {name:'Relatório do imóvel',exact:true}),
+    section.getByRole('link', {name:'Estimador de valor',exact:true}),
+    summary,
+  ]) {
+    await page.keyboard.press('Tab');
+    const active = await page.locator(':focus').textContent();
+    assert(await next.evaluate(el => el === document.activeElement), 'natural Tab in measurement guide, reached: ' + active);
+  }
+  await page.keyboard.press('Enter');
   assert.equal(await example.getAttribute('open'), '');
   assert.match(await example.innerText(), /3,4 ha de área total do terreno.*34\.000 m².*145 m² de área construída/s);
   assert.match(await example.innerText(), /anote manualmente.*conferir unidade na fonte/s);
