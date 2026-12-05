@@ -3575,6 +3575,41 @@ async function listingExerciseFromHome(page) {
   await page.waitForURL(origin + '/');
 }
 
+async function listingModeMismatchFromHome(page, width, scripts = true) {
+  const previous = page.getByRole('link', {name:'teste voltar aos campos sem perder a revisão',exact:true});
+  const destination = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#modalidade-vitrine-ficha';
+  const candidate = previous.locator('xpath=..').getByRole('link', {name:'Confira se é mensal ou por diária',exact:true});
+  assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await candidate.evaluate(el => el === document.activeElement), 'the pricing-mode example follows the existing Oficina example');
+  await noOverflow(page, 'home listing mode example ' + width);
+  await followTopicWithKeyboard(page, candidate, destination, 'home → vitrine e ficha com modalidades diferentes');
+  const title = page.getByRole('heading', {name:'Quando a vitrine e a ficha indicam modalidades diferentes',exact:true}).and(page.locator('#modalidade-vitrine-ficha:target'));
+  await title.waitFor({state:'visible'});
+  const visibleBelowMenu = () => title.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const nav = document.querySelector('.pd-site-header');
+    return nav && rect.top >= nav.getBoundingClientRect().bottom - 1 && rect.bottom <= innerHeight + 1;
+  });
+  let visible = await visibleBelowMenu();
+  for (let attempts = 0; !visible && attempts < 15; attempts++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    visible = await visibleBelowMenu();
+  }
+  assert(visible, 'the real article title is visible below the menu after opening the new home link');
+  const example = title.locator('xpath=following-sibling::p[1]');
+  assert.match(await example.innerText(), /Exemplo fictício:.*cobrança mensal.*temporada por diária.*fonte e a data.*não lê a vitrine nem valida a oferta/s);
+  const onward = example.getByRole('link', {name:'Revisor para comparar as modalidades informadas',exact:true});
+  assert.equal(await onward.getAttribute('href'), '/apps/revisor-anuncios/#input-heading');
+  await page.keyboard.press('Tab');
+  assert(await onward.evaluate(el => el === document.activeElement), 'Tab reaches the correct Revisor option from the example heading');
+  await noOverflow(page, 'article listing mode example ' + width);
+  console.log(`${width}px: home → vitrine mensal × ficha por diária, teclado (JS ${scripts})`);
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+}
+
 async function oficinaRevisionExerciseFromHome(page, width) {
   const route = '/cases/rede-aplicativos-praia-digital.html#oficina-voltar-ao-formulario';
   const exercise = page.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
@@ -3639,6 +3674,7 @@ async function homepage(page, width) {
   await hectareExerciseFromHome(page, width);
   await listingExerciseFromHome(page);
   await oficinaRevisionExerciseFromHome(page, width);
+  await listingModeMismatchFromHome(page, width);
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
   assert.equal(await page.locator('a[href="' + reviewPath + '"]').count(), 1);
@@ -3658,9 +3694,10 @@ async function homepage(page, width) {
   const parkingQuestion = appHighlight.getByRole('link', {name:'Veja que pergunta encaminhar ao proprietário',exact:true});
   const listingExercise = appHighlight.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
   const oficinaRevisionExercise = appHighlight.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
+  const listingModeMismatch = appHighlight.getByRole('link', {name:'Confira se é mensal ou por diária', exact:true});
   const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, listingModeMismatch, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -4301,6 +4338,7 @@ async function houseListing(page,width){
         await hectareExerciseFromHome(page, width);
         await listingExerciseFromHome(page);
         await oficinaRevisionExerciseFromHome(page, width);
+        await listingModeMismatchFromHome(page, width, false);
         const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
         const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
         assert.equal(await areaExample.getAttribute('href'), areaPath);
