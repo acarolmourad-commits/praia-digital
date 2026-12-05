@@ -43,6 +43,28 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
       await page.goBack();
       await page.waitForURL('https://praia.digital/apps/guia-de-uso.html#ficha-de-chegada');
       console.log(`${width}px: home → ficha de chegada → checklist de segurança → voltar`);
+      const wifiPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
+      const wifi = arrival.getByRole('link', {name:'checklist Antes da chegada', exact:true});
+      assert.equal(await wifi.count(), 1);
+      assert.equal(await wifi.getAttribute('href'), wifiPath);
+      const wifiExample = await wifi.locator('xpath=..').innerText();
+      assert.match(wifiExample, /Exemplo fictício:.*Wi-Fi ainda não foi confirmado.*Os dados móveis estavam ligados/);
+      assert.match(wifiExample, /não marque o teste de internet como concluído.*Religue os dados móveis.*não garante sinal em todos os cômodos.*anote manualmente.*sem registrar senhas/);
+      await wifi.focus();
+      assert(await wifi.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        return el === document.activeElement && bounds.left >= -1 && bounds.right <= innerWidth + 1;
+      }), 'the Wi-Fi checklist link fits and accepts keyboard focus');
+      await Promise.all([page.waitForURL('https://praia.digital'+wifiPath), page.keyboard.press('Enter')]);
+      const internet = page.locator('section[aria-labelledby="pre-arrival-title"]').getByRole('checkbox', {
+        name:'Testar iluminação, tomadas essenciais, chuveiro, água quente e internet.', exact:true,
+      });
+      await internet.waitFor({state:'visible'});
+      assert.equal(await internet.isChecked(), false);
+      await page.goBack();
+      await page.waitForURL('https://praia.digital/apps/guia-de-uso.html#ficha-de-chegada');
+      await wifi.waitFor({state:'visible'});
+      console.log(`${width}px: roteiro de chegada → teste fictício de Wi-Fi → item real do checklist`);
       const rentalGuideURL = 'https://praia.digital/servicos/guia-aluguel-temporada.html';
       const arrivalChecklistPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
       await page.goto(rentalGuideURL);
