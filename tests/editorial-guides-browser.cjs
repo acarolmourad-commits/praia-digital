@@ -102,7 +102,10 @@ async function listingModeMismatch(browser, preview, width, scripts = true) {
         assert.deepEqual(await mode.locator('option').allTextContents(), ['Não informado', 'Venda', 'Locação mensal', 'Temporada · por diária']);
       }
     } else {
-      assert(await fields.isDisabled());
+      assert.notEqual(await fields.getAttribute('disabled'), null, 'the no-JS fieldset stays natively disabled');
+      assert(await fields.locator('#property').isDisabled(), 'the first data field is also effectively disabled');
+      assert(await page.locator('#example').isDisabled(), 'the separate example button never activates without JS');
+      assert.equal(await fields.locator('select').count(), 0, 'no comparison controls are mounted without JS');
     }
     assert(await page.locator('#report').isHidden(), 'navigation never compares or populates a report');
     await noOverflow(page, 'listing mode comparison ' + width);
