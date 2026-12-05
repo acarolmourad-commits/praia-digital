@@ -2392,7 +2392,7 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   const lastUnit = beforePricing.getByRole('link', {name:'veja o que combinar antes de testar a reserva (abre em nova aba)',exact:true});
   assert.equal(await lastUnit.getAttribute('href'), '/ia/marketplaces/piloto/#ultima-unidade');
   assert.equal(await lastUnit.getAttribute('rel'), 'noopener noreferrer');
-  assert.equal(await beforePricing.getByRole('link', {name:'Abrir roteiro de precificação',exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#vender');
+  assert.equal(await beforePricing.getByRole('link', {name:'Abrir roteiro de precificação (abre em nova aba)',exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#vender');
   assert.match(await beforePricing.innerText(), /A margem estimada não confirma estoque.*dados da calculadora não são transferidos/s);
   await noOverflow(calculatorPage, 'precificação → roteiro de estoque ' + width);
   const [stockExample] = await Promise.all([calculatorPage.waitForEvent('popup'), lastUnit.press('Enter')]);
@@ -2406,6 +2406,65 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   }
   await stockExample.close();
   await calculatorPage.close();
+}
+
+async function marketplaceGuideKeepsScenario(page, width, activeJs = true) {
+  const calculator = '/apps/calculadora-precificacao-shopee/#pd-app-title';
+  const destination = '/apps/guia-de-uso.html#vender';
+  await page.goto(origin + '/');
+  const more = page.locator('details.home-app-more');
+  await more.locator('summary').press('Enter');
+  const entry = more.getByRole('list',{name:'Marketplaces',exact:true}).getByRole('link',
+    {name:'Simule a margem de um pedido com comissão de afiliado',exact:true});
+  await followTopicWithKeyboard(page,entry,calculator,'home → calculadora Shopee e TikTok Shop');
+  await page.locator('h1#pd-app-title:target').waitFor({state:'visible'});
+  const cost = page.locator('#custo'), price = page.locator('#preco'), result = page.locator('#res');
+  const sample = {cost:'313.47',price:'592.81'};
+  await cost.fill(sample.cost);
+  await price.fill(sample.price);
+  let snapshot;
+  if (activeJs) {
+    await page.getByLabel('Plataforma',{exact:true}).selectOption('tiktok');
+    await page.getByLabel('Comissão de afiliado TikTok (%), se aplicável',{exact:true}).fill('7.53');
+    await page.getByRole('button',{name:'Calcular',exact:true}).press('Enter');
+    await result.waitFor({state:'visible'});
+    snapshot = await result.innerText();
+    assert.match(await result.locator('#kMargem').innerText(), /^-?\d+,\d%$/);
+  } else {
+    assert(await result.isHidden(),'no JS leaves the result uncalculated');
+  }
+  const routes = page.locator('a[href="' + destination + '"]');
+  assert.equal(await routes.count(),2);
+  const labels = ['Abrir roteiro de precificação (abre em nova aba)','Abrir roteiro: Precificar um produto (abre em nova aba)'];
+  for (const label of labels) {
+    const link = routes.and(page.getByRole('link',{name:label,exact:true}));
+    assert.equal(await link.getAttribute('target'),'_blank');
+    assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+    await link.focus();
+    assert(await link.evaluate(el=>el===document.activeElement));
+    const [guide] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+    try {
+      await guide.waitForURL(origin + destination);
+      const seller = guide.locator('#vender:target');
+      await seller.getByRole('heading',{name:'Confira custos antes da margem',exact:true}).waitFor({state:'visible'});
+      assert(await guide.evaluate(()=>window.opener === null && location.search === '' && location.hash === '#vender'));
+      assert.doesNotMatch(await seller.innerText(), /313[.,]47|592[.,]81|7[.,]53/, 'no scenario values enter the guide');
+      await noOverflow(guide,'roteiro de precificação na aba separada ' + width);
+    } finally {
+      await guide.close();
+    }
+    await page.bringToFront();
+    assert.equal(page.url(),origin + calculator);
+    assert(await link.evaluate(el=>el===document.activeElement), 'closing the guide returns to the original link');
+    assert.equal(await cost.inputValue(),sample.cost);
+    assert.equal(await price.inputValue(),sample.price);
+    if (activeJs) {
+      assert.equal(await page.locator('#plat').inputValue(),'tiktok');
+      assert.equal(await page.locator('#afiliado').inputValue(),'7.53');
+      assert.equal(await result.innerText(),snapshot);
+    } else assert(await result.isHidden());
+  }
+  console.log(`${width}px: Home → precificação → ambos roteiros em nova aba; cenário e foco preservados (JS ${activeJs})`);
 }
 
 async function catalogObjectivesFromHome(page, width) {
@@ -3667,6 +3726,7 @@ async function homepage(page, width) {
     if (width === 390) {
       await marketplaceDeepLinkFromHome(page, width);
       await inventoryLabFromHome(page, width);
+      await marketplaceGuideKeepsScenario(page, width);
       await roiKeyboardWithoutReload(page, width, true);
     }
     await seasonalComparisonFromHome(page, width);
@@ -4111,6 +4171,7 @@ async function houseListing(page,width){
           await checklistExportFromHome(page, width, false);
           await marketplaceDeepLinkFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
+          await marketplaceGuideKeepsScenario(page, width, false);
           await roiKeyboardWithoutReload(page, width, false);
           await downPaymentWithoutJs(page);
           await seasonalComparisonFromHome(page, width, false);
