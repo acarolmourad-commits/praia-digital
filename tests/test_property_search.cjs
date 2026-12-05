@@ -100,3 +100,61 @@ const inventory = JSON.parse(listingSource.match(/const properties = (\[[\s\S]+?
 const fromHome = s.fromParams(new URLSearchParams({finalidade:'Venda',q:'casa em Bertioga até 2 quartos'}));
 const eligibleHouses = inventory.filter(item => s.matches(item,{...fromHome,quartos_max:''}));
 assert.deepEqual(inventory.filter(item => s.matches(item,fromHome)), eligibleHouses.filter(item => String(item.bedrooms ?? '').trim() !== '' && Number(item.bedrooms) <= 2));
+
+const vm = require('node:vm');
+assert.match(inventoryPage, /id="contato-form"[^>]+aria-describedby="contato-rascunho-ajuda"/);
+assert.match(inventoryPage, /id="contato-rascunho-ajuda"[^>]*>O botão abre um rascunho[^<]+Revise a mensagem/);
+assert.match(inventoryPage, /<button type="submit">Abrir rascunho de e-mail<\/button>/);
+assert.match(inventoryPage, /<noscript><p>Para escrever sem este formulário, <a href="mailto:comercial@praia\.digital">/);
+assert.match(inventoryPage, /src="js\/main\.js\?v=contato-rascunho-1"/);
+assert.match(listingSource, /const url = `mailto:comercial@praia\.digital\?/);
+
+const fakeFields = {
+  nome: ' Pessoa fictícia ',
+  email: ' visita@example.invalid ',
+  telefone: '',
+  interesse: 'alugar',
+  mensagem: ' Conferir & revisar? ',
+};
+const events = {};
+const drafts = [];
+const feedback = [];
+const form = { addEventListener(type, fn) { events[type] = fn; } };
+function forbidden() { assert.fail('draft preparation must not use network APIs'); }
+const fakeDocument = {
+  getElementById(id) {
+    if (id === 'contato-form') return form;
+    if (Object.hasOwn(fakeFields, id)) return { value: fakeFields[id] };
+    return null;
+  },
+  addEventListener(type, fn) { events[type] = fn; },
+  createElement: forbidden,
+};
+vm.runInNewContext(listingSource.replaceAll('comercial@praia.digital', 'vitrine@example.invalid'), {
+  document: fakeDocument,
+  window: { location: { set href(url) { drafts.push(url); } } },
+  alert: msg => feedback.push(msg),
+  Image: forbidden,
+  fetch: forbidden,
+  XMLHttpRequest: forbidden,
+  navigator: { sendBeacon: forbidden },
+}, { filename: 'listing-contact-offline.js' });
+events.DOMContentLoaded();
+let prevented = 0;
+const submit = { preventDefault() { prevented++; } };
+events.submit(submit);
+assert.equal(prevented, 1);
+assert.equal(drafts.length, 1, 'one manual draft handoff only');
+const draft = new URL(drafts[0]);
+assert.equal(draft.protocol, 'mailto:');
+assert.equal(draft.pathname, 'vitrine@example.invalid');
+assert.equal(draft.searchParams.get('body'),
+  'Nome: Pessoa fictícia\nE-mail: visita@example.invalid\nTelefone: \nInteresse: alugar\nMensagem: Conferir & revisar?');
+assert.equal(feedback.length, 0);
+
+fakeFields.interesse = '';
+events.submit(submit);
+assert.equal(prevented, 2);
+assert.equal(drafts.length, 1, 'no draft or network for missing required field');
+assert.match(feedback[0], /campos obrigatórios/);
+console.log('Listing contact opens a reviewable draft only; network blocked in the test harness');
