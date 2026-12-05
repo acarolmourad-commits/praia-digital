@@ -1913,13 +1913,46 @@ async function revisitInspection(page, width) {
   await page.waitForURL(checklist);
   const toReport = page.getByRole('link', {name:'Pontos a confirmar no Relatório do imóvel (abre em nova aba)', exact:true});
   const directions = await toReport.locator('xpath=..').innerText();
-  assert.match(directions, /cole manualmente.*até 1\.000 caracteres.*Imprimir \/ salvar PDF.*transcreva só as perguntas prioritárias/);
+  assert.match(directions, /use os critérios copiados como referência: escreva uma pergunta por linha.*até 1\.000 caracteres.*Imprimir \/ salvar PDF.*transcreva só as perguntas prioritárias/);
   assert.match(directions, /Acrescente a observação de cada item e indique quem pode esclarecer a dúvida.*Confira se o texto ficou inteiro antes de abrir a pauta/);
   await noOverflow(page, `orientação de capacidade do checklist ${width}px`);
   await page.locator('#groups .item').first().waitFor({state:'visible'});
   const labels = await page.locator('#groups .item > span').allTextContents();
   assert.equal(labels.length, 26);
   const longest = ['Itens a conferir na vistoria', ...labels.map(label => '• ' + label)].join('\n');
+  const criterion = 'Piso nivelado, sem partes ocas';
+  const sample = 'O desnível observado junto à porta da sala já foi avaliado?';
+  const mark = page.getByRole('button', {name:'✗ Problema ' + criterion,exact:true});
+  const ok = page.getByRole('button', {name:'✓ OK ' + criterion,exact:true});
+  const wasProblem = (await mark.getAttribute('aria-pressed')) === 'true';
+  const wasOK = (await ok.getAttribute('aria-pressed')) === 'true';
+  if (!wasProblem) await mark.press('Enter');
+  const restoreClipboard = await page.evaluateHandle(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator,'clipboard');
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});
+    return () => descriptor ? Object.defineProperty(navigator,'clipboard',descriptor) : delete navigator.clipboard;
+  });
+  try {
+    await page.getByRole('button',{name:'Copiar itens a conferir',exact:true}).press('Enter');
+    const manual = page.getByRole('textbox',{name:'Itens para copiar',exact:true});
+    await manual.waitFor({state:'visible'});
+    assert((await manual.inputValue()).split('\n').includes('• ' + criterion));
+  } finally {
+    await restoreClipboard.evaluate(restore => restore());
+    await restoreClipboard.dispose();
+  }
+  const guidePath = '/apps/guia-de-uso.html#vistoria-para-relatorio';
+  const guideLink = page.getByRole('link',{name:'Veja como levar suas observações para o relatório do imóvel (abre em nova aba)',exact:true});
+  assert.equal(await guideLink.getAttribute('href'),guidePath);
+  const [guide] = await Promise.all([page.waitForEvent('popup'),guideLink.press('Enter')]);
+  try {
+    await guide.waitForURL(origin + guidePath);
+    const target = guide.locator('#vistoria-para-relatorio:target');
+    const exercise = target.locator('p').filter({hasText:sample});
+    await exercise.waitFor({state:'visible'});
+    assert.match(await exercise.innerText(),/uma por linha.*Exemplo fictício:.*Piso nivelado, sem partes ocas.*1\.000 caracteres.*PDF do checklist/s);
+    await noOverflow(guide,`exemplo de encaminhamento da vistoria ${width}px`);
+  } finally { await guide.close(); }
   const [reportPage] = await Promise.all([page.waitForEvent('popup'), toReport.press('Enter')]);
   try {
     await reportPage.waitForURL(report);
@@ -1933,8 +1966,10 @@ async function revisitInspection(page, width) {
     await question.focus();
     await reportPage.keyboard.insertText(longest);
     assert.equal(await question.inputValue(), longest.slice(0, limit), 'native text-entry limit does not retain the full list');
-    const sample = 'A vaga vista pertence a esta unidade?';
-    await question.fill(sample);
+    await question.fill('');
+    await question.focus();
+    await reportPage.keyboard.insertText(sample);
+    assert.equal(await question.inputValue(),sample);
     const revisit = reportPage.getByRole('link', {name:'Consultar pendências da vistoria (abre em nova aba)', exact:true});
     assert.equal(await revisit.getAttribute('target'), '_blank');
     assert.match(await revisit.getAttribute('rel'), /noopener/);
@@ -1948,8 +1983,19 @@ async function revisitInspection(page, width) {
       assert.equal(await question.inputValue(), sample);
     } finally { await inspection.close(); }
     assert.equal(await question.inputValue(), sample);
-  } finally { await reportPage.close(); }
-  console.log(`${width}px: tema Aplicativos → checklist → relatório; orientação de 1.000 caracteres e anotação/retorno protegido confirmados`);
+    const agendaLink = reportPage.getByRole('link',{name:'Conferir a pauta de retorno',exact:true});
+    await agendaLink.press('Enter');
+    await reportPage.waitForURL(origin + '/apps/relatorio-imovel/#pauta-de-retorno');
+    const scope = reportPage.getByRole('checkbox',{name:'Mostrar apenas os pontos a confirmar',exact:true});
+    await scope.press('Space');
+    assert(await scope.isChecked());
+    const agenda = await reportPage.getByRole('textbox',{name:'Texto da pauta',exact:true}).inputValue();
+    assert(agenda.includes(sample) && !agenda.includes(criterion), 'the agenda includes the manual question only, not the rubric');
+  } finally {
+    await reportPage.close();
+    if (!wasProblem) await (wasOK ? ok : mark).press('Enter');
+  }
+  console.log(`${width}px: tema Aplicativos → checklist → guia e relatório; limite de 1.000, cópia manual, pergunta e pauta confirmados`);
 }
 
 async function summerAndArchive(page, width) {
