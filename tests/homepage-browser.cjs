@@ -2939,7 +2939,7 @@ async function visitTriageFromHome(page, width) {
   const demos = page.getByRole('list', {name:'Atalhos por assunto',exact:true});
   const groups = demos.getByRole('listitem');
   assert.deepEqual(await groups.locator('strong').allTextContents(), ['Hospedagem:', 'Imobiliárias:', 'Atendimento:']);
-  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 2, 1]);
+  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 3, 1]);
   const geometry = await groups.evaluateAll(items => items.map(item => ({
     x:item.getBoundingClientRect().x,
     y:item.getBoundingClientRect().y,
@@ -2956,17 +2956,22 @@ async function visitTriageFromHome(page, width) {
     }
   }
   const visitPath = '/ia/ia-atendimento.html#triagem-visita-sem-referencia';
+  const areaPath = '/ia/ia-atendimento.html#triagem-area-excecao-elevador';
   const chatPath = '/ia/ia-atendimento.html#chatbot';
   const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
   assert.deepEqual(await demos.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
-    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, chatPath,
+    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, areaPath, chatPath,
   ]);
   const listing = demos.locator('a[href="' + listingPath + '"]');
   const visit = demos.getByRole('link', {name:'veja a triagem de visita sem referência', exact:true});
+  const area = demos.getByRole('link', {name:'Exercício fictício: metragem mínima, menor só com elevador', exact:true});
+  assert.equal(await page.locator('a[href="' + areaPath + '"]').count(), 1);
   const chat = demos.getByRole('link', {name:'Experimente uma conversa de demonstração', exact:true});
   await listing.focus();
   await page.keyboard.press('Tab');
   assert(await visit.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await area.evaluate(el => el === document.activeElement));
   await page.keyboard.press('Tab');
   assert(await chat.evaluate(el => el === document.activeElement));
   await noOverflow(page, `exemplos de atendimento na home ${width}px`);
@@ -2976,6 +2981,30 @@ async function visitTriageFromHome(page, width) {
   assert(await example.evaluate(el => el === document.activeElement));
   assert.match(await example.innerText(), /Exemplo fictício.*não confirma disponibilidade, não agenda visitas nem envia mensagens/s);
   await noOverflow(page, `triagem de visita ${width}px`);
+  await page.goto(origin + '/');
+  await visit.focus();
+  await page.keyboard.press('Tab');
+  assert(await area.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + areaPath, {waitUntil:'domcontentloaded'}), page.keyboard.press('Enter')]);
+  const areaExample = page.locator('#triagem-area-excecao-elevador:target:focus');
+  const areaHeading = areaExample.getByRole('heading', {name:'Área mínima com exceção a confirmar', exact:true});
+  await areaHeading.waitFor({state:'visible'});
+  const visibleAreaHeading = () => areaHeading.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    return box.top >= (header?.getBoundingClientRect().bottom ?? 0) && box.bottom <= innerHeight;
+  });
+  let reachedAreaHeading = await visibleAreaHeading();
+  const areaDeadline = Date.now() + 3000;
+  while (!reachedAreaHeading && Date.now() < areaDeadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    reachedAreaHeading = await visibleAreaHeading();
+  }
+  assert(reachedAreaHeading, 'conditional area example heading opens below its sticky header');
+  assert.match(await areaExample.innerText(), /Exemplo fictício.*Regra:.*A confirmar:/s);
+  assert.equal(await areaExample.getByRole('link', {name:'Orientador para compradores', exact:true}).getAttribute('href'),
+    '/ferramentas/assistente-virtual.html#buyer-visit');
+  await noOverflow(page, `área mínima com exceção ${width}px`);
   await page.goto(origin + '/');
   const rentalRulePath = '/apps/guia-de-uso.html#temporada-a-confirmar';
   const rentalRule = demos.getByRole('link', {name:'Veja o que confirmar com o condomínio antes de anunciar', exact:true});
