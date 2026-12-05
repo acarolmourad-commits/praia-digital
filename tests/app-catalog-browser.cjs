@@ -414,6 +414,18 @@ try{for(const width of [360,768,1280]){
   assert.ok(await page.getByRole('heading',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
   const lodgingGuide = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#ficha-por-acomodacao';
   const preparingSearch = '/apps/?objetivo=preparar#buscar-apps';
+  const discoverabilityCase = '/cases/rede-aplicativos-praia-digital.html#buscar-noites';
+  const preset = '/apps/?objetivo=preparar&busca=pousada#buscar-apps';
+  await page.goto(origin + discoverabilityCase);
+  const internalExample = page.locator('section[aria-labelledby="buscar-noites"] p').filter({hasText:'Melhoria interna da Praia Digital.'});
+  const publishedSearch = internalExample.getByRole('link',{name:'busca por “pousada” no catálogo',exact:true});
+  assert.equal(await publishedSearch.getAttribute('href'), preset);
+  assert.equal(await internalExample.getByRole('link',{name:'guia de ficha por acomodação',exact:true}).getAttribute('href'), lodgingGuide);
+  assert.match(await internalExample.innerText(), /não retornava nenhum resultado.*Recursos complementares.*16 aplicativos.*não resultados de clientes/s);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await Promise.all([page.waitForURL(origin + preset), publishedSearch.press('Enter')]);
+  assert.deepEqual(await appPaths(), []);
+  assert.deepEqual(await resourcePaths(), [lodgingGuide], 'the official example opens the live-equivalent seeded result');
   await page.goto(origin + preparingSearch);
   for (const term of ['pousada', 'ficha por acomodação']) {
     await finder.fill(term);
@@ -1016,6 +1028,11 @@ try{for(const width of [360,768,1280]){
   await plain.waitForURL(origin + lodgingGuide);
   await plain.getByRole('heading',{name:'Pousadas: uma ficha por categoria de acomodação',exact:true}).and(plain.locator('#ficha-por-acomodacao:target')).waitFor({state:'visible'});
   if(width===360) await plain.setViewportSize({width:320,height:900});
+  await plain.goto(origin + discoverabilityCase);
+  const publishedGuide = plain.locator('section[aria-labelledby="buscar-noites"] p').filter({hasText:'Melhoria interna da Praia Digital.'}).getByRole('link',{name:'guia de ficha por acomodação',exact:true});
+  assert.ok(await plain.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await Promise.all([plain.waitForURL(origin + lodgingGuide), publishedGuide.press('Enter')]);
+  await plain.locator('#ficha-por-acomodacao:target').waitFor({state:'visible'});
   await plain.goto(origin+'/apps/');
   await plain.locator('#objetivos-apps a[href="#grupo-comparar"]').press('Enter');
   await plain.waitForURL(origin+'/apps/#grupo-comparar');
