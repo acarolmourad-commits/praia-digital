@@ -126,6 +126,41 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
         return document.activeElement === title && rect.top >= header.getBoundingClientRect().bottom - 1 && rect.bottom <= innerHeight;
       });
       console.log(`${width}px: guia de temporada → checklist Antes da chegada por teclado`);
+      {
+        const practiceURL = 'https://praia.digital/anfitrioes/checklists-anfitrioes.html#boas-praticas';
+        const practice = page.getByRole('link',{name:'Ver boas práticas',exact:true});
+        await Promise.all([page.waitForURL(practiceURL), practice.press('Enter')]);
+        const tip = page.locator('#boas-praticas:target .tip').filter({
+          has:page.getByRole('heading',{name:'Tenha um plano de manutenção',exact:true}),
+        });
+        const evidencePath = '/apps/relatorio-imovel/#evidencias-da-visita';
+        const evidence = tip.getByRole('link',{name:'campos de evidências do Relatório do imóvel (abre em nova aba)',exact:true});
+        assert.equal(await page.locator(`a[href="${evidencePath}"]`).count(),1);
+        assert.equal(await evidence.getAttribute('href'),evidencePath);
+        assert.equal(await evidence.getAttribute('target'),'_blank');
+        assert.equal(await evidence.getAttribute('rel'),'noopener noreferrer');
+        assert.match(await tip.innerText(), /Exemplo fictício:.*No quarto A o chuveiro foi testado; no B ainda não.*anote manualmente.*Fontes e datas de confirmação.*Pontos a confirmar.*Nenhum dado do checklist é transferido/s);
+        const marks = page.locator('.task-list input:checked');
+        const before = await marks.count();
+        await evidence.focus();
+        assert(await evidence.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          return document.activeElement === el && box.left >= -1 && box.right <= innerWidth + 1;
+        }));
+        const [report] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+        try {
+          await report.waitForURL('https://praia.digital'+evidencePath, {waitUntil:'domcontentloaded'});
+          const fields = report.locator('#evidencias-da-visita:target');
+          assert.equal(await fields.locator('legend').innerText(),'Evidências e encaminhamento');
+          assert.equal(await fields.getByRole('textbox',{name:'Fontes e datas de confirmação',exact:true}).inputValue(),'');
+          assert.equal(await fields.getByRole('textbox',{name:'Pontos a confirmar',exact:true}).inputValue(),'');
+          assert.deepEqual(await report.evaluate(() => [window.opener,document.referrer,location.search]),[null,'','']);
+          assert.equal(page.url(),practiceURL);
+        } finally { await report.close(); }
+        assert(await evidence.evaluate(el => document.activeElement === el));
+        assert.equal(await marks.count(), before);
+        console.log(`${width}px: Checklist de anfitrião → boas práticas → quarto conferido e pendência manual no Relatório`);
+      }
       const arrivalMessageURL = 'https://praia.digital/anfitrioes/central-stays.html#msg-checkin';
       await page.goto(arrivalMessageURL);
       const arrivalMessage = page.locator('#msg-checkin');
