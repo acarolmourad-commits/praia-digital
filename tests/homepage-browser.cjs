@@ -1387,11 +1387,45 @@ async function visitPreparationFromHome(page, width, activeJs = true) {
   assert.equal(await page.getByRole('button',{name:'Preparar resumo',exact:true}).isEnabled(),activeJs);
   assert.equal(await page.locator('#buyer-profile-fallback').isVisible(),!activeJs);
   assert(await page.locator('#buyer-preview').isHidden(), 'navigating into the tool does not prepare or send a summary');
-  const next = page.getByRole('link', {name:'Consultar perguntas do checklist',exact:true});
-  await followTopicWithKeyboard(page, next, checklist, 'pergunta da visita → checklist de vistoria');
-  await page.locator('#perguntas-da-visita:target').getByRole('heading', {name:'Perguntas frequentes',exact:true}).waitFor({state:'visible'});
-  await noOverflow(page,`perguntas da vistoria ${width}px (JS ${activeJs})`);
-  console.log(`${width}px: home → pergunta da visita → perguntas do Checklist por teclado (JS ${activeJs})`);
+  const question = page.locator('#buyer-visit');
+  const preview = page.locator('#buyer-preview');
+  const summary = page.locator('#buyer-summary');
+  const sample = 'VISITA FICTICIA: confirmar a largura da vaga.';
+  await question.fill(sample);
+  let prepared = '';
+  if (activeJs) {
+    await page.getByRole('button',{name:'Preparar resumo',exact:true}).press('Enter');
+    await preview.waitFor({state:'visible'});
+    prepared = await summary.inputValue();
+    assert(prepared.includes(`Pergunta para a visita: ${sample}`));
+    assert(await summary.evaluate(el => el === document.activeElement));
+  } else {
+    assert(await preview.isHidden());
+    assert.equal(await summary.inputValue(), '');
+  }
+  const next = page.getByRole('link', {name:'Consultar perguntas do checklist (abre em nova aba)',exact:true});
+  assert.equal(await next.count(), 1);
+  assert.equal(await next.getAttribute('href'), checklist);
+  assert.equal(await next.getAttribute('target'), '_blank');
+  assert.equal(await next.getAttribute('rel'), 'noopener noreferrer');
+  await question.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement), 'Tab leads from the visit question to the Checklist help');
+  const [help] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await help.waitForURL(origin + checklist);
+    await help.locator('#perguntas-da-visita:target').getByRole('heading', {name:'Perguntas frequentes',exact:true}).waitFor({state:'visible'});
+    assert(await help.evaluate(() => window.opener === null && !document.referrer));
+    assert.equal(new URL(help.url()).search, '');
+    assert(!((await help.locator('body').innerText()).includes(sample)), 'the visit question is not on the Checklist');
+    await noOverflow(help,`perguntas da vistoria ${width}px (JS ${activeJs})`);
+  } finally { await help.close(); }
+  assert.equal(page.url(), origin + editor);
+  assert.equal(await question.inputValue(), sample);
+  assert.equal(await preview.isVisible(), activeJs);
+  assert.equal(await summary.inputValue(), prepared);
+  assert(await next.evaluate(el => el === document.activeElement), 'closing the Checklist leaves focus at the help link');
+  console.log(`${width}px: home → pergunta da visita → Checklist protegido, preserva pergunta e prévia (JS ${activeJs})`);
 }
 
 async function inspectionQuestionGuide(page, width, activeJs = true) {
