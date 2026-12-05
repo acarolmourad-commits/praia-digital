@@ -5,6 +5,8 @@ const output=byId('output');
 const status=byId('status');
 const resultKind=byId('result-kind');
 const resultSourceLink=byId('result-source');
+const copy=byId('copy');
+let copyAttempt=0;
 let resultFile='praia-digital-texto-revisado.txt';
 let resultSource=null;
 let resultSnapshot='';
@@ -15,6 +17,7 @@ const outdatedMessage='Os dados usados neste resultado foram alterados. Gere o r
 
 function show(value,source,kind,file){
   if(output.value.trim() && output.value!==generatedText && !window.confirm('Substituir o texto que você editou? Se quiser guardá-lo, cancele e guarde sua revisão antes de gerar outro resultado.')) return;
+  copyAttempt++;
   output.value=value;
   generatedText=output.value;
   if(resultKind) resultKind.textContent=kind;
@@ -34,6 +37,7 @@ function show(value,source,kind,file){
 for(const form of [listing,byId('followup')]){
   const update=()=>{
     if(resultSource===form){
+      copyAttempt++;
       status.textContent=isOutdated()?outdatedMessage:'Os campos voltaram aos valores usados no resultado. Revise o texto antes de usar.';
     }
   };
@@ -65,24 +69,31 @@ byId('followup').addEventListener('submit',event=>{
     show(text,event.target,`Modelo de e-mail: ${stage}`,`praia-digital-email-${data.etapa}.txt`);
   }catch(error){status.textContent=error.message;}
 });
-byId('copy').addEventListener('click',async()=>{
+output.addEventListener('input',()=>{copyAttempt++;});
+copy.addEventListener('click',async()=>{
+  const attempt=++copyAttempt;
   if(!canExport('copiar')) return;
   const text=output.value;
+  const pendingStatus=status.textContent;
+  const isCurrent=()=>attempt===copyAttempt && status.textContent===pendingStatus && !isOutdated() && output.value===text;
   try{
     await navigator.clipboard.writeText(text);
-    // Do not overwrite a newer warning/result while clipboard permission is pending.
-    if(!isOutdated() && output.value===text) status.textContent='Texto copiado. Revise antes de usar.';
+    if(isCurrent()) status.textContent='Texto copiado. Revise antes de usar.';
   }catch{
-    if(isOutdated()){status.textContent=outdatedMessage;return;}
-    if(output.value!==text) return;
-    output.focus();output.select();
-    status.textContent='Selecionei o texto. Use a opção Copiar do seu dispositivo.';
+    if(!isCurrent()) return;
+    if(document.activeElement===copy){
+      output.focus();output.select();
+      status.textContent='Selecionei o texto. Use a opção Copiar do seu dispositivo.';
+    }else{
+      status.textContent='Não foi possível copiar automaticamente. Selecione o texto em Resultado editável e use a opção Copiar do seu dispositivo.';
+    }
   }
 });
-byId('download').addEventListener('click',()=>{if(!canExport('baixar'))return;const url=URL.createObjectURL(new Blob([output.value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=resultFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Arquivo preparado para download.';});
+byId('download').addEventListener('click',()=>{copyAttempt++;if(!canExport('baixar'))return;const url=URL.createObjectURL(new Blob([output.value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=resultFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Arquivo preparado para download.';});
 byId('clear').addEventListener('click',()=>{
   const hasWork=Boolean(output.value.trim()) || [...document.querySelectorAll('#listing input, #listing textarea, #followup input, #followup textarea')].some(control=>control.value.trim());
   if(hasWork && !window.confirm('Limpar todos os campos e o resultado? Esta ação não pode ser desfeita.')) return;
+  copyAttempt++;
   listing.reset();
   byId('followup').reset();
   output.value='';

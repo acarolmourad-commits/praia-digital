@@ -153,10 +153,11 @@ async function assertCurrentExports(browser, width) {
       window.testCopies = [];
       window.rejectCopy = false;
       window.deferCopy = false;
+      window.pendingCopies = [];
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
         writeText: async text => {
           if (window.rejectCopy) throw new Error('Synthetic clipboard denial');
-          if (window.deferCopy) await new Promise(resolve => { window.resolveCopy = resolve; });
+          if (window.deferCopy) await new Promise((resolve, reject) => { window.pendingCopies.push({resolve, reject}); });
           window.testCopies.push(text);
         }
       } });
@@ -218,10 +219,59 @@ async function assertCurrentExports(browser, width) {
     assert.match(await status.textContent(), /Selecionei o texto/);
     assert.deepEqual(await output.evaluate(el => [el.selectionStart, el.selectionEnd]), [0, edited.length]);
     await page.evaluate(() => { window.rejectCopy = false; window.deferCopy = true; });
-    await copy.click();
+    const settle = (index, accepted) => page.evaluate(async ({index, accepted}) => {
+      const pending = window.pendingCopies[index];
+      if (accepted) pending.resolve();
+      else pending.reject(new Error('Synthetic delayed clipboard denial'));
+      // Wait through the stub and application promise reactions before reading status/focus.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }, {index, accepted});
+    await copy.press('Enter');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'download');
+    await settle(0, false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'download', 'late denial must not steal keyboard focus');
+    assert.match(await status.textContent(), /Não foi possível copiar automaticamente.*Resultado editável/);
+    assert.doesNotMatch(await status.textContent(), /Selecionei/);
+
+    await copy.press('Enter');
+    await copy.press('Enter');
+    await settle(2, true);
+    assert.match(await status.textContent(), /Texto copiado/);
+    await settle(1, false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'copy');
+    assert.match(await status.textContent(), /Texto copiado/, 'older attempt must not erase newer success');
+
+    await copy.press('Enter');
+    const whileCopying = page.waitForEvent('download');
+    await download.press('Enter');
+    const exportWhileCopying = await whileCopying;
+    assert.equal(fs.readFileSync(await exportWhileCopying.path(), 'utf8'), edited);
+    await settle(3, true);
+    assert.match(await status.textContent(), /Arquivo preparado para download/, 'late success must not overwrite download feedback');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'download');
+
+    await copy.press('Enter');
     await price.fill('R$ 800.000 — teste');
-    await page.evaluate(() => window.resolveCopy());
+    await settle(4, true);
     assert.match(await status.textContent(), /foram alterados/, 'pending copy cannot erase a newer warning');
+    await copy.press('Enter');
+    assert.match(await status.textContent(), /foram alterados/);
+    await price.fill('R$ 700.000 — teste');
+    await copy.press('Enter');
+    await output.fill(edited + '\nOutra revisão fictícia.');
+    await output.fill(edited);
+    await settle(5, false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'output');
+    assert.doesNotMatch(await status.textContent(), /Selecionei|Não foi possível copiar/, 'restoring identical text does not resurrect an old attempt');
+    await copy.press('Enter');
+    await page.getByLabel('Contexto confirmado', { exact: true }).fill('   ');
+    await page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true }).press('Enter');
+    assert.match(await status.textContent(), /Descreva o contexto confirmado/);
+    await settle(6, true);
+    assert.match(await status.textContent(), /Descreva o contexto confirmado/, 'the other form’s error stays visible after pending copy');
+    assert.equal(await page.evaluate(() => document.activeElement.form?.id), 'followup');
+    await page.getByLabel('Contexto confirmado', { exact: true }).fill('Contexto fictício.');
     await page.evaluate(() => { window.deferCopy = false; });
 
     // Reverting the source values restores the existing manually reviewed text.
@@ -284,7 +334,7 @@ async function assertCurrentExports(browser, width) {
     await output.fill('   ');
     await download.click();
     assert.match(await status.textContent(), /Gere um resultado antes de baixar/);
-    assert.equal(downloads.length, 6);
+    assert.equal(downloads.length, 7, 'includes the legitimate TXT download while copy is pending');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `no horizontal overflow at ${width}px`);
     await assertNoNavigation(page, documents, unexpected);
     console.log(`PASS: ${width}px — stale drafts blocked, manual edits protected, TXT and copy work, source isolation, clipboard fallback, four stages and reset`);
