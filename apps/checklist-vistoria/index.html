@@ -70,15 +70,16 @@
     #visit-next:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; margin-top: .5rem; color: #075b5c; font-weight: 600; }
     #visit-next:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
     @media print { #visit-next:not([hidden]) { display: none; } }
-    #groups, #entrega-das-chaves, #retomar-vistoria, #pendencias-da-vistoria, .opts button { scroll-margin-top: 7rem; }
+    #entrega-das-chaves, #retomar-vistoria, #pendencias-da-vistoria, .opts button { scroll-margin-top: 7rem; }
     #visit-problems-list { padding-inline-start: 1.4rem; }
     #visit-copy { min-height:44px; border:1px solid #075b5c; border-radius:8px; padding:.5rem .9rem; background:white; color:#075b5c; font:inherit; cursor:pointer; }
     #visit-copy:focus-visible { outline:3px solid #0369a1; outline-offset:2px; }
     #visit-copy-text { width:100%; box-sizing:border-box; font:inherit; }
     #visit-problems-list li { margin-block: .4rem; }
+    #groups { scroll-margin-top: 11rem; }
     #pendencias-da-vistoria a { color: #075b5c; text-decoration: underline; }
     #pendencias-da-vistoria p:last-child { margin-top: .65rem; }
-    @media print { #pendencias-da-vistoria { display: none; } }
+    @media print { #pendencias-da-vistoria, #visit-toggle-hint { display: none; } }
   #storage-status{padding:12px;border:1px solid #CBD5E1;border-radius:8px;margin:12px 0;line-height:1.5} .item>span{min-width:0;overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
@@ -115,8 +116,8 @@
     <p id="visit-copy-status" role="status"></p>
     <p>Selecione um item da lista para voltar à marcação. Abra <a href="/apps/relatorio-imovel/#pending" target="_blank" rel="noopener noreferrer">Pontos a confirmar no Relatório do imóvel (abre em nova aba)</a> e cole manualmente os critérios que copiou. O campo comporta até 1.000 caracteres. Se a lista for longa, guarde o checklist completo com “Imprimir / salvar PDF” e transcreva só as perguntas prioritárias. Acrescente a observação de cada item e indique quem pode esclarecer a dúvida. Confira se o texto ficou inteiro antes de abrir a pauta de retorno. Viu a vaga, mas não sabe se ela pertence à unidade? <a href="/apps/guia-de-uso.html#encaminhar-perguntas" target="_blank" rel="noopener noreferrer">Veja como registrar a fonte e encaminhar a pergunta (abre em nova aba)</a>.</p>
   </section>
-  <p>Para desfazer a marcação de um item, acione novamente o botão selecionado.</p>
-  <div id="groups" aria-label="Itens da vistoria" role="region" tabindex="-1"></div>
+  <p id="visit-toggle-hint">Para desfazer a marcação de um item, acione novamente o botão selecionado.</p>
+  <div id="groups" aria-label="Itens da vistoria" aria-describedby="visit-toggle-hint" role="region" tabindex="-1"></div>
   <p>Terminou a visita? <a href="/apps/guia-de-uso.html#vistoria-para-relatorio" target="_blank" rel="noopener noreferrer">Veja como levar suas observações para o relatório do imóvel (abre em nova aba)</a> e acompanhar os itens em aberto. Se já tiver suas anotações, <a href="/apps/relatorio-imovel/#evidencias-da-visita" target="_blank" rel="noopener noreferrer">abra os campos do Relatório do imóvel (abre em nova aba)</a>. Mantenha o checklist aberto e leve as observações manualmente; as marcações não são importadas.</p>
 
   <div class="card">

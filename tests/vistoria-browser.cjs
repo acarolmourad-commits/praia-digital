@@ -194,6 +194,7 @@ const printed=page.locator('#groups .item:visible');
 assert.equal(await printed.count(),26);
 assert.equal(await problems.isVisible(), false);
 assert.equal(await resume.isVisible(), false);
+assert.equal(await page.locator('#visit-toggle-hint').isVisible(), false);
 assert.equal(await page.locator('#groups .card:visible').count(),5);
 for (const [label,state] of [
   ['Distância real da praia conferida','OK'],
