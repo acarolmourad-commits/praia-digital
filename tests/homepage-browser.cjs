@@ -2841,6 +2841,31 @@ async function marketplaceGuideKeepsScenario(page, width, activeJs = true) {
   console.log(`${width}px: Home → precificação → ambos roteiros em nova aba; cenário e foco preservados (JS ${activeJs})`);
 }
 
+async function returnNoticeFromSellerGuide(page, width, activeJs) {
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const sellerGuide = '/apps/guia-de-uso.html#vender';
+  const shortcut = page.getByRole('link', {name:'Precificar e simular descontos', exact:true});
+  await followTopicWithKeyboard(page, shortcut, sellerGuide, 'home → guia de precificação');
+  const section = page.locator('#vender:target');
+  const example = section.locator('p').filter({hasText:'Exercício fictício: aviso de devolução depois da saída.'});
+  await example.waitFor({state:'visible'});
+  assert.match(await example.innerText(), /cancelamento depois da saída é recusado.*laboratório não simula a devolução.*aviso não torna a unidade disponível.*recebimento e a condição.*só se ele ainda não estiver em outra linha.*apps não trocam dados/);
+  await noOverflow(page, 'aviso de devolução no Guia ' + width);
+  const stock = example.getByRole('link', {name:'roteiro de saída do Estoque Vivo', exact:true});
+  await followTopicWithKeyboard(page, stock, '/ia/marketplaces/piloto/#aceite', 'guia → roteiro de saída');
+  const lab = page.locator('#aceite:target');
+  await lab.getByRole('heading', {name:'Como avaliar o primeiro piloto', exact:true}).waitFor({state:'visible'});
+  assert.match(await lab.innerText(), /Recusar cancelamento após saída/);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + sellerGuide);
+  const pricing = section.getByRole('link', {name:'calculadora de precificação', exact:true});
+  await followTopicWithKeyboard(page, pricing, '/apps/calculadora-precificacao-shopee/#pd-app-title', 'guia → premissas de precificação');
+  const extra = page.getByLabel(/Custo extra por pedido/);
+  await extra.waitFor({state:'visible'});
+  assert.equal(await extra.inputValue(), '0', 'no amount has been carried over');
+  console.log(`PASS: ${width}px — exercício de devolução fictícia → Estoque Vivo e precificação por teclado (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function catalogObjectivesFromHome(page, width) {
   await page.goto(origin + '/');
   const homeRoutes = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo',exact:true});
@@ -4665,6 +4690,7 @@ async function houseListing(page,width){
         await distinguishRentalOutputsFromHome(page, width, false);
         await hostMaintenanceExerciseFromHome(page, width, false);
         await checkInLanguagesFromHostingTopic(page, width, false);
+        await returnNoticeFromSellerGuide(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
@@ -4743,6 +4769,7 @@ async function houseListing(page,width){
           await arrivalWifiFromHome(page, width);
           await hostMaintenanceExerciseFromHome(page, width, true);
           await checkInLanguagesFromHostingTopic(page, width, true);
+          await returnNoticeFromSellerGuide(page, width, true);
         }
         await monthlyStaysFromHome(page, width);
         await staysDiagnosticRefresh(page, width);
