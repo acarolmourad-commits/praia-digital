@@ -264,6 +264,14 @@ async function assertCurrentExports(browser, width) {
     await settle(5, false);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'output');
     assert.doesNotMatch(await status.textContent(), /Selecionei|Não foi possível copiar/, 'restoring identical text does not resurrect an old attempt');
+    await copy.press('Enter');
+    await page.getByLabel('Contexto confirmado', { exact: true }).fill('   ');
+    await page.getByRole('button', { name: 'Preparar modelo de e-mail', exact: true }).press('Enter');
+    assert.match(await status.textContent(), /Descreva o contexto confirmado/);
+    await settle(6, true);
+    assert.match(await status.textContent(), /Descreva o contexto confirmado/, 'the other form’s error stays visible after pending copy');
+    assert.equal(await page.evaluate(() => document.activeElement.form?.id), 'followup');
+    await page.getByLabel('Contexto confirmado', { exact: true }).fill('Contexto fictício.');
     await page.evaluate(() => { window.deferCopy = false; });
 
     // Reverting the source values restores the existing manually reviewed text.

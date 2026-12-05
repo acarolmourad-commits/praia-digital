@@ -74,7 +74,8 @@ copy.addEventListener('click',async()=>{
   const attempt=++copyAttempt;
   if(!canExport('copiar')) return;
   const text=output.value;
-  const isCurrent=()=>attempt===copyAttempt && !isOutdated() && output.value===text;
+  const pendingStatus=status.textContent;
+  const isCurrent=()=>attempt===copyAttempt && status.textContent===pendingStatus && !isOutdated() && output.value===text;
   try{
     await navigator.clipboard.writeText(text);
     if(isCurrent()) status.textContent='Texto copiado. Revise antes de usar.';
