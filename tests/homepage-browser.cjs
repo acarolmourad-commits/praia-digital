@@ -4278,6 +4278,7 @@ async function checklistUndoHintFromHome(page, width, appHighlight) {
       && hint.top>=Math.max(0,nav.getBoundingClientRect().bottom) && hint.bottom<=innerHeight;
   }).catch(async error => { throw new Error(`${width}px: aviso da vistoria/foco após Enter ${JSON.stringify(await geometry())}`, {cause:error}); });
   console.log(`${width}px: home → itens da vistoria; instrução inteira acima da lista, abaixo do menu; foco no destino ${JSON.stringify(await geometry())}`);
+  return visitLink;
 }
 
 async function homepage(page, width) {
@@ -4312,7 +4313,7 @@ async function homepage(page, width) {
   await page.waitForURL(origin + '/');
   const appHighlight = page.locator('.highlight').filter({ has: page.getByRole('heading', { name: 'Da simulação à próxima decisão', exact: true }) });
   assert.equal(await appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true }).getAttribute('href'), '/apps/guia-de-uso.html');
-  await checklistUndoHintFromHome(page, width, appHighlight);
+  const visitLink = await checklistUndoHintFromHome(page, width, appHighlight);
   await page.goBack();
   await page.waitForURL(origin + '/');
   await hectareExerciseFromHome(page, width);
