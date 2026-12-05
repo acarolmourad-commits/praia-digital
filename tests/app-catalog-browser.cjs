@@ -285,8 +285,6 @@ try{for(const width of [360,768,1280]){
     assert.equal(await capture.getByLabel(field,{exact:true}).count(),1,field);
   }
   await page.goto(origin+'/apps/');
-  await assertContributionExample(page, true);
-  await page.goto(origin+'/apps/');
   const visibleCards = page.locator('.pd-catalog-group .card:visible');
   assert.equal(await visibleCards.count(),16);
   const goal = page.locator('#app-goal');
@@ -1117,7 +1115,6 @@ try{for(const width of [360,768,1280]){
   await assertChecklistResume(plain);
   assert.ok(await plain.locator('#visit-startup').isVisible());
   assert.ok(await plain.locator('#visit-next').isHidden());
-  await assertContributionExample(plain, false);
   await plain.goto(origin+roiPath);
   assert.ok(await plain.getByRole('button',{name:'Calcular rentabilidade',exact:true}).isDisabled());
   const roiNoScript=plain.locator('main noscript p');
@@ -1126,6 +1123,20 @@ try{for(const width of [360,768,1280]){
   assert.ok(await plain.locator('#result').isHidden());
   await noJs.close();
   console.log(`Catalog, 16 return journeys and seasonal paths passed at ${width}px`);
+
+  for (const activeJs of [true, false]) {
+    const exerciseContext = await browser.newContext({
+      javaScriptEnabled:activeJs,
+      viewport:{width:!activeJs && width===360 ? 320 : width,height:900},
+      serviceWorkers:'block',
+    });
+    try {
+      await exerciseContext.route('**/*',routeSite);
+      await assertContributionExample(await exerciseContext.newPage(), activeJs);
+    } finally {
+      await exerciseContext.close();
+    }
+  }
 }assert.deepEqual(problems,[],'All app pages must fit the viewport');}
 finally{await browser.close();}})().catch(error=>{console.error(error);process.exit(1);});
 
