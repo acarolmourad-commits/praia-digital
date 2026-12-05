@@ -96,7 +96,8 @@ async function guideObjectivesFocusFromHome(page, width, activeJs) {
       box = await measure();
     }
     assert(visible(box), `roteiro ${id} ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
-    const first = section.getByRole('link', {name:firstLink,exact:true});
+    const first = section.getByRole('link').first();
+    assert.equal(await first.innerText(), firstLink);
     assert.equal(await first.getAttribute('href'), href);
     await page.keyboard.press('Tab');
     assert(await first.evaluate(el => el === document.activeElement), `primeiro Tab no roteiro ${id}`);
