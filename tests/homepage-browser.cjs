@@ -1477,7 +1477,24 @@ async function retiredListingFromHome(page, width, activeJs = true) {
   const route = '/apps/guia-de-uso.html#retirada-de-anuncio';
   await followTopicWithKeyboard(page, page.getByRole('link',{name:'Conferir a retirada de um anúncio já encerrado',exact:true}), route, 'tema → retirada do anúncio');
   const guide = page.locator('#retirada-de-anuncio:target');
-  await guide.getByRole('heading',{name:'Como confirmar a retirada de um anúncio',exact:true}).waitFor({state:'visible'});
+  const heading = guide.getByRole('heading',{name:'Como confirmar a retirada de um anúncio',exact:true});
+  await heading.waitFor({state:'visible'});
+  const landing = () => heading.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return {top:rect.top,bottom:rect.bottom,header:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
+      viewport:innerHeight,focused:el.parentElement===document.activeElement};
+  });
+  const visible = p => p.focused && p.top >= p.header && p.bottom <= p.viewport;
+  let position = await landing();
+  for (let i=0; i<30 && !visible(position); i++) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    position = await landing();
+  }
+  assert(visible(position), `retirada: foco e título abaixo do cabeçalho (${width}px, JS ${activeJs}) ${JSON.stringify(position)}`);
+  const firstLink = guide.getByRole('link',{name:'Oficina de IA',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await firstLink.evaluate(el => el === document.activeElement), 'first Tab from withdrawal exercise reaches Oficina');
+  assert.equal(await firstLink.getAttribute('href'), '/apps/oficina-ia-imobiliaria/');
   assert.equal(await guide.getByRole('link',{name:'revise a pauta de retorno',exact:true}).getAttribute('href'), '/apps/relatorio-imovel/#pauta-de-retorno');
   const edit = guide.getByRole('link',{name:'campos de evidências do Relatório do imóvel',exact:true});
   await followTopicWithKeyboard(page, edit, '/apps/relatorio-imovel/#evidencias-da-visita', 'retirada do anúncio → campos editáveis');
