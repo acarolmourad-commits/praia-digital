@@ -174,11 +174,19 @@ async function hostChecklistToolbar(browser, preview, width, scripts) {
     if (!scripts) {
       assert.equal(await page.locator('noscript > p.hint').filter({hasText:'o progresso não é atualizado nem salvo'}).count(), 1);
       assert.match(await note.innerText(), /as tarefas podem ser marcadas nesta página.*não é atualizado nem salvo.*menu de impressão do navegador/s);
-      assert(await note.evaluate(el => {
+      const measureNote = () => note.evaluate(el => {
         const rect = el.getBoundingClientRect();
         const nav = document.querySelector('.pd-site-header');
-        return nav && rect.top >= nav.getBoundingClientRect().bottom - 1 && rect.bottom <= innerHeight + 1;
-      }), 'the warning is visible at the actual destination, without scrolling back up');
+        return {top:rect.top,bottom:rect.bottom,navBottom:nav?.getBoundingClientRect().bottom,viewport:innerHeight};
+      });
+      const noteIsVisible = layout => layout.top >= layout.navBottom - 1 && layout.bottom <= layout.viewport + 1;
+      let noteLayout = await measureNote();
+      // The deployed checklist smooth-scrolls to fragments; wait for the same full visibility criterion.
+      for (let attempts = 0; !noteIsVisible(noteLayout) && attempts < 20; attempts++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        noteLayout = await measureNote();
+      }
+      assert(noteIsVisible(noteLayout), 'the warning is visible at the actual destination, without scrolling back up: ' + JSON.stringify(noteLayout));
       assert.equal(await toolbar.getAttribute('hidden'), '');
       assert.equal(await toolbar.evaluate(el => getComputedStyle(el).display), 'none');
       assert(await progress.isHidden());
