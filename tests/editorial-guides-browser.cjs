@@ -150,6 +150,14 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
   const target = start + '#boas-praticas';
   const firstLink = '/apps/relatorio-imovel/#evidencias-da-visita';
   const label = `${width}px JS ${scripts ? 'on' : 'off'}`;
+  if (scripts) await context.addInitScript(() => {
+    window.practicesReloadFocusCalls = 0;
+    const original = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this.id === 'boas-praticas' && options?.preventScroll) window.practicesReloadFocusCalls++;
+      return original.call(this, options);
+    };
+  });
   async function assertLanding(page, step, requireFocus = true) {
     const section = page.locator('#boas-praticas:target');
     const title = section.getByRole('heading',{name:'Boas práticas para uma operação mais profissional',exact:true});
@@ -182,9 +190,7 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
     await direct.goto(target, {waitUntil:'load'});
     await assertLanding(direct, 'direct');
     await direct.reload({waitUntil:'load'});
-    // Chromium can restore the reading position before placing DOM focus on reload.
-    // The heading must still be visible, and the real first Tab below must stay local.
-    await assertLanding(direct, 'reload', false);
+    await assertLanding(direct, 'reload', scripts);
     await assertFirstTab(direct);
     await direct.close();
     const viaLink = await context.newPage();
@@ -194,6 +200,15 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
     await Promise.all([viaLink.waitForURL(target),link.press('Enter')]);
     await assertLanding(viaLink, 'Enter');
     await assertFirstTab(viaLink);
+    if (scripts && width === 390) {
+      await viaLink.goto(origin + '/servicos/guia-aluguel-temporada.html', {waitUntil:'load'});
+      await viaLink.goBack({waitUntil:'load'});
+      await viaLink.waitForURL(target);
+      assert.equal(await viaLink.evaluate(() => window.practicesReloadFocusCalls), 0, 'history return must not run the reload-only focus fix');
+      await viaLink.goto(start, {waitUntil:'load'});
+      await viaLink.reload({waitUntil:'load'});
+      assert.equal(await viaLink.evaluate(() => window.practicesReloadFocusCalls), 0, 'reload without the covered fragment must not move focus');
+    }
     assert.deepEqual(sideEffects, []);
     console.log(`PASS: ${label} — boas práticas: direct, reload and Enter reveal the heading; first Tab reaches Relatório`);
   } finally { await context.close(); }

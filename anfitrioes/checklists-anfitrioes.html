@@ -357,5 +357,23 @@
       document.getElementById('checklist-toolbar').hidden = false;
     }());
   </script>
+  <script>
+    // On reload Chrome can restore the scroll position without restoring the fragment’s tab start.
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted || window.location.hash !== '#boas-praticas' ||
+          performance.getEntriesByType('navigation')[0]?.type !== 'reload' ||
+          document.activeElement !== document.body) return;
+
+      var section = document.getElementById('boas-praticas');
+      var heading = document.getElementById('praticas-title');
+      if (!section || !heading) return;
+      var rect = heading.getBoundingClientRect();
+      var header = document.querySelector('.pd-site-header');
+      var top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+      if (rect.height > 0 && rect.top >= top - 1 && rect.bottom <= window.innerHeight + 1) {
+        section.focus({ preventScroll: true });
+      }
+    });
+  </script>
 </body>
 </html>
