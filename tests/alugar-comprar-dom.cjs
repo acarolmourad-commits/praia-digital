@@ -74,6 +74,7 @@ test('no-JavaScript markup cannot submit financial scenario values in a query st
   try {
     const form = app.get('rent-buy-form');
     assert.equal(form.querySelector('[type="submit"]').disabled, true);
+    assert.equal(app.get('restore-example').disabled, true);
     assert.equal(form.querySelectorAll('[name]').length, 0);
     assert.equal([...new app.w.FormData(form).entries()].length, 0);
     assert.equal(app.get('res').hidden, true);
@@ -87,6 +88,7 @@ test('partial script failure leaves native submission disabled', () => {
     const app = load(options);
     try {
       assert.equal(app.get('rent-buy-form').querySelector('[type="submit"]').disabled, true);
+      assert.equal(app.get('restore-example').disabled, true);
       assert.equal(app.get('res').hidden, true);
       assert.deepEqual(app.errors, []);
     } finally { app.w.close(); }
@@ -100,6 +102,7 @@ uiTest('initial example agrees with every core default and does not steal focus'
   assert.equal(app.d.activeElement, app.d.body);
   assert.equal(app.scrolls.length, 0);
   assert.equal(app.get('rent-buy-form').querySelector('[type="submit"]').disabled, false);
+  assert.equal(app.get('restore-example').disabled, false);
   assert.equal(app.get('yearly-body').rows.length, referenceCore.defaults.horizonYears);
   assert.equal(app.get('sensitivity-body').rows.length, 5);
   assert.match(app.get('result-live').textContent, /Exemplo carregado/);

@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
 <link rel="stylesheet" href="/assets/css/alugar-comprar.css">
 <script defer src="/js/alugar-comprar-core.js"></script>
-<script defer src="/js/alugar-comprar-ui.js"></script>
+<script defer src="/js/alugar-comprar-ui.js?v=09cb632849be"></script>
 </head>
 <body data-pd-app="alugar-ou-comprar" class="pd-rent-buy-page">
 <a class="skip-link rb-skip" href="#main">Ir para a ferramenta</a>
@@ -52,11 +52,11 @@
 <div class="rb-field"><label for="custoProprietario">Outros custos mensais da compra (R$)</label><input id="custoProprietario" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" required value="0" aria-describedby="custoProprietario-hint custoProprietario-error"><p class="rb-hint" id="custoProprietario-hint">Somente despesas que você terá nesse caminho. Não duplique manutenção ou encargos do financiamento.</p><p class="rb-error" id="custoProprietario-error"></p></div>
 <div class="rb-field"><label for="custoInquilino">Outros custos mensais do aluguel (R$)</label><input id="custoInquilino" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" required value="0" aria-describedby="custoInquilino-hint custoInquilino-error"><p class="rb-hint" id="custoInquilino-hint">Ex.: seguro-fiança. IPTU e condomínio dependem do contrato; evite duplicar despesas comuns.</p><p class="rb-error" id="custoInquilino-error"></p></div>
 <div class="rb-field"><label for="reajCustos">Reajuste anual dos demais custos (%)</label><input id="reajCustos" type="number" inputmode="decimal" min="-50" max="100" step="0.01" required value="4" aria-describedby="reajCustos-hint reajCustos-error"><p class="rb-hint" id="reajCustos-hint">Reajuste por aniversário dos outros custos e dos encargos do financiamento.</p><p class="rb-error" id="reajCustos-error"></p></div></div></details>
-<div class="rb-actions"><button class="rb-button" type="submit" disabled>Comparar patrimônios</button><button class="rb-button rb-secondary" type="button" id="restore-example">Restaurar exemplo</button></div>
+<div class="rb-actions"><button class="rb-button" type="submit" disabled>Comparar patrimônios</button><button class="rb-button rb-secondary" type="button" id="restore-example" disabled>Restaurar exemplo</button></div>
 <p class="rb-hint">O cálculo acontece no seu navegador. Não preencha dados de identificação ou números de conta.</p>
 </form>
 <p id="result-live" class="rb-callout" role="status" aria-live="polite" aria-atomic="true"></p>
-<noscript><p class="rb-alert">Ative JavaScript para calcular. A metodologia e as fontes continuam disponíveis abaixo.</p></noscript>
+<noscript><p class="rb-alert">Ative JavaScript para comparar patrimônios ou restaurar o exemplo. A metodologia e as fontes continuam disponíveis abaixo.</p></noscript>
 <section class="rb-card" id="res" aria-labelledby="result-title" hidden>
 <p class="rb-eyebrow" id="result-label">Exemplo ilustrativo</p><h2 id="result-title" tabindex="-1">Comparação patrimonial</h2>
 <div class="rb-verdict"><strong id="rVerdict"></strong><p>Resultado condicionado às premissas. Não é recomendação de compra, investimento ou crédito. Diferenças de até R$ 1 são tratadas como patrimônios próximos.</p></div>

@@ -108,10 +108,12 @@
     clearErrors();
     window.setTimeout(() => calculate(true, false), 0);
   });
-  byId('restore-example').addEventListener('click', () => {
+  const restoreExample = byId('restore-example');
+  restoreExample.addEventListener('click', () => {
     Object.entries(ids).forEach(([key, id]) => { byId(id).value = core.defaults[key]; });
     calculate(true, true);
   });
   calculate(true, false);
   form.querySelector('[type="submit"]').disabled = false;
+  restoreExample.disabled = false;
 })();

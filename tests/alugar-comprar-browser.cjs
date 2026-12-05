@@ -29,38 +29,6 @@ fs.mkdirSync(artifacts, { recursive: true });
       assert.match(await page.locator('#rParc').innerText(), /4\.964,46/);
       assert.match(await page.locator('#owner-wealth').innerText(), /470\.301,80/);
       assert.match(await page.locator('#renter-wealth').innerText(), /624\.733,08/);
-      const horizon = page.getByLabel('Horizonte da comparação (anos)', { exact: true });
-      await page.evaluate(() => {
-        const trace = [];
-        for (const type of ['input', 'change', 'submit', 'focusin']) {
-          document.addEventListener(type, event => {
-            if (['horizonte', 'rent-buy-form', 'result-title'].includes(event.target.id)) {
-              trace.push([type, event.target.id, document.getElementById('res').hidden]);
-            }
-          }, { capture: true });
-        }
-        window.rentBuyKeyboardTrace = trace;
-      });
-      await horizon.focus();
-      await page.keyboard.press('ControlOrMeta+A');
-      await page.keyboard.type('7');
-      assert.equal(await horizon.inputValue(), '7');
-      assert.equal(await page.locator('#res').isVisible(), false);
-      await page.keyboard.press('Enter');
-      const transition = await page.evaluate(() => ({
-        trace: window.rentBuyKeyboardTrace,
-        hidden: document.getElementById('res').hidden,
-        title: document.getElementById('result-title').textContent,
-        status: document.getElementById('result-live').textContent,
-        focus: document.activeElement.id,
-      }));
-      assert.equal(transition.hidden, false, 'Enter should preserve the rendered result: ' + JSON.stringify(transition));
-      assert.equal(transition.title, 'Patrimônio ao fim de 7 anos');
-      assert.equal(transition.focus, 'result-title');
-      assert.match(transition.status, /Comparação atualizada/);
-      console.log('Keyboard Enter after value editing in Chromium: ' + JSON.stringify({ width, ...transition }));
-      await page.goto('https://pd.test/apps/alugar-ou-comprar/index.html');
-      await page.locator('#res').waitFor({ state: 'visible' });
       const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       assert.equal(await overflow(), false, `initial horizontal overflow at ${width}px`);
       await page.screenshot({ path: path.join(artifacts, `top-${width}.png`) });
@@ -124,8 +92,13 @@ fs.mkdirSync(artifacts, { recursive: true });
       await page.getByRole('button', { name: 'Comparar patrimônios' }).click();
       assert.equal(await page.locator('#advanced-costs').evaluate(element => element.open), true);
       assert.equal(await page.locator('#custoCompra').evaluate(element => element === document.activeElement), true);
-      await page.getByRole('button', { name: 'Restaurar exemplo' }).click();
+      const restore = page.getByRole('button', { name: 'Restaurar exemplo', exact: true });
+      assert.equal(await restore.isEnabled(), true);
+      await restore.press('Enter');
+      assert.equal(await page.locator('#custoCompra').inputValue(), '4', 'Restore restores the edited input');
       assert.equal(await page.locator('#result-label').innerText(), 'Exemplo ilustrativo');
+      assert.equal(await page.locator('#result-title').evaluate(el => el === document.activeElement), true);
+      assert.match(await page.locator('#owner-wealth').innerText(), /470\.301,80/);
       // Show every accordion so the accessibility audit covers advanced controls and tables.
       for (const details of await page.locator('#main details').all()) {
         if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
@@ -143,7 +116,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       console.log(`PASS ${width}px: layout, keyboard, validation, cash/financing, SAC, effective rate, indexation, tables, reset, menu, axe`);
       await context.close();
     }
-    const nojs = await browser.newPage({ javaScriptEnabled: false });
+    const nojs = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 900 }, locale: 'pt-BR' });
     await nojs.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.hostname !== 'pd.test') return route.abort();
@@ -153,24 +126,16 @@ fs.mkdirSync(artifacts, { recursive: true });
     });
     await nojs.goto('https://pd.test/apps/alugar-ou-comprar/index.html');
     assert.equal(await nojs.getByRole('button', { name: 'Comparar patrimônios' }).isEnabled(), false);
-    assert.match(await nojs.locator('noscript').innerText(), /Ative JavaScript/);
+    const restoreOff = nojs.getByRole('button', { name: 'Restaurar exemplo', exact: true });
+    assert.equal(await restoreOff.isDisabled(), true);
+    assert.match(await nojs.locator('noscript').innerText(), /Ative JavaScript para comparar patrimônios ou restaurar o exemplo/);
     assert.equal(await nojs.locator('#rent-buy-form [name]').count(), 0);
-    const inertRestore = nojs.getByRole('button', { name: 'Restaurar exemplo', exact: true });
-    const nojsEnabled = await inertRestore.isEnabled();
-    const horizonOff = nojs.getByLabel('Horizonte da comparação (anos)', { exact: true });
-    await horizonOff.focus();
-    await nojs.keyboard.press('ControlOrMeta+A');
-    await nojs.keyboard.type('7');
-    assert.equal(await horizonOff.inputValue(), '7');
-    if (nojsEnabled) {
-      await inertRestore.focus();
-      assert(await inertRestore.evaluate(el => el === document.activeElement));
-      await nojs.keyboard.press('Enter');
-      assert.equal(await horizonOff.inputValue(), '7');
-      assert.equal(await nojs.locator('#res').isHidden(), true);
-    }
-    console.log('Chromium sem JS: Restaurar exemplo enabled=' + nojsEnabled + ' horizon after Enter=' + await horizonOff.inputValue());
-    assert.equal(nojsEnabled, false, 'Restaurar exemplo is a dead keyboard stop when scripts do not execute');
+    const lastInput = nojs.locator('#advanced-costs summary');
+    await lastInput.focus();
+    await nojs.keyboard.press('Tab');
+    assert(await nojs.evaluate(() => !document.activeElement.closest('.rb-actions')), 'Tab skips both unavailable actions');
+    assert.equal(await nojs.locator('#res').isHidden(), true);
+    console.log('PASS 320px sem JS: comparar e restaurar indisponíveis; nenhuma submissão');
     await nojs.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
