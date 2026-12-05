@@ -227,23 +227,29 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertEqual(re.findall(r'<strong>([^<]+)</strong>', block),
                          ['Hospedagem:', 'Imobiliárias:', 'Atendimento:'])
         self.assertEqual([sum(tag == 'a' for tag, _ in Tags(group).elements) for group in groups],
-                         [2, 3, 1])
+                         [2, 4, 1])
         links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
         visit_id = 'triagem-visita-sem-referencia'
         visit_href = f'/ia/ia-atendimento.html#{visit_id}'
         area_id = 'triagem-area-excecao-elevador'
         area_href = f'/ia/ia-atendimento.html#{area_id}'
         rental_rule = '/apps/guia-de-uso.html#temporada-a-confirmar'
+        partnership = '/servicos/ia-para-imobiliarias.html#parceria-corretores'
         self.assertEqual(links, ['/ia/ia-atendimento.html#triagem-grupo-evento',
                                  rental_rule,
                                  '/servicos/ia-para-imobiliarias.html#teste-um-anuncio',
-                                 visit_href, area_href, href])
+                                 visit_href, area_href, partnership, href])
         self.assertEqual(home.count(f'href="{rental_rule}"'), 1)
         self.assertIn(f'<a href="{rental_rule}">Veja o que confirmar com o condomínio antes de anunciar</a>', block)
         self.assertEqual(home.count(f'href="{visit_href}"'), 1)
         self.assertIn(f'<a href="{visit_href}">veja a triagem de visita sem referência</a>', block)
         self.assertEqual(home.count(f'href="{area_href}"'), 1)
         self.assertIn(f'<a href="{area_href}">Exercício fictício: metragem mínima, menor só com elevador</a>', block)
+        self.assertEqual(home.count(f'href="{partnership}"'), 1)
+        self.assertIn(f'<a href="{partnership}">Parceria com corretores e imobiliárias</a>', block)
+        service = (ROOT / 'servicos/ia-para-imobiliarias.html').read_text(encoding='utf-8')
+        self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(service).elements
+                          if a.get('id') == 'parceria-corretores'], [('h2', '-1')])
         self.assertIn('com respostas prontas, sem envio', block)
         target = (ROOT / 'ia/ia-atendimento.html').read_text(encoding='utf-8')
         self.assertEqual([tag for tag, a in Tags(target).elements if a.get('id') == 'chatbot'], ['section'])
