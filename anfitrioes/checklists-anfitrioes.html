@@ -358,21 +358,49 @@
     }());
   </script>
   <script>
-    // On reload Chrome can restore the scroll position without restoring the fragment’s tab start.
+    // Reload can restore the fragment’s reading position just after pageshow.
     window.addEventListener('pageshow', function (event) {
-      if (event.persisted || window.location.hash !== '#boas-praticas' ||
-          performance.getEntriesByType('navigation')[0]?.type !== 'reload' ||
-          document.activeElement !== document.body) return;
+      function canFocus() {
+        return window.location.hash === '#boas-praticas' && document.visibilityState === 'visible' &&
+          document.activeElement === document.body && !navigator.userActivation?.hasBeenActive;
+      }
+      if (event.persisted || performance.getEntriesByType('navigation')[0]?.type !== 'reload' || !canFocus()) return;
 
       var section = document.getElementById('boas-praticas');
       var heading = document.getElementById('praticas-title');
       if (!section || !heading) return;
-      var rect = heading.getBoundingClientRect();
-      var header = document.querySelector('.pd-site-header');
-      var top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-      if (rect.height > 0 && rect.top >= top - 1 && rect.bottom <= window.innerHeight + 1) {
-        section.focus({ preventScroll: true });
+      var listening = new AbortController();
+      var deadline = performance.now() + 500;
+      var frames = 0;
+      var frame;
+      var timer;
+      var previous;
+      function stop() {
+        listening.abort();
+        window.cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
       }
+      function check(now) {
+        if (!canFocus() || now > deadline || ++frames > 120) { stop(); return; }
+        var rect = heading.getBoundingClientRect();
+        var header = document.querySelector('.pd-site-header');
+        var top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+        var visible = rect.height > 0 && rect.top >= top - 1 && rect.bottom <= window.innerHeight + 1;
+        if (visible && previous && Math.abs(rect.top - previous.top) <= 1 &&
+            Math.abs(rect.bottom - previous.bottom) <= 1 && Math.abs(top - previous.header) <= 1) {
+          stop();
+          section.focus({ preventScroll: true });
+          return;
+        }
+        previous = visible ? { top: rect.top, bottom: rect.bottom, header: top } : undefined;
+        frame = window.requestAnimationFrame(check);
+      }
+      ['pointerdown', 'touchstart', 'wheel'].forEach(function (name) {
+        window.addEventListener(name, stop, { capture: true, passive: true, signal: listening.signal });
+      });
+      document.addEventListener('visibilitychange', stop, { signal: listening.signal });
+      timer = window.setTimeout(stop, 500);
+      frame = window.requestAnimationFrame(check);
     });
   </script>
 </body>
