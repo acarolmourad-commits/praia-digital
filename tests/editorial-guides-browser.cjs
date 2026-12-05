@@ -23,7 +23,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 
 function prepare() {
   const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'praia-editorial-preview-'));
-  for (const file of [...pages, 'dados-ocupacao-temporada-litoral-sp-2026.html', 'anfitrioes/central-priceplabs.html', 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'blog/uma-ficha-tres-anuncios-imobiliarios.html', 'apps/revisor-anuncios/index.html', 'partials/header.html']) {
+  for (const file of [...pages, 'dados-ocupacao-temporada-litoral-sp-2026.html', 'anfitrioes/central-priceplabs.html', 'index.html', 'temas/airbnb-e-temporada.html', 'apps/guia-de-uso.html', 'anfitrioes/central-stays.html', 'curso/index.html', 'blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html', 'blog/simulados-gratis-creci-2026.html', 'blog/simulado-tti-questoes-gabarito-comentado.html', 'blog/uma-ficha-tres-anuncios-imobiliarios.html', 'apps/revisor-anuncios/index.html', 'anfitrioes/checklists-anfitrioes.html', 'servicos/guia-aluguel-temporada.html', 'partials/header.html']) {
     const destination = path.join(preview, file);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(path.join(root, file), destination);
@@ -139,6 +139,86 @@ async function listingModeMismatch(browser, preview, width, scripts = true) {
     await noOverflow(page, 'listing mode comparison ' + width);
     assert.deepEqual(sideEffects, []);
     console.log(`${width}px: Revisor por teclado (JS ${scripts}) — ${scripts ? 'exemplo fictício e comparação locais' : 'aviso e alternativa manual nas duas entradas'}, sem requisições mutáveis`);
+  } finally { await context.close(); }
+}
+
+async function hostChecklistToolbar(browser, preview, width, scripts) {
+  const storageKey = 'praiaDigitalChecklistAnfitriaoV2';
+  const previous = JSON.stringify(Array.from({length:33}, (_, i) => i === 1));
+  const options = scripts ? {} : { javaScriptEnabled:false, storageState:{cookies:[],origins:[
+    {origin,localStorage:[{name:storageKey,value:previous}]},
+  ]} };
+  const {context, sideEffects} = await offlineContext(browser, preview, width, options);
+  try {
+    if (scripts) await context.addInitScript(() => {
+      window.checklistPrintCount = 0;
+      window.print = () => { window.checklistPrintCount++; };
+    });
+    const page = await context.newPage();
+    await page.goto(origin + '/servicos/guia-aluguel-temporada.html');
+    const card = page.getByRole('link',{name:'Checklist do anfitrião antes da chegada',exact:true});
+    const arrivalURL = origin + '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
+    await Promise.all([page.waitForURL(arrivalURL), card.press('Enter')]);
+    const arrival = page.locator('section[aria-labelledby="pre-arrival-title"]');
+    const title = arrival.locator('#pre-arrival-title:target');
+    await title.waitFor({state:'visible'});
+    const boxes = page.locator('.task-list input[type="checkbox"]');
+    const first = arrival.getByRole('checkbox').first();
+    const toolbar = page.locator('#checklist-toolbar');
+    const progress = page.locator('#progress-text');
+    const note = arrival.locator('noscript > p.hint');
+    const print = page.locator('#print-button');
+    const reset = page.locator('#reset-button');
+    const stored = () => page.evaluate(key => localStorage.getItem(key), storageKey);
+    assert.equal(await boxes.count(), 33);
+    if (!scripts) {
+      assert.equal(await page.locator('noscript > p.hint').filter({hasText:'o progresso não é atualizado nem salvo'}).count(), 1);
+      assert.match(await note.innerText(), /as tarefas podem ser marcadas nesta página.*não é atualizado nem salvo.*menu de impressão do navegador/s);
+      assert(await note.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const nav = document.querySelector('.pd-site-header');
+        return nav && rect.top >= nav.getBoundingClientRect().bottom - 1 && rect.bottom <= innerHeight + 1;
+      }), 'the warning is visible at the actual destination, without scrolling back up');
+      assert.equal(await toolbar.getAttribute('hidden'), '');
+      assert.equal(await toolbar.evaluate(el => getComputedStyle(el).display), 'none');
+      assert(await progress.isHidden());
+      assert(await print.isHidden());
+      assert(await reset.isHidden());
+      assert.equal(await stored(), previous);
+      await page.keyboard.press('Tab');
+      assert(await first.evaluate(el => document.activeElement === el), 'first Tab reaches the native task');
+      await page.keyboard.press('Space');
+      assert(await first.isChecked(), 'native marking works without JavaScript');
+      assert.equal(await stored(), previous, 'native marks do not read or overwrite the older saved checklist');
+    } else {
+      assert.equal(await note.count(), 0);
+      assert(await toolbar.isVisible());
+      assert(await print.isEnabled());
+      assert(await reset.isEnabled());
+      assert.equal(await progress.innerText(), '0 de 33 tarefas');
+      await first.press('Space');
+      assert.equal(await progress.innerText(), '1 de 33 tarefas');
+      assert.match(await page.locator('#checklist-storage').innerText(), /Alterações salvas neste navegador/);
+      assert.deepEqual(JSON.parse(await stored()), Array.from({length:33}, (_, i) => i === 0));
+      await page.reload();
+      assert(await first.isChecked());
+      assert.equal(await progress.innerText(), '1 de 33 tarefas');
+      await print.press('Enter');
+      assert.equal(await page.evaluate(() => window.checklistPrintCount), 1);
+      const confirmEvent = page.waitForEvent('dialog');
+      const clicked = reset.press('Enter');
+      const confirmation = await confirmEvent;
+      assert.equal(confirmation.type(), 'confirm');
+      assert.match(confirmation.message(), /Deseja desmarcar todas as tarefas/);
+      await confirmation.accept();
+      await clicked;
+      assert.equal(await progress.innerText(), '0 de 33 tarefas');
+      assert.equal(await boxes.evaluateAll(list => list.filter(el => el.checked).length), 0);
+      assert.deepEqual(JSON.parse(await stored()), Array(33).fill(false));
+    }
+    await noOverflow(page, `pre-arrival toolbar ${width}px`);
+    assert.deepEqual(sideEffects, []);
+    console.log(`${width}px: checklist de chegada (JS ${scripts}) — ${scripts ? 'contador, armazenamento, PDF simulado e reset locais' : 'aviso visível, marcação nativa e nenhum controle fantasma'}`);
   } finally { await context.close(); }
 }
 
@@ -506,6 +586,8 @@ async function search(page) {
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
+    await hostChecklistToolbar(browser, preview, 320, false);
+    await hostChecklistToolbar(browser, preview, 390, true);
     await listingModeMismatch(browser, preview, 320, false);
     await listingModeMismatch(browser, preview, 390);
     for (const width of [320, 390, 768]) await pendingRequest(browser, preview, width);
