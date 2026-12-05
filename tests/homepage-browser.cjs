@@ -213,9 +213,9 @@ async function acquisitionCostsFromHome(page, width, activeJs) {
   }
   assert(visibleAtLanding(geometry), `${width}px fragment landing (JS ${activeJs}): ${JSON.stringify(geometry)}`);
   if (!activeJs) {
-    for (const id of ['itbi','escritura','registro','banco','outros']) {
+    for (const selector of ['#itbi', 'a[href="/blog/itbi-registro-imoveis-santos-guaruja-bertioga-2026.html#itbi-por-municipio"]', '#escritura', '#registro', '#banco', '#outros']) {
       await page.keyboard.press('Tab');
-      assert(await page.locator('#'+id+':focus').count(), 'native field order: '+id);
+      assert.equal(await page.locator(selector + ':focus').count(), 1, 'native field and link order: ' + selector);
     }
     await page.keyboard.press('Enter');
     assert(await result.isHidden());
@@ -225,6 +225,48 @@ async function acquisitionCostsFromHome(page, width, activeJs) {
   }
   console.log(`${width}px: Home → Custos de Compra: foco de entrada e estado do cálculo (JS ${activeJs}); campo ${geometry.fieldTop}px, cabeçalho ${geometry.headerBottom}px`);
   return source;
+}
+
+async function openOfficialItbiGuide(page, width, activeJs) {
+  const source = page.url();
+  const target = '/blog/itbi-registro-imoveis-santos-guaruja-bertioga-2026.html#itbi-por-municipio';
+  const link = page.getByRole('link', {name:'Veja onde conferir o ITBI por município (abre em nova aba)', exact:true});
+  assert.equal(await page.locator('a[href="' + target + '"]').count(), 1);
+  assert.equal(await link.getAttribute('href'), target);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  await page.locator('#itbi').focus();
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el => el === document.activeElement), 'the ITBI link is next in native Tab order');
+  const [guide] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await guide.waitForURL(origin + target);
+    const heading = guide.locator('#itbi-por-municipio:target');
+    await heading.waitFor({state:'visible'});
+    assert.equal(await heading.textContent(), '2) Santos, Guarujá e Bertioga: pontos comuns');
+    const geometry = () => heading.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return {top:box.top,bottom:box.bottom,header:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
+        viewport:innerHeight,focus:el===document.activeElement};
+    });
+    const fits = box => box.focus && box.top >= box.header && box.bottom <= box.viewport;
+    let position = await geometry();
+    for (let i=0; i<30 && !fits(position); i++) {
+      await new Promise(resolve=>setTimeout(resolve,50));
+      position = await geometry();
+    }
+    assert(fits(position), `ITBI heading focus and geometry ${width}px (JS ${activeJs}): ${JSON.stringify(position)}`);
+    const official = heading.locator('xpath=following-sibling::p[1]');
+    assert.deepEqual(await official.getByRole('link').evaluateAll(links => links.map(a => [a.textContent,a.getAttribute('href')])), [
+      ['ITBI de Santos', 'https://www.santos.sp.gov.br/?q=content%2Fitbi'],
+      ['Perguntas frequentes de ITBI de Bertioga', 'https://www.bertioga.sp.gov.br/itbi-perguntas-e-respostas'],
+    ]);
+    assert.equal(new URL(guide.url()).search, '', 'no values in the guide URL');
+    assert(await guide.evaluate(() => window.opener === null && document.referrer === ''));
+    await noOverflow(guide, `guia de ITBI com fontes municipais ${width}px`);
+  } finally { await guide.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), source);
 }
 
 async function acquisitionCostsToIncome(page, width, activeJs = true) {
@@ -240,6 +282,16 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   } else {
     assert(await result.isHidden());
   }
+  const totalsBeforeGuide = activeJs ? await result.locator('#total, #pct').allTextContents() : [];
+  await openOfficialItbiGuide(page, width, activeJs);
+  for (const [id, value] of Object.entries(sample)) assert.equal(await page.locator('#' + id).inputValue(), value);
+  if (activeJs) {
+    assert(await result.isVisible());
+    assert.deepEqual(await result.locator('#total, #pct').allTextContents(), totalsBeforeGuide);
+  } else {
+    assert(await result.isHidden());
+  }
+  console.log(`${width}px: Custos → guia de ITBI por teclado, valores originais preservados (JS ${activeJs})`);
   const planning = page.locator('.card').filter({has: page.getByRole('heading', {name:'Continue seu planejamento', exact:true})});
   const link = planning.getByRole('link', {name:'estime a renda para financiar (abre em nova aba)', exact:true});
   const target = '/apps/renda-para-financiar/#pd-app-title';
