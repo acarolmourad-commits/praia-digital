@@ -84,6 +84,25 @@ async function rentalComparisonFromHome(page, width, activeJs = true) {
   console.log(`PASS: ${width}px — home → roteiro de locação → comparador por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
 
+async function distinguishRentalOutputsFromHome(page, width, activeJs) {
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const shortcut = page.getByRole('link', {name:'Veja os aplicativos por objetivo no catálogo', exact:true});
+  await followTopicWithKeyboard(page, shortcut, '/apps/#objetivos-apps', 'home → catálogo de aplicativos');
+  const rental = page.locator('.pd-network-journey li').filter({hasText:'Simulador de ROI de Temporada'});
+  assert.equal(await rental.innerText(),
+    'Simulador de ROI de Temporada: simule o retorno anual com suas premissas. Temporada ou Anual: compare o saldo mensal das duas modalidades.');
+  await noOverflow(page, 'distinção entre saldo mensal e ROI anual ' + width);
+  const annual = rental.getByRole('link', {name:'Simulador de ROI de Temporada', exact:true});
+  await followTopicWithKeyboard(page, annual, '/apps/simulador-roi-temporada/', 'catálogo → retorno anual');
+  await page.getByRole('heading', {level:1, name:'Simulador de ROI de aluguel por temporada', exact:true}).waitFor({state:'visible'});
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + '/apps/#objetivos-apps');
+  const monthly = rental.getByRole('link', {name:'Temporada ou Anual', exact:true});
+  await followTopicWithKeyboard(page, monthly, '/apps/temporada-ou-anual/', 'catálogo → saldo mensal');
+  await page.getByRole('heading', {level:1, name:/Temporada ou Aluguel Anual/}).waitFor({state:'visible'});
+  console.log(`PASS: ${width}px — home → catálogo → saldo mensal e retorno anual por teclado (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function listingPreparationFromHome(page, width, activeJs) {
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
   const nav = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo', exact:true});
@@ -4550,6 +4569,7 @@ async function houseListing(page,width){
           await catalogObjectivesFromHome(page, width);
         }
         await listingPreparationFromHome(page, width, false);
+        await distinguishRentalOutputsFromHome(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
@@ -4633,6 +4653,7 @@ async function houseListing(page,width){
         if (width === 390 || width === 1280) {
           await rentalComparisonFromHome(page, width);
           await listingPreparationFromHome(page, width, true);
+          await distinguishRentalOutputsFromHome(page, width, true);
         }
         await summerAndArchive(page, width);
         assert.deepEqual(sideEffects, [], 'no external navigation or non-GET requests');
