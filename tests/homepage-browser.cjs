@@ -2104,14 +2104,46 @@ async function parkingAndCheckinFromHostingTopic(page, width) {
   console.log(width + 'px: divergência entre canais → conferência manual e modelo de chegada');
 }
 
-async function oneTimeDepositFromBuyingGuide(page, width, activeJs = true) {
-  const guide = '/apps/guia-de-uso.html#comprar';
+async function oneTimeDepositFromBuyingGuide(page, width, activeJs = true, direct = false) {
+  const guide = '/apps/guia-de-uso.html#' + (direct ? 'aporte-pontual-confirmado' : 'comprar');
   await page.goto(origin + '/');
-  const entry = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'}).getByRole('link',
-    {name:'Planejar a compra',exact:true});
-  await followTopicWithKeyboard(page,entry,guide,'home → roteiro de compra');
-  const block = page.locator('#comprar:target #aporte-pontual-confirmado');
-  await block.getByRole('heading',{name:'Aporte extra entrou: qual saldo usar?',exact:true}).waitFor({state:'visible'});
+  let entry;
+  if (direct) {
+    const more = page.locator('details.home-app-more');
+    const buy = more.getByRole('list',{name:'Orçamento e escolha do imóvel',exact:true});
+    entry = buy.getByRole('link',{name:'Veja quando atualizar o saldo da entrada',exact:true});
+    assert.equal(await page.locator('a[href="' + guide + '"]').count(),1);
+    assert(await entry.isHidden());
+    await more.locator('summary').press('Enter');
+    await entry.waitFor({state:'visible'});
+    assert.match(await entry.locator('xpath=..').innerText(), /Recebeu um aporte extra\?.*em um exercício fictício/);
+    const previousCosts = buy.getByRole('link',{name:'Some os custos de compra informados',exact:true});
+    await entry.focus();
+    await page.keyboard.press('Tab');
+    assert(await previousCosts.evaluate(el=>el===document.activeElement),'the old costs link follows the new exercise');
+    await noOverflow(page,'novo atalho de entrada na home ' + width);
+  } else {
+    entry = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'}).getByRole('link',
+      {name:'Planejar a compra',exact:true});
+  }
+  await followTopicWithKeyboard(page,entry,guide,direct ? 'home → exercício de aporte extra' : 'home → roteiro de compra');
+  const block = page.locator(direct ? '#aporte-pontual-confirmado:target' : '#comprar:target #aporte-pontual-confirmado');
+  const title = block.getByRole('heading',{name:'Aporte extra entrou: qual saldo usar?',exact:true});
+  await title.waitFor({state:'visible'});
+  if (direct) {
+    const position = () => title.evaluate(el=>{
+      const b = el.getBoundingClientRect(), header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+      return {top:b.top,bottom:b.bottom,header:header?.bottom ?? null,viewport:innerHeight,
+        focus:el.parentElement===document.activeElement};
+    });
+    const visible = b => b.focus && b.header!==null && b.top>=b.header-1 && b.bottom<=b.viewport;
+    let landed = await position();
+    for (let i=0; i<30 && !visible(landed); i++) {
+      await new Promise(resolve=>setTimeout(resolve,50));
+      landed = await position();
+    }
+    assert(visible(landed), `${width}px: título/foco direto do aporte extra (JS ${activeJs}): ${JSON.stringify(landed)}`);
+  }
   const copy = await block.innerText();
   assert.match(copy,/Exercício fictício: no dia 10.*ainda não tinha entrado.*No dia 12, o extrato confirmou.*separado para a entrada/s);
   assert.match(copy,/fonte e a data do saldo.*atualizando apenas “Saldo já reservado para a entrada”.*Mantenha meta, aporte mensal e rendimento.*cada um começa na data do saldo usado/s);
@@ -2122,7 +2154,10 @@ async function oneTimeDepositFromBuyingGuide(page, width, activeJs = true) {
   const plannerLink = block.getByRole('link',{name:'Planejador de Entrada',exact:true});
   const costsLink = block.getByRole('link',{name:'Custos de Compra',exact:true});
   assert.equal(await block.getByRole('link').count(),2);
-  await plannerLink.focus();
+  if (direct) {
+    await page.keyboard.press('Tab');
+    assert(await plannerLink.evaluate(el=>el===document.activeElement),'the first Tab from the direct exercise reaches the planner');
+  } else await plannerLink.focus();
   await page.keyboard.press('Tab');
   assert(await costsLink.evaluate(el=>el===document.activeElement),'the separate costs link follows the planner by keyboard');
   await followTopicWithKeyboard(page,plannerLink,planner,'roteiro → Planejador de Entrada');
@@ -2140,7 +2175,7 @@ async function oneTimeDepositFromBuyingGuide(page, width, activeJs = true) {
   assert.equal(await value.inputValue(),'');
   assert(await page.locator('#res').isHidden());
   await noOverflow(page,'custos separados sem dados recebidos ' + width);
-  console.log(`${width}px: Guia → aporte extra confirmado → Planejador e Custos separados por teclado (JS ${activeJs})`);
+  console.log(`${width}px: ${direct ? 'Home → exercício direto' : 'Guia → aporte extra confirmado'} → Planejador e Custos separados por teclado (JS ${activeJs})`);
 }
 
 async function buyingGuideKeepsLocalScenarios(page, width, activeJs = true) {
@@ -4308,6 +4343,7 @@ async function houseListing(page,width){
           await incomeCalculatorFromHome(page, width, false);
           await buyingGuideKeepsLocalScenarios(page, width, false);
           await oneTimeDepositFromBuyingGuide(page, width, false);
+          await oneTimeDepositFromBuyingGuide(page, width, false, true);
           await checklistExportFromHome(page, width, false);
           await marketplaceDeepLinkFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
@@ -4387,6 +4423,7 @@ async function houseListing(page,width){
           await visitPreparationFromHome(page, width);
           await buyingGuideKeepsLocalScenarios(page, width);
           await oneTimeDepositFromBuyingGuide(page, width);
+          await oneTimeDepositFromBuyingGuide(page, width, true, true);
         }
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
