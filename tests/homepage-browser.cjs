@@ -1938,7 +1938,7 @@ async function linenChangeFromHostChecklist(page, width, activeJs = true, fromHo
     if (activeJs) assert(await pending.isEnabled());
     else {
       assert(await pending.isDisabled());
-      assert(await report.locator('#pending-manual-note').isVisible());
+      await report.locator('#pending-manual-note').waitFor({state:'visible'});
     }
     await noOverflow(report,'Relatório → pontos a confirmar '+width);
   } finally { await report.close(); }
@@ -2131,10 +2131,48 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   const heading = page.locator('h1#pd-app-title:target');
   await heading.waitFor({state:'visible'});
   assert.match(await heading.innerText(), /Renda para Financiar/);
-  await page.getByRole('button', {name:'Calcular renda indicativa',exact:true}).waitFor({state:'visible'});
+  const calculateIncome = page.getByRole('button', {name:'Calcular renda indicativa',exact:true});
+  await calculateIncome.waitFor({state:'visible'});
   if (!activeJs) assert.match(await page.locator('noscript p').innerText(), /Ative JavaScript para calcular/);
   await noOverflow(page, 'income calculator entry ' + width);
   console.log(`${width}px: Home → Renda para Financiar por teclado (JS ${activeJs})`);
+
+  const sample = {valor:'333211.57',entrada:'28.43',pct:'27.51'};
+  for (const [id,value] of Object.entries(sample)) await page.locator('#'+id).fill(value);
+  const incomeResult = page.locator('#res');
+  let incomeSnapshot;
+  if (activeJs) {
+    await calculateIncome.press('Enter');
+    await incomeResult.waitFor({state:'visible'});
+    assert.match(await incomeResult.locator('#rsac').innerText(), /R\$/);
+    incomeSnapshot = await incomeResult.innerText();
+  } else assert(await incomeResult.isHidden());
+  const guidePath = '/apps/guia-de-uso.html#comprar';
+  const routeToGuide = page.getByRole('link', {name:'Abrir roteiro: Planejar uma compra (abre em nova aba)',exact:true});
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
+  assert.equal(await routeToGuide.getAttribute('href'), guidePath);
+  assert.equal(await routeToGuide.getAttribute('target'), '_blank');
+  assert.equal(await routeToGuide.getAttribute('rel'), 'noopener noreferrer');
+  await routeToGuide.focus();
+  assert(await routeToGuide.evaluate(el=>el===document.activeElement));
+  const [guidePage] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await guidePage.waitForURL(origin + guidePath);
+    const buyGuide = guidePage.locator('#comprar:target');
+    await buyGuide.getByRole('heading',{name:'Planejar antes de escolher',exact:true}).waitFor({state:'visible'});
+    assert(await guidePage.evaluate(() => window.opener === null && location.search === '' && location.hash === '#comprar'));
+    assert.doesNotMatch(await buyGuide.innerText(), /333[.]?211[.,]57|28[.,]43|27[.,]51/, 'financial scenario values did not enter the guide');
+    await noOverflow(guidePage, 'guia de compra na aba separada '+width);
+  } finally { await guidePage.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), origin + destination);
+  assert(await routeToGuide.evaluate(el=>el===document.activeElement),'closing the guide restores the originating link');
+  for (const [id,value] of Object.entries(sample)) assert.equal(await page.locator('#'+id).inputValue(),value);
+  if (activeJs) {
+    assert(await incomeResult.isVisible());
+    assert.equal(await incomeResult.innerText(),incomeSnapshot);
+  } else assert(await incomeResult.isHidden());
+  console.log(`${width}px: Renda → Guia em aba separada; valores e foco preservados (JS ${activeJs})`);
   await page.goto(origin + '/');
   assert.equal(await page.getByRole('link', {name:'Planejar a compra',exact:true}).getAttribute('href'), '/apps/guia-de-uso.html#comprar');
   assert.equal(await page.getByRole('link', {name:'Veja os aplicativos por objetivo no catálogo',exact:true}).getAttribute('href'), '/apps/#objetivos-apps');

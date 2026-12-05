@@ -28,9 +28,9 @@ def render(groups, current=None, guidance=None):
     practical = ''
     if guide:
         next_links = ''.join(f'<li><a href="/apps/{esc(slug)}/">{esc(titles[slug])}</a></li>' for slug in guide['next'])
-        keep_marketplace_scenario = current == 'calculadora-precificacao-shopee'
-        route_attrs = ' target="_blank" rel="noopener noreferrer"' if keep_marketplace_scenario else ''
-        route_hint = ' (abre em nova aba)' if keep_marketplace_scenario else ''
+        keep_scenario = current in ('calculadora-precificacao-shopee', 'renda-para-financiar')
+        route_attrs = ' target="_blank" rel="noopener noreferrer"' if keep_scenario else ''
+        route_hint = ' (abre em nova aba)' if keep_scenario else ''
         practical = ('<div class="pd-workflow" aria-labelledby="pd-workflow-title">'
             '<h3 id="pd-workflow-title">Use este resultado na sua rotina</h3>'
             '<dl><div><dt>Antes de começar</dt><dd>' + esc(guide['prepare']) + '</dd></div>'
