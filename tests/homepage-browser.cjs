@@ -4249,6 +4249,38 @@ async function oficinaRevisionExerciseFromHome(page, width) {
   await page.goto(origin + '/', {waitUntil:'load'});
 }
 
+async function checklistUndoHintFromHome(page, width, appHighlight) {
+  const visitPath = '/apps/checklist-vistoria/#groups';
+  const visitLink = appHighlight.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria', exact: true });
+  assert.match(await visitLink.locator('xpath=..').innerText(),/Marcou por engano\? Dá para desfazer só aquele item\./);
+  assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
+  assert.equal(await visitLink.getAttribute('href'), visitPath);
+  await visitLink.focus();
+  assert(await visitLink.evaluate(link => link === document.activeElement));
+  await page.keyboard.press('Enter');
+  await page.waitForURL(origin + visitPath);
+  const visitItems = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
+  await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+  assert.equal(await visitItems.getAttribute('aria-describedby'),'visit-toggle-hint');
+  const hint = page.locator('#visit-toggle-hint');
+  assert.equal(await hint.innerText(),'Para desfazer a marcação de um item, acione novamente o botão selecionado.');
+  const geometry = () => page.evaluate(() => {
+    const hint = document.getElementById('visit-toggle-hint').getBoundingClientRect();
+    const nav = document.querySelector('.pd-site-header');
+    return {top:hint.top,bottom:hint.bottom,header:nav?.getBoundingClientRect().bottom ?? null,
+      height:innerHeight,focus:document.activeElement.id,scrollY};
+  });
+  await page.waitForFunction(() => {
+    const target = document.querySelector('#groups:target');
+    const nav = document.querySelector('.pd-site-header');
+    const hint = document.getElementById('visit-toggle-hint').getBoundingClientRect();
+    return target===document.activeElement && !!nav
+      && hint.top>=Math.max(0,nav.getBoundingClientRect().bottom) && hint.bottom<=innerHeight;
+  }).catch(async error => { throw new Error(`${width}px: aviso da vistoria/foco após Enter ${JSON.stringify(await geometry())}`, {cause:error}); });
+  console.log(`${width}px: home → itens da vistoria; instrução inteira acima da lista, abaixo do menu; foco no destino ${JSON.stringify(await geometry())}`);
+  return visitLink;
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -4280,15 +4312,8 @@ async function homepage(page, width) {
   await page.goBack();
   await page.waitForURL(origin + '/');
   const appHighlight = page.locator('.highlight').filter({ has: page.getByRole('heading', { name: 'Da simulação à próxima decisão', exact: true }) });
-  const visitPath = '/apps/checklist-vistoria/#groups';
   assert.equal(await appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true }).getAttribute('href'), '/apps/guia-de-uso.html');
-  const visitLink = appHighlight.getByRole('link', { name: 'Abra os itens do Checklist de Vistoria', exact: true });
-  assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
-  assert.equal(await visitLink.getAttribute('href'), visitPath);
-  await visitLink.press('Enter');
-  await page.waitForURL(origin + visitPath);
-  const visitItems = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
-  await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
+  const visitLink = await checklistUndoHintFromHome(page, width, appHighlight);
   await page.goBack();
   await page.waitForURL(origin + '/');
   await hectareExerciseFromHome(page, width);
@@ -5127,6 +5152,18 @@ async function houseListing(page,width){
         }
         assert.deepEqual(plain.sideEffects,[]);
       } finally { await plain.context.close(); }
+    }
+    {
+      const narrow = await offlineContext(browser, 320);
+      try {
+        const page = await narrow.context.newPage();
+        await page.goto(origin + '/');
+        const highlight = page.locator('.highlight').filter({ has:page.getByRole('heading',{name:'Da simulação à próxima decisão',exact:true}) });
+        await checklistUndoHintFromHome(page, 320, highlight);
+        assert.deepEqual(narrow.sideEffects,[]);
+      } finally {
+        await narrow.context.close();
+      }
     }
     for (const width of [375, 390, 1280]) {
       const { context, sideEffects } = await offlineContext(browser, width);

@@ -54,6 +54,35 @@ await resume.press('Enter');
 assert.equal(await page.evaluate(() => document.activeElement.id), 'vistoria-0_1-ok');
 await page.locator('#vistoria-0_0-ok').press('Enter');
 assert.equal(await resume.getAttribute('href'), '#vistoria-0_0-ok');
+// The existing controls undo only the selected item, and the hint explains it.
+const undoHint=page.locator('p:has(+ #groups)').filter({hasText:'Para desfazer a marcação de um item, acione novamente o botão selecionado.'});
+assert.equal(await undoHint.isVisible(),true);
+assert.equal(await undoHint.innerText(),'Para desfazer a marcação de um item, acione novamente o botão selecionado.');
+const undoOK=page.locator('#vistoria-0_0-ok');
+const undoProblem=page.locator('#vistoria-0_1-bad');
+const undoProblems=page.locator('#visit-problems-list').getByRole('link');
+const undoVerdict=page.locator('#verdict');
+await undoOK.press('Enter');
+await undoProblem.press('Space');
+assert.match(await undoVerdict.innerText(),/^2\/26 itens registrados: 1 marcados OK, 1 com problema e 24 sem marcação\./);
+assert.equal(await undoProblems.count(),1);
+assert.equal(await undoProblems.first().getAttribute('href'),'#vistoria-0_1-bad');
+await undoOK.press('Space');
+assert.equal(await undoOK.getAttribute('aria-pressed'),'false');
+assert.equal(await undoProblem.getAttribute('aria-pressed'),'true');
+assert.match(await undoVerdict.innerText(),/^1\/26 itens registrados: 0 marcados OK, 1 com problema e 25 sem marcação\./);
+assert.equal(await undoProblems.count(),1);
+await page.reload();
+assert.equal(await undoOK.getAttribute('aria-pressed'),'false');
+assert.equal(await undoProblem.getAttribute('aria-pressed'),'true');
+assert.equal(await undoProblems.count(),1);
+await undoProblem.press('Enter');
+assert.equal(await undoProblem.getAttribute('aria-pressed'),'false');
+assert.equal(await undoProblems.count(),0);
+assert.match(await undoVerdict.innerText(),/^0\/26 itens registrados: 0 marcados OK, 0 com problema e 26 sem marcação\./);
+await page.reload();
+assert.equal(await page.locator('#groups [aria-pressed="true"]').count(),0);
+assert.equal(await undoProblems.count(),0);
 const allMarked = Object.fromEntries(await items.evaluateAll(rows => rows.map(row =>
   [row.querySelector('span').id.slice('item-'.length), 'bad'])));
 const allOK = Object.fromEntries(Object.keys(allMarked).map(k => [k, 'ok']));
@@ -165,6 +194,7 @@ const printed=page.locator('#groups .item:visible');
 assert.equal(await printed.count(),26);
 assert.equal(await problems.isVisible(), false);
 assert.equal(await resume.isVisible(), false);
+assert.equal(await page.locator('#visit-toggle-hint').isVisible(), false);
 assert.equal(await page.locator('#groups .card:visible').count(),5);
 for (const [label,state] of [
   ['Distância real da praia conferida','OK'],
