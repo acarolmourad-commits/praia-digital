@@ -369,6 +369,40 @@ async function assertFictitiousExerciseShortcut(page, { draft, width }) {
   console.log(`PASS: ${width}px — local Oficina → fictional exercise by keyboard in separate tab, ${draft === undefined ? 'available without JavaScript' : 'manual edit kept without data transfer'}`);
 }
 
+async function assertSecondaryHandoff(page, { edited, width }) {
+  const section = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Confira e compartilhe a ficha', exact: true }),
+  });
+  for (const [index, [name, href, title, field]] of [
+    ['revisor de anúncios (abre em nova aba)', '/apps/revisor-anuncios/', 'Revisor de anúncios imobiliários', '#property'],
+    ['relatório do imóvel (abre em nova aba)', '/apps/relatorio-imovel/', 'Relatório do imóvel', '#pending'],
+  ].entries()) {
+    const link = section.getByRole('link', { name, exact: true });
+    assert(await link.isVisible());
+    assert.equal(await link.getAttribute('href'), href);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+    if (index === 0) await link.focus();
+    else await page.keyboard.press('Tab');
+    assert(await link.evaluate(el => el === document.activeElement));
+    const [destination] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+    try {
+      await destination.waitForURL(origin + href, { waitUntil: 'domcontentloaded' });
+      await destination.getByRole('heading', { level: 1, name: title, exact: true }).waitFor({ state: 'visible' });
+      assert.equal(await destination.locator(field).inputValue(), '');
+      assert.deepEqual(await destination.evaluate(() => [window.opener, document.referrer, location.search, location.hash]), [null, '', '', '']);
+      assert.equal(page.url(), appUrl);
+    } finally { await destination.close(); }
+    assert(await link.evaluate(el => el === document.activeElement), 'return to the originating link');
+    if (edited !== undefined) {
+      assert.equal(await page.locator('#output').inputValue(), edited);
+      assert.equal(await page.locator('#result-source').getAttribute('href'), '#listing');
+      assert.equal(await page.getByLabel('Tipo do imóvel', { exact: true }).inputValue(), 'Apartamento fictício para teste');
+    }
+  }
+  console.log(`PASS: ${width}px — native secondary handoff by keyboard, protected exact URLs, ${edited === undefined ? 'JavaScript disabled' : 'manual draft and focus preserved'}`);
+}
+
 async function assertResultHandoff(browser, width) {
   const { context, page, documents, unexpected } = await fixture(browser, { width, handoff: true });
   try {
@@ -412,6 +446,7 @@ async function assertResultHandoff(browser, width) {
       } finally { await destination.close(); }
       assert.equal(await output.inputValue(), edited);
     }
+    await assertSecondaryHandoff(page, { edited, width });
     await assertFictitiousExerciseShortcut(page, { draft: edited, width });
     assert.deepEqual(documents, [appUrl]);
     assert.deepEqual(unexpected.filter(request => request.method !== 'GET' || request.url.includes('MARCADOR-OFICINA-SEM-TRANSFERENCIA')), []);
@@ -423,7 +458,7 @@ async function assertResultHandoff(browser, width) {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {}) });
   try {
     for (const mode of [{ javaScriptEnabled: false }, { failModule: true }]) {
-      const { context, page, documents, unexpected } = await fixture(browser, mode);
+      const { context, page, documents, unexpected } = await fixture(browser, { ...mode, handoff: mode.javaScriptEnabled === false });
       try {
         assert.equal(await page.locator('[data-oficina-control]:enabled').count(), 0);
         assert(await page.locator('#startup-status').isVisible());
@@ -431,6 +466,7 @@ async function assertResultHandoff(browser, width) {
         if (mode.javaScriptEnabled === false) {
           assert(await page.locator('noscript').isVisible());
           await assertFictitiousExerciseShortcut(page, { width: 390 });
+          await assertSecondaryHandoff(page, { width: 390 });
           await assertNoNavigation(page, documents, unexpected);
         }
         assert(await page.locator('#result-source').isHidden());
