@@ -2881,6 +2881,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const more = page.locator('details.home-app-more');
   assert.equal(await more.getAttribute('open'), null);
   const listingModePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#modalidade-vitrine-ficha';
+  const languagesPath = '/apps/guia-de-uso.html#conferencia-reservas';
+  assert.equal(await page.locator('a[href="' + languagesPath + '"]').count(), 1);
+  assert(await more.locator('a[href="' + languagesPath + '"]').isHidden(), 'the languages example is in the collapsed details');
   assert.equal(await more.locator('a[href="' + listingModePath + '"]').count(), 1);
   assert(await more.locator('a[href="' + listingModePath + '"]').isHidden(), 'the added example remains in the collapsed details');
   await more.locator('summary').press('Enter');
@@ -2890,7 +2893,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 11, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [4, 8, 12, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -2933,6 +2936,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/cases/rede-aplicativos-praia-digital.html#grupo-em-duas-categorias',
     lodgingGuidePath,
     listingModePath,
+    languagesPath,
   ]);
   const estimate = seasonalGroup.getByRole('link', {name:'Estime uma diária com seus custos e uma hipótese de ocupação',exact:true});
   const annualShortcut = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
@@ -3033,6 +3037,33 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert(await modeToRevisor.evaluate(el => el === document.activeElement), 'Tab reaches the correct Revisor option');
   await noOverflow(page, 'article listing mode example ' + width);
   console.log(`${width}px: home → vitrine mensal × ficha por diária, teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
+  const languageLink = seasonalGroup.getByRole('link', {name:'veja como conferir instruções de entrada do anúncio em dois idiomas', exact:true});
+  await listingModeLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await languageLink.evaluate(el => el === document.activeElement), 'the languages example follows the existing pricing-mode example');
+  await followTopicWithKeyboard(page, languageLink, languagesPath, 'home → conferência de entrada em dois idiomas');
+  const languages = page.locator('#conferencia-reservas:target');
+  const languageTitle = languages.getByRole('heading', {name:'Confira uma categoria no site e no canal de reservas', exact:true});
+  await languageTitle.waitFor({state:'visible'});
+  const measureLanguage = () => languageTitle.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const menu = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return {top:rect.top,bottom:rect.bottom,menu,height:innerHeight};
+  });
+  const languageVisible = d => d.top >= Math.max(0, d.menu) - 1 && d.bottom <= d.height + 1;
+  let languageLayout = await measureLanguage();
+  for (let i = 0; !languageVisible(languageLayout) && i < 15; i++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    languageLayout = await measureLanguage();
+  }
+  assert(languageVisible(languageLayout), 'languages guide heading below menu: ' + JSON.stringify(languageLayout));
+  assert(await languages.evaluate(el => el === document.activeElement), 'keyboard focus reaches the guide section');
+  const languageExample = languages.locator('p').filter({hasText:'Exemplo fictício: a forma de entrada difere entre idiomas.'});
+  assert.match(await languageExample.innerText(), /português.*chave na recepção.*inglês.*entrada autônoma.*não traduz nem detecta/);
+  await noOverflow(page, 'instruções de entrada entre idiomas no Guia ' + width);
+  console.log(`PASS: ${width}px — home → exercício de entrada em dois idiomas, teclado (JS ${activeJs ? 'on' : 'off'})`);
   await page.goto(origin + '/');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const twoMonthsPath = '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada';
