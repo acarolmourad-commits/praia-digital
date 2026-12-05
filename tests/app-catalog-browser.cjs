@@ -412,6 +412,27 @@ try{for(const width of [360,768,1280]){
   await related.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway'}).press('Enter');
   await page.waitForURL(origin+bookingResource);
   assert.ok(await page.getByRole('heading',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
+  const lodgingGuide = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#ficha-por-acomodacao';
+  const preparingSearch = '/apps/?objetivo=preparar#buscar-apps';
+  await page.goto(origin + preparingSearch);
+  for (const term of ['pousada', 'ficha por acomodação']) {
+    await finder.fill(term);
+    assert.equal(page.url(), origin + preparingSearch, 'the term remains local');
+    assert.deepEqual(await appPaths(), [], 'the guide is not one of the 16 apps');
+    assert.deepEqual(await resourcePaths(), [lodgingGuide], term);
+    assert.match(await page.locator('#app-results').innerText(), /^0 de 16 aplicativos encontrados\. 1 recurso complementar encontrado\.$/);
+    assert.ok(await page.locator('#app-empty').isHidden());
+  }
+  const lodgingResult = related.getByRole('link',{name:'Guia para pousadas e anfitriões',exact:true});
+  await finder.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  assert.equal(await lodgingResult.evaluate(link=>link===document.activeElement),true,'the guide is reachable from the search by keyboard');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.keyboard.press('Enter');
+  await page.waitForURL(origin + lodgingGuide);
+  await page.getByRole('heading',{name:'Pousadas: uma ficha por categoria de acomodação',exact:true}).and(page.locator('#ficha-por-acomodacao:target')).waitFor({state:'visible'});
   const inventoryLab = '/ia/marketplaces/piloto/';
   const marketplaceSearch = '/apps/?objetivo=marketplaces#buscar-apps';
   await page.goto(origin + marketplaceSearch);
@@ -989,6 +1010,11 @@ try{for(const width of [360,768,1280]){
   await plain.waitForURL(plainPrior);
   assert.ok(await plain.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Calculadora de diária de temporada para Airbnb/}).isVisible());
   assert.ok(await plain.getByRole('link',{name:'Novidades de Airbnb, Booking.com, Stays e Hostaway',exact:true}).isVisible());
+  const plainLodgingGuide = plain.getByRole('navigation',{name:'Outros recursos'}).getByRole('link',{name:/Guia para pousadas e anfitriões/});
+  assert.equal(await plainLodgingGuide.getAttribute('href'), lodgingGuide);
+  await plainLodgingGuide.press('Enter');
+  await plain.waitForURL(origin + lodgingGuide);
+  await plain.getByRole('heading',{name:'Pousadas: uma ficha por categoria de acomodação',exact:true}).and(plain.locator('#ficha-por-acomodacao:target')).waitFor({state:'visible'});
   if(width===360) await plain.setViewportSize({width:320,height:900});
   await plain.goto(origin+'/apps/');
   await plain.locator('#objetivos-apps a[href="#grupo-comparar"]').press('Enter');
