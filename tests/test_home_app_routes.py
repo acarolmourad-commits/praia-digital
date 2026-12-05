@@ -158,7 +158,7 @@ class HomeAppRoutes(unittest.TestCase):
     def test_secondary_links_remain_available_without_javascript(self):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         extra = home.split('<details class="home-app-more">', 1)[1].split("</details>", 1)[0]
-        self.assertRegex(extra, r"<summary>[^<]+</summary>")
+        self.assertIn('<summary id="home-paths-marketplaces">Mais caminhos pelos aplicativos</summary>', extra)
         cost_tool = '/apps/custo-de-compra/#valor'
         self.assertEqual(extra.count(f'href="{cost_tool}"'), 1)
         self.assertIn(f'<a href="{cost_tool}">Some os custos de compra informados</a>', extra)

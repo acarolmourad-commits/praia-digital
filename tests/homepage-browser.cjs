@@ -2075,6 +2075,43 @@ async function roiKeyboardWithoutReload(page, width, activeJs) {
   console.log(`${width}px: ROI → guia de ocupação em nova aba, sem perder dados (JS ${activeJs})`);
 }
 
+async function marketplaceDeepLinkFromHome(page, width, activeJs = true) {
+  const path = '/#home-paths-marketplaces';
+  await page.goto(origin + path, {waitUntil:'load'});
+  const more = page.locator('details.home-app-more');
+  const summary = more.locator('summary#home-paths-marketplaces:target');
+  const heading = more.getByRole('heading',{name:'Marketplaces',exact:true});
+  for (const stage of ['entrada', 'recarga']) {
+    if (stage === 'recarga') await page.reload({waitUntil:'load'});
+    await summary.waitFor({state:'visible'});
+    const deadline = Date.now() + 2500;
+    let state;
+    do {
+      state = await summary.evaluate(el => {
+        const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+        const title = document.getElementById('home-paths-marketplaces-title').getBoundingClientRect();
+        const visible = r => r.top >= header.bottom - 1 && r.bottom <= innerHeight;
+        return {open:el.parentElement.open, summary:visible(rect), title:visible(title)};
+      });
+      if (state.summary && state.open === activeJs && (!activeJs || state.title)) break;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    } while (Date.now() < deadline);
+    assert(state.summary, `Marketplaces: controle atrás do cabeçalho ou fora da tela na ${stage}, ${width}px (JS ${activeJs})`);
+    assert.equal(state.open, activeJs, `Marketplaces: disclosure incorreto na ${stage} (JS ${activeJs})`);
+    if (activeJs) assert(state.title && await heading.isVisible(), `Marketplaces: título não visível na ${stage}`);
+    else {
+      await summary.press('Enter');
+      await heading.waitFor({state:'visible'});
+      assert(await summary.evaluate(el => el === document.activeElement), 'fallback keeps keyboard focus on disclosure');
+      await summary.press('Enter');
+      await heading.waitFor({state:'hidden'});
+    }
+  }
+  await noOverflow(page, `atalho Marketplaces ${width}px (JS ${activeJs})`);
+  console.log(`${width}px: atalho Marketplaces e recarga abaixo do cabeçalho (JS ${activeJs})`);
+}
+
 async function inventoryLabFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const more = page.locator('details.home-app-more');
@@ -3304,6 +3341,7 @@ async function homepage(page, width) {
     await incomeCalculatorFromHome(page, width);
     await checklistExportFromHome(page, width);
     if (width === 390) {
+      await marketplaceDeepLinkFromHome(page, width);
       await inventoryLabFromHome(page, width);
       await roiKeyboardWithoutReload(page, width, true);
     }
@@ -3710,6 +3748,7 @@ async function houseListing(page,width){
           await valueEstimatorWithoutJs(page, width);
           await incomeCalculatorFromHome(page, width, false);
           await checklistExportFromHome(page, width, false);
+          await marketplaceDeepLinkFromHome(page, width, false);
           await inventoryLabFromHome(page, width, false);
           await roiKeyboardWithoutReload(page, width, false);
           await downPaymentWithoutJs(page);
