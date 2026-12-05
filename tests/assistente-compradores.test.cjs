@@ -43,3 +43,25 @@ test('a reviewed visit question reaches the addressed email once', () => {
   assert.equal(get('buyer-visit').value, '');
   w.close();
 });
+
+test('Visit profile stays safely inactive until its local handlers are installed',()=>{
+  const raw=new JSDOM(html,{runScripts:'outside-only',url:'https://praia.digital/ferramentas/assistente-virtual.html#buyer-visit'});
+  const w=raw.window,get=id=>w.document.getElementById(id);
+  const form=get('buyer-profile'),prepare=get('buyer-prepare'),clear=get('buyer-clear'),note=get('buyer-profile-fallback');
+  assert(prepare.disabled && clear.disabled && !note.hidden);
+  assert.equal(get('buyer-preview').hidden,true);
+  let submitConnected=false,clearConnected=false;
+  const onSubmit=form.addEventListener.bind(form),onClear=clear.addEventListener.bind(clear);
+  form.addEventListener=(event,fn)=>{ if(event==='submit') submitConnected=true; return onSubmit(event,fn); };
+  clear.addEventListener=(event,fn)=>{ if(event==='click') clearConnected=true; return onClear(event,fn); };
+  const descriptor=Object.getOwnPropertyDescriptor(w.HTMLButtonElement.prototype,'disabled');
+  for(const [button,connected] of [[prepare,()=>submitConnected],[clear,()=>clearConnected]]){
+    Object.defineProperty(button,'disabled',{get:()=>descriptor.get.call(button),set(value){
+      if(!value) assert(connected(),'handler must be connected before enabling control');
+      descriptor.set.call(button,value);
+    }});
+  }
+  w.eval(js);
+  assert(!prepare.disabled && !clear.disabled && note.hidden);
+  raw.window.close();
+});

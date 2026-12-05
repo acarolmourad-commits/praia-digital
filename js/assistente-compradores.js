@@ -100,4 +100,8 @@
     get('chat').replaceChildren(); get('msg').value = '';
     status('Perfil, resumo e orientações apagados deste formulário.'); get('buyer-city').focus();
   });
+  const prepare = get('buyer-prepare'), fallback = get('buyer-profile-fallback');
+  if (prepare) prepare.disabled = false;
+  get('buyer-clear').disabled = false;
+  if (fallback) fallback.hidden = true;
 })(typeof window !== 'undefined' ? window : globalThis);
