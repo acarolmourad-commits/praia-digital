@@ -541,6 +541,51 @@ async function financingExamplesFromTheme(page, width, activeJs = true) {
   console.log(`${width}px: Comprar e investir → mesmo cenário em Renda e SAC × Price${mode}`);
 }
 
+async function wealthToIncomeFromBuyingTheme(page, width, activeJs) {
+  const topic = '/temas/comprar-e-investir.html';
+  const path = '/cases/rede-aplicativos-praia-digital.html#do-patrimonio-a-renda-indicativa';
+  const lead = page.locator('main p.lead').filter({has:page.locator('a[href="/apps/guia-de-uso.html#mesmo-cenario-financiamento"]')});
+  const existing = lead.getByRole('link', {name:'Use o mesmo cenário em Renda para Financiar e SAC × Price', exact:true});
+  const link = lead.getByRole('link', {name:'veja como repetir as premissas na estimativa de renda', exact:true});
+  assert.equal(await page.locator('a[href="' + path + '"]').count(), 1);
+  assert.deepEqual(await lead.getByRole('link').evaluateAll(links => links.map(el => el.getAttribute('href'))), [
+    '/apps/planejador-entrada/#comparar-aportes', '/apps/guia-de-uso.html#mesmo-cenario-financiamento', path,
+  ]);
+  await existing.focus();
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el => el === document.activeElement), 'the repeat-assumptions link follows the earlier financing example');
+  await followTopicWithKeyboard(page, link, path, 'tema → premissas da estimativa de renda');
+  const heading = page.locator('h2#do-patrimonio-a-renda-indicativa:target');
+  await heading.waitFor({state:'visible'});
+  assert.equal(await heading.innerText(), 'Do patrimônio projetado à renda indicativa');
+  const measure = () => heading.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const menu = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return {top:rect.top,bottom:rect.bottom,menu,height:innerHeight,focused:document.activeElement===el};
+  });
+  const valid = d => d.focused && d.top >= Math.max(0, d.menu) - 1 && d.bottom <= d.height + 1;
+  let landing = await measure();
+  for (let i = 0; !valid(landing) && i < 15; i++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    landing = await measure();
+  }
+  assert(valid(landing), 'case heading must be focused and below menu: ' + JSON.stringify(landing));
+  const section = page.locator('section[aria-labelledby="do-patrimonio-a-renda-indicativa"]');
+  assert.match(await section.innerText(), /Exercício com dados fictícios.*Nenhum dado segue pelo link.*Nenhuma simulação é proposta ou aprovação de crédito/s);
+  const wealth = section.getByRole('link', {name:'Alugar ou Comprar', exact:true});
+  const income = section.getByRole('link', {name:'Renda para Financiar', exact:true});
+  await page.keyboard.press('Tab');
+  assert(await wealth.evaluate(el => el === document.activeElement), 'first Tab reaches Alugar ou Comprar');
+  assert.equal(await wealth.getAttribute('href'), '/apps/alugar-ou-comprar/');
+  await page.keyboard.press('Tab');
+  assert(await income.evaluate(el => el === document.activeElement), 'second Tab reaches Renda para Financiar');
+  assert.equal(await income.getAttribute('href'), '/apps/renda-para-financiar/#pd-app-title');
+  await noOverflow(page, `dois objetivos de cálculo ${width}px`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + topic);
+  console.log(`PASS: ${width}px — tema compra → patrimônio e renda por teclado (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function buyingAppsFromHome(page, width) {
   const home = '/#analise';
   const topic = '/temas/comprar-e-investir.html';
@@ -565,6 +610,7 @@ async function buyingAppsFromHome(page, width) {
   await page.waitForURL(origin + topic);
   console.log(`${width}px: home → tema Comprar e investir → exercício de dois aportes e retorno`);
   assert.equal(await topicContent.getByRole('link', {name:'Somar ITBI, escritura e registro informados',exact:true}).getAttribute('href'), '/apps/custo-de-compra/');
+  await wealthToIncomeFromBuyingTheme(page, width, true);
   await followTopicWithKeyboard(page, topicContent.getByRole('link', { name: /Comparador de cidades/ }), cities, `Comparador de cidades ${width}px`);
   const profiles = page.locator('.profiles');
   const seasonal = profiles.getByRole('button', { name: /Renda de temporada/ });
@@ -4725,6 +4771,9 @@ async function houseListing(page,width){
         await hostMaintenanceExerciseFromHome(page, width, false);
         await checkInLanguagesFromHostingTopic(page, width, false);
         await returnNoticeFromSellerGuide(page, width, false);
+        await page.goto(origin + '/#analise', {waitUntil:'domcontentloaded'});
+        await followTopicWithKeyboard(page, page.getByRole('link', { name: /Comprar e investir Compare cidades/ }), '/temas/comprar-e-investir.html', 'home sem JS → tema de compra');
+        await wealthToIncomeFromBuyingTheme(page, width, false);
         await page.close();
         for (const route of routes) {
           // Each round trip starts in a fresh document without scroll/focus/history
