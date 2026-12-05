@@ -127,12 +127,23 @@ async function acquisitionCostsFromHome(page, width, activeJs) {
     assert(await button.isDisabled());
     await notice.waitFor({state:'visible'});
     assert.match(await notice.innerText(), /Ative JavaScript para calcular.*anote os valores separadamente/s);
-    await page.waitForFunction(() => {
-      const input = document.getElementById('valor').getBoundingClientRect();
+    const bounds = () => page.evaluate(() => {
+      const field = document.getElementById('valor');
+      const input = field.getBoundingClientRect();
       const message = document.getElementById('calculo-indisponivel').getBoundingClientRect();
-      const headerBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0;
-      return input.top >= headerBottom - 1 && message.bottom <= innerHeight;
+      const header = document.querySelector('.pd-site-header');
+      return {fieldTop:input.top, fieldBottom:input.bottom, noticeTop:message.top, noticeBottom:message.bottom,
+        headerBottom:header?.getBoundingClientRect().bottom ?? null, viewport:innerHeight, scrollY,
+        scrollMargin:getComputedStyle(field).scrollMarginTop, focus:field === document.activeElement, target:field.matches(':target')};
     });
+    const visibleAtLanding = b => b.focus && b.target && b.headerBottom !== null
+      && b.fieldTop >= b.headerBottom - 1 && b.noticeTop >= b.fieldBottom - 1 && b.noticeBottom <= b.viewport;
+    let geometry = await bounds();
+    for (let i = 0; i < 20 && !visibleAtLanding(geometry); i++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      geometry = await bounds();
+    }
+    assert(visibleAtLanding(geometry), `${width}px no-JS fragment landing: ${JSON.stringify(geometry)}`);
     for (const id of ['itbi','escritura','registro','banco','outros']) {
       await page.keyboard.press('Tab');
       assert(await page.locator('#'+id+':focus').count(), 'native field order: '+id);
