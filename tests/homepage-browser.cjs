@@ -3188,6 +3188,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const listingModePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#modalidade-vitrine-ficha';
   const languagesPath = '/apps/guia-de-uso.html#conferencia-reservas';
   const optionalServicePath = '/apps/guia-de-uso.html#reservas-separadas';
+  const viabilityPath = '/blog/analise-viabilidade-comprar-morar-investir-litoral-2026.html';
+  assert.equal(await page.locator('a[href="' + viabilityPath + '"]').count(), 1);
+  assert(await more.locator('a[href="' + viabilityPath + '"]').isHidden(), 'the guide sits in the existing collapsed group');
   assert.equal(await page.locator('a[href="' + optionalServicePath + '"]').count(), 1);
   assert(await more.locator('a[href="' + optionalServicePath + '"]').isHidden(), 'the optional-service example is in the collapsed details');
   assert.equal(await page.locator('a[href="' + languagesPath + '"]').count(), 1);
@@ -3201,7 +3204,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 8, 13, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 8, 14, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -3234,6 +3237,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const lodgingGuidePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#ficha-por-acomodacao';
   assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/?objetivo=comparar#grupo-comparar',
+    viabilityPath,
     '/apps/temporada-ou-anual/#pd-app-title',
     '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada',
     '/apps/guia-de-uso.html#meses-de-temporada',
@@ -3708,6 +3712,28 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const practice = example.locator('xpath=following-sibling::p[1]');
   assert.match(await practice.innerText(), /Exercício fictício/);
   assert.equal(await practice.getByRole('link').getAttribute('href'), '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo');
+  await page.goto(origin + '/');
+  await more.locator('summary').press('Enter');
+  const viability = seasonalGroup.getByRole('link', {name:'Consulte o guia com um exercício fictício sobre uso próprio ou locação', exact:true});
+  const monthly = seasonalGroup.getByRole('link', {name:'compare temporada e aluguel anual', exact:true});
+  assert.equal(await viability.getAttribute('href'), viabilityPath);
+  await comparisonCatalogLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await viability.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await monthly.evaluate(el => el === document.activeElement), 'the existing monthly comparator follows the new editorial guide');
+  await page.keyboard.press('Shift+Tab');
+  assert(await viability.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + viabilityPath, {waitUntil:'domcontentloaded'}), page.keyboard.press('Enter')]);
+  await page.getByRole('heading', {level:1,name:/Análise de viabilidade: comprar para morar ou investir/}).waitFor({state:'visible'});
+  const useExample = page.getByRole('heading', {name:'Exercício fictício: o mesmo imóvel para morar ou alugar', exact:true});
+  await useExample.waitFor({state:'visible'});
+  assert.match(await useExample.locator('xpath=following-sibling::p[1]').innerText(), /Não é um caso de cliente nem uma projeção de mercado/);
+  const assumptions = page.getByRole('link', {name:'guia de cálculo de rentabilidade sem promessas',exact:true});
+  const assumptionsPath = '/blog/rentabilidade-imoveis-praia-2026.html#premissas';
+  await followTopicWithKeyboard(page, assumptions, assumptionsPath, 'guia de viabilidade → premissas');
+  await page.locator('#premissas:target').waitFor({state:'visible'});
+  console.log(`PASS: ${width}px — home → exercício fictício de uso próprio ou locação → premissas (JS ${activeJs})`);
 }
 
 async function occupancyFromHostingTopic(page, width, activeJs = true) {
