@@ -29,6 +29,38 @@ fs.mkdirSync(artifacts, { recursive: true });
       assert.match(await page.locator('#rParc').innerText(), /4\.964,46/);
       assert.match(await page.locator('#owner-wealth').innerText(), /470\.301,80/);
       assert.match(await page.locator('#renter-wealth').innerText(), /624\.733,08/);
+      const horizon = page.getByLabel('Horizonte da comparação (anos)', { exact: true });
+      await page.evaluate(() => {
+        const trace = [];
+        for (const type of ['input', 'change', 'submit', 'focusin']) {
+          document.addEventListener(type, event => {
+            if (['horizonte', 'rent-buy-form', 'result-title'].includes(event.target.id)) {
+              trace.push([type, event.target.id, document.getElementById('res').hidden]);
+            }
+          }, { capture: true });
+        }
+        window.rentBuyKeyboardTrace = trace;
+      });
+      await horizon.focus();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('7');
+      assert.equal(await horizon.inputValue(), '7');
+      assert.equal(await page.locator('#res').isVisible(), false);
+      await page.keyboard.press('Enter');
+      const transition = await page.evaluate(() => ({
+        trace: window.rentBuyKeyboardTrace,
+        hidden: document.getElementById('res').hidden,
+        title: document.getElementById('result-title').textContent,
+        status: document.getElementById('result-live').textContent,
+        focus: document.activeElement.id,
+      }));
+      assert.equal(transition.hidden, false, 'Enter should preserve the rendered result: ' + JSON.stringify(transition));
+      assert.equal(transition.title, 'Patrimônio ao fim de 7 anos');
+      assert.equal(transition.focus, 'result-title');
+      assert.match(transition.status, /Comparação atualizada/);
+      console.log('Keyboard Enter after value editing in Chromium: ' + JSON.stringify({ width, ...transition }));
+      await page.goto('https://pd.test/apps/alugar-ou-comprar/index.html');
+      await page.locator('#res').waitFor({ state: 'visible' });
       const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       assert.equal(await overflow(), false, `initial horizontal overflow at ${width}px`);
       await page.screenshot({ path: path.join(artifacts, `top-${width}.png`) });
