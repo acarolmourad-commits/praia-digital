@@ -1213,6 +1213,42 @@ async function arrivalWifiFromHome(page, width, activeJs = true) {
     return el === document.activeElement && bounds.left >= -1 && bounds.right <= innerWidth + 1;
   }), 'the existing arrival link remains keyboard reachable and fits the viewport');
   await noOverflow(page, `home arrival guide ${width}px`);
+  const modelPath = '/anfitrioes/central-stays.html#msg-checkin';
+  const modelName = 'adapte o modelo de mensagem de check-in';
+  const model = card.getByRole('link', {name:modelName, exact:true});
+  assert.equal(await page.locator('a[href="' + modelPath + '"]').count(), 1);
+  assert.equal(await model.getAttribute('href'), modelPath);
+  assert.equal(await model.getAttribute('target'), null);
+  await page.keyboard.press('Tab');
+  assert(await model.evaluate(el => el === document.activeElement));
+  const priorPages = page.context().pages().length;
+  const nonReadRequests = [];
+  const track = req => { if (!['GET', 'HEAD'].includes(req.method())) nonReadRequests.push(req.method()); };
+  page.on('request', track);
+  try {
+    await Promise.all([page.waitForURL(origin + modelPath, {waitUntil:'domcontentloaded'}), page.keyboard.press('Enter')]);
+    const message = page.locator('p#msg-checkin:target');
+    const template = page.getByRole('article').filter({has:message});
+    await template.getByRole('heading', {name:'2. Instruções de chegada', exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(() => {
+      const message = document.querySelector('p#msg-checkin:target');
+      const title = message?.closest('article')?.querySelector('h3');
+      if (!title) return false;
+      const header = document.querySelector('.pd-site-header');
+      return title.getBoundingClientRect().top >= (header?.getBoundingClientRect().bottom ?? 0)
+        && message.getBoundingClientRect().bottom <= innerHeight;
+    });
+    await page.keyboard.press('Tab');
+    const copy = template.getByRole('button', {name:'Copiar mensagem', exact:true});
+    assert(await copy.evaluate(el => el === document.activeElement), 'after the template, the next Tab reaches Copy without triggering it');
+    assert.equal(page.context().pages().length, priorPages, 'opens in the existing tab');
+    assert.deepEqual(nonReadRequests, [], 'does not submit or send anything');
+    await noOverflow(page, `modelo de mensagem de check-in ${width}px`);
+  } finally {
+    page.off('request', track);
+  }
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  console.log(`PASS: ${width}px — home → modelo de check-in por teclado, mesma aba e sem envio (JS ${activeJs ? 'on' : 'off'})`);
   await followTopicWithKeyboard(page, link, route, 'home → ficha de chegada');
   const guide = page.locator('#ficha-de-chegada:target');
   await guide.getByRole('heading', {name:'Como explicar a chegada quando o trajeto tem duas etapas',exact:true}).waitFor({state:'visible'});
@@ -4807,6 +4843,9 @@ async function houseListing(page,width){
         assert.equal(await calendarLink.getAttribute('href'), calendarCase);
         const arrivalLink = hostHighlight.getByRole('link',{name:'Oriente o trajeto e veja um exemplo de teste do Wi-Fi',exact:true});
         await arrivalLink.focus();
+        await page.keyboard.press('Tab');
+        const modelLink = hostHighlight.getByRole('link',{name:'adapte o modelo de mensagem de check-in',exact:true});
+        assert.equal(await modelLink.evaluate(el=>el===document.activeElement),true);
         await page.keyboard.press('Tab');
         assert.equal(await calendarLink.evaluate(el=>el===document.activeElement),true);
         await page.keyboard.press('Enter');
