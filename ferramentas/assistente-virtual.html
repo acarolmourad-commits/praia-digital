@@ -47,6 +47,7 @@ a:hover{text-decoration:underline}
 *{box-sizing:border-box}.brief-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.brief-grid input,.brief-grid select{width:100%;min-width:0;padding:12px;border:1px solid #64748b;border-radius:8px;font:inherit;background:#fff;color:#1f2937}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}.secondary{background:#eef8f8;color:#075d5c;border:1px solid #0e7c7b}.msg{overflow-wrap:anywhere}.note{color:#475569}.status{min-height:1.5em}.skip-link:focus{left:12px!important;top:12px;background:white;padding:12px;z-index:9999}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #075985;outline-offset:3px}[hidden]{display:none!important}@media(max-width:600px){.container{padding:1rem}.card{padding:1rem}.brief-grid{grid-template-columns:1fr}.btn{max-width:100%}.features{grid-template-columns:1fr}}
 #main .btn:not(.secondary){color:#fff!important}#main footer nav a{color:#d5efff!important}
 #buyer-visit{scroll-margin-top:8rem}
+#buyer-profile .btn:disabled{cursor:not-allowed;opacity:.65}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Assistente Virtual para Compradores | Praia Digital">
@@ -91,8 +92,9 @@ a:hover{text-decoration:underline}
       <label for="buyer-notes">Preferências do imóvel</label><textarea id="buyer-notes" rows="2" maxlength="600" placeholder="Ex.: 2 quartos, vaga coberta, perto da praia"></textarea>
       <label for="buyer-visit">Pergunta para a visita (opcional)</label>
       <textarea id="buyer-visit" rows="2" maxlength="350" placeholder="Ex.: A vaga do anúncio comporta um carro alto? Posso conferir na visita?"></textarea>
+      <p class="note" id="buyer-profile-fallback">Se o resumo não estiver disponível, anote manualmente sua pergunta e a referência pública do anúncio fora do formulário.</p>
       <p class="note">Se quiser identificar o imóvel, inclua a referência pública do anúncio. <a href="/apps/checklist-vistoria/#perguntas-da-visita">Consultar perguntas do checklist</a>.</p>
-      <div class="actions"><button class="btn" type="submit">Preparar resumo</button><button class="btn secondary" type="button" id="buyer-clear">Limpar tudo</button><a class="btn secondary" href="/imoveis.html">Consultar catálogo</a></div>
+      <div class="actions"><button class="btn" type="submit" id="buyer-prepare" disabled>Preparar resumo</button><button class="btn secondary" type="button" id="buyer-clear" disabled>Limpar tudo</button><a class="btn secondary" href="/imoveis.html">Consultar catálogo</a></div>
     </form>
     <p class="note">O perfil é montado neste navegador, sem gravação pelo orientador. Consulte a <a href="/politica-de-privacidade.html">política de privacidade do site</a>. O catálogo abre separadamente, sem aplicar estes campos como filtros.</p>
     <div id="buyer-preview" hidden>
@@ -148,6 +150,6 @@ a:hover{text-decoration:underline}
 <script src="https://praia.digital/js/shared.js?v=2.1"></script>
 </div>
 </main>
-<script src="/js/assistente-compradores.js?v=20261125-visita" defer></script>
+<script src="/js/assistente-compradores.js?v=e40b90ec7dad" defer></script>
 </body>
 </html>
