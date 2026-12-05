@@ -20,6 +20,7 @@
   const includeQuery = document.getElementById('app-share-query');
   const copySelection = document.getElementById('app-copy');
   const copyStatus = document.getElementById('app-copy-status');
+  let copyAttempt = 0;
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, ' ').trim();
   const groups = Array.from(catalog.querySelectorAll('.pd-catalog-group')).map(section => ({
     section,
@@ -148,6 +149,7 @@
     }
     if (shareLink) shareLink.value = shareUrl();
     if (copySelection) copySelection.textContent = includeQuery?.checked ? 'Copiar link da busca' : 'Copiar link do objetivo';
+    copyAttempt++;
     if (copyStatus) copyStatus.textContent = '';
     if (remember) rememberFilters();
   }
@@ -193,13 +195,18 @@
   });
   if (copySelection && shareLink && copyStatus) copySelection.addEventListener('click', async () => {
     const value = shareLink.value;
+    const attempt = ++copyAttempt;
+    const isCurrent = () => attempt === copyAttempt && shareLink.value === value;
+    copyStatus.textContent = '';
     try {
       await navigator.clipboard.writeText(value);
-      if (shareLink.value === value) copyStatus.textContent = 'Link copiado. Cole na conversa ou guarde para depois.';
+      if (isCurrent()) copyStatus.textContent = 'Link copiado. Cole na conversa ou guarde para depois.';
     } catch (_) {
-      if (shareLink.value !== value) return;
-      shareLink.focus();
-      shareLink.select();
+      if (!isCurrent()) return;
+      if (document.activeElement === copySelection) {
+        shareLink.focus();
+        shareLink.select();
+      }
       copyStatus.textContent = 'Selecione e copie o endereço no campo Link para compartilhar.';
     }
   });
