@@ -142,6 +142,86 @@ async function listingModeMismatch(browser, preview, width, scripts = true) {
   } finally { await context.close(); }
 }
 
+function practicesReloadWait() {
+  const html = fs.readFileSync(path.join(root, 'anfitrioes/checklists-anfitrioes.html'), 'utf8');
+  const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1])
+    .find(body => body.includes("window.addEventListener('pageshow'"));
+  assert(source, 'production reload handler');
+  function fixture({kind = 'reload', persisted = false, hash = '#boas-praticas', visibility = 'visible'} = {}) {
+    let now = 0, next = 0, restore;
+    let rect = {top:930,bottom:1020,height:90};
+    const events = new Map(), frames = new Map(), timers = new Map(), focused = [];
+    const body = {};
+    const capture = (name, listener, options) => {
+      if (name === 'pageshow') { restore = listener; return; }
+      events.set(name, listener);
+      options.signal.addEventListener('abort', () => events.delete(name), {once:true});
+    };
+    const window = {
+      location:{hash}, innerHeight:900, addEventListener:capture,
+      requestAnimationFrame(fn) { frames.set(++next,fn); return next; },
+      cancelAnimationFrame(id) { frames.delete(id); },
+      setTimeout(fn,delay) { timers.set(++next,{fn,deadline:now+delay}); return next; },
+      clearTimeout(id) { timers.delete(id); },
+    };
+    const document = {
+      activeElement:body, body, visibilityState:visibility, addEventListener:capture,
+      getElementById(id) { return id==='boas-praticas' ? {focus(opts){focused.push(opts.preventScroll);}} : {getBoundingClientRect:()=>rect}; },
+      querySelector(){return {getBoundingClientRect:()=>({bottom:65})};},
+    };
+    const navigator = {userActivation:{hasBeenActive:false}};
+    require('node:vm').runInNewContext(source,{window,document,navigator,AbortController,performance:{
+      now:()=>now,getEntriesByType:()=>[{type:kind}],
+    }});
+    restore({persisted});
+    return {
+      window, document, navigator, events, focused,
+      position(top) { rect={top,bottom:top+90,height:90}; },
+      tick(time) {
+        now=time;
+        for (const [id,timer] of timers) if (timer.deadline<=now) { timers.delete(id);timer.fn(); }
+        for (const [id,frame] of [...frames]) if (frames.delete(id)) frame(now);
+      },
+      isIdle() { return !events.size && !frames.size && !timers.size; },
+    };
+  }
+  const late = fixture();
+  late.tick(16);
+  assert.deepEqual(late.focused, [], 'outside viewport immediately after pageshow');
+  late.position(755); late.tick(250); late.position(759); late.tick(270);
+  assert.deepEqual(late.focused, [], 'visible but still moving');
+  late.position(759); late.tick(285);
+  assert.deepEqual(late.focused, [true], 'restores only after stable visibility and never scrolls');
+  assert(late.isIdle(), 'successful restore disposes every temporary listener, timer and frame');
+  for (const enter of [{hash:'#pre-arrival-title'}, {kind:'back_forward'}, {persisted:true}, {visibility:'hidden'}]) {
+    const instance = fixture(enter);
+    assert(instance.isIdle());
+    assert.deepEqual(instance.focused,[]);
+  }
+  for (const stop of [
+    x => {x.document.activeElement={};},
+    x => {x.navigator.userActivation.hasBeenActive=true;},
+    x => {x.events.get('wheel')();},
+    x => {x.document.visibilityState='hidden'; x.events.get('visibilitychange')();},
+    x => {x.window.location.hash='#listas';},
+  ]) {
+    const instance=fixture();
+    instance.position(90); instance.tick(16);
+    stop(instance); instance.tick(32);
+    assert.deepEqual(instance.focused,[]);
+    assert(instance.isIdle(),'cancelled restore disposes all resources');
+  }
+  const expired=fixture();
+  expired.tick(500); expired.position(90); expired.tick(516);
+  assert.deepEqual(expired.focused,[]);
+  assert(expired.isIdle(),'bounded restore disposes all resources at timeout');
+  const frameCap=fixture();
+  for(let frame=1;frame<=121;frame++) frameCap.tick(frame);
+  assert.deepEqual(frameCap.focused,[]);
+  assert(frameCap.isIdle(),'frame ceiling disposes all resources before wall-clock deadline');
+  console.log('PASS: simulated late restored scroll, stable timing and abort/cleanup for boas práticas');
+}
+
 async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
   const {context,sideEffects} = await offlineContext(browser, preview, width, {
     javaScriptEnabled:scripts,isMobile:width<1000,hasTouch:width<1000,
@@ -152,6 +232,25 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
   const label = `${width}px JS ${scripts ? 'on' : 'off'}`;
   if (scripts) await context.addInitScript(() => {
     window.practicesReloadFocusCalls = 0;
+    // Observe real focus without a Playwright DOM query, which synthesizes user activation.
+    window.addEventListener('pageshow', event => {
+      if (event.persisted || location.hash !== '#boas-praticas' ||
+          performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+      let frame, timer, reported = false;
+      function report() {
+        if (reported) return;
+        reported = true;
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        console.debug('qa:boas-praticas-reload-observed');
+      }
+      function observe() {
+        if (document.activeElement?.id === 'boas-praticas') report();
+        else frame = requestAnimationFrame(observe);
+      }
+      timer = setTimeout(report, 520);
+      frame = requestAnimationFrame(observe);
+    });
     const original = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (options) {
       if (this.id === 'boas-praticas' && options?.preventScroll) window.practicesReloadFocusCalls++;
@@ -165,6 +264,7 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
     const measure = () => title.evaluate(el => {
       const box = el.getBoundingClientRect(), nav = document.querySelector('.pd-site-header').getBoundingClientRect();
       return {top:box.top,bottom:box.bottom,navBottom:nav.bottom,viewport:innerHeight,
+        scrollBehavior:getComputedStyle(document.documentElement).scrollBehavior,
         focused:document.activeElement === document.querySelector('#boas-praticas')};
     });
     const landed = b => b.top >= b.navBottom - 1 && b.bottom <= b.viewport + 1 && (!requireFocus || b.focused);
@@ -175,6 +275,7 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
       layout = await measure();
     }
     assert(landed(layout), `${label} ${step}: fully visible heading${requireFocus ? " and focused section" : ""} ${JSON.stringify(layout)}`);
+    assert.equal(layout.scrollBehavior, 'auto', 'the targeted heading uses native immediate scrolling');
   }
   async function assertFirstTab(page) {
     const first = page.locator('#boas-praticas').getByRole('link', {
@@ -189,7 +290,10 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
     const direct = await context.newPage();
     await direct.goto(target, {waitUntil:'load'});
     await assertLanding(direct, 'direct');
-    await direct.reload({waitUntil:'load'});
+    const observedReload = scripts ? direct.waitForEvent('console',{
+      predicate: message => message.text() === 'qa:boas-praticas-reload-observed', timeout: 5000,
+    }) : Promise.resolve();
+    await Promise.all([observedReload,direct.reload({waitUntil:'load'})]);
     await assertLanding(direct, 'reload', scripts);
     await assertFirstTab(direct);
     await direct.close();
@@ -205,6 +309,12 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
       await viaLink.goBack({waitUntil:'load'});
       await viaLink.waitForURL(target);
       assert.equal(await viaLink.evaluate(() => window.practicesReloadFocusCalls), 0, 'history return must not run the reload-only focus fix');
+      await viaLink.goto(start + '#pre-arrival-title', {waitUntil:'load'});
+      const arrival = viaLink.locator('#pre-arrival-title:target');
+      await arrival.waitFor({state:'visible'});
+      assert.deepEqual(await arrival.evaluate(el => [
+        getComputedStyle(document.documentElement).scrollBehavior, getComputedStyle(el).scrollMarginTop,
+      ]), ['smooth','88px'], 'changing to the before-arrival anchor keeps its original scrolling and offset');
       await viaLink.goto(start, {waitUntil:'load'});
       await viaLink.reload({waitUntil:'load'});
       assert.equal(await viaLink.evaluate(() => window.practicesReloadFocusCalls), 0, 'reload without the covered fragment must not move focus');
@@ -668,6 +778,7 @@ async function search(page) {
     browser = await chromium.launch({ headless: true });
     await hostChecklistToolbar(browser, preview, 320, false);
     await hostChecklistToolbar(browser, preview, 390, true);
+    practicesReloadWait();
     await hostChecklistPracticesAnchor(browser, preview, 320, false);
     await hostChecklistPracticesAnchor(browser, preview, 390, true);
     await hostChecklistPracticesAnchor(browser, preview, 1280, false);
