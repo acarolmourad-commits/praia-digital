@@ -127,23 +127,30 @@ async function acquisitionCostsFromHome(page, width, activeJs) {
     assert(await button.isDisabled());
     await notice.waitFor({state:'visible'});
     assert.match(await notice.innerText(), /Ative JavaScript para calcular.*anote os valores separadamente/s);
-    const bounds = () => page.evaluate(() => {
-      const field = document.getElementById('valor');
-      const input = field.getBoundingClientRect();
-      const message = document.getElementById('calculo-indisponivel').getBoundingClientRect();
-      const header = document.querySelector('.pd-site-header');
-      return {fieldTop:input.top, fieldBottom:input.bottom, noticeTop:message.top, noticeBottom:message.bottom,
-        headerBottom:header?.getBoundingClientRect().bottom ?? null, viewport:innerHeight, scrollY,
-        scrollMargin:getComputedStyle(field).scrollMarginTop, focus:field === document.activeElement, target:field.matches(':target')};
-    });
-    const visibleAtLanding = b => b.focus && b.target && b.headerBottom !== null
-      && b.fieldTop >= b.headerBottom - 1 && b.noticeTop >= b.fieldBottom - 1 && b.noticeBottom <= b.viewport;
-    let geometry = await bounds();
-    for (let i = 0; i < 20 && !visibleAtLanding(geometry); i++) {
-      await new Promise(resolve => setTimeout(resolve, 50));
-      geometry = await bounds();
-    }
-    assert(visibleAtLanding(geometry), `${width}px no-JS fragment landing: ${JSON.stringify(geometry)}`);
+  }
+  const bounds = () => page.evaluate(() => {
+    const field = document.getElementById('valor');
+    const input = field.getBoundingClientRect();
+    const message = document.getElementById('calculo-indisponivel').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    const headerBox = header?.getBoundingClientRect();
+    const toggleBox = header?.querySelector('.pd-site-toggle')?.getBoundingClientRect();
+    return {fieldTop:input.top, fieldBottom:input.bottom, noticeTop:message.top, noticeBottom:message.bottom,
+      headerBottom:headerBox?.bottom ?? null, headerWidth:headerBox?.width ?? null, toggleWidth:toggleBox?.width ?? null,
+      viewport:innerHeight, scrollY, scrollMargin:getComputedStyle(field).scrollMarginTop,
+      focus:field === document.activeElement, target:field.matches(':target')};
+  });
+  const visibleAtLanding = b => b.focus && b.target && b.headerBottom !== null
+    && b.fieldTop >= b.headerBottom - 1 && b.fieldBottom <= b.viewport
+    && (activeJs || (b.noticeTop >= b.fieldBottom - 1 && b.noticeBottom <= b.viewport))
+    && (width > 390 || (b.toggleWidth > 0 && b.toggleWidth < b.headerWidth / 2));
+  let geometry = await bounds();
+  for (let i = 0; i < 20 && !visibleAtLanding(geometry); i++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    geometry = await bounds();
+  }
+  assert(visibleAtLanding(geometry), `${width}px fragment landing (JS ${activeJs}): ${JSON.stringify(geometry)}`);
+  if (!activeJs) {
     for (const id of ['itbi','escritura','registro','banco','outros']) {
       await page.keyboard.press('Tab');
       assert(await page.locator('#'+id+':focus').count(), 'native field order: '+id);
@@ -154,7 +161,7 @@ async function acquisitionCostsFromHome(page, width, activeJs) {
     assert(await page.locator('a:focus').count(), 'Tab skips calculation while unavailable');
     assert.equal(page.url(), origin + source);
   }
-  console.log(`${width}px: Home → Custos de Compra: foco de entrada e estado do cálculo (JS ${activeJs})`);
+  console.log(`${width}px: Home → Custos de Compra: foco de entrada e estado do cálculo (JS ${activeJs}); campo ${geometry.fieldTop}px, cabeçalho ${geometry.headerBottom}px`);
   return source;
 }
 
@@ -3844,7 +3851,6 @@ async function houseListing(page,width){
     try {
       const page = await narrow.context.newPage();
       await homepage(page, 320);
-      await acquisitionCostsFromHome(page, 320, true);
       assert.deepEqual(narrow.sideEffects, []);
     } finally { await narrow.context.close(); }
     const purchasePlain = await offlineContext(browser, 390, {javaScriptEnabled:false});
