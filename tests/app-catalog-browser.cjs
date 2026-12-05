@@ -18,6 +18,45 @@ try{for(const width of [360,768,1280]){
   };
   await context.route('**/*',routeSite);
   const page=await context.newPage();
+  const assertContributionExample = async (tab, activeJs) => {
+    const path = '/apps/guia-de-uso.html#aporte-pontual-confirmado';
+    const source = '/apps/#guia-premissas';
+    await tab.goto(origin + source);
+    const notes = tab.locator('section[aria-labelledby="guia-premissas"]');
+    const link = notes.getByRole('link', {name:'Veja como separar aporte extra de custos de compra em um exercício fictício', exact:true});
+    assert.equal(await tab.locator('a[href="' + path + '"]').count(), 1);
+    assert.equal(await link.getAttribute('href'), path);
+    assert.equal(await link.getAttribute('target'), null);
+    assert.match(await link.locator('..').innerText(), /não transferem dados automaticamente.*com conferência manual/s);
+    await notes.getByRole('link', {name:'Evidências e encaminhamento', exact:true}).focus();
+    await tab.keyboard.press('Tab');
+    assert(await link.evaluate(el => el === document.activeElement));
+    await Promise.all([tab.waitForURL(origin + path, {waitUntil:'domcontentloaded'}), tab.keyboard.press('Enter')]);
+    const exercise = tab.locator('aside#aporte-pontual-confirmado:target');
+    const heading = exercise.getByRole('heading', {name:'Aporte extra entrou: qual saldo usar?', exact:true});
+    await heading.waitFor({state:'visible'});
+    const measure = () => heading.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return {top:box.top, bottom:box.bottom, height:innerHeight,
+        header:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
+        focused:el.closest('aside') === document.activeElement};
+    });
+    const reached = box => box.focused && box.top >= box.header && box.bottom <= box.height;
+    let box = await measure();
+    for (let i=0; !reached(box) && i<30; i++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      box = await measure();
+    }
+    assert(reached(box), 'visible and focused contribution example: ' + JSON.stringify(box));
+    assert.match(await exercise.innerText(), /Exercício fictício.*Os apps não transferem dados/s);
+    assert.deepEqual(await exercise.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+      '/apps/planejador-entrada/#pd-app-title', '/apps/custo-de-compra/#valor',
+    ]);
+    await tab.keyboard.press('Tab');
+    assert(await exercise.getByRole('link', {name:'Planejador de Entrada',exact:true}).evaluate(el => el === document.activeElement));
+    assert(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    console.log(`Catalog → fictitious contribution example, focus and first link passed at ${await tab.evaluate(() => innerWidth)}px (JS ${activeJs})`);
+  };
   const assertHectareExercise=async (tab,activeJs)=>{
     const path='/apps/guia-de-uso.html#conferir-metragem';
     await tab.goto(origin+path);
@@ -1084,6 +1123,20 @@ try{for(const width of [360,768,1280]){
   assert.ok(await plain.locator('#result').isHidden());
   await noJs.close();
   console.log(`Catalog, 16 return journeys and seasonal paths passed at ${width}px`);
+
+  for (const activeJs of [true, false]) {
+    const exerciseContext = await browser.newContext({
+      javaScriptEnabled:activeJs,
+      viewport:{width:!activeJs && width===360 ? 320 : width,height:900},
+      serviceWorkers:'block',
+    });
+    try {
+      await exerciseContext.route('**/*',routeSite);
+      await assertContributionExample(await exerciseContext.newPage(), activeJs);
+    } finally {
+      await exerciseContext.close();
+    }
+  }
 }assert.deepEqual(problems,[],'All app pages must fit the viewport');}
 finally{await browser.close();}})().catch(error=>{console.error(error);process.exit(1);});
 
