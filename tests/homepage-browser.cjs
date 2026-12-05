@@ -2450,7 +2450,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.match(await annual.locator('xpath=..').innerText(), /Dois meses não representam o ano inteiro/);
   await link.focus();
   await page.keyboard.press('Tab');
-  assert(await annual.evaluate(el=>el===document.activeElement), 'the annual ROI link follows the monthly example');
+  assert(await estimate.evaluate(el=>el===document.activeElement), 'the daily-rate estimate follows the monthly example');
+  await page.keyboard.press('Tab');
+  assert(await annual.evaluate(el=>el===document.activeElement), 'annual ROI follows the daily-rate estimate');
   await followTopicWithKeyboard(page, annual, roiPath, 'home → cenário anual de temporada');
   const roiHeading = page.locator('#roi-form-title:target');
   await roiHeading.waitFor({state:'visible'});
