@@ -170,7 +170,11 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn("Para estimar a renda indicativa com a primeira parcela e o percentual escolhido,", purchase)
         self.assertIn('<a href="/apps/guia-de-uso.html#mesmo-cenario-financiamento">Compare os dois simuladores com as mesmas premissas em um exercício fictício</a>', purchase)
         self.assertEqual(home.count('href="/apps/guia-de-uso.html#mesmo-cenario-financiamento"'), 1)
+        aporte_exercise = '/apps/guia-de-uso.html#aporte-pontual-confirmado'
+        self.assertEqual(home.count(f'href="{aporte_exercise}"'), 1)
+        self.assertIn(f'<a href="{aporte_exercise}">Veja quando atualizar o saldo da entrada</a> em um exercício fictício.', purchase)
         self.assertEqual(re.findall(r'href="([^"]+)"', purchase), [
+            aporte_exercise,
             '/apps/custo-de-compra/#valor',
             '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento',
             '/apps/renda-para-financiar/#pd-app-title',
