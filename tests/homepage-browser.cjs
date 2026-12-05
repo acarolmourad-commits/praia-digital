@@ -1042,6 +1042,35 @@ async function availabilityBetweenChannelsFromHome(page, width) {
   console.log(width + 'px: home → exercício de disponibilidade → Guia com três aplicativos');
 }
 
+async function arrivalWifiFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const route = '/apps/guia-de-uso.html#ficha-de-chegada';
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const link = card.getByRole('link', {name:'Oriente o trajeto e veja um exemplo de teste do Wi-Fi', exact:true});
+  assert.equal(await page.locator(`a[href="${route}"]`).count(), 1);
+  assert.match(await link.locator('xpath=..').innerText(), /O hóspede segue a pé após estacionar\?/);
+  await link.focus();
+  assert(await link.evaluate(el => {
+    const bounds = el.getBoundingClientRect();
+    return el === document.activeElement && bounds.left >= -1 && bounds.right <= innerWidth + 1;
+  }), 'the existing arrival link remains keyboard reachable and fits the viewport');
+  await noOverflow(page, `home arrival guide ${width}px`);
+  await followTopicWithKeyboard(page, link, route, 'home → ficha de chegada');
+  const guide = page.locator('#ficha-de-chegada:target');
+  await guide.getByRole('heading', {name:'Como explicar a chegada quando o trajeto tem duas etapas',exact:true}).waitFor({state:'visible'});
+  const checklist = guide.getByRole('link',{name:'checklist Antes da chegada',exact:true});
+  assert.match(await checklist.locator('xpath=..').innerText(), /Exemplo fictício:.*Wi-Fi ainda não foi confirmado.*dados móveis/);
+  const checklistPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
+  await followTopicWithKeyboard(page, checklist, checklistPath, 'exemplo fictício de Wi-Fi → checklist');
+  await page.locator('#pre-arrival-title:target').waitFor({state:'visible'});
+  const internet = page.locator('section[aria-labelledby="pre-arrival-title"]').getByRole('checkbox', {
+    name:'Testar iluminação, tomadas essenciais, chuveiro, água quente e internet.', exact:true,
+  });
+  await internet.waitFor({state:'visible'});
+  assert.equal(await internet.isChecked(), false);
+  console.log(`PASS: ${width}px — home → guia de chegada e exemplo de Wi-Fi → checklist (JS ${activeJs ? 'on' : 'off'})`);
+}
+
 async function hostSafetyFromHome(page, width) {
   await availabilityBetweenChannelsFromHome(page, width);
   await lateCheckoutFromHome(page, width);
@@ -4372,7 +4401,7 @@ async function houseListing(page,width){
         const calendarLink = hostHighlight.getByRole('link',{name:'Veja como registrar a pendência e combinar a próxima checagem',exact:true});
         assert.equal(await calendarLink.count(),1);
         assert.equal(await calendarLink.getAttribute('href'), calendarCase);
-        const arrivalLink = hostHighlight.getByRole('link',{name:'Monte as instruções de chegada com os apps',exact:true});
+        const arrivalLink = hostHighlight.getByRole('link',{name:'Oriente o trajeto e veja um exemplo de teste do Wi-Fi',exact:true});
         await arrivalLink.focus();
         await page.keyboard.press('Tab');
         assert.equal(await calendarLink.evaluate(el=>el===document.activeElement),true);
@@ -4380,6 +4409,7 @@ async function houseListing(page,width){
         await page.waitForURL(origin + calendarCase);
         await page.locator('#caso-divergencia-ical:target').getByRole('heading',{name:'Da divergência do calendário à próxima conferência',exact:true}).waitFor({state:'visible'});
         await noOverflow(page, 'calendar discrepancy case from home without JavaScript ' + width);
+        await arrivalWifiFromHome(page, width, false);
         await availabilityBetweenChannelsFromHome(page, width);
         await lateCheckoutFromHome(page, width);
         await page.goto(origin + '/');
@@ -4552,6 +4582,7 @@ async function houseListing(page,width){
         }
         await keyHandoffToReport(page, width);
         await hostSafetyFromHome(page, width);
+        if (width === 390 || width === 1280) await arrivalWifiFromHome(page, width);
         await monthlyStaysFromHome(page, width);
         await staysDiagnosticRefresh(page, width);
         await visitTriageFromHome(page, width);
