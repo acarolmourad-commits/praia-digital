@@ -1908,7 +1908,14 @@ async function evidenceExampleFromHome(page, width, activeJs = true) {
   const example = 'O desnível observado junto à porta da sala já foi avaliado?';
   await pending.fill(example);
   const preview = page.getByRole('link', {name:'Ir para a prévia do relatório',exact:true});
-  await followTopicWithKeyboard(page, preview, '/apps/relatorio-imovel/#report', 'campos de evidência → prévia');
+  assert.equal(await preview.count(), 1, 'atalho único para a prévia');
+  assert.equal(await preview.getAttribute('href'), '#report', 'a prévia fica no mesmo documento');
+  await preview.focus();
+  assert(await preview.evaluate(el => el === document.activeElement), 'foco no atalho para a prévia');
+  await Promise.all([
+    page.waitForURL(origin + '/apps/relatorio-imovel/#report'),
+    page.keyboard.press('Enter'),
+  ]);
   await page.locator('#report').getByText(example, {exact:true}).waitFor({state:'visible'});
   await pending.fill('');
   assert.equal(await page.locator('#report').getByText(example, {exact:true}).count(), 0);
