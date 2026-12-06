@@ -1867,6 +1867,60 @@ async function visitPreparationFromHome(page, width, activeJs = true) {
   console.log(`${width}px: home → pergunta da visita → Checklist protegido, preserva pergunta e prévia (JS ${activeJs})`);
 }
 
+async function evidenceExampleFromHome(page, width, activeJs = true) {
+  const guidePath = '/apps/guia-de-uso.html#vistoria-para-relatorio';
+  const evidencePath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const guideLink = page.getByRole('link', {name:'veja como transformar uma pendência da vistoria em pergunta', exact:true});
+  await followTopicWithKeyboard(page, guideLink, guidePath, 'home → exemplo da vistoria');
+  const title = page.locator('h3#vistoria-para-relatorio:target');
+  const target = title.locator('xpath=..');
+  assert.equal(await title.innerText(), 'Da vistoria ao relatório do imóvel');
+  assert.equal(await target.getAttribute('aria-labelledby'), await title.getAttribute('id'));
+  const measure = () => title.evaluate(heading => {
+    const box = heading.getBoundingClientRect();
+    const active = document.activeElement;
+    const nav = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return {focused:active===heading, active:active?.tagName, activeId:active?.id,
+      top:box.top,bottom:box.bottom,menuTop:nav?.top,menuBottom:nav?.bottom ?? null,height:innerHeight};
+  });
+  const ready = box => box.focused && box.menuBottom !== null && box.top >= box.menuBottom && box.bottom <= box.height;
+  let box = await measure();
+  const deadline = Date.now() + 8000;
+  while (!ready(box) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    box = await measure();
+  }
+  assert(ready(box), `exemplo da vistoria ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
+  await noOverflow(page, 'exemplo da vistoria ' + width);
+  const checklist = target.getByRole('link', {name:'Checklist de vistoria',exact:true});
+  const report = target.getByRole('link', {name:'campos de evidências do Relatório do imóvel',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await checklist.evaluate(el => el === document.activeElement), 'primeiro Tab: Checklist');
+  await page.keyboard.press('Tab');
+  assert(await report.evaluate(el => el === document.activeElement), 'segundo Tab: Relatório');
+  await followTopicWithKeyboard(page, report, evidencePath, 'exemplo da vistoria → Relatório');
+  const pending = page.locator('#pending');
+  if (!activeJs) {
+    assert.equal(await pending.isEnabled(), false, 'relatório sem JS: edição desabilitada');
+    return;
+  }
+  const example = 'O desnível observado junto à porta da sala já foi avaliado?';
+  await pending.fill(example);
+  const preview = page.getByRole('link', {name:'Ir para a prévia do relatório',exact:true});
+  assert.equal(await preview.count(), 1, 'atalho único para a prévia');
+  assert.equal(await preview.getAttribute('href'), '#report', 'a prévia fica no mesmo documento');
+  await preview.focus();
+  assert(await preview.evaluate(el => el === document.activeElement), 'foco no atalho para a prévia');
+  await Promise.all([
+    page.waitForURL(origin + '/apps/relatorio-imovel/#report'),
+    page.keyboard.press('Enter'),
+  ]);
+  await page.locator('#report').getByText(example, {exact:true}).waitFor({state:'visible'});
+  await pending.fill('');
+  assert.equal(await page.locator('#report').getByText(example, {exact:true}).count(), 0);
+}
+
 async function inspectionQuestionGuide(page, width, activeJs = true) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
@@ -1930,8 +1984,9 @@ async function inspectionQuestionGuide(page, width, activeJs = true) {
   await page.keyboard.press('Tab');
   assert(await direct.evaluate(el => el===document.activeElement));
   await Promise.all([page.waitForURL(origin + route),page.keyboard.press('Enter')]);
-  const directTarget = page.locator('#vistoria-para-relatorio:target');
-  const heading = directTarget.getByRole('heading',{name:'Da vistoria ao relatório do imóvel',exact:true});
+  const heading = page.locator('h3#vistoria-para-relatorio:target');
+  const directTarget = heading.locator('xpath=..');
+  assert.equal(await heading.innerText(), 'Da vistoria ao relatório do imóvel');
   await heading.waitFor({state:'visible'});
   const measure = () => heading.evaluate(el => {
     const r=el.getBoundingClientRect(), nav=document.querySelector('.pd-site-header');
@@ -2052,7 +2107,7 @@ async function revisitInspection(page, width) {
   const [guide] = await Promise.all([page.waitForEvent('popup'),guideLink.press('Enter')]);
   try {
     await guide.waitForURL(origin + guidePath);
-    const target = guide.locator('#vistoria-para-relatorio:target');
+    const target = guide.locator('h3#vistoria-para-relatorio:target').locator('xpath=..');
     const exercise = target.locator('p').filter({hasText:sample});
     await exercise.waitFor({state:'visible'});
     assert.match(await exercise.innerText(),/uma por linha.*Exemplo fictício:.*Piso nivelado, sem partes ocas.*1\.000 caracteres.*PDF do checklist/s);
@@ -5243,6 +5298,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await evidenceExampleFromHome(page, width, false);
           await visitPreparationFromHome(page, width, false);
           await interestWithoutJavaScript(page, width);
           await pendingReportFromApps(page, width, false);
@@ -5342,6 +5398,7 @@ async function houseListing(page,width){
         await linenChangeFromHostChecklist(page, width, true, true);
         await parkingAndCheckinFromHostingTopic(page, width);
         await pendingReportFromApps(page, width);
+        await evidenceExampleFromHome(page, width);
       }
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
