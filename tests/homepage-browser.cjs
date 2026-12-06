@@ -1867,6 +1867,45 @@ async function visitPreparationFromHome(page, width, activeJs = true) {
   console.log(`${width}px: home → pergunta da visita → Checklist protegido, preserva pergunta e prévia (JS ${activeJs})`);
 }
 
+async function evidenceExampleFromHome(page, width, activeJs = true) {
+  const guidePath = '/apps/guia-de-uso.html#vistoria-para-relatorio';
+  const evidencePath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const guideLink = page.getByRole('link', {name:'veja como transformar uma pendência da vistoria em pergunta', exact:true});
+  await followTopicWithKeyboard(page, guideLink, guidePath, 'home → exemplo da vistoria');
+  const target = page.locator('#vistoria-para-relatorio:target');
+  const title = target.getByRole('heading', {name:'Da vistoria ao relatório do imóvel',exact:true});
+  assert.equal(await target.getAttribute('aria-labelledby'), await title.getAttribute('id'));
+  await page.waitForFunction(() => {
+    const aside = document.getElementById('vistoria-para-relatorio');
+    const heading = document.getElementById('vistoria-para-relatorio-titulo');
+    const menu = document.querySelector('.pd-site-header');
+    if (!aside || !heading || !menu || document.activeElement !== aside) return false;
+    const box = heading.getBoundingClientRect();
+    return box.top >= menu.getBoundingClientRect().bottom && box.bottom <= innerHeight;
+  }, null, {timeout:8000});
+  await noOverflow(page, 'exemplo da vistoria ' + width);
+  const checklist = target.getByRole('link', {name:'Checklist de vistoria',exact:true});
+  const report = target.getByRole('link', {name:'campos de evidências do Relatório do imóvel',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await checklist.evaluate(el => el === document.activeElement), 'primeiro Tab: Checklist');
+  await page.keyboard.press('Tab');
+  assert(await report.evaluate(el => el === document.activeElement), 'segundo Tab: Relatório');
+  await followTopicWithKeyboard(page, report, evidencePath, 'exemplo da vistoria → Relatório');
+  const pending = page.locator('#pending');
+  if (!activeJs) {
+    assert.equal(await pending.isEnabled(), false, 'relatório sem JS: edição desabilitada');
+    return;
+  }
+  const example = 'O desnível observado junto à porta da sala já foi avaliado?';
+  await pending.fill(example);
+  const preview = page.getByRole('link', {name:'Ir para a prévia do relatório',exact:true});
+  await followTopicWithKeyboard(page, preview, '/apps/relatorio-imovel/#report', 'campos de evidência → prévia');
+  await page.locator('#report').getByText(example, {exact:true}).waitFor({state:'visible'});
+  await pending.fill('');
+  assert.equal(await page.locator('#report').getByText(example, {exact:true}).count(), 0);
+}
+
 async function inspectionQuestionGuide(page, width, activeJs = true) {
   const checklist = origin + '/apps/checklist-vistoria/#pendencias-da-vistoria';
   const guidePath = '/apps/guia-de-uso.html#encaminhar-perguntas';
@@ -5243,6 +5282,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromGuide(page, width, false);
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
+          await evidenceExampleFromHome(page, width, false);
           await visitPreparationFromHome(page, width, false);
           await interestWithoutJavaScript(page, width);
           await pendingReportFromApps(page, width, false);
@@ -5342,6 +5382,7 @@ async function houseListing(page,width){
         await linenChangeFromHostChecklist(page, width, true, true);
         await parkingAndCheckinFromHostingTopic(page, width);
         await pendingReportFromApps(page, width);
+        await evidenceExampleFromHome(page, width);
       }
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
