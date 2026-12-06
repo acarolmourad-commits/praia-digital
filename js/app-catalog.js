@@ -97,7 +97,7 @@
     let otherResources = 0;
     for (const resource of resources) {
       if (!terms.length || !terms.every(term => resource.text.includes(term))) continue;
-      if (!goal.value || resource.group === goal.value) related.push(resource);
+      if (!goal.value || resource.group === 'todos' || resource.group === goal.value) related.push(resource);
       else otherResources++;
     }
     if (resourceResults && resourceList) {

@@ -484,6 +484,20 @@ try{for(const width of [360,768,1280]){
   await page.keyboard.press('Enter');
   await page.waitForURL(origin + lodgingGuide);
   await page.getByRole('heading',{name:'Pousadas: uma ficha por categoria de acomodação',exact:true}).and(page.locator('#ficha-por-acomodacao:target')).waitFor({state:'visible'});
+  const allGoalsGuide = '/apps/guia-de-uso.html';
+  for (const selected of ['', 'planejar', 'comparar', 'preparar', 'marketplaces']) {
+    const directory = '/apps/' + (selected ? '?objetivo=' + selected : '') + '#buscar-apps';
+    await page.goto(origin + directory);
+    await finder.fill(selected === 'marketplaces' ? 'guia de uso' : 'guia prático');
+    assert.equal(page.url(), origin + directory, 'the guide search remains local');
+    assert.deepEqual(await appPaths(), [], 'the general guide does not change the 16-app catalog');
+    assert.deepEqual(await resourcePaths(), [allGoalsGuide], 'general guide under ' + (selected || 'all goals'));
+    assert.match(await page.locator('#app-results').innerText(), /^0 de 16 aplicativos encontrados\. 1 recurso complementar encontrado\.$/);
+    assert.ok(await page.locator('#app-empty').isHidden());
+  }
+  await related.getByRole('link',{name:'Guia prático e checklists',exact:true}).press('Enter');
+  await page.waitForURL(origin + allGoalsGuide);
+  assert.ok(await page.locator('#comprar-titulo').isVisible());
   const inventoryLab = '/ia/marketplaces/piloto/';
   const marketplaceSearch = '/apps/?objetivo=marketplaces#buscar-apps';
   await page.goto(origin + marketplaceSearch);
