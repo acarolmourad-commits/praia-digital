@@ -1873,17 +1873,25 @@ async function evidenceExampleFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
   const guideLink = page.getByRole('link', {name:'veja como transformar uma pendência da vistoria em pergunta', exact:true});
   await followTopicWithKeyboard(page, guideLink, guidePath, 'home → exemplo da vistoria');
-  const target = page.locator('#vistoria-para-relatorio:target');
-  const title = target.getByRole('heading', {name:'Da vistoria ao relatório do imóvel',exact:true});
+  const title = page.locator('h3#vistoria-para-relatorio:target');
+  const target = title.locator('xpath=..');
+  assert.equal(await title.innerText(), 'Da vistoria ao relatório do imóvel');
   assert.equal(await target.getAttribute('aria-labelledby'), await title.getAttribute('id'));
-  await page.waitForFunction(() => {
-    const aside = document.getElementById('vistoria-para-relatorio');
-    const heading = document.getElementById('vistoria-para-relatorio-titulo');
-    const menu = document.querySelector('.pd-site-header');
-    if (!aside || !heading || !menu || document.activeElement !== aside) return false;
+  const measure = () => title.evaluate(heading => {
     const box = heading.getBoundingClientRect();
-    return box.top >= menu.getBoundingClientRect().bottom && box.bottom <= innerHeight;
-  }, null, {timeout:8000});
+    const active = document.activeElement;
+    const nav = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return {focused:active===heading, active:active?.tagName, activeId:active?.id,
+      top:box.top,bottom:box.bottom,menuTop:nav?.top,menuBottom:nav?.bottom ?? null,height:innerHeight};
+  });
+  const ready = box => box.focused && box.menuBottom !== null && box.top >= box.menuBottom && box.bottom <= box.height;
+  let box = await measure();
+  const deadline = Date.now() + 8000;
+  while (!ready(box) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    box = await measure();
+  }
+  assert(ready(box), `exemplo da vistoria ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
   await noOverflow(page, 'exemplo da vistoria ' + width);
   const checklist = target.getByRole('link', {name:'Checklist de vistoria',exact:true});
   const report = target.getByRole('link', {name:'campos de evidências do Relatório do imóvel',exact:true});
@@ -1969,8 +1977,9 @@ async function inspectionQuestionGuide(page, width, activeJs = true) {
   await page.keyboard.press('Tab');
   assert(await direct.evaluate(el => el===document.activeElement));
   await Promise.all([page.waitForURL(origin + route),page.keyboard.press('Enter')]);
-  const directTarget = page.locator('#vistoria-para-relatorio:target');
-  const heading = directTarget.getByRole('heading',{name:'Da vistoria ao relatório do imóvel',exact:true});
+  const heading = page.locator('h3#vistoria-para-relatorio:target');
+  const directTarget = heading.locator('xpath=..');
+  assert.equal(await heading.innerText(), 'Da vistoria ao relatório do imóvel');
   await heading.waitFor({state:'visible'});
   const measure = () => heading.evaluate(el => {
     const r=el.getBoundingClientRect(), nav=document.querySelector('.pd-site-header');
@@ -2091,7 +2100,7 @@ async function revisitInspection(page, width) {
   const [guide] = await Promise.all([page.waitForEvent('popup'),guideLink.press('Enter')]);
   try {
     await guide.waitForURL(origin + guidePath);
-    const target = guide.locator('#vistoria-para-relatorio:target');
+    const target = guide.locator('h3#vistoria-para-relatorio:target').locator('xpath=..');
     const exercise = target.locator('p').filter({hasText:sample});
     await exercise.waitFor({state:'visible'});
     assert.match(await exercise.innerText(),/uma por linha.*Exemplo fictício:.*Piso nivelado, sem partes ocas.*1\.000 caracteres.*PDF do checklist/s);
