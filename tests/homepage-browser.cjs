@@ -1422,6 +1422,67 @@ async function hostMaintenanceExerciseFromHome(page, width, activeJs) {
   console.log(`PASS: ${width}px — home → exercício de manutenção → Relatório por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
 
+async function waterCheckFromHome(page, width, activeJs = true) {
+  const hostPath = '/anfitrioes/checklists-anfitrioes.html#sem-agua-antes-do-check-in';
+  const reportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const card = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const start = card.getByRole('link',{name:'Veja o que confirmar se faltar água antes do check-in',exact:true});
+  assert.equal(await page.locator('a[href="' + hostPath + '"]').count(), 1);
+  assert.match(await start.locator('xpath=..').innerText(), /exercício fictício/);
+  await followTopicWithKeyboard(page, start, hostPath, 'home → exercício do abastecimento');
+  const heading = page.locator('h3#sem-agua-antes-do-check-in:target');
+  const article = heading.locator('xpath=..');
+  assert.equal(await heading.innerText(), 'Faltou água entre a vistoria e o check-in?');
+  assert.match(await article.innerText(), /Exemplo fictício.*teste de ontem não confirma a situação de hoje.*horário e a fonte.*aplicável ao endereço.*não é uma previsão de restabelecimento/s);
+  const measure = () => heading.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const nav = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return {focus:document.activeElement === el, top:box.top,bottom:box.bottom,nav:nav?.bottom ?? null,height:innerHeight};
+  });
+  const ready = box => box.focus && box.nav !== null && box.top >= box.nav && box.bottom <= box.height;
+  let box = await measure();
+  const deadline = Date.now() + 8000;
+  while (!ready(box) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    box = await measure();
+  }
+  assert(ready(box), `exercício do abastecimento ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
+  assert.equal(await page.locator('.task-list input[type="checkbox"]').count(), 33);
+  await noOverflow(page, 'exercício do abastecimento ' + width);
+  const link = article.getByRole('link',{name:'campos de evidências do Relatório do imóvel (abre em nova aba)',exact:true});
+  assert.equal(await link.getAttribute('href'), reportPath);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el => el === document.activeElement), 'o primeiro Tab vai ao Relatório');
+  const [report] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await report.waitForURL(origin + reportPath);
+    assert.equal(page.url(), origin + hostPath, 'o checklist permanece aberto');
+    const pending = report.locator('#pending');
+    if (!activeJs) {
+      assert.equal(await pending.isEnabled(), false, 'o Relatório sem JS não edita a prévia');
+      return;
+    }
+    const sample = 'A falta de água relatada pela limpeza afeta outros pontos da unidade?';
+    assert.equal(await pending.inputValue(), '', 'o checklist não transfere dados');
+    await pending.fill(sample);
+    const preview = report.getByRole('link',{name:'Ir para a prévia do relatório',exact:true});
+    assert.equal(await preview.getAttribute('href'), '#report');
+    await Promise.all([
+      report.waitForURL(origin + '/apps/relatorio-imovel/#report'),
+      preview.press('Enter'),
+    ]);
+    const text = report.locator('#report [data-field="pending"]');
+    assert.equal(await text.innerText(), sample, 'a transcrição manual aparece só na prévia local');
+    await pending.fill('');
+    assert.equal(await text.innerText(), 'A confirmar');
+  } finally {
+    await report.close();
+  }
+}
+
 async function hostSafetyFromHome(page, width) {
   await availabilityBetweenChannelsFromHome(page, width);
   await lateCheckoutFromHome(page, width);
@@ -5299,6 +5360,7 @@ async function houseListing(page,width){
           await estimatorVisitCaseFromHome(page, width, false);
           await inspectionQuestionGuide(page, width, false);
           await evidenceExampleFromHome(page, width, false);
+          await waterCheckFromHome(page, width, false);
           await visitPreparationFromHome(page, width, false);
           await interestWithoutJavaScript(page, width);
           await pendingReportFromApps(page, width, false);
@@ -5399,6 +5461,7 @@ async function houseListing(page,width){
         await parkingAndCheckinFromHostingTopic(page, width);
         await pendingReportFromApps(page, width);
         await evidenceExampleFromHome(page, width);
+        await waterCheckFromHome(page, width);
       }
         await turnoverFromHome(page, width);
         await financingPracticeFromHome(page, width);
