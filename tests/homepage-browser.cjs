@@ -1450,7 +1450,7 @@ async function waterCheckFromHome(page, width, activeJs = true) {
   assert(ready(box), `exercício do abastecimento ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
   assert.equal(await page.locator('.task-list input[type="checkbox"]').count(), 33);
   await noOverflow(page, 'exercício do abastecimento ' + width);
-  const link = article.getByRole('link',{name:'campos de evidências do Relatório do imóvel (abre em nova aba)',exact:true});
+  const link = article.getByRole('link',{name:'campos de evidências para o relato de falta de água (abre o Relatório do imóvel em nova aba)',exact:true});
   assert.equal(await link.getAttribute('href'), reportPath);
   assert.equal(await link.getAttribute('target'), '_blank');
   assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
