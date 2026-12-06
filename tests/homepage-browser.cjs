@@ -317,7 +317,7 @@ async function openOfficialItbiGuide(page, width, activeJs) {
     await guide.waitForURL(origin + target);
     const heading = guide.locator('#itbi-por-municipio:target');
     await heading.waitFor({state:'visible'});
-    assert.equal(await heading.textContent(), '2) Santos, Guarujá e Bertioga: pontos comuns');
+    assert.equal(await heading.textContent(), '2) Onde consultar o ITBI em Guarujá, Bertioga e Santos');
     const geometry = () => heading.evaluate(el => {
       const box = el.getBoundingClientRect();
       return {top:box.top,bottom:box.bottom,header:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
@@ -330,10 +330,12 @@ async function openOfficialItbiGuide(page, width, activeJs) {
       position = await geometry();
     }
     assert(fits(position), `ITBI heading focus and geometry ${width}px (JS ${activeJs}): ${JSON.stringify(position)}`);
-    const official = heading.locator('xpath=following-sibling::p[1]');
+    const official = heading.locator('xpath=following-sibling::ul[1]');
     assert.deepEqual(await official.getByRole('link').evaluateAll(links => links.map(a => [a.textContent,a.getAttribute('href')])), [
-      ['ITBI de Santos', 'https://www.santos.sp.gov.br/?q=content%2Fitbi'],
-      ['Perguntas frequentes de ITBI de Bertioga', 'https://www.bertioga.sp.gov.br/itbi-perguntas-e-respostas'],
+      ['Guia de ITBI no portal municipal SCIM', 'https://scim.guaruja.sp.gov.br/mctm_isti/add'],
+      ['página do serviço na Carta de Serviços', 'https://cartadeservicos.bertioga.sp.gov.br/guiafacil/pesquisa-publica/servicos/266'],
+      ['perguntas frequentes da Prefeitura', 'https://www.bertioga.sp.gov.br/itbi-perguntas-e-respostas'],
+      ['página de ITBI da Prefeitura', 'https://www.santos.sp.gov.br/?q=content%2Fitbi'],
     ]);
     assert.equal(new URL(guide.url()).search, '', 'no values in the guide URL');
     assert(await guide.evaluate(() => window.opener === null && document.referrer === ''));
