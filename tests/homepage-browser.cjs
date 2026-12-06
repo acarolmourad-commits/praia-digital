@@ -1032,6 +1032,46 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
   assert.equal(page.url(), origin + destination);
   assert.equal(await nights.inputValue(), '1');
   assert.equal(await calculator.locator('#calc-result').innerText(), monthlyResult);
+  const roiPath = '/apps/simulador-roi-temporada/#roi-form-title';
+  const roiLink = page.locator('#guias').getByRole('link',{name:'simulador de retorno da temporada (abre em nova aba)',exact:true});
+  assert.equal(await page.locator('a[href="' + roiPath + '"]').count(),1);
+  assert.equal(await roiLink.getAttribute('href'),roiPath);
+  assert.equal(await roiLink.getAttribute('target'),'_blank');
+  assert.equal(await roiLink.getAttribute('rel'),'noopener noreferrer');
+  assert.match(await roiLink.locator('xpath=..').innerText(),/Noites disponíveis por ano.*Não use as noites ocupadas nem o saldo de um único mês.*Nenhum valor é transferido/s);
+  await roiLink.focus();
+  assert(await roiLink.evaluate(el => el===document.activeElement));
+  const [annual] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+  try {
+    await annual.waitForURL(origin + roiPath);
+    const annualHeading = annual.locator('#roi-form-title:target');
+    await annualHeading.waitFor({state:'visible'});
+    const readAnnual = () => annualHeading.evaluate(heading => {
+      const box=heading.getBoundingClientRect(), nav=document.querySelector('.pd-site-header');
+      return {focused:heading===document.activeElement,top:box.top,bottom:box.bottom,
+        header:nav?.getBoundingClientRect().bottom ?? null,height:innerHeight};
+    });
+    const reachedAnnual = rect => rect.focused && rect.header!==null && rect.top>=rect.header-1 && rect.bottom<=rect.height;
+    const end = Date.now() + 3000;
+    let rect = await readAnnual();
+    while (!reachedAnnual(rect) && Date.now() < end) {
+      await new Promise(resolve => setTimeout(resolve,50));
+      rect = await readAnnual();
+    }
+    assert(reachedAnnual(rect),`ROI por ano no destino em ${width}px (JS ${activeJs}): ${JSON.stringify(rect)}`);
+    assert.equal(await annual.getByRole('spinbutton',{name:'Noites disponíveis por ano',exact:true}).inputValue(),'200');
+    assert.equal(await annual.getByRole('spinbutton',{name:'Ocupação das noites disponíveis (%)',exact:true}).inputValue(),'55');
+    assert.equal(await annual.getByRole('spinbutton',{name:'Custos operacionais anuais (R$)',exact:true}).inputValue(),'38000');
+    assert(await annual.evaluate(() => window.opener===null && !document.referrer));
+    assert.equal(new URL(annual.url()).search,'');
+    await noOverflow(annual,`ROI por ano vindo da Central Stays ${width}px`);
+  } finally { await annual.close(); }
+  await page.bringToFront();
+  assert(await roiLink.evaluate(el => el===document.activeElement));
+  assert.equal(page.url(),origin + destination);
+  assert.equal(await nights.inputValue(),'1');
+  assert.equal(await calculator.locator('#calc-result').innerText(),monthlyResult);
+  console.log(`${width}px: cenário mensal → ROI anual em aba protegida; entradas e resultado preservados (JS ${activeJs})`);
   await noOverflow(page, `calculadora mensal da Central Stays ${width}px`);
   await page.goBack({waitUntil:'domcontentloaded'});
   await page.waitForURL(home);
