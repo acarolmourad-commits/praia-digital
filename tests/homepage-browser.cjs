@@ -142,6 +142,38 @@ async function distinguishRentalOutputsFromHome(page, width, activeJs) {
   console.log(`PASS: ${width}px — home → catálogo → saldo mensal e retorno anual por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
 
+async function practicalListingRouteFromHome(page, width) {
+  const route = '/cases/rede-aplicativos-praia-digital.html#aplicacao';
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const link = page.getByRole('link', {name:'Prepare e revise um anúncio de imóvel', exact:true});
+  assert.match(await link.locator('xpath=..').innerText(), /^Roteiro em três etapas:/);
+  await followTopicWithKeyboard(page, link, route, 'home → roteiro em três etapas');
+  const heading = page.locator('h2#aplicacao:target');
+  assert.equal(await heading.innerText(), 'Uma aplicação prática');
+  const readPosition = () => heading.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return {top:box.top,bottom:box.bottom,height:innerHeight,
+      menu:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0,
+      focused:el === document.activeElement};
+  });
+  const ready = box => box.focused && box.top >= box.menu && box.bottom <= box.height;
+  let box = await readPosition();
+  for (let i=0; !ready(box) && i<30; i++) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    box = await readPosition();
+  }
+  assert(ready(box), `roteiro de aplicação ${width}px: ${JSON.stringify(box)}`);
+  const steps = page.locator('section[aria-labelledby="aplicacao"] > ol');
+  const links = steps.getByRole('link');
+  assert.deepEqual(await links.evaluateAll(items => items.map(el => el.getAttribute('href'))), [
+    '/apps/oficina-ia-imobiliaria/', '/apps/revisor-anuncios/', '/apps/relatorio-imovel/',
+  ]);
+  await page.keyboard.press('Tab');
+  assert(await links.first().evaluate(el => el === document.activeElement), 'primeiro Tab: Oficina de IA');
+  await followTopicWithKeyboard(page, links.first(), '/apps/oficina-ia-imobiliaria/', 'roteiro → Oficina de IA');
+  await page.getByRole('heading', {level:1, name:/Da ficha do imóvel/}).waitFor({state:'visible'});
+}
+
 async function listingPreparationFromHome(page, width, activeJs) {
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
   const nav = page.getByRole('navigation', {name:'Roteiros dos aplicativos por objetivo', exact:true});
@@ -5340,6 +5372,7 @@ async function houseListing(page,width){
           await guideObjectivesFocusFromHome(page, width, true);
           await rentalComparisonFromHome(page, width);
           await listingPreparationFromHome(page, width, true);
+          await practicalListingRouteFromHome(page, width);
           await distinguishRentalOutputsFromHome(page, width, true);
         }
         await summerAndArchive(page, width);
