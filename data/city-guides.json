@@ -39,19 +39,7 @@
       "visit": "Use Itaguá como referência para observar serviços e circulação a pé. Praia urbanizada e proximidade do mar não dispensam a consulta à balneabilidade antes do banho.",
       "check": "Compare a distância real entre o endereço, os serviços e a praia escolhida. Não trate todas as praias de Ubatuba como um único mercado.",
       "source": "https://turismo.ubatuba.sp.gov.br/praias/praia-do-itagua/",
-      "sourceLabel": "Turismo de Ubatuba — Itaguá",
-      "iperoigTrafficNotice": {
-        "title": "Trânsito na avenida Iperoig: 4 a 6 de dezembro de 2026",
-        "start": "2026-12-04T17:00:00-03:00",
-        "startLabel": "4 de dezembro, às 17h",
-        "end": "2026-12-06T18:00:00-03:00",
-        "endLabel": "6 de dezembro, às 18h",
-        "detour": "Em direção ao Perequê-Açu, siga pela rua conhecida como a rua do Burger King e depois pela Rua Salvador Corrêa.",
-        "source": [
-          "https://www.ubatuba.sp.gov.br/noticias/carrosantigos26",
-          "Confira o aviso de trânsito da Prefeitura de Ubatuba"
-        ]
-      }
+      "sourceLabel": "Turismo de Ubatuba — Itaguá"
     },
     {
       "slug": "caraguatatuba",
