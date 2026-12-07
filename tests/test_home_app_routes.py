@@ -40,6 +40,19 @@ class HomeAppRoutes(unittest.TestCase):
                 self.assertIn(app, actual)
                 self.assertTrue((ROOT / app.lstrip("/") / "index.html").is_file())
 
+    def test_home_groups_existing_app_examples_before_the_closed_detail(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        highlight = home.split('<h3>Da simulação à próxima decisão</h3>', 1)[1].split('</article>', 1)[0]
+        block = highlight.split('<ul class="home-app-examples" role="list" aria-label="Exemplos por assunto">', 1)
+        self.assertEqual(len(block), 2)
+        self.assertIn('>Abrir guia de uso dos apps</a>', block[0])
+        examples, rest = block[1].split('</ul>', 1)
+        headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
+        self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [7, 7, 1, 2, 1, 1])
+        self.assertNotRegex(examples, r'<small>|<details|\shidden\b')
+        self.assertTrue(rest.lstrip().startswith('<details class="home-app-more">'))
+
     def test_home_promotes_the_published_area_confirmation_example_once(self):
         case_path = '/cases/rede-aplicativos-praia-digital.html'
         dest = 'oficina-metragem-a-confirmar'
