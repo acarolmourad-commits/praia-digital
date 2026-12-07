@@ -173,6 +173,11 @@ class HomeAppRoutes(unittest.TestCase):
         aporte_exercise = '/apps/guia-de-uso.html#aporte-pontual-confirmado'
         self.assertEqual(home.count(f'href="{aporte_exercise}"'), 1)
         self.assertIn(f'<a href="{aporte_exercise}">Veja quando atualizar o saldo da entrada</a> em um exercício fictício.', purchase)
+        riviera_path = '/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html'
+        repair_id = 'conferir-reparo-predial'
+        repair_href = f'{riviera_path}#{repair_id}'
+        self.assertEqual(home.count(f'href="{repair_href}"'), 1)
+        self.assertIn(f'<a href="{repair_href}">Confira se o reparo do condomínio foi executado</a>', purchase)
         self.assertEqual(re.findall(r'href="([^"]+)"', purchase), [
             aporte_exercise,
             '/apps/custo-de-compra/#valor',
@@ -182,7 +187,13 @@ class HomeAppRoutes(unittest.TestCase):
             '/apps/guia-de-uso.html#mesmo-cenario-financiamento',
             '/cases.html#caso-cidade-e-imovel-ficticio',
             '/cases.html#caso-estimador-vistoria',
+            repair_href,
         ])
+        riviera = (ROOT / riviera_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual([(tag, attrs.get('tabindex')) for tag, attrs in Tags(riviera).elements
+                          if attrs.get('id') == repair_id], [('h3', '-1')])
+        self.assertRegex(riviera, rf'#{repair_id}\s*\{{\s*scroll-margin-top\s*:\s*7rem\s*\}}')
+        self.assertIn('href="/apps/checklist-vistoria/"', riviera.split(f'id="{repair_id}"', 1)[1])
         self.assertIn('href="/apps/guia-de-uso.html#comprar"', home)
         self.assertIn('href="/apps/#objetivos-apps"', home)
         cost_page = (ROOT / 'apps/custo-de-compra/index.html').read_text(encoding='utf-8')
