@@ -21,6 +21,8 @@ button{margin-top:18px;width:100%;padding:14px;background:#25D366;color:#fff;bor
 button:hover{background:#1eb85a}
 .hint{font-size:12px;color:#64748B;margin-top:10px;text-align:center}
 a{color:#0EA5E9}
+#interest-fallback{margin-top:16px;font-size:14px;line-height:1.5}
+#interest-fallback a{color:#075985}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Formulário de Interesse — Praia Digital","url":"https://praia.digital/interesse.html"}</script>
 </head>
@@ -70,7 +72,7 @@ a{color:#0EA5E9}
     <p class="hint">Revise e envie a mensagem para comercial@praia.digital no seu aplicativo de e-mail. Esta consulta não gera cobrança nem contratação; escopo e condições serão confirmados antes de qualquer compra. Ao continuar você concorda com a <a href="/politica-de-privacidade.html">Política de Privacidade</a>.</p>
   </form>
   </template>
-  <p id="interest-fallback">Para entrar em contato sem o formulário, <a href="mailto:comercial@praia.digital">escreva para comercial@praia.digital</a>. Revise e envie a mensagem no seu aplicativo de e-mail.</p>
+  <p id="interest-fallback">Se o aplicativo de e-mail não abrir ou se preferir escrever sem usar o formulário, copie <a href="mailto:comercial@praia.digital">comercial@praia.digital</a> no campo “Para” do seu webmail. Escreva e envie a mensagem por lá. Nada é enviado automaticamente.</p>
 </div>
 <p class="hint"><a href="/">← Voltar para praia.digital</a> · <a href="/apps/">Apps gratuitos</a></p>
 </main>
@@ -122,7 +124,6 @@ function enviar(e){
 }
 interestForm.addEventListener('submit',enviar);
 interestTemplate.replaceWith(interestForm);
-document.getElementById('interest-fallback').hidden=true;
 </script>
 </body>
 </html>
