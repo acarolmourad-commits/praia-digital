@@ -4836,6 +4836,24 @@ async function listingExerciseFromHome(page, width, activeJs = true) {
   }
   await noOverflow(page, 'home → comparação de quartos ' + width + ' (JS ' + activeJs + ')');
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const briefingRoute = '/blog/briefing-imobiliario-para-ia.html';
+  const briefing = page.getByRole('link',{name:'consulte o checklist do Guia de briefing',exact:true});
+  const beach = page.getByRole('link',{name:'Confira o serviço de praia antes de anunciar',exact:true});
+  assert.equal(await page.locator('a[href="' + briefingRoute + '"]').count(), 1);
+  await beach.focus();
+  await page.keyboard.press('Tab');
+  assert(await briefing.evaluate(a => a === document.activeElement), 'the checklist follows the last existing preparation example');
+  await followTopicWithKeyboard(page, briefing, briefingRoute, 'home → checklist do Guia de briefing');
+  const briefingChecklist = page.getByRole('heading', {name:'Checklist antes da publicação',exact:true}).locator('xpath=..');
+  const reviewer = briefingChecklist.getByRole('link', {name:'compare os campos no Revisor de anúncios',exact:true});
+  assert.match(await briefingChecklist.innerText(), /autorizado.*conferência do texto e das fotos continua manual/s);
+  await noOverflow(page, 'Guia de briefing ' + width);
+  await followTopicWithKeyboard(page, reviewer, roomsPath, 'checklist do briefing → Revisor');
+  assert.equal(await page.locator('h2#input-heading:target').innerText(), 'Ficha e versões do anúncio');
+  assert.equal(await page.locator('#property').inputValue(), '');
+  assert(await page.locator('#report').isHidden(), 'no report opens automatically');
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  console.log(`${width}px: home → checklist do Guia de briefing → Revisor, por teclado (JS ${activeJs})`);
 }
 
 async function oficinaRevisionExerciseFromHome(page, width) {
@@ -4961,7 +4979,7 @@ async function homepage(page, width) {
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
   const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), networkCase, reviewLink]) {
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
