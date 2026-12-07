@@ -501,6 +501,8 @@ async function arrivalMessage(browser, preview, width) {
     const card = page.locator('.template').filter({ has: message });
     const copy = card.getByRole('button', { name: 'Copiar mensagem', exact: true });
     const checklist = card.getByRole('note').getByRole('link', { name: 'confira o acesso no checklist Antes da chegada', exact: true });
+    const waterExercise = card.getByRole('note').getByRole('link', { name: 'veja o que confirmar antes do check-in', exact: true });
+    assert.equal(await waterExercise.getAttribute('href'), '/anfitrioes/checklists-anfitrioes.html#sem-agua-antes-do-check-in');
     const faq = card.getByRole('note').getByRole('link', { name: 'Consulte as perguntas frequentes sobre a FNRH Digital', exact: true });
     assert.equal(await checklist.getAttribute('href'), '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title');
     assert.equal(await faq.getAttribute('href'), 'https://www.gov.br/turismo/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/ficha-nacional-de-registro-de-hospedes/faq');
@@ -517,10 +519,15 @@ async function arrivalMessage(browser, preview, width) {
     assert(await checklist.evaluate(el => el === document.activeElement), 'Tab after Copy reaches the arrival checklist');
     await keyboardFocus(page, checklist, 'Arrival checklist');
     await page.keyboard.press('Tab');
-    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after the arrival checklist reaches the official FAQ');
+    assert(await waterExercise.evaluate(el => el === document.activeElement), 'Tab after the arrival checklist reaches the water readiness exercise');
+    await keyboardFocus(page, waterExercise, 'Water readiness exercise');
+    await page.keyboard.press('Tab');
+    assert(await faq.evaluate(el => el === document.activeElement), 'Tab after the water readiness exercise reaches the official FAQ');
     await keyboardFocus(page, faq, 'FNRH FAQ');
     await page.keyboard.press('Shift+Tab');
-    assert(await checklist.evaluate(el => el === document.activeElement), 'Shift+Tab from the official FAQ returns to the arrival checklist');
+    assert(await waterExercise.evaluate(el => el === document.activeElement), 'Shift+Tab from the official FAQ returns to the exercise');
+    await page.keyboard.press('Shift+Tab');
+    assert(await checklist.evaluate(el => el === document.activeElement), 'Shift+Tab from the exercise returns to the arrival checklist');
     await page.keyboard.press('Shift+Tab');
     assert(await copy.evaluate(el => el === document.activeElement), 'Shift+Tab from the arrival checklist returns to Copy');
     await checkManualCopy(page, message, text, status);
