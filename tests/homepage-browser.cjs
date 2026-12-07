@@ -4493,7 +4493,7 @@ async function openOneTimeDepositFromPlanner(page) {
   const costs = group.getByRole('link', {name:'Custos de compra (abre em nova aba)', exact:true});
   const exercise = group.getByRole('link', {name:'Veja quando atualizar o saldo no exercício fictício (abre em nova aba)', exact:true});
   assert.deepEqual(await group.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))),
-    ['/apps/custo-de-compra/', target, '/temas/comprar-e-investir.html#analise']);
+    ['/apps/custo-de-compra/', target, '/apps/renda-para-financiar/#tool-main', '/temas/comprar-e-investir.html#analise']);
   assert.equal(await exercise.getAttribute('target'), '_blank');
   assert.equal(await exercise.getAttribute('rel'), 'noopener noreferrer');
   await costs.focus();
@@ -4508,6 +4508,27 @@ async function openOneTimeDepositFromPlanner(page) {
     assert.equal(new URL(guide.url()).search, '');
     assert(await guide.evaluate(() => window.opener === null && document.referrer === ''));
   } finally { await guide.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), source);
+
+  const incomeTarget = '/apps/renda-para-financiar/#tool-main';
+  const incomeLink = group.getByRole('link', {name:'Estime a renda necessária para financiar (abre em nova aba)', exact:true});
+  assert.equal(await incomeLink.getAttribute('href'), incomeTarget);
+  assert.equal(await incomeLink.getAttribute('target'), '_blank');
+  assert.equal(await incomeLink.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await incomeLink.locator('xpath=..').innerText(), /valores não são transferidos.*não é aprovação de crédito/);
+  await exercise.focus();
+  await page.keyboard.press('Tab');
+  assert(await incomeLink.evaluate(el => el === document.activeElement), 'native Tab order reaches the income calculator after the deposit exercise');
+  const [income] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await income.waitForURL(origin + incomeTarget);
+    const tool = income.locator('main#tool-main:target');
+    await tool.getByLabel('Entrada (%)', {exact:true}).waitFor({state:'visible'});
+    assert.equal(new URL(income.url()).search, '', 'income calculator receives no planner data in the URL');
+    assert(await income.evaluate(() => window.opener === null && document.referrer === ''));
+    assert(await income.locator('#res').isHidden(), 'the destination stays in its initial state');
+  } finally { await income.close(); }
   await page.bringToFront();
   assert.equal(page.url(), source);
 }
