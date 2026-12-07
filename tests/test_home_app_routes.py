@@ -204,6 +204,14 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('<small><a href="/apps/valor-imovel/">Abra o Estimador de Valor</a> e, no resultado, teste taxas futuras hipotéticas. Os valores não passam entre os apps; não é previsão.</small>', purchase)
         estimator = (ROOT / 'apps/valor-imovel/index.html').read_text(encoding='utf-8')
         self.assertIn('href="/apps/calculadora-valorizacao/#pd-app-title" target="_blank" rel="noopener noreferrer"', estimator)
+        proposals_path = '/blog/financiamento-imobiliario-litoral-guia-2026.html'
+        proposals_id = 'comparar-propostas-de-credito'
+        proposals_href = f'{proposals_path}#{proposals_id}'
+        self.assertEqual(home.count(f'href="{proposals_href}"'), 1)
+        self.assertIn(f'<a href="{proposals_href}">Confira CET e indexador antes de escolher</a>', purchase)
+        financing_guide = (ROOT / proposals_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual([(tag, attrs.get('id')) for tag, attrs in Tags(financing_guide).elements
+                          if attrs.get('id') == proposals_id], [('h3', proposals_id)])
         self.assertEqual(re.findall(r'href="([^"]+)"', purchase), [
             aporte_exercise,
             '/apps/custo-de-compra/#valor',
@@ -211,6 +219,7 @@ class HomeAppRoutes(unittest.TestCase):
             '/apps/renda-para-financiar/#pd-app-title',
             '/apps/calculadora-financiamento/#calculator',
             '/apps/guia-de-uso.html#mesmo-cenario-financiamento',
+            proposals_href,
             '/cases.html#caso-cidade-e-imovel-ficticio',
             '/cases.html#caso-estimador-vistoria',
             repair_href,
