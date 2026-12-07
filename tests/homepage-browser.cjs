@@ -3473,7 +3473,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 9, 14, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 10, 14, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -3496,6 +3496,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/cases.html#caso-cidade-e-imovel-ficticio',
     '/cases.html#caso-estimador-vistoria',
     rivieraRepairPath,
+    '/apps/valor-imovel/',
   ]);
   const firstLink = more.getByRole('link', {name:'Veja como calcular o preço e estimar a margem',exact:true});
   await more.locator('summary').focus();
@@ -3532,6 +3533,19 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   await page.keyboard.press('Tab');
   assert(await repairChecklist.evaluate(el => el === document.activeElement), 'the first Tab at the repair heading reaches the Checklist app');
   console.log(`${width}px: home → reparo predial na Riviera → link do Checklist por teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
+  const valuationEntry = purchaseGroup.getByRole('link', {name:'Abra o Estimador de Valor',exact:true});
+  await followTopicWithKeyboard(page, valuationEntry, '/apps/valor-imovel/', 'home → estimador de valor');
+  assert.match(await page.locator('h1#pd-app-title').innerText(), /Quanto Vale Meu Imóvel/);
+  if (activeJs) {
+    await page.getByRole('button', {name:/Estimar valor/}).press('Enter');
+    const projectionLink = page.getByRole('link', {name:'Compare taxas hipotéticas na Calculadora de Valorização (abre em nova aba)',exact:true});
+    await projectionLink.waitFor({state:'visible'});
+    assert.equal(await projectionLink.getAttribute('href'), '/apps/calculadora-valorizacao/#pd-app-title');
+    assert.equal(await projectionLink.getAttribute('target'), '_blank');
+    assert.equal(await projectionLink.getAttribute('rel'), 'noopener noreferrer');
+  }
   await page.goto(origin + '/');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});

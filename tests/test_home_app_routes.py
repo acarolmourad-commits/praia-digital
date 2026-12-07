@@ -178,6 +178,11 @@ class HomeAppRoutes(unittest.TestCase):
         repair_href = f'{riviera_path}#{repair_id}'
         self.assertEqual(home.count(f'href="{repair_href}"'), 1)
         self.assertIn(f'<a href="{repair_href}">Confira se o reparo do condomínio foi executado</a>', purchase)
+        estimate_href = '/apps/valor-imovel/'
+        self.assertEqual(home.count(f'href="{estimate_href}"'), 1)
+        self.assertIn('<small><a href="/apps/valor-imovel/">Abra o Estimador de Valor</a> e, no resultado, teste taxas futuras hipotéticas. Os valores não passam entre os apps; não é previsão.</small>', purchase)
+        estimator = (ROOT / 'apps/valor-imovel/index.html').read_text(encoding='utf-8')
+        self.assertIn('href="/apps/calculadora-valorizacao/#pd-app-title" target="_blank" rel="noopener noreferrer"', estimator)
         self.assertEqual(re.findall(r'href="([^"]+)"', purchase), [
             aporte_exercise,
             '/apps/custo-de-compra/#valor',
@@ -188,6 +193,7 @@ class HomeAppRoutes(unittest.TestCase):
             '/cases.html#caso-cidade-e-imovel-ficticio',
             '/cases.html#caso-estimador-vistoria',
             repair_href,
+            estimate_href,
         ])
         riviera = (ROOT / riviera_path.lstrip('/')).read_text(encoding='utf-8')
         self.assertEqual([(tag, attrs.get('tabindex')) for tag, attrs in Tags(riviera).elements
