@@ -4504,7 +4504,7 @@ async function visitTriageFromHome(page, width) {
   await quoteHeading.waitFor({state:'visible'});
   assert.match(await quoteHeading.innerText(), /Exemplo fictício: compare o que dois orçamentos incluem/);
   const quoteBox = page.locator('.reading-note').filter({has:quoteHeading});
-  assert.match(await quoteBox.innerText(), /inclui explicitamente.*exclui explicitamente.*não foi informado.*não envia mensagens/s);
+  assert.match(await quoteBox.innerText(), /inclui explicitamente.*exclui explicitamente.*não foi informado.*não transfere dados nem envia mensagens/s);
   const report = quoteBox.getByRole('link', {name:'Relatório do imóvel, anote a fonte e a pergunta pendente', exact:true});
   await noOverflow(page, `comparação de orçamentos ${width}px`);
   await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#evidencias-da-visita', `orçamentos → relatório ${width}px`);
