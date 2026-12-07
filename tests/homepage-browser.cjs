@@ -4925,6 +4925,22 @@ async function homepage(page, width) {
         await page.keyboard.press('Tab');
         assert(await firstControl.evaluate(button => button === document.activeElement),
           'first Tab after the deep link goes to the comparison section, not the site menu');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.locator('#ref-rooms').inputValue(), '2');
+        assert.equal(await page.locator('#v1-rooms').inputValue(), '3');
+        await page.getByRole('button', {name:'Comparar as versões', exact:true}).press('Enter');
+        const report = page.locator('#report');
+        await report.getByRole('heading', {name:'Relatório de consistência', exact:true}).waitFor({state:'visible'});
+        const publicRooms = report.getByRole('region', {name:'Portal A — exemplo fictício', exact:true})
+          .getByRole('row').filter({has:page.getByRole('rowheader', {name:'Quartos', exact:true})});
+        assert.deepEqual(await publicRooms.getByRole('cell').allTextContents().then(cells=>cells.slice(0,2)), ['2','3']);
+        assert.equal(await publicRooms.locator('.status.different').count(), 1);
+        const nextStep = report.locator('.report-note p.no-print');
+        assert.match(await nextStep.innerText(), /Exemplo fictício.*2 dormitórios, sendo 1 suíte.*3 quartos.*suíte já está incluída nos dois dormitórios.*dependência separadamente.*sem contá-la como quarto por suposição.*Trate a divergência como pendente/s);
+        assert.deepEqual(await nextStep.getByRole('link').evaluateAll(links=>links.map(a=>[a.getAttribute('href'),a.target,a.rel])), [
+          ['/apps/relatorio-imovel/#evidencias-da-visita','_blank','noopener noreferrer'],
+          ['/apps/guia-de-uso.html#passar-revisao','_blank','noopener noreferrer'],
+        ]);
         await page.goBack();
         await page.waitForURL(theme);
         console.log(`${width}px: home → Profissionais → Revisor: título visível, sem sobreposição ou transbordo, primeiro Tab e retorno`);
