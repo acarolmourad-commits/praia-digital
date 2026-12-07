@@ -7,7 +7,6 @@ const problems=[];
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
 try{for(const width of [360,768,1280]){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
-  let diagnosticSeasonBaseline=false;
   const routeSite=async route=>{
     const req=route.request(),url=new URL(req.url());
     if(url.origin!==origin||req.method()!=='GET')return route.abort();
@@ -15,10 +14,7 @@ try{for(const width of [360,768,1280]){
     if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
     if(!fs.existsSync(file))return route.fulfill({status:404,body:''});
     const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
-    const body=diagnosticSeasonBaseline&&url.pathname==='/apps/guia-de-uso.html'
-      ? fs.readFileSync(file,'utf8').replace('<style>@media(max-width:390px){html:has(#temporada-a-confirmar:target, #temporada-a-confirmar-titulo:target){scroll-behavior:auto}}</style>','')
-      : fs.readFileSync(file);
-    return route.fulfill({body,contentType:mime[path.extname(file)]||'application/octet-stream'});
+    return route.fulfill({body:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream'});
   };
   await context.route('**/*',routeSite);
   const page=await context.newPage();
@@ -186,7 +182,7 @@ try{for(const width of [360,768,1280]){
   await page.evaluate(()=>localStorage.removeItem('pd-vistoria-v1')); // Only the synthetic test scenario.
   if(width===360) await page.setViewportSize({width,height:900});
   const confirmSeasonPath='/apps/guia-de-uso.html#temporada-a-confirmar';
-  const assertSeasonRoute=async (page, activeJs, diagnosticBaseline=false)=>{
+  const assertSeasonRoute=async (page, activeJs)=>{
     const group=page.getByRole('region',{name:'Comparar cenários',exact:true});
     const fullGuide=group.getByRole('link',{name:'Roteiro para comparar temporada e aluguel anual',exact:true});
     assert.equal(await fullGuide.getAttribute('href'),'/apps/guia-de-uso.html#locar');
@@ -216,15 +212,9 @@ try{for(const width of [360,768,1280]){
     });
     const inView=m=>m.top>=m.header-2 && m.bottom<=m.viewport;
     let bounds=await measure();
-    const initialBounds=bounds;
     for(let i=0;i<20&&!inView(bounds);i++){
       await new Promise(resolve=>setTimeout(resolve,50));
       bounds=await measure();
-    }
-    if (diagnosticBaseline) {
-      console.log(`DIAGNOSTIC smooth baseline, JS ${activeJs}, initial ${JSON.stringify(initialBounds)}, final ${JSON.stringify(bounds)}, fits=${inView(bounds)}`);
-      assert.equal(bounds.scrollBehavior,'smooth','control removes only the new CSS declaration');
-      return;
     }
     assert.ok(inView(bounds),'Example heading must stay visible below the header: '+JSON.stringify(bounds));
     assert.equal(bounds.scrollBehavior,page.viewportSize().width<=390?'auto':'smooth','only the narrow seasonal fragment lands without animation');
@@ -240,13 +230,6 @@ try{for(const width of [360,768,1280]){
     await page.goBack();
     await page.waitForURL(origin+'/apps/?objetivo=comparar#grupo-comparar');
     await assertSeasonRoute(page, true);
-    for(let i=0;i<5;i++) {
-      await page.goto(origin+'/apps/?objetivo=comparar#grupo-comparar');
-      diagnosticSeasonBaseline=true;
-      try { await assertSeasonRoute(page,true,true); } finally { diagnosticSeasonBaseline=false; }
-      await page.goto(origin+'/apps/?objetivo=comparar#grupo-comparar');
-      await assertSeasonRoute(page,true);
-    }
     await page.setViewportSize({width,height:900});
   }
   await page.goto(origin+'/apps/');
@@ -1153,15 +1136,6 @@ try{for(const width of [360,768,1280]){
     await plain.goBack();
     await plain.waitForURL(origin+'/apps/#grupo-comparar');
     await assertSeasonRoute(plain, false);
-    for(let i=0;i<5;i++) {
-      for(const baseline of [true,false]) {
-        await plain.goto(origin+'/apps/');
-        await plain.locator('#objetivos-apps a[href="#grupo-comparar"]').press('Enter');
-        await plain.waitForURL(origin+'/apps/#grupo-comparar');
-        diagnosticSeasonBaseline=baseline;
-        try { await assertSeasonRoute(plain,false,baseline); } finally { diagnosticSeasonBaseline=false; }
-      }
-    }
   }
   await plain.goto(origin+'/apps/');
   await plain.locator('#objetivos-apps a[href="#grupo-preparar"]').press('Enter');
