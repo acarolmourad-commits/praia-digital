@@ -3228,6 +3228,20 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   }
   assert(visibleTitle(placement), 'financing exercise heading must not be obscured: ' + JSON.stringify(placement));
   await noOverflow(page, 'same financing assumptions ' + width);
+
+  await page.goto(origin + '/');
+  const proposalsPath = '/blog/financiamento-imobiliario-litoral-guia-2026.html#comparar-propostas-de-credito';
+  const proposals = more.getByRole('link', {name:'Confira CET e indexador antes de escolher',exact:true});
+  assert(await proposals.isHidden(), 'credit comparison stays in the existing disclosure');
+  await more.locator('summary').press('Enter');
+  await sameTerms.focus();
+  await page.keyboard.press('Tab');
+  assert(await proposals.evaluate(el => el === document.activeElement), 'Tab after the fictional simulation reaches the real-proposal guide');
+  await followTopicWithKeyboard(page, proposals, proposalsPath, 'home → comparar propostas reais ' + width);
+  const proposalHeading = page.locator('h3#comparar-propostas-de-credito:target');
+  assert.equal(await proposalHeading.innerText(), 'O que colocar lado a lado em duas propostas');
+  assert.match(await proposalHeading.locator('xpath=following-sibling::ul[1]').innerText(), /CET e juros\..*Indexador\..*SAC ou Price/s);
+  await noOverflow(page, 'credit comparison guide ' + width);
 }
 
 async function checklistExportFromHome(page, width, activeJs = true) {
@@ -3614,7 +3628,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 10, 14, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 11, 14, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -3634,6 +3648,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/apps/renda-para-financiar/#pd-app-title',
     '/apps/calculadora-financiamento/#calculator',
     '/apps/guia-de-uso.html#mesmo-cenario-financiamento',
+    '/blog/financiamento-imobiliario-litoral-guia-2026.html#comparar-propostas-de-credito',
     '/cases.html#caso-cidade-e-imovel-ficticio',
     '/cases.html#caso-estimador-vistoria',
     rivieraRepairPath,
