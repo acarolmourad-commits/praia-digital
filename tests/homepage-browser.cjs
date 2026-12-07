@@ -4717,6 +4717,36 @@ async function hectareExerciseFromHome(page, width) {
   await page.waitForURL(origin + '/');
 }
 
+async function beachServiceExampleFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const card = page.getByRole('list', {name:'Exemplos por assunto', exact:true})
+    .getByRole('listitem').filter({has:page.getByRole('heading', {name:'Preparação do anúncio', exact:true})});
+  const link = card.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true});
+  const guidePath = '/apps/guia-de-uso.html#servico-de-praia-por-periodo';
+  await followTopicWithKeyboard(page, link, guidePath, 'home → serviço de praia');
+  const heading = page.locator('h4#servico-de-praia-por-periodo:target');
+  await heading.and(page.locator(':focus')).waitFor({state:'visible'});
+  const distinction = heading.locator('xpath=following-sibling::p[1]');
+  assert.match(await distinction.innerText(), /Exemplo fictício.*duas cadeiras.*condomínio.*período.*incluídas na unidade.*condicional/s);
+  const question = heading.locator('xpath=following-sibling::p[2]');
+  assert.match(await question.innerText(), /datas da estadia ou do direito de uso.*pendente.*anote manualmente a fonte, a data.*Não prometa.*Nenhum dado é transferido ou enviado/s);
+  const report = question.getByRole('link', {name:'Registre a dúvida no Relatório do imóvel', exact:true});
+  await page.keyboard.press('Tab');
+  assert(await report.evaluate(a => a === document.activeElement), 'manual notes are the first Tab from the example');
+  await noOverflow(page, 'serviço de praia ' + width + 'px');
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#evidencias-da-visita', 'serviço de praia → registro manual');
+  const fields = page.locator('fieldset#evidencias-da-visita:target');
+  for (const name of ['Fontes e datas de confirmação', 'Pontos a confirmar']) {
+    const field = fields.getByLabel(name, {exact:true});
+    await field.waitFor({state:'visible'});
+    assert.equal(await field.inputValue(), '');
+  }
+  assert.equal(new URL(page.url()).search, '');
+  await noOverflow(page, 'Relatório do imóvel para serviço de praia ' + width + 'px');
+  await page.goto(origin + '/');
+  console.log(`${width}px: home → serviço de praia fictício → Relatório vazio por teclado (JS ${activeJs})`);
+}
+
 async function listingExerciseFromHome(page, width, activeJs = true) {
   const route = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes';
   const example = page.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
@@ -4875,6 +4905,7 @@ async function homepage(page, width) {
   await page.waitForURL(origin + '/');
   await hectareExerciseFromHome(page, width);
   await listingExerciseFromHome(page, width);
+  await beachServiceExampleFromHome(page, width);
   await oficinaRevisionExerciseFromHome(page, width);
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
@@ -4900,7 +4931,7 @@ async function homepage(page, width) {
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
   const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, networkCase, reviewLink]) {
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -5555,6 +5586,7 @@ async function houseListing(page,width){
         await page.waitForURL(origin + '/');
         await hectareExerciseFromHome(page, width);
         await listingExerciseFromHome(page, width, false);
+        await beachServiceExampleFromHome(page, width, false);
         await oficinaRevisionExerciseFromHome(page, width);
         const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
         const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
