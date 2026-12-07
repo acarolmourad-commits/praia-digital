@@ -33,6 +33,42 @@ async function visitGuidePreservingTab(page, compareBackForward=false){
  await page.keyboard.press('Tab');
  assert.equal(await page.locator(':focus').getAttribute('href'),'/apps/relatorio-imovel/#pauta-de-retorno','Tab continua a partir do ponto de saída');
 }
+async function visitArrivalTemplatePreservingTab(page, width, activeJs=true){
+ const path='/anfitrioes/central-stays.html#instrucoes-checkin';
+ const accommodation=page.locator('#conferencia-hospedagem');
+ const source=page.url();
+ const snapshot=()=>accommodation.locator('input, textarea').evaluateAll(nodes=>nodes.map(input=>[input.value,input.checked]));
+ const before=await snapshot();
+ const result=page.locator('#accommodation-result');
+ assert.equal(await result.isVisible(),activeJs,'generated result is preserved only if it exists');
+ const previous=accommodation.getByRole('link',{name:'Abrir catálogo de preparação de anúncios',exact:true});
+ const next=accommodation.getByRole('link',{name:'abra o modelo de instruções de chegada na Central Stays (abre em nova aba)',exact:true});
+ assert.equal(await next.count(),1);
+ assert.equal(await next.getAttribute('href'),path);
+ assert.equal(await next.getAttribute('target'),'_blank');
+ assert.equal(await next.getAttribute('rel'),'noopener noreferrer');
+ assert.match(await next.locator('xpath=..').innerText(), /confirmar horário e acesso com a equipe.*conferir os dois canais.*Adapte a mensagem manualmente.*nenhum dado é transferido/s);
+ await previous.focus();
+ await page.keyboard.press('Tab');
+ assert(await next.evaluate(el=>el===document.activeElement));
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ const [popup]=await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+ try{
+  await popup.waitForURL('https://praia.digital'+path);
+  const title=popup.locator('h3#instrucoes-checkin:target');
+  assert.equal(await title.innerText(),'2. Instruções de chegada');
+  const message=popup.locator('#msg-checkin');
+  assert.match(await message.innerText(), /\[nome\].*\[horário previsto\]/s);
+  assert(await popup.evaluate(()=>!window.opener && !document.referrer && !location.search));
+  assert.equal(page.url(),source);
+  assert.deepEqual(await snapshot(),before);
+ }finally{await popup.close();}
+ await page.bringToFront();
+ assert(await next.evaluate(el=>el===document.activeElement));
+ assert.deepEqual(await snapshot(),before);
+ assert.equal(await result.isVisible(),activeJs);
+ console.log(`Accommodation → Central Stays at ${width}px (JS ${activeJs}): keyboard, protected tab, unfilled template and preserved source`);
+}
 (async()=>{const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});try{
 for(const width of [390,1280]){
  const context=await browser.newContext({viewport:{width,height:900}});
@@ -308,6 +344,7 @@ for(const width of [390,1280]){
  assert.equal(page.url(),sourceUrl);
  assert.deepEqual(await readSource(),sourceSnapshot);
  console.log('Revisor agenda handoff passed at '+width+'px: keyboard, protected tab, blank destination and unchanged source');
+ await visitArrivalTemplatePreservingTab(page,width);
  const accommodationStatus = page.locator('#accommodation-status');
  for (const [id,manual] of [
   ['accommodation-copy','Não foi possível copiar. Selecione o texto do resumo para copiá-lo manualmente.'],
@@ -532,7 +569,7 @@ try {
  await noScriptContext.route('**/*', route=>{
   const url = new URL(route.request().url());
   if (url.origin !== 'https://praia.digital') return route.abort();
-  const htmlByPath={'/apps/revisor-anuncios/':'apps/revisor-anuncios/index.html','/apps/guia-de-uso.html':'apps/guia-de-uso.html'};
+  const htmlByPath={'/apps/revisor-anuncios/':'apps/revisor-anuncios/index.html','/apps/guia-de-uso.html':'apps/guia-de-uso.html','/anfitrioes/central-stays.html':'anfitrioes/central-stays.html'};
   const file=htmlByPath[url.pathname];
   if(!file) return route.abort();
   return route.fulfill({body:fs.readFileSync(path.resolve(root,file)),contentType:'text/html'});
@@ -551,6 +588,7 @@ try {
  assert.equal(await tempDraft.inputValue(),'Rascunho fictício sem JavaScript.');
  assert.equal(await noScript.locator('#accommodation-result').isVisible(),false);
  console.log('Guide consultation preserves temporary typing, disabled calculation and next Tab without JavaScript');
+ await visitArrivalTemplatePreservingTab(noScript,390,false);
 } finally { await noScriptContext.close(); }
 // Marketplace results must never survive changed or invalid pricing inputs.
 for(const width of [360,1280]){
