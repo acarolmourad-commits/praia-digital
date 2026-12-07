@@ -38,7 +38,7 @@ assert(html.includes('(1 + r) ÷ (1 + i) − 1'));
   assert.equal(await valuationLink.getAttribute('href'),valuationHref);
   await valuationLink.focus();
   await Promise.all([page.waitForURL('http://local.test'+valuationHref),page.keyboard.press('Enter')]);
-  assert.equal(await page.locator('main#tool-main form').count(),1);
+  assert(await page.locator('main#tool-main').getByRole('spinbutton',{name:'Valor inicial do imóvel (R$)',exact:true}).isEditable());
   assert(await page.locator('main#tool-main').evaluate(el=>{const top=el.getBoundingClientRect().top;return top>=0 && top<window.innerHeight;}),'valuation calculator not in viewport');
   await page.close();
  }
