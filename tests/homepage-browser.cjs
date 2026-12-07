@@ -4600,7 +4600,7 @@ async function hectareExerciseFromHome(page, width) {
   await page.waitForURL(origin + '/');
 }
 
-async function listingExerciseFromHome(page) {
+async function listingExerciseFromHome(page, width) {
   const route = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes';
   const example = page.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
   const previous = page.getByRole('link', {name:'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact:true});
@@ -4614,6 +4614,25 @@ async function listingExerciseFromHome(page) {
   assert.match(await destination.locator('xpath=..').innerText(), /não são uma oferta/i);
   await page.goBack();
   await page.waitForURL(origin + '/');
+
+  const districtFromHomePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#bairro-divergente-locacao-anual';
+  const districtFromHome = page.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
+  const officeBeforeDistrict = page.getByRole('link', {name:'teste voltar aos campos sem perder a revisão', exact:true});
+  assert.equal(await page.locator('a[href="' + districtFromHomePath + '"]').count(), 1);
+  await officeBeforeDistrict.focus();
+  await page.keyboard.press('Tab');
+  assert(await districtFromHome.evaluate(el => el === document.activeElement), 'the new district link follows the Oficina example');
+  await followTopicWithKeyboard(page, districtFromHome, districtFromHomePath, 'home → bairro divergente');
+  const districtFromHomeHeading = page.locator('h3#bairro-divergente-locacao-anual:target');
+  await districtFromHomeHeading.waitFor({state:'visible'});
+  assert.match(await districtFromHomeHeading.locator('xpath=following-sibling::p[1]').innerText(), /FICT-02.*Bairro A.*Bairro B.*pendente/s);
+  const districtReport = page.getByRole('link', {name:'Registre a dúvida nos campos de evidências do Relatório do imóvel', exact:true});
+  await followTopicWithKeyboard(page, districtReport, '/apps/relatorio-imovel/#evidencias-da-visita', 'bairro divergente → Relatório');
+  const districtReportPending = page.locator('fieldset#evidencias-da-visita:target').getByLabel('Pontos a confirmar',{exact:true});
+  await districtReportPending.waitFor({state:'visible'});
+  assert.equal(await districtReportPending.inputValue(), '');
+  await noOverflow(page, 'home → bairro divergente → Relatório ' + width);
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
 }
 
 async function oficinaRevisionExerciseFromHome(page, width) {
@@ -4703,7 +4722,7 @@ async function homepage(page, width) {
   await page.goBack();
   await page.waitForURL(origin + '/');
   await hectareExerciseFromHome(page, width);
-  await listingExerciseFromHome(page);
+  await listingExerciseFromHome(page, width);
   await oficinaRevisionExerciseFromHome(page, width);
   const reviewPath = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const reviewLink = appHighlight.getByRole('link', { name: 'Confira a capacidade da acomodação no site e no canal de reservas', exact: true });
@@ -4727,7 +4746,8 @@ async function homepage(page, width) {
   const visitProblems = appHighlight.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
   const visitExample = appHighlight.getByRole('link',{name:'veja como transformar uma pendência da vistoria em pergunta',exact:true});
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, networkCase, reviewLink]) {
+  const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -5368,7 +5388,7 @@ async function houseListing(page,width){
         await page.goBack();
         await page.waitForURL(origin + '/');
         await hectareExerciseFromHome(page, width);
-        await listingExerciseFromHome(page);
+        await listingExerciseFromHome(page, width);
         await oficinaRevisionExerciseFromHome(page, width);
         const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
         const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
