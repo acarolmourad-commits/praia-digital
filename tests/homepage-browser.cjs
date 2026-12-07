@@ -1354,8 +1354,38 @@ async function lateCheckoutFromHome(page, width) {
   assert.equal(await heading.innerText(), 'Da troca no mesmo dia à mensagem de chegada');
   const section = page.locator('section[aria-labelledby="progresso-do-anfitriao"]');
   assert.match(await section.innerText(), /Pedido de saída tardia no mesmo exemplo fictício.*faltam 60 minutos.*ainda não confirmado/s);
+  const cleaningSection = section.locator('xpath=following-sibling::section[1]');
+  assert.equal(await cleaningSection.getAttribute('aria-labelledby'), 'pedido-de-arrumacao-pendente');
+  assert.equal(await cleaningSection.locator('#pedido-de-arrumacao-pendente').innerText(), 'Pedido de arrumação recebido, horário ainda pendente');
   await page.goBack();
   await page.waitForURL(origin + '/');
+
+  const cleaningCasePath = '/cases/rede-aplicativos-praia-digital.html#pedido-de-arrumacao-pendente';
+  await page.goto(origin + cleaningCasePath, {waitUntil:'domcontentloaded'});
+  const cleaningTitle = page.locator('h2#pedido-de-arrumacao-pendente:target');
+  assert.equal(await cleaningTitle.innerText(), 'Pedido de arrumação recebido, horário ainda pendente');
+  const setup = cleaningTitle.locator('xpath=following-sibling::p[1]');
+  const nextStep = cleaningTitle.locator('xpath=following-sibling::p[2]');
+  assert.match(await setup.innerText(), /Exemplo fictício:.*quer estar presente.*confirma que recebeu o pedido.*Receber o pedido não confirma horário nem autoriza acesso/s);
+  assert.match(await nextStep.innerText(), /anote manualmente:.*A equipe consegue atender com o hóspede presente\?.*sem nomes nem dados da reserva.*não transfere dados, não agenda e não envia mensagens/s);
+  const report = nextStep.getByRole('link',{name:'Pontos a confirmar do Relatório do imóvel',exact:true});
+  assert.equal(await report.getAttribute('href'), '/apps/relatorio-imovel/#pending');
+  await page.waitForFunction(() => {
+    const title = document.querySelector('h2#pedido-de-arrumacao-pendente:target');
+    const bounds = title?.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return title === document.activeElement && bounds?.top >= header - 1 && bounds.bottom <= innerHeight + 1;
+  });
+  await page.keyboard.press('Tab');
+  assert(await report.evaluate(el => el === document.activeElement));
+  await noOverflow(page, 'pedido de arrumação ' + width);
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#pending', 'exercício de arrumação → Relatório');
+  const notes = page.getByRole('textbox', {name:'Pontos a confirmar',exact:true}).and(page.locator('textarea#pending:target'));
+  assert.equal(await notes.inputValue(), '');
+  assert.equal(new URL(page.url()).search, '');
+  if (await notes.isDisabled()) assert.match(await page.locator('#pending-manual-note').innerText(), /Anote as perguntas fora do formulário/);
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  console.log(`${width}px: caso fictício de arrumação → campo de pendências por teclado, sem transferir dados`);
 }
 
 async function availabilityBetweenChannelsFromHome(page, width) {
