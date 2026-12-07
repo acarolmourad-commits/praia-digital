@@ -396,6 +396,21 @@ async function incomeShortcutFromHome(page, width, activeJs = true) {
   await page.goBack();
   await page.waitForURL(origin + '/');
   console.log(`${width}px: atalho da home → ferramenta de renda, pelo teclado (JS ${activeJs})`);
+
+  const plannerHref = '/apps/planejador-entrada/#comparar-aportes';
+  const plannerShortcut = card.getByRole('link', {name:'Compare dois aportes no Planejador de Entrada', exact:true});
+  assert.equal(await page.locator('a[href="' + plannerHref + '"]').count(), 1);
+  assert.match(await plannerShortcut.locator('xpath=..').innerText(), /em outra aba, sem transferir valores/);
+  await followTopicWithKeyboard(page, plannerShortcut, plannerHref, 'home → exercício do Planejador');
+  const heading = page.getByRole('heading', {name:'Compare dois aportes mensais', exact:true});
+  await heading.and(page.locator('#comparar-aportes:target:focus')).waitFor({state:'visible'});
+  const incomeAfterPlanner = page.locator('section[aria-labelledby="comparar-aportes"]').getByRole('link', {
+    name:'Estime a renda necessária para financiar (abre em nova aba)', exact:true
+  });
+  assert.equal(await incomeAfterPlanner.getAttribute('href'), entry);
+  assert.equal(await incomeAfterPlanner.getAttribute('target'), '_blank');
+  await noOverflow(page, 'home → Planejador ' + width + ' (JS ' + activeJs + ')');
+  console.log(`${width}px: home leva pelo teclado ao exercício do Planejador, com atalho para renda (JS ${activeJs})`);
 }
 
 async function acquisitionCostsToIncome(page, width, activeJs = true) {
