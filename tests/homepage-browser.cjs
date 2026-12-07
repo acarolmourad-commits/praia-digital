@@ -5390,7 +5390,33 @@ async function interestWithoutJavaScript(page, width) {
   console.log(`${width}px: contato sem JS usa e-mail simples, sem formulário ativo`);
 }
 
+async function contactFormLabels(page, width, activeJs = true) {
+  await page.goto(origin + '/contato.html', {waitUntil:'load'});
+  const form = page.getByRole('form', {name:'Formulário de contato', exact:true});
+  const names = [['textbox','Seu nome'], ['textbox','Seu e-mail'], ['textbox','Seu telefone'],
+    ['combobox','Interesse'], ['textbox','Sua mensagem']];
+  const snapshot = await form.ariaSnapshot();
+  await page.locator('#contact-draft-help').getByRole('link', {name:'comercial@praia.digital', exact:true}).focus();
+  for (const [role, name] of names) {
+    const field = form.getByRole(role, {name, exact:true});
+    await field.waitFor({state:'visible'});
+    assert(snapshot.includes(role + ' "' + name + '"'), 'accessible form tree contains ' + name);
+    assert(await field.evaluate(el => {
+      const label = el.labels[0];
+      const box = label?.getBoundingClientRect();
+      return el.labels.length === 1 && label.control === el && box.width === 1 && box.height === 1;
+    }), 'the associated label is exposed without changing its field layout');
+    await page.keyboard.press('Tab');
+    assert(await field.evaluate(el => el === document.activeElement), 'tab reaches ' + name);
+  }
+  await page.keyboard.press('Tab');
+  assert(await form.getByRole('button', {name:'Abrir rascunho de e-mail', exact:true}).evaluate(el => el === document.activeElement));
+  assert.equal(page.url(), origin + '/contato.html');
+  console.log(`${width}px: 5 campos do contato com nomes na árvore de acessibilidade e Tab, sem envio (JS ${activeJs})`);
+}
+
 async function contactAndCases(page, width) {
+  await contactFormLabels(page, width);
   await page.goto(origin + '/captura-leads.html', { waitUntil: 'load' });
   assert(!/Lead registrado|Finalizar pagamento/.test(await page.locator('body').innerText()));
   await page.getByRole('link', { name: 'Solicitar avaliação gratuita', exact: true }).click();
@@ -5699,6 +5725,7 @@ async function houseListing(page,width){
           await evidenceExampleFromHome(page, width, false);
           await waterCheckFromHome(page, width, false);
           await visitPreparationFromHome(page, width, false);
+          await contactFormLabels(page, width, false);
           await interestWithoutJavaScript(page, width);
           await pendingReportFromApps(page, width, false);
           await keyHandoffToReport(page, width, false);
