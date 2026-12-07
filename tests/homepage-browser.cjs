@@ -1170,6 +1170,35 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
   assert.equal(page.url(), origin + destination);
   assert.equal(await nights.inputValue(), '1');
   assert.equal(await calculator.locator('#calc-result').innerText(), monthlyResult);
+  const dailyPath = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
+  const dailyLink = calculator.getByRole('link', {name:'Estime a diária com seus custos e sua hipótese de ocupação (abre em nova aba)',exact:true});
+  assert.equal(await dailyLink.getAttribute('href'), dailyPath);
+  assert.equal(await dailyLink.getAttribute('target'), '_blank');
+  assert.equal(await dailyLink.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await dailyLink.locator('xpath=..').innerText(), /não é preço de mercado.*manualmente.*nenhum dado é transferido/);
+  const inputsBeforeDaily = await calculator.locator('input').evaluateAll(inputs => inputs.map(input => input.value));
+  await page.bringToFront();
+  await calculator.getByLabel('Outros custos mensais (R$)',{exact:true}).focus();
+  await page.keyboard.press('Tab');
+  if (activeJs) {
+    assert(await calculator.locator('#calculate').evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Tab');
+  }
+  assert(await dailyLink.evaluate(el => el === document.activeElement));
+  const [daily] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await daily.waitForURL(origin + dailyPath);
+    const dailyForm = daily.locator('#form-calculo:target:focus');
+    await dailyForm.getByRole('spinbutton',{name:'Ocupação esperada (%)',exact:true}).waitFor({state:'visible'});
+    assert.equal(new URL(daily.url()).search, '');
+    assert(await daily.evaluate(() => window.opener === null && !document.referrer));
+    assert(await daily.locator('#resultado').isHidden(), 'no calculation was triggered by navigation');
+  } finally { await daily.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), origin + destination);
+  assert.deepEqual(await calculator.locator('input').evaluateAll(inputs => inputs.map(input => input.value)), inputsBeforeDaily);
+  assert.equal(await calculator.locator('#calc-result').innerText(), monthlyResult);
+
   const roiPath = '/apps/simulador-roi-temporada/#roi-form-title';
   const roiLink = page.locator('#guias').getByRole('link',{name:'simulador de retorno da temporada (abre em nova aba)',exact:true});
   assert.equal(await page.locator('a[href="' + roiPath + '"]').count(),1);
