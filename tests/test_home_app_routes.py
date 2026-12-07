@@ -49,13 +49,23 @@ class HomeAppRoutes(unittest.TestCase):
         examples, rest = block[1].split('</ul>', 1)
         headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
         self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
-        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [7, 9, 1, 2, 1, 1])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [7, 9, 1, 2, 2, 1])
         self.assertNotRegex(examples, r'<small>|<details|\shidden\b')
         self.assertTrue(rest.lstrip().startswith('<details class="home-app-more">'))
         briefing_path = '/blog/briefing-imobiliario-para-ia.html'
         self.assertEqual(home.count(f'href="{briefing_path}"'), 1)
         preparation = examples.split('<h4>Preparação do anúncio</h4>', 1)[1].split('</li>', 1)[0]
         self.assertIn(f'Antes de publicar, <a href="{briefing_path}">consulte o checklist do Guia de briefing</a>', preparation)
+        income = examples.split('<h4>Renda para financiar</h4>', 1)[1].split('</li>', 1)[0]
+        exercise_path = '/apps/planejador-entrada/'
+        exercise_href = exercise_path + '#comparar-aportes'
+        self.assertEqual(re.findall(r'href="([^"]+)"', income),
+                         ['/apps/renda-para-financiar/#tool-main', exercise_href])
+        self.assertEqual(home.count(f'href="{exercise_href}"'), 1)
+        self.assertIn('em outra aba, sem transferir valores', income)
+        planner = (ROOT / exercise_path.lstrip('/') / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('<h2 id="comparar-aportes" tabindex="-1">Compare dois aportes mensais</h2>', planner)
+
 
     def test_home_promotes_the_published_area_confirmation_example_once(self):
         case_path = '/cases/rede-aplicativos-praia-digital.html'
