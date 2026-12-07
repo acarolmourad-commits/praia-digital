@@ -137,6 +137,30 @@ async function listingModeMismatch(browser, preview, width, scripts = true) {
       assert(await guide.evaluate(el => el === document.activeElement), 'the manual guide is the first keyboard stop after the heading');
     }
     await noOverflow(page, 'listing mode comparison ' + width);
+    const briefingPath = '/blog/briefing-imobiliario-para-ia.html';
+    await page.goto(origin + briefingPath, {waitUntil:'load'});
+    const checklistTitle = page.getByRole('heading', {name:'Checklist antes da publicação', exact:true});
+    const briefingChecklist = checklistTitle.locator('xpath=..');
+    const directReview = briefingChecklist.getByRole('link', {name:'compare os campos no Revisor de anúncios',exact:true});
+    assert.equal(await directReview.getAttribute('href'), comparison);
+    assert.equal(await page.locator('a[href="' + comparison + '"]').count(), 1);
+    assert.match(await directReview.locator('xpath=..').innerText(), /a conferência do texto e das fotos continua manual/);
+    const workshop = page.getByRole('link', {name:'oficina gratuita',exact:true});
+    await workshop.focus();
+    await page.keyboard.press('Tab');
+    assert(await directReview.evaluate(el => el === document.activeElement), 'next Tab after briefing creation reaches field comparison');
+    await noOverflow(page, 'briefing checklist ' + width);
+    await Promise.all([page.waitForURL(origin + comparison, {waitUntil:'load'}), page.keyboard.press('Enter')]);
+    assert.equal(await compareTitle.innerText(), 'Ficha e versões do anúncio');
+    await headingBelowMenu(compareTitle);
+    assert.equal(await fields.locator('#property').inputValue(), '', 'navigation never fills property data');
+    assert(await page.locator('#report').isHidden(), 'no comparison starts automatically');
+    if (!scripts) {
+      assert(await fields.locator('#property').isDisabled());
+      assert.equal(await guide.getAttribute('href'), origin + briefingPath, 'manual fallback still returns to the source');
+    }
+    await noOverflow(page, 'briefing → reviewer ' + width);
+    console.log(`PASS: ${width}px — briefing → comparação local por teclado (JS ${scripts}), sem preencher nem enviar`);
     assert.deepEqual(sideEffects, []);
     console.log(`${width}px: Revisor por teclado (JS ${scripts}) — ${scripts ? 'exemplo fictício e comparação locais' : 'aviso e alternativa manual nas duas entradas'}, sem requisições mutáveis`);
   } finally { await context.close(); }
