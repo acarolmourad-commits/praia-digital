@@ -65,6 +65,14 @@ class HomeAppRoutes(unittest.TestCase):
         article = (ROOT / article_path.lstrip('/')).read_text(encoding='utf-8')
         self.assertEqual([tag for tag, attrs in Tags(article).elements if attrs.get('id') == dest], ['h2'])
         self.assertIn('criados exclusivamente para demonstrar o processo', article.split(f'id="{dest}"', 1)[1].split('</section>', 1)[0])
+        district_id = 'bairro-divergente-locacao-anual'
+        district_href = f'{article_path}#{district_id}'
+        self.assertEqual(home.count(f'href="{district_href}"'), 1)
+        self.assertIn(f'<a href="{district_href}">Confira o bairro antes de publicar</a> se título e ficha divergirem.', listing_copy)
+        self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(article).elements
+                          if a.get('id') == district_id], [('h3', '-1')])
+        district = article.split(f'id="{district_id}"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="/apps/relatorio-imovel/#evidencias-da-visita"', district)
 
     def test_host_highlight_links_once_to_fictitious_late_checkout_case(self):
         home = (ROOT / 'index.html').read_text(encoding='utf-8')
