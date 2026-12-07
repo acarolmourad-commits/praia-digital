@@ -4023,8 +4023,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const [ruleGuide] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
   try {
     await ruleGuide.waitForURL(origin + rulePath);
-    const example = ruleGuide.locator('#temporada-a-confirmar:target:focus');
-    await example.getByRole('heading',{name:'A simulação está pronta, mas a temporada ainda depende de confirmação',exact:true}).waitFor({state:'visible'});
+    const example = ruleGuide.locator('aside[aria-labelledby="temporada-a-confirmar"]');
+    await example.getByRole('heading',{name:'A simulação está pronta, mas a temporada ainda depende de confirmação',exact:true})
+      .and(ruleGuide.locator('h3#temporada-a-confirmar:target:focus')).waitFor({state:'visible'});
     assert.match(await example.innerText(), /locação por temporada a confirmar.*Fonte:.*Data:.*Pendência:/s);
     assert.equal(new URL(ruleGuide.url()).search,'');
     assert(await ruleGuide.evaluate(()=>window.opener===null));
@@ -4547,9 +4548,9 @@ async function visitTriageFromHome(page, width) {
   await page.keyboard.press('Tab');
   assert(await rentalRule.evaluate(el => el === document.activeElement));
   await followTopicWithKeyboard(page, rentalRule, rentalRulePath, `home → temporada a confirmar ${width}px`);
-  const ruleExample = page.locator('#temporada-a-confirmar:target');
-  await ruleExample.getByRole('heading', {name:'A simulação está pronta, mas a temporada ainda depende de confirmação', exact:true}).waitFor({state:'visible'});
-  assert(await ruleExample.evaluate(el => el === document.activeElement));
+  const ruleExample = page.locator('aside[aria-labelledby="temporada-a-confirmar"]');
+  await ruleExample.getByRole('heading', {name:'A simulação está pronta, mas a temporada ainda depende de confirmação', exact:true})
+    .and(page.locator('h3#temporada-a-confirmar:target:focus')).waitFor({state:'visible'});
   assert.match(await ruleExample.innerText(), /Exemplo fictício:.*locação por temporada a confirmar/s);
   await noOverflow(page, `temporada a confirmar ${width}px`);
   await page.goto(origin + '/');
