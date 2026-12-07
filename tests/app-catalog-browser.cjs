@@ -1100,7 +1100,7 @@ try{for(const width of [360,768,1280]){
   assert.ok(await plain.locator('#catalog-search-form').isHidden());
   const plainPrior = plain.url();
   const plainMarket = plain.locator('#objetivos-apps a[href="#grupo-marketplaces"]');
-  await plainMarket.press('Enter');
+  await Promise.all([plain.waitForURL(origin+'/apps/?busca=Airbnb#grupo-marketplaces'), plainMarket.press('Enter')]);
   assert.equal(await plain.locator('#grupo-marketplaces:target').count(), 1);
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(), 16);
   await plain.goBack();
