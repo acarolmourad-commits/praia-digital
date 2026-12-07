@@ -345,6 +345,38 @@ async function openOfficialItbiGuide(page, width, activeJs) {
   assert.equal(page.url(), source);
 }
 
+async function appExamplesLayoutFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const topics = card.getByRole('list', {name:'Exemplos por assunto', exact:true});
+  const names = ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"];
+  assert.deepEqual(await topics.getByRole('heading', {level:4}).allTextContents(), names);
+  const ax = await topics.ariaSnapshot();
+  for (const name of names) assert(ax.includes('heading "' + name + '" [level=4]'), name + ': exposed as a heading');
+  const rows = topics.getByRole('listitem');
+  assert.equal(await rows.count(), names.length);
+  const boxes = await rows.evaluateAll(items => items.map(item => {
+    const title = item.querySelector('h4').getBoundingClientRect();
+    const copy = item.querySelector('p').getBoundingClientRect();
+    const row = item.getBoundingClientRect();
+    return {rowTop:row.top, rowEnd:row.bottom, titleEnd:title.bottom, copyStart:copy.top,
+      divider:parseFloat(getComputedStyle(item).borderTopWidth)};
+  }));
+  assert(boxes.every((box, i) => box.titleEnd <= box.copyStart && box.divider > 0
+    && (i===0 || box.rowTop >= boxes[i-1].rowEnd-1)), 'headings and text have separate rows and visible dividers');
+  await card.getByRole('link', {name:'Abrir guia de uso dos apps', exact:true}).focus();
+  for (const link of await topics.getByRole('link').all()) {
+    await page.keyboard.press('Tab');
+    assert(await link.evaluate(a => a === document.activeElement), 'example link order matches the visible groups');
+  }
+  const collapsed = card.locator('details.home-app-more');
+  assert.equal(await collapsed.getAttribute('open'), null);
+  await page.keyboard.press('Tab');
+  assert(await collapsed.locator('summary').evaluate(summary => summary === document.activeElement));
+  await noOverflow(page, 'home app examples ' + width + 'px, JS ' + activeJs);
+  console.log(`${width}px: seis tópicos da home separados na árvore de acessibilidade, ordem de Tab preservada (JS ${activeJs})`);
+}
+
 async function incomeShortcutFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
@@ -4503,7 +4535,7 @@ async function bedsTriageFromHome(page, width) {
   const route = '/ia/ia-atendimento.html#triagem-camas-e-berco';
   const reviewRoute = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const highlight = page.locator('.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
-  const lodgingNote = highlight.locator('small').filter({has:page.locator('a[href="' + reviewRoute + '"]')});
+  const lodgingNote = highlight.getByRole('listitem').filter({has:page.getByRole('heading', {name:'Capacidade na hospedagem', exact:true})});
   const review = lodgingNote.getByRole('link', {name:'Confira a capacidade da acomodação no site e no canal de reservas', exact:true});
   const demo = lodgingNote.getByRole('link', {name:'Veja um exemplo fictício sobre camas e berço', exact:true});
   assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, route]);
@@ -5109,6 +5141,7 @@ async function homepage(page, width) {
     }
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
+    await appExamplesLayoutFromHome(page, width);
     await incomeShortcutFromHome(page, width);
     await acquisitionCostsToIncome(page, width);
     await appreciationHandoff(page, width);
@@ -5475,6 +5508,7 @@ async function houseListing(page,width){
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
         await acquisitionCostsHandoff(page, width, false);
+        await appExamplesLayoutFromHome(page, width, false);
         await incomeShortcutFromHome(page, width, false);
         await acquisitionCostsToIncome(page, width, false);
         await appreciationHandoff(page, width, false);
