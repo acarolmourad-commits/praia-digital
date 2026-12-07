@@ -5485,16 +5485,24 @@ async function searchJourney(page, width) {
   }
 }
 
+async function checkManualInterestFallback(page) {
+  const help = page.locator('#interest-fallback');
+  const email = help.getByRole('link', {name:'comercial@praia.digital',exact:true});
+  await email.waitFor({state:'visible'});
+  assert.equal(await email.getAttribute('href'), 'mailto:comercial@praia.digital');
+  assert.match(await help.innerText(), /copie[\s\S]*webmail[\s\S]*Nada é enviado automaticamente\./);
+  const before = page.url();
+  await email.focus();
+  assert(await email.evaluate(el => document.activeElement === el), 'email fallback accepts keyboard focus');
+  assert.equal(page.url(), before, 'focus alone does not navigate or submit');
+}
+
 async function interestWithoutJavaScript(page, width) {
   const url = origin + '/interesse.html';
   await page.goto(url, {waitUntil:'load'});
   assert.equal(await page.locator('#f').count(), 0, 'no live form without JavaScript');
   assert.equal(await page.locator('main button[type=submit], main input, main select, main textarea').count(), 0, 'no native submission controls');
-  const fallback = page.getByRole('link', {name:'escreva para comercial@praia.digital',exact:true});
-  await fallback.waitFor({state:'visible'});
-  assert.equal(await fallback.getAttribute('href'), 'mailto:comercial@praia.digital');
-  await fallback.focus();
-  assert(await fallback.evaluate(el=>document.activeElement===el), 'email fallback accepts keyboard focus');
+  await checkManualInterestFallback(page);
   assert.equal(page.url(), url);
   await noOverflow(page, `contato sem JavaScript ${width}px`);
   console.log(`${width}px: contato sem JS usa e-mail simples, sem formulário ativo`);
@@ -5534,7 +5542,7 @@ async function contactAndCases(page, width) {
   assert.equal(await page.locator('#produto').inputValue(), 'avaliacao');
   assert.equal(await page.locator('#pagamento-opcional').isVisible(), false);
   await page.getByRole('button', {name:/Continuar por e-mail/}).waitFor({state:'visible'});
-  assert(await page.locator('#interest-fallback').isHidden());
+  await checkManualInterestFallback(page);
   assert.equal(await page.locator('#f [name]').count(), 0, 'interest details cannot go into a native form request');
   assert.equal(await page.locator('#f').getAttribute('onsubmit'), null);
 

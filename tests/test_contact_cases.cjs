@@ -54,7 +54,8 @@ function setup(search) {
   const location = { search };
   const window = { location, listeners: {}, addEventListener(event, fn) { this.listeners[event] = fn; } };
   vm.runInNewContext(script, { document: { getElementById: id => elements[id] }, window, location, URLSearchParams });
-  assert(inserted && fallback.hidden);
+  assert(inserted, 'the draft-only form is inserted');
+  assert.equal(fallback.hidden, false, 'manual webmail fallback stays available after the form is inserted');
   assert.equal(location.href, undefined, 'load does not navigate');
   return { elements, window, location, form };
 }
@@ -90,7 +91,10 @@ const inert = html.match(/<template id="interest-form-template">([\s\S]*?)<\/tem
 assert(inert && /<form id="f">/.test(inert));
 assert.doesNotMatch(html.replace(inert, ''), /<form\b|<button[^>]*type="submit"/i);
 assert.doesNotMatch(inert, /\bname="|\bonsubmit=/i);
-assert.match(html.replace(inert, ''), /id="interest-fallback"[\s\S]+?<a href="mailto:comercial@praia\.digital">/);
+const manualFallback = html.replace(inert, '').match(/<p id="interest-fallback">([^<]*(?:<a[^>]*>[^<]*<\/a>)[^<]*)<\/p>/)?.[1];
+assert(manualFallback, 'manual fallback is rendered without JavaScript');
+assert.match(manualFallback, /<a href="mailto:comercial@praia\.digital">comercial@praia\.digital<\/a>/);
+assert.match(manualFallback, /copie[\s\S]*webmail[\s\S]*Nada é enviado automaticamente\./);
 const draft = setup('?produto=avaliacao');
 draft.elements.nome.value = 'Pessoa fictícia';
 draft.elements.cidade.value = 'Bertioga';
