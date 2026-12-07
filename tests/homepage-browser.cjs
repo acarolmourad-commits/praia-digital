@@ -4390,7 +4390,7 @@ async function visitTriageFromHome(page, width) {
   const demos = page.getByRole('list', {name:'Atalhos por assunto',exact:true});
   const groups = demos.getByRole('listitem');
   assert.deepEqual(await groups.locator('strong').allTextContents(), ['Hospedagem:', 'Imobiliárias:', 'Atendimento:']);
-  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 4, 1]);
+  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 4, 2]);
   const geometry = await groups.evaluateAll(items => items.map(item => ({
     x:item.getBoundingClientRect().x,
     y:item.getBoundingClientRect().y,
@@ -4409,10 +4409,11 @@ async function visitTriageFromHome(page, width) {
   const visitPath = '/ia/ia-atendimento.html#triagem-visita-sem-referencia';
   const areaPath = '/ia/ia-atendimento.html#triagem-area-excecao-elevador';
   const chatPath = '/ia/ia-atendimento.html#chatbot';
+  const quotePath = '/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html#comparar-orcamentos-condominio';
   const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
   const partnershipPath = '/servicos/ia-para-imobiliarias.html#parceria-corretores';
   assert.deepEqual(await demos.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
-    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, areaPath, partnershipPath, chatPath,
+    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, areaPath, partnershipPath, chatPath, quotePath,
   ]);
   const listing = demos.locator('a[href="' + listingPath + '"]');
   const visit = demos.getByRole('link', {name:'veja como identificar o imóvel antes de confirmar a visita', exact:true});
@@ -4489,6 +4490,24 @@ async function visitTriageFromHome(page, width) {
   });
   await noOverflow(page, `parceria com corretores ${width}px`);
   console.log(`${width}px: home → parceria com corretores por teclado`);
+  await page.goto(origin + '/');
+  const quote = demos.getByRole('link', {name:'compare o que dois orçamentos incluem', exact:true});
+  await chat.focus();
+  await page.keyboard.press('Tab');
+  assert(await quote.evaluate(el => el === document.activeElement), 'the quote link follows the demo by keyboard');
+  await followTopicWithKeyboard(page, quote, quotePath, `home → comparar orçamentos ${width}px`);
+  const quoteHeading = page.locator('h3#comparar-orcamentos-condominio:target');
+  await quoteHeading.waitFor({state:'visible'});
+  assert.match(await quoteHeading.innerText(), /Exemplo fictício: compare o que dois orçamentos incluem/);
+  const quoteBox = page.locator('.reading-note').filter({has:quoteHeading});
+  assert.match(await quoteBox.innerText(), /inclui explicitamente.*exclui explicitamente.*não foi informado.*não envia mensagens/s);
+  const report = quoteBox.getByRole('link', {name:'Relatório do imóvel, anote a fonte e a pergunta pendente', exact:true});
+  await noOverflow(page, `comparação de orçamentos ${width}px`);
+  await followTopicWithKeyboard(page, report, '/apps/relatorio-imovel/#evidencias-da-visita', `orçamentos → relatório ${width}px`);
+  const evidence = page.locator('fieldset#evidencias-da-visita:target');
+  await evidence.getByText('Pontos a confirmar',{exact:true}).waitFor({state:'visible'});
+  assert.equal(await evidence.getByLabel('Pontos a confirmar',{exact:true}).evaluate(field => field.value), '');
+  console.log(`${width}px: home → orçamentos → Relatório por teclado; sem transferência`);
 }
 
 async function hectareExerciseFromHome(page, width) {
