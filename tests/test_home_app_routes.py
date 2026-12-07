@@ -106,6 +106,19 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('Pedido de saída tardia no mesmo exemplo fictício', example)
         self.assertIn('Pedido de saída às 13h recebido; ainda não confirmado', example)
 
+    def test_host_highlight_links_to_the_fictitious_housekeeping_case_once(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        article_path = '/cases/rede-aplicativos-praia-digital.html'
+        target = 'pedido-de-arrumacao-pendente'
+        href = f'{article_path}#{target}'
+        self.assertEqual(home.count(f'href="{href}"'), 1)
+        card = home.split('<h3>Prepare a chegada dos hóspedes</h3>', 1)[1].split('</article>', 1)[0]
+        self.assertIn(f'Já durante a estadia? <a href="{href}">Veja o que fica pendente no pedido de arrumação</a>', card)
+        self.assertLess(card.index('#exercicio-troca-de-enxoval'), card.index(href))
+        article = (ROOT / article_path.lstrip('/')).read_text(encoding='utf-8')
+        self.assertEqual([(tag, attrs.get('tabindex')) for tag, attrs in Tags(article).elements
+                          if attrs.get('id') == target], [('h2', '-1')])
+
     def test_host_highlight_links_to_calendar_discrepancy_case_once(self):
         case_path = '/cases.html'
         anchor = 'caso-divergencia-ical'
