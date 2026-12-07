@@ -345,6 +345,27 @@ async function openOfficialItbiGuide(page, width, activeJs) {
   assert.equal(page.url(), source);
 }
 
+async function incomeShortcutFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
+  const link = card.getByRole('link', {name:'Simule a renda indicativa em SAC e Price', exact:true});
+  assert.match(await link.locator('xpath=..').innerText(), /custos de compra em outra aba, sem perder a simulação.*não é aprovação de crédito/);
+  const entry = '/apps/renda-para-financiar/#tool-main';
+  assert.equal(await page.locator('a[href="' + entry + '"]').count(), 1);
+  await followTopicWithKeyboard(page, link, entry, 'home → renda indicativa');
+  const tool = page.locator('main#tool-main:target:focus');
+  await tool.getByLabel('Valor do imóvel (R$)', {exact:true}).waitFor({state:'visible'});
+  if (!activeJs) await tool.getByText('Ative JavaScript para calcular. Nenhum resultado é produzido sem ele.', {exact:true}).waitFor({state:'visible'});
+  const costs = tool.getByRole('link', {name:'abra o orçamento de custos de compra (abre em nova aba)', exact:true});
+  assert.equal(await costs.getAttribute('href'), '/apps/custo-de-compra/#valor');
+  assert.equal(await costs.getAttribute('target'), '_blank');
+  assert.equal(await costs.getAttribute('rel'), 'noopener noreferrer');
+  await noOverflow(page, 'home → Renda ' + width + ' (JS ' + activeJs + ')');
+  await page.goBack();
+  await page.waitForURL(origin + '/');
+  console.log(`${width}px: atalho da home → ferramenta de renda, pelo teclado (JS ${activeJs})`);
+}
+
 async function acquisitionCostsToIncome(page, width, activeJs = true) {
   const source = await acquisitionCostsFromHome(page, width, activeJs);
   const sample = {valor:'700000', itbi:'14000', escritura:'0', registro:'0', banco:'0', outros:'0'};
@@ -5088,6 +5109,7 @@ async function homepage(page, width) {
     }
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
+    await incomeShortcutFromHome(page, width);
     await acquisitionCostsToIncome(page, width);
     await appreciationHandoff(page, width);
     await downPaymentResultFocus(page, width);
@@ -5453,6 +5475,7 @@ async function houseListing(page,width){
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
         await acquisitionCostsHandoff(page, width, false);
+        await incomeShortcutFromHome(page, width, false);
         await acquisitionCostsToIncome(page, width, false);
         await appreciationHandoff(page, width, false);
         if (width === 320) await guideObjectivesFocusFromHome(page, width, false);
