@@ -348,6 +348,64 @@ async function hostChecklistPracticesAnchor(browser, preview, width, scripts) {
   } finally { await context.close(); }
 }
 
+async function checkoutMaintenanceAgenda(browser, preview, width, scripts) {
+  const {context, sideEffects} = await offlineContext(browser, preview, width, {javaScriptEnabled:scripts, isMobile:width<720, hasTouch:width<720});
+  try {
+    const page = await context.newPage();
+    const checkoutPath = '/anfitrioes/checklists-anfitrioes.html#checkout-title';
+    const reportPath = '/apps/relatorio-imovel/#pauta-de-retorno';
+    await page.goto(origin + '/temas/airbnb-e-temporada.html');
+    const entry = page.getByRole('link',{name:'abra as tarefas de check-out e próxima reserva',exact:true});
+    assert.equal(await entry.getAttribute('href'), checkoutPath);
+    await Promise.all([page.waitForURL(origin + checkoutPath), entry.press('Enter')]);
+    const checkout = page.locator('section[aria-labelledby="checkout-title"]');
+    const allTasks = page.locator('.task-list input[type="checkbox"]');
+    const tasks = checkout.getByRole('checkbox');
+    assert.equal(await allTasks.count(), 33);
+    assert.equal(await tasks.count(), 9);
+    const maintenance = checkout.getByRole('checkbox',{name:'Registrar manutenção necessária e acompanhar a conclusão antes da próxima entrada.',exact:true});
+    assert.equal(await maintenance.isChecked(), false, 'an open maintenance item remains unchecked');
+    await tasks.first().press('Space');
+    assert.equal(await tasks.first().isChecked(), true);
+    const link = checkout.getByRole('link',{name:'abra a pauta de retorno no Relatório (abre em nova aba)',exact:true});
+    assert.equal(await page.locator('a[href="' + reportPath + '"]').count(), 1);
+    assert.equal(await link.getAttribute('href'), reportPath);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(await link.locator('xpath=..').innerText(), /o que falta confirmar e quem dará retorno.*marcações do checklist não são transferidas/s);
+    await tasks.last().focus();
+    await page.keyboard.press('Tab');
+    assert(await link.evaluate(el => el === document.activeElement));
+    await noOverflow(page, 'checkout maintenance ' + width);
+    const [report] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+    try {
+      await report.waitForURL(origin + reportPath);
+      const agenda = report.locator('details#pauta-de-retorno:target');
+      assert.equal(await agenda.locator('summary').innerText(), 'Pauta de retorno para copiar');
+      assert.equal(await report.locator('#pending').inputValue(), '');
+      if (scripts) {
+        await agenda.locator('textarea#agenda-text').waitFor({state:'visible'});
+        assert.equal(await agenda.locator('textarea#agenda-text').inputValue(), '');
+        assert(await agenda.getByRole('button',{name:'Copiar pauta completa',exact:true}).isDisabled());
+      } else {
+        assert.equal(await agenda.getAttribute('open'), null);
+        await agenda.locator('summary').press('Enter');
+        assert.equal(await agenda.getAttribute('open'), '');
+        assert.match(await agenda.locator('noscript').innerText(), /anote a referência do imóvel.*pergunta pendente e quem fará o retorno/s);
+      }
+      assert(await report.evaluate(() => !window.opener && !document.referrer && !location.search));
+      await noOverflow(report, 'maintenance agenda ' + width);
+    } finally { await report.close(); }
+    await page.bringToFront();
+    assert.equal(page.url(), origin + checkoutPath);
+    assert.equal(await allTasks.count(), 33);
+    assert.equal(await tasks.first().isChecked(), true);
+    assert.equal(await maintenance.isChecked(), false);
+    assert.deepEqual(sideEffects, []);
+    console.log(`${width}px: checkout → pauta vazia, original intacto e sem transferência (JS ${scripts})`);
+  } finally { await context.close(); }
+}
+
 async function hostChecklistToolbar(browser, preview, width, scripts) {
   const storageKey = 'praiaDigitalChecklistAnfitriaoV2';
   const previous = JSON.stringify(Array.from({length:33}, (_, i) => i === 1));
@@ -810,6 +868,9 @@ async function search(page) {
     await hostChecklistToolbar(browser, preview, 320, false);
     await hostChecklistToolbar(browser, preview, 390, true);
     practicesReloadWait();
+    await checkoutMaintenanceAgenda(browser, preview, 320, false);
+    await checkoutMaintenanceAgenda(browser, preview, 390, true);
+    await checkoutMaintenanceAgenda(browser, preview, 1280, true);
     await hostChecklistPracticesAnchor(browser, preview, 320, false);
     await hostChecklistPracticesAnchor(browser, preview, 390, true);
     await hostChecklistPracticesAnchor(browser, preview, 1280, false);
