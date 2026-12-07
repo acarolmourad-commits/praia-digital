@@ -79,6 +79,12 @@ for(const width of [390,1280]){
  await page.getByRole('button',{name:'Comparar as versões'}).press('Enter');
  assert.equal(await page.locator('#different-count').textContent(),'3');
  assert.equal(await page.locator('#pending-count').textContent(),'2');
+ assert.equal(await page.locator('#ref-rooms').inputValue(),'2');
+ assert.equal(await page.locator('#v1-rooms').inputValue(),'3');
+ const portalVersion=page.getByRole('region',{name:'Portal A — exemplo fictício',exact:true});
+ const roomCount=portalVersion.getByRole('row').filter({has:page.getByRole('rowheader',{name:'Quartos',exact:true})});
+ assert.deepEqual((await roomCount.getByRole('cell').allTextContents()).slice(0,2),['2','3']);
+ assert.equal(await roomCount.locator('.status.different').count(),1);
  const teamVersion=page.getByRole('region',{name:'Versão da equipe — exemplo fictício',exact:true});
  const parking=teamVersion.getByRole('row').filter({has:page.getByRole('rowheader',{name:'Vagas',exact:true})});
  assert.equal(await parking.count(),1);
@@ -116,6 +122,7 @@ for(const width of [390,1280]){
  console.log(`${width}px: guia em nova aba; revisão, ficha e foco mantidos no Revisor`);
  const toReport = page.getByRole('link', {name:'Registre as perguntas no Relatório do imóvel (abre em nova aba)',exact:true});
  assert.match(await toReport.locator('xpath=..').innerText(),/Exemplo fictício:.*onde e quando leu cada uma.*Fontes e datas de confirmação.*Pontos a confirmar.*Qual é o número de quartos confirmado para esta unidade\?.*Os links não transferem os dados preenchidos/s);
+ assert.match(await toReport.locator('xpath=..').innerText(),/Exemplo fictício.*2 dormitórios, sendo 1 suíte.*3 quartos.*suíte já está incluída nos dois dormitórios.*dependência separadamente.*sem contá-la como quarto por suposição.*Trate a divergência como pendente/s);
  assert.equal(await toReport.getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
  assert.equal(await toReport.getAttribute('target'), '_blank');
  assert.equal(await toReport.getAttribute('rel'), 'noopener noreferrer');
