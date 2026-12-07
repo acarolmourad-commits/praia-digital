@@ -4579,6 +4579,30 @@ async function bedsTriageFromHome(page, width) {
   await example.getByRole('heading', {name:'Camas e berço para um grupo', exact:true}).waitFor({state:'visible'});
   assert.match(await example.innerText(), /Exemplo fictício.*O limite anunciado não informa o tipo nem a quantidade de camas.*não confirma disponibilidade, não faz reservas nem envia mensagens/s);
   await noOverflow(page, 'demonstração de camas e berço ' + width);
+  await page.goto(origin + '/');
+  assert.match(await lodgingNote.innerText(), /Com horário e acesso confirmados, você pode abrir no Revisor o modelo de chegada da Central Stays em outra aba, sem fechar a ficha\./);
+  await followTopicWithKeyboard(page, review, reviewRoute, 'home → conferência por acomodação ' + width);
+  const workspace = page.locator('#conferencia-hospedagem:target');
+  const templatePath = '/anfitrioes/central-stays.html#instrucoes-checkin';
+  const catalog = workspace.getByRole('link',{name:'Abrir catálogo de preparação de anúncios',exact:true});
+  const model = workspace.getByRole('link',{name:'abra o modelo de instruções de chegada na Central Stays (abre em nova aba)',exact:true});
+  assert.equal(await model.getAttribute('href'), templatePath);
+  assert.equal(await model.getAttribute('target'), '_blank');
+  assert.equal(await model.getAttribute('rel'), 'noopener noreferrer');
+  await catalog.focus();
+  await page.keyboard.press('Tab');
+  assert(await model.evaluate(el => el === document.activeElement));
+  const [central] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await central.waitForURL(origin + templatePath);
+    assert.equal(await central.locator('h3#instrucoes-checkin:target').innerText(), '2. Instruções de chegada');
+    assert.match(await central.locator('#msg-checkin').innerText(), /\[nome\].*\[horário previsto\]/s);
+    assert.equal(new URL(central.url()).search, '');
+    assert.equal(page.url(), origin + reviewRoute);
+    assert.equal(await workspace.locator('#accommodation-notes').inputValue(), '');
+    assert(await workspace.locator('#accommodation-result').isHidden());
+  } finally { await central.close(); }
+  console.log(`${width}px: home → Revisor → modelo da Central Stays em outra aba, por teclado`);
 }
 
 async function visitTriageFromHome(page, width) {
