@@ -1084,6 +1084,7 @@ async function monthlyStaysFromHome(page, width, activeJs = true) {
   const shortcut = card.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
   assert.equal(await page.locator(`a[href="${destination}"]`).count(), 1);
   assert.match(await shortcut.locator('xpath=..').innerText(), /noites efetivamente ocupadas.*campo de noites traz um atalho para conferir o calendário/s);
+  assert.match(await shortcut.locator('xpath=..').innerText(), /atalho do cenário mensal: a Calculadora de Diária abre em outra aba, sem transferir valores\./);
   await noOverflow(page, `home da Central Stays ${width}px`);
   await followTopicWithKeyboard(page, shortcut, destination, `home → Central Stays ${width}px; JS: ${activeJs}`);
   const calculator = page.locator('#calculadora:target');
