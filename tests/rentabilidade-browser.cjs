@@ -16,7 +16,8 @@ assert(html.includes('(1 + r) ÷ (1 + i) − 1'));
   await page.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.hostname!=='local.test') return route.abort();
-   const p=path.join(root,decodeURIComponent(u.pathname));
+   let p=path.join(root,decodeURIComponent(u.pathname));
+   if(u.pathname.endsWith('/'))p=path.join(p,'index.html');
    if(!p.startsWith(root)||!fs.existsSync(p)||!fs.statSync(p).isFile())return route.abort();
    await route.fulfill({path:p});
   });
@@ -27,11 +28,18 @@ assert(html.includes('(1 + r) ÷ (1 + i) − 1'));
   const ids=await page.locator('[id]').evaluateAll(es=>es.map(e=>e.id));assert.equal(new Set(ids).size,ids.length);
   const body=await page.locator('body').innerText();assert(!body.includes('completo em breve'));assert(!body.includes('Case De Sucesso'));assert(body.includes('não apresenta médias'));assert(body.includes('não é taxa anual'));assert(body.includes('não os calcula'));assert(body.includes('K + A deve ser positivo'));
   const links=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.getAttribute('href')));
-  for(const link of links){if(link.startsWith('#'))assert(ids.includes(link.slice(1)));else if(link.startsWith('/')){let p=path.join(root,link);if(link.endsWith('/'))p=path.join(p,'index.html');assert(fs.existsSync(p),link);}}
+  for(const link of links){if(link.startsWith('#'))assert(ids.includes(link.slice(1)));else if(link.startsWith('/')){const {pathname}=new URL(link,'http://local.test');let p=path.join(root,pathname);if(pathname.endsWith('/'))p=path.join(p,'index.html');assert(fs.existsSync(p),link);}}
   assert.equal(await page.locator('a[href^="https://www.gov.br/receitafederal/"]').count(),1);assert.equal(await page.locator('a[href^="https://www.bcb.gov.br/"]').count(),2);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'horizontal overflow');
   await page.locator('.article-toc a[href="#preco"]').click();assert(new URL(page.url()).hash==='#preco');
   await page.locator('a[href="#conteudo"]').last().click();assert(new URL(page.url()).hash==='#conteudo');
+  const valuationHref='/apps/calculadora-valorizacao/#tool-main';
+  const valuationLink=page.locator('section#total').getByRole('link',{name:'abra a Calculadora de Valorização',exact:true});
+  assert.equal(await valuationLink.getAttribute('href'),valuationHref);
+  await valuationLink.focus();
+  await Promise.all([page.waitForURL('http://local.test'+valuationHref),page.keyboard.press('Enter')]);
+  assert.equal(await page.locator('main#tool-main form').count(),1);
+  assert(await page.locator('main#tool-main').evaluate(el=>{const top=el.getBoundingClientRect().top;return top>=0 && top<window.innerHeight;}),'valuation calculator not in viewport');
   await page.close();
  }
  await browser.close(); console.log('PASS: Return guide semantic structure, schema, internal paths/fragments, official sources, 390/1280px overflow and anchor navigation');
