@@ -3528,10 +3528,14 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   }
   assert(readyRepairHeading(repairLanding), `${width}px repair heading landing (JS ${activeJs}): ${JSON.stringify(repairLanding)}`);
   if (!activeJs) console.log(`${width}px: native repair fragment landing without JavaScript: ${JSON.stringify(repairLanding)}`);
+  const repairQuoteReport = page.getByRole('link', {name:'Relatório do imóvel, anote a fonte e a pergunta pendente',exact:true});
   const repairChecklist = page.getByRole('link', {name:'checklist de vistoria do imóvel',exact:true});
+  assert.equal(await repairQuoteReport.getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
   assert.equal(await repairChecklist.getAttribute('href'), '/apps/checklist-vistoria/');
   await page.keyboard.press('Tab');
-  assert(await repairChecklist.evaluate(el => el === document.activeElement), 'the first Tab at the repair heading reaches the Checklist app');
+  assert(await repairQuoteReport.evaluate(el => el === document.activeElement), 'the first Tab at the repair heading reaches the Report fields');
+  await page.keyboard.press('Tab');
+  assert(await repairChecklist.evaluate(el => el === document.activeElement), 'the next Tab reaches the original Checklist app');
   console.log(`${width}px: home → reparo predial na Riviera → link do Checklist por teclado (JS ${activeJs})`);
   await page.goto(origin + '/');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
