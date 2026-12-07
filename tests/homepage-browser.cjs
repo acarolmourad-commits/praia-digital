@@ -4724,8 +4724,8 @@ async function beachServiceExampleFromHome(page, width, activeJs = true) {
   const link = card.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true});
   const guidePath = '/apps/guia-de-uso.html#servico-de-praia-por-periodo';
   await followTopicWithKeyboard(page, link, guidePath, 'home → serviço de praia');
-  const heading = page.locator('h4#servico-de-praia-por-periodo:target:focus');
-  await heading.waitFor({state:'visible'});
+  const heading = page.locator('h4#servico-de-praia-por-periodo:target');
+  await heading.and(page.locator(':focus')).waitFor({state:'visible'});
   const distinction = heading.locator('xpath=following-sibling::p[1]');
   assert.match(await distinction.innerText(), /Exemplo fictício.*duas cadeiras.*condomínio.*período.*incluídas na unidade.*condicional/s);
   const question = heading.locator('xpath=following-sibling::p[2]');
