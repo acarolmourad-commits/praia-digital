@@ -194,14 +194,15 @@ try{for(const width of [360,768,1280]){
     assert.equal(await example.evaluate(a=>a===document.activeElement),true);
     await page.keyboard.press('Enter');
     await page.waitForURL(origin+confirmSeasonPath);
-    const focusedExample=page.locator('#temporada-a-confirmar:target:focus');
-    await focusedExample.waitFor({state:'visible'});
-    assert.match(await focusedExample.innerText(),/Exemplo fictício:.*locação por temporada a confirmar/s);
-    assert.deepEqual(await focusedExample.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[
+    const exampleCard=page.locator('aside[aria-labelledby="temporada-a-confirmar"]');
+    const heading=exampleCard.locator('h3#temporada-a-confirmar:target:focus');
+    await heading.waitFor({state:'visible'});
+    assert.equal(await heading.locator('#temporada-a-confirmar-titulo').count(),1,'the former heading hash resolves at the title');
+    assert.match(await exampleCard.innerText(),/Exemplo fictício:.*locação por temporada a confirmar/s);
+    assert.deepEqual(await exampleCard.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[
       '/apps/temporada-ou-anual/#pd-app-title','/apps/simulador-roi-temporada/#roi-form-title','/apps/relatorio-imovel/#evidencias-da-visita'
     ]);
     // Read geometry through Playwright; page-side rAF polling can stall with scripting off.
-    const heading=page.locator('#temporada-a-confirmar-titulo');
     const measure=()=>heading.evaluate(title=>{
       const r=title.getBoundingClientRect();
       const header=document.querySelector('.pd-site-header');
@@ -217,6 +218,7 @@ try{for(const width of [360,768,1280]){
     assert.ok(inView(bounds),'Example heading must stay visible below the header: '+JSON.stringify(bounds));
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(':focus').getAttribute('href'),'/apps/temporada-ou-anual/#pd-app-title');
+    console.log(`Catálogo → temporada a confirmar: foco e título visível em ${page.viewportSize().width}px, primeiro Tab no Comparador`);
   };
   if(width===360) await page.setViewportSize({width:320,height:900});
   await page.goto(origin+'/apps/?objetivo=comparar#grupo-comparar');
@@ -1123,6 +1125,11 @@ try{for(const width of [360,768,1280]){
   await plain.waitForURL(origin+'/apps/#grupo-comparar');
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
   await assertSeasonRoute(plain);
+  if (plain.viewportSize().width===320) {
+    await plain.goBack();
+    await plain.waitForURL(origin+'/apps/#grupo-comparar');
+    await assertSeasonRoute(plain);
+  }
   await plain.goto(origin+'/apps/');
   await plain.locator('#objetivos-apps a[href="#grupo-preparar"]').press('Enter');
   await plain.waitForURL(origin+'/apps/#grupo-preparar');
