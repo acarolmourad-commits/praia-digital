@@ -388,6 +388,24 @@ async function verifyValueEstimator(page, width) {
           await region.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
           assert.ok(await region.getByText('Esquadrias sem corrosão (alumínio/anodizado)', { exact: true }).isVisible());
         }
+        if ([390, 1280].includes(width)) {
+          phase = `${width}px js=${javaScriptEnabled} evidência da entrada e renda`;
+          await page.goto('https://praia.digital' + study);
+          const index = page.getByRole('navigation', { name: 'Exemplos por tarefa' });
+          await index.getByText('Encontrar um exemplo por tarefa', { exact: true }).press('Enter');
+          await index.getByRole('link', { name: 'Recalcular o prazo da entrada e estimar a renda', exact: true }).press('Enter');
+          await page.waitForURL('**' + study + '#prazo-da-entrada');
+          const heading = page.locator('#prazo-da-entrada:target:focus');
+          await heading.waitFor({ state: 'visible' });
+          const evidence = page.getByRole('region', { name: 'O que muda no prazo quando o aporte dobra?' });
+          const homeLink = evidence.getByRole('link', { name: 'página inicial', exact: true });
+          assert.equal(await homeLink.getAttribute('href'), '/#roteiros-apps-home');
+          assert.equal(await evidence.getByRole('link', { name: 'Renda para Financiar', exact: true }).getAttribute('href'), '/apps/renda-para-financiar/#tool-main');
+          assert.match(await evidence.innerText(), /não mede resultados de clientes nem comprova aprovação de crédito/);
+          await homeLink.press('Enter');
+          await page.waitForURL('**/#roteiros-apps-home');
+          await page.getByRole('link', { name: 'Compare dois aportes no Planejador de Entrada', exact: true }).waitFor({ state: 'visible' });
+        }
         if ([360, 390, 1280].includes(width)) {
           phase = `${width}px Comparador de Cidades – ranking ou referências históricas`;
           await verifyCityComparisonFallback(page, width, javaScriptEnabled);
