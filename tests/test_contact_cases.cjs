@@ -13,6 +13,13 @@ assert.match(contactHelp[1], /Se o aplicativo não abrir, copie <a href="mailto:
 assert.match(contactForm[1], /<button type="submit" aria-describedby="contact-draft-help">Abrir rascunho de e-mail<\/button>/);
 assert.deepEqual([...contactForm[1].matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)].map(match => match[1]),
   ['nome', 'email', 'telefone', 'interesse', 'mensagem']);
+const labelsByControlId = [...contactForm[1].matchAll(/<label class="sr-only" for="([^"]+)">([^<]+)<\/label>\s*<(?:input|select|textarea) id="\1"/g)]
+  .map(([, id, name]) => [id, name]);
+assert.deepEqual(labelsByControlId, [
+  ['contact-nome', 'Seu nome'], ['contact-email', 'Seu e-mail'], ['contact-telefone', 'Seu telefone'],
+  ['contact-interesse', 'Interesse'], ['contact-mensagem', 'Sua mensagem'],
+]);
+for (const [id] of labelsByControlId) assert.equal(contact.split('id="' + id + '"').length, 2, 'label targets one unique ID');
 
 const html = fs.readFileSync(path.join(root, 'interesse.html'), 'utf8');
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];

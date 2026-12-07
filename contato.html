@@ -143,17 +143,22 @@ gtag('config', 'GA4_MEASUREMENT_ID', { anonymize_ip: true });
       <h2>Prepare seu e-mail</h2>
       <p class="small" id="contact-draft-help">O botão abre um rascunho no seu aplicativo de e-mail. Revise a mensagem e envie por lá: nada é enviado automaticamente. Se o aplicativo não abrir, copie <a href="mailto:comercial@praia.digital?subject=Contato%20%E2%80%94%20Contato%20%7C%20Praia%20Digital" rel="noopener">comercial@praia.digital</a> e escreva pelo webmail.</p>
       <form class="contact-form" aria-label="Formulário de contato" action="mailto:comercial@praia.digital" method="post" enctype="text/plain">
-        <input type="text" name="nome" placeholder="Seu nome" required>
-        <input type="email" name="email" placeholder="Seu e-mail" required>
-        <input type="tel" name="telefone" placeholder="Seu telefone">
-        <select name="interesse">
+        <label class="sr-only" for="contact-nome">Seu nome</label>
+        <input id="contact-nome" type="text" name="nome" placeholder="Seu nome" required>
+        <label class="sr-only" for="contact-email">Seu e-mail</label>
+        <input id="contact-email" type="email" name="email" placeholder="Seu e-mail" required>
+        <label class="sr-only" for="contact-telefone">Seu telefone</label>
+        <input id="contact-telefone" type="tel" name="telefone" placeholder="Seu telefone">
+        <label class="sr-only" for="contact-interesse">Interesse</label>
+        <select id="contact-interesse" name="interesse">
           <option value="">Interesse</option>
           <option value="comprar">Comprar</option>
           <option value="alugar">Alugar</option>
           <option value="vender">Vender</option>
           <option value="parceria">Parceria</option>
         </select>
-        <textarea name="mensagem" placeholder="Sua mensagem" rows="4"></textarea>
+        <label class="sr-only" for="contact-mensagem">Sua mensagem</label>
+        <textarea id="contact-mensagem" name="mensagem" placeholder="Sua mensagem" rows="4"></textarea>
         <button type="submit" aria-describedby="contact-draft-help">Abrir rascunho de e-mail</button>
       </form>
     </section>
