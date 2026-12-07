@@ -1282,6 +1282,9 @@ async function availabilityBetweenChannelsFromHome(page, width) {
   await page.keyboard.press('Tab');
   assert(await next.evaluate(el => el === document.activeElement));
   await page.keyboard.press('Tab');
+  const lateArrival = host.getByRole('link',{name:'Veja por que receber o aviso não confirma a chegada',exact:true});
+  assert(await lateArrival.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
   assert(await monthly.evaluate(el => el === document.activeElement));
   await noOverflow(page, 'chamada de disponibilidade na home ' + width);
   await followTopicWithKeyboard(page, next, examplePath, 'home → disponibilidade entre canais ' + width);
