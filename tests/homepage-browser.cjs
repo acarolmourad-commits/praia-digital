@@ -3473,7 +3473,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 8, 14, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 9, 14, 3][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -3485,6 +3485,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/anfitrioes/checklists-anfitrioes.html#boas-praticas',
   ]);
   const purchaseGroup = more.getByRole('list', {name:'Orçamento e escolha do imóvel',exact:true});
+  const rivieraRepairPath = '/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html#conferir-reparo-predial';
   assert.deepEqual(await purchaseGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/guia-de-uso.html#aporte-pontual-confirmado',
     '/apps/custo-de-compra/#valor',
@@ -3494,12 +3495,45 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/apps/guia-de-uso.html#mesmo-cenario-financiamento',
     '/cases.html#caso-cidade-e-imovel-ficticio',
     '/cases.html#caso-estimador-vistoria',
+    rivieraRepairPath,
   ]);
   const firstLink = more.getByRole('link', {name:'Veja como calcular o preço e estimar a margem',exact:true});
   await more.locator('summary').focus();
   await page.keyboard.press('Tab');
   assert(await firstLink.evaluate(a => a === document.activeElement), 'Tab moves from disclosure summary to its first original link');
   await noOverflow(page, 'home seasonal comparison shortcut ' + width);
+  const repairLink = purchaseGroup.getByRole('link', {name:'Confira se o reparo do condomínio foi executado',exact:true});
+  assert.equal(await page.locator('a[href="' + rivieraRepairPath + '"]').count(), 1);
+  await purchaseGroup.getByRole('link', {name:'Veja como abrir a vistoria sem perder a simulação',exact:true}).focus();
+  await page.keyboard.press('Tab');
+  assert(await repairLink.evaluate(el => el === document.activeElement), 'the Riviera link follows the original visit exercise by keyboard');
+  await followTopicWithKeyboard(page, repairLink, rivieraRepairPath, 'home → reparo predial na Riviera');
+  const repairTitle = page.locator('h3#conferir-reparo-predial:target');
+  assert.equal(await repairTitle.innerText(), 'Checklist: como conferir se o reparo foi executado');
+  const measureRepairHeading = () => repairTitle.evaluate(heading => {
+    const rect = heading.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    const headerBottom = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
+      ? header.getBoundingClientRect().bottom : 0;
+    return {top: rect.top, bottom: rect.bottom, headerBottom, height: innerHeight,
+      focused: heading === document.activeElement, activeTag: document.activeElement?.tagName};
+  });
+  const readyRepairHeading = s => s.top >= Math.max(0, s.headerBottom) - 1 && s.bottom <= s.height
+    && (!activeJs || s.focused);
+  let repairLanding = await measureRepairHeading();
+  for (let attempt = 0; !readyRepairHeading(repairLanding) && attempt < 30; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    repairLanding = await measureRepairHeading();
+  }
+  assert(readyRepairHeading(repairLanding), `${width}px repair heading landing (JS ${activeJs}): ${JSON.stringify(repairLanding)}`);
+  if (!activeJs) console.log(`${width}px: native repair fragment landing without JavaScript: ${JSON.stringify(repairLanding)}`);
+  const repairChecklist = page.getByRole('link', {name:'checklist de vistoria do imóvel',exact:true});
+  assert.equal(await repairChecklist.getAttribute('href'), '/apps/checklist-vistoria/');
+  await page.keyboard.press('Tab');
+  assert(await repairChecklist.evaluate(el => el === document.activeElement), 'the first Tab at the repair heading reaches the Checklist app');
+  console.log(`${width}px: home → reparo predial na Riviera → link do Checklist por teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});
   const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
   const dailyPath = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
