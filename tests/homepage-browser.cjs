@@ -3510,15 +3510,23 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, repairLink, rivieraRepairPath, 'home → reparo predial na Riviera');
   const repairTitle = page.locator('h3#conferir-reparo-predial:target');
   assert.equal(await repairTitle.innerText(), 'Checklist: como conferir se o reparo foi executado');
-  await page.waitForFunction(() => {
-    const heading = document.querySelector('h3#conferir-reparo-predial:target:focus');
-    if (!heading) return false;
+  const measureRepairHeading = () => repairTitle.evaluate(heading => {
     const rect = heading.getBoundingClientRect();
     const header = document.querySelector('.pd-site-header');
     const headerBottom = header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
       ? header.getBoundingClientRect().bottom : 0;
-    return rect.top >= Math.max(0, headerBottom) - 1 && rect.bottom <= innerHeight;
-  }, null, {timeout:3000});
+    return {top: rect.top, bottom: rect.bottom, headerBottom, height: innerHeight,
+      focused: heading === document.activeElement, activeTag: document.activeElement?.tagName};
+  });
+  const readyRepairHeading = s => s.top >= Math.max(0, s.headerBottom) - 1 && s.bottom <= s.height
+    && (!activeJs || s.focused);
+  let repairLanding = await measureRepairHeading();
+  for (let attempt = 0; !readyRepairHeading(repairLanding) && attempt < 30; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    repairLanding = await measureRepairHeading();
+  }
+  assert(readyRepairHeading(repairLanding), `${width}px repair heading landing (JS ${activeJs}): ${JSON.stringify(repairLanding)}`);
+  if (!activeJs) console.log(`${width}px: native repair fragment landing without JavaScript: ${JSON.stringify(repairLanding)}`);
   const repairChecklist = page.getByRole('link', {name:'checklist de vistoria do imóvel',exact:true});
   assert.equal(await repairChecklist.getAttribute('href'), '/apps/checklist-vistoria/');
   await page.keyboard.press('Tab');
