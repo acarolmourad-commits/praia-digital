@@ -393,6 +393,42 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
     assert.notEqual(await income.locator('#valor').inputValue(), sample.valor);
     assert(await income.locator('#res').isHidden());
     await noOverflow(income, `custos de compra → renda ${width}px`);
+    const incomeScenario = {valor:'620000', entrada:'32', taxa:'0'};
+    for (const [id, value] of Object.entries(incomeScenario)) await income.locator('#' + id).fill(value);
+    const incomeResult = income.locator('#res');
+    if (activeJs) {
+      await income.getByRole('button', {name:'Calcular renda indicativa', exact:true}).press('Enter');
+      await incomeResult.waitFor({state:'visible'});
+    }
+    const expectedResult = activeJs ? await incomeResult.innerText() : null;
+    const costsPath = '/apps/custo-de-compra/#valor';
+    const costsLink = income.getByRole('link', {name:'abra o orçamento de custos de compra (abre em nova aba)', exact:true});
+    assert.equal(await costsLink.getAttribute('href'), costsPath);
+    assert.equal(await costsLink.getAttribute('target'), '_blank');
+    assert.equal(await costsLink.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(await costsLink.locator('xpath=..').innerText(),
+      /gastos pontuais da compra da parcela mensal.*manualmente o mesmo preço de referência.*custos desconhecidos pendentes.*nenhum valor é transferido/s);
+    await costsLink.focus();
+    assert(await costsLink.evaluate(a => a === document.activeElement));
+    const [costs] = await Promise.all([income.waitForEvent('popup'), income.keyboard.press('Enter')]);
+    try {
+      await costs.waitForURL(origin + costsPath, {waitUntil:'domcontentloaded'});
+      const price = costs.locator('input#valor:target:focus');
+      await price.waitFor({state:'visible'});
+      assert.equal(await price.inputValue(), '');
+      assert.equal(await costs.locator('#itbi').inputValue(), '');
+      assert(await costs.locator('#res').isHidden());
+      assert.equal(new URL(costs.url()).search, '');
+      assert(await costs.evaluate(() => window.opener === null && !document.referrer));
+      await noOverflow(costs, `renda → custos pontuais ${width}px`);
+    } finally { await costs.close(); }
+    assert.equal(income.url(), origin + target);
+    for (const [id, value] of Object.entries(incomeScenario)) assert.equal(await income.locator('#' + id).inputValue(), value);
+    if (activeJs) {
+      assert(await incomeResult.isVisible());
+      assert.equal(await incomeResult.innerText(), expectedResult);
+    } else assert(await incomeResult.isHidden());
+    console.log(`${width}px: renda → custos em aba protegida, cenário de origem preservado (JS ${activeJs})`);
   } finally { await income.close(); }
   assert.equal(page.url(), origin + source);
   for (const [id, value] of Object.entries(sample)) assert.equal(await page.locator('#' + id).inputValue(), value);
