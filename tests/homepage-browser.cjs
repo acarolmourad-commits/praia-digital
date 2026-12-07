@@ -1282,6 +1282,9 @@ async function availabilityBetweenChannelsFromHome(page, width) {
   await page.keyboard.press('Tab');
   assert(await next.evaluate(el => el === document.activeElement));
   await page.keyboard.press('Tab');
+  const lateArrival = host.getByRole('link',{name:'Veja por que receber o aviso não confirma a chegada',exact:true});
+  assert(await lateArrival.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
   assert(await monthly.evaluate(el => el === document.activeElement));
   await noOverflow(page, 'chamada de disponibilidade na home ' + width);
   await followTopicWithKeyboard(page, next, examplePath, 'home → disponibilidade entre canais ' + width);
@@ -2656,6 +2659,30 @@ async function linenChangeFromHostChecklist(page, width, activeJs = true, fromHo
   assert.equal(await expanded.count(),1);
   assert.equal(await checklist.getByRole('checkbox',{checked:true}).count(),0,'read-only exercise does not mark tasks');
   console.log(`${width}px: ${fromHome ? 'Home → exercício direto' : 'checklist Central Stays'} → três estados de troca de enxoval → Relatório vazio por teclado (JS ${activeJs})`);
+}
+
+async function lateArrivalExampleFromHome(page, width, activeJs = true) {
+  await page.goto(origin + '/');
+  const path = '/anfitrioes/central-stays.html#exemplo-chegada-fora-da-janela';
+  const card = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const existing = card.getByRole('link', {name:'Veja um exercício fictício de conferência da disponibilidade', exact:true});
+  const link = card.getByRole('link', {name:'Veja por que receber o aviso não confirma a chegada', exact:true});
+  assert.equal(await page.locator('a[href="' + path + '"]').count(), 1);
+  assert.equal(await link.getAttribute('href'), path);
+  assert.equal(await link.getAttribute('target'), null);
+  await existing.focus();
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(a => a === document.activeElement));
+  await Promise.all([page.waitForURL(origin + path, {waitUntil:'domcontentloaded'}), page.keyboard.press('Enter')]);
+  const example = page.locator('details#exemplo-chegada-fora-da-janela:target');
+  const summary = example.getByText('Exemplo fictício em português e espanhol: chegada após o horário', {exact:true});
+  await summary.waitFor({state:'visible'});
+  await summary.press('Enter');
+  await example.locator('p[lang="pt-BR"]').waitFor({state:'visible'});
+  assert.match(await example.locator('p[lang="pt-BR"]').innerText(), /Recebemos sua consulta.*ainda precisa verificar.*a reserva ainda não estão confirmados/is);
+  assert.match(await example.innerText(), /não envia mensagens nem transmite dados/);
+  assert.equal(await example.locator('form,button,input').count(), 0);
+  await noOverflow(page, 'home → exemplo de chegada tardia ' + width + ' (JS ' + activeJs + ')');
 }
 
 async function accessQuestionFromHostingTopic(page, width, activeJs = true) {
@@ -5437,6 +5464,7 @@ async function houseListing(page,width){
         await page.locator('#caso-divergencia-ical:target').getByRole('heading',{name:'Da divergência do calendário à próxima conferência',exact:true}).waitFor({state:'visible'});
         await noOverflow(page, 'calendar discrepancy case from home without JavaScript ' + width);
         await arrivalWifiFromHome(page, width, false);
+        await lateArrivalExampleFromHome(page, width, false);
         await availabilityBetweenChannelsFromHome(page, width);
         await lateCheckoutFromHome(page, width);
         await page.goto(origin + '/');
@@ -5635,6 +5663,7 @@ async function houseListing(page,width){
         await hostSafetyFromHome(page, width);
         if (width === 390 || width === 1280) {
           await arrivalWifiFromHome(page, width);
+          await lateArrivalExampleFromHome(page, width);
           await hostMaintenanceExerciseFromHome(page, width, true);
           await checkInLanguagesFromHostingTopic(page, width, true);
           await returnNoticeFromSellerGuide(page, width, true);
