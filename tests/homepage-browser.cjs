@@ -1361,7 +1361,15 @@ async function lateCheckoutFromHome(page, width) {
   await page.waitForURL(origin + '/');
 
   const cleaningCasePath = '/cases/rede-aplicativos-praia-digital.html#pedido-de-arrumacao-pendente';
-  await page.goto(origin + cleaningCasePath, {waitUntil:'domcontentloaded'});
+  const laundry = card.getByRole('link', {name:'Diferencie a troca de enxoval prevista, confirmada e realizada',exact:true});
+  const cleaning = card.getByRole('link', {name:'Veja o que fica pendente no pedido de arrumação',exact:true});
+  assert.equal(await page.locator('a[href="' + cleaningCasePath + '"]').count(), 1);
+  assert.match(await cleaning.locator('xpath=..').innerText(), /Já durante a estadia\?/);
+  await laundry.focus();
+  await page.keyboard.press('Tab');
+  assert(await cleaning.evaluate(link => link === document.activeElement), 'the new case follows the pre-arrival linen exercise');
+  await noOverflow(page, 'home housekeeping shortcut ' + width);
+  await followTopicWithKeyboard(page, cleaning, cleaningCasePath, 'home → caso de arrumação ' + width);
   const cleaningTitle = page.locator('h2#pedido-de-arrumacao-pendente:target');
   assert.equal(await cleaningTitle.innerText(), 'Pedido de arrumação recebido, horário ainda pendente');
   const setup = cleaningTitle.locator('xpath=following-sibling::p[1]');
