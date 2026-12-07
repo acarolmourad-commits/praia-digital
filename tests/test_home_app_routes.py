@@ -49,9 +49,13 @@ class HomeAppRoutes(unittest.TestCase):
         examples, rest = block[1].split('</ul>', 1)
         headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
         self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
-        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [7, 8, 1, 2, 1, 1])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [7, 9, 1, 2, 1, 1])
         self.assertNotRegex(examples, r'<small>|<details|\shidden\b')
         self.assertTrue(rest.lstrip().startswith('<details class="home-app-more">'))
+        briefing_path = '/blog/briefing-imobiliario-para-ia.html'
+        self.assertEqual(home.count(f'href="{briefing_path}"'), 1)
+        preparation = examples.split('<h4>Preparação do anúncio</h4>', 1)[1].split('</li>', 1)[0]
+        self.assertIn(f'Antes de publicar, <a href="{briefing_path}">consulte o checklist do Guia de briefing</a>', preparation)
 
     def test_home_promotes_the_published_area_confirmation_example_once(self):
         case_path = '/cases/rede-aplicativos-praia-digital.html'
