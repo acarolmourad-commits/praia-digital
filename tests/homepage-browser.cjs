@@ -4686,6 +4686,15 @@ async function checklistUndoHintFromHome(page, width, appHighlight) {
   return visitLink;
 }
 
+async function listingPilotScope(page, width) {
+  const practice = page.getByRole('region', {name:'Como começamos', exact:true});
+  const scope = practice.locator('h3 + p');
+  await scope.waitFor({state:'visible'});
+  assert.deepEqual(await scope.locator('strong').allTextContents(), ['Análise inicial gratuita:', 'Piloto pago:']);
+  assert.match(await scope.innerText(), /link público.*não ativa o piloto.*escopo e orçamento acordados.*divergências entre o anúncio e a ficha de referência.*campos combinados.*Sua equipe valida o que está confirmado e o que segue pendente.*Não acessamos contas nem editamos anúncios automaticamente/);
+  await noOverflow(page, 'free listing review and paid pilot ' + width);
+}
+
 async function homepage(page, width) {
   await page.goto(origin + '/', { waitUntil: 'load' });
   const header = page.locator('.pd-site-header');
@@ -4900,6 +4909,7 @@ async function homepage(page, width) {
       await example.press('Enter');
       await page.waitForURL(origin + '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
       assert(await page.getByRole('heading', {name:'Teste um anúncio antes de propor um piloto', exact:true}).isVisible());
+      await listingPilotScope(page, width);
       const practice = page.getByRole('region', {name:'Como começamos', exact:true});
       const fullExercisePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html';
       const fullExercise = practice.getByRole('link', {name:'Veja como usar uma ficha para venda, aluguel mensal e temporada', exact:true});
@@ -5356,6 +5366,14 @@ async function houseListing(page,width){
         await appreciationHandoff(page, width, false);
         if (width === 320) await guideObjectivesFocusFromHome(page, width, false);
         await rentalComparisonFromHome(page, width, false);
+        await page.goto(origin + '/');
+        const professionalTopicPath = '/temas/profissionais-e-empresas.html';
+        const servicePracticePath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
+        await Promise.all([page.waitForURL(origin + professionalTopicPath),
+          page.locator('.topic-card[href="' + professionalTopicPath + '"]').press('Enter')]);
+        await Promise.all([page.waitForURL(origin + servicePracticePath),
+          page.getByRole('link', {name:'Veja um exemplo com uma ficha fictícia', exact:true}).press('Enter')]);
+        await listingPilotScope(page, width);
         await page.goto(origin + '/');
         const shortcuts = page.getByRole('navigation',{name:'Roteiros dos aplicativos por objetivo'});
         const routesByGoal = ['comprar', 'locar', 'anunciar', 'vender'];
