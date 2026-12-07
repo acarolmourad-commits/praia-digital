@@ -4,6 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
+const contact = fs.readFileSync(path.join(root, 'contato.html'), 'utf8');
+const contactForm = contact.match(/<form class="contact-form" aria-label="Formulário de contato" action="mailto:comercial@praia\.digital" method="post" enctype="text\/plain">([\s\S]*?)<\/form>/);
+const contactHelp = contact.match(/<p class="small" id="contact-draft-help">([\s\S]*?)<\/p>/);
+assert(contactForm && contactHelp && contactHelp.index < contactForm.index, 'draft guidance precedes the native mailto form');
+assert.match(contactHelp[1], /abre um rascunho no seu aplicativo de e-mail.*Revise a mensagem e envie por lá.*nada é enviado automaticamente/);
+assert.match(contactHelp[1], /Se o aplicativo não abrir, copie <a href="mailto:comercial@praia\.digital[^"]*"[^>]*>comercial@praia\.digital<\/a> e escreva pelo webmail/);
+assert.match(contactForm[1], /<button type="submit" aria-describedby="contact-draft-help">Abrir rascunho de e-mail<\/button>/);
+assert.deepEqual([...contactForm[1].matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)].map(match => match[1]),
+  ['nome', 'email', 'telefone', 'interesse', 'mensagem']);
+
 const html = fs.readFileSync(path.join(root, 'interesse.html'), 'utf8');
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 const productHtml = html.match(/<select id="produto"[^>]*>([\s\S]*?)<\/select>/)[1];
