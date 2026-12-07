@@ -2121,6 +2121,31 @@ async function pendingReportFromApps(page, width, activeJs = true) {
         } while (Date.now() < deadline);
         assert(visible, 'manual fallback is in view at the pending-field deep link without scrolling');
       }
+      const quotePath = '/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html#comparar-orcamentos-condominio';
+      const help = report.getByRole('link', {name:'Veja como registrar o que o orçamento não informou (exemplo fictício; abre em nova aba)',exact:true});
+      assert.equal(await help.getAttribute('href'), quotePath);
+      assert.equal(await help.getAttribute('target'), '_blank');
+      assert.equal(await help.getAttribute('rel'), 'noopener noreferrer');
+      const source = report.getByLabel('Fontes e datas de confirmação', {exact:true});
+      if (activeJs) {
+        await source.fill('Proposta de teste, versão fictícia');
+        await pending.fill('O registro fotográfico faz parte do escopo?');
+        await pending.focus();
+        await report.keyboard.press('Tab');
+        assert(await help.evaluate(link => link === document.activeElement), 'the example follows the pending field by keyboard');
+      }
+      const before = [await source.inputValue(), await pending.inputValue()];
+      const [quote] = await Promise.all([report.waitForEvent('popup'), help.press('Enter')]);
+      try {
+        await quote.waitForURL(origin + quotePath, {waitUntil:'domcontentloaded'});
+        const heading = quote.locator('h3#comparar-orcamentos-condominio:target');
+        await heading.waitFor({state:'visible'});
+        assert.match(await heading.innerText(), /Exemplo fictício.*dois orçamentos/);
+        assert(await quote.evaluate(() => window.opener === null));
+      } finally { await quote.close(); }
+      assert.equal(report.url(), origin + destination);
+      assert.deepEqual([await source.inputValue(), await pending.inputValue()], before);
+      console.log(`${width}px: Relatório → exercício de orçamento por teclado (JS ${activeJs}); campos preservados`);
       await noOverflow(report, `pendências ${width}px (JS ${activeJs})`);
     } finally { await report.close(); }
     assert.equal(page.url(), origin + source);
