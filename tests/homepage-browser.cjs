@@ -4627,7 +4627,7 @@ async function hectareExerciseFromHome(page, width) {
   await page.waitForURL(origin + '/');
 }
 
-async function listingExerciseFromHome(page, width) {
+async function listingExerciseFromHome(page, width, activeJs = true) {
   const route = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#exercicio-uma-base-ficticia-e-tres-condicoes-diferentes';
   const example = page.getByRole('link', {name:'Veja um exemplo fictício com uma única ficha', exact:true});
   const previous = page.getByRole('link', {name:'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact:true});
@@ -4659,6 +4659,32 @@ async function listingExerciseFromHome(page, width) {
   await districtReportPending.waitFor({state:'visible'});
   assert.equal(await districtReportPending.inputValue(), '');
   await noOverflow(page, 'home → bairro divergente → Relatório ' + width);
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+
+  const roomsPath = '/apps/revisor-anuncios/#input-heading';
+  const roomsLink = page.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
+  assert.equal(await page.locator('a[href="' + roomsPath + '"]').count(), 1);
+  await districtFromHome.focus();
+  await page.keyboard.press('Tab');
+  assert(await roomsLink.evaluate(a => a === document.activeElement), 'Revisor follows the existing district example');
+  await followTopicWithKeyboard(page, roomsLink, roomsPath, 'home → comparação de quartos');
+  const entry = page.locator('#input-heading:target');
+  assert.equal(await entry.innerText(), 'Ficha e versões do anúncio');
+  const loadSample = page.getByRole('button', {name:'Carregar exemplo fictício', exact:true});
+  const report = page.locator('#report');
+  assert(await report.isHidden(), 'the report only appears after comparison');
+  if (activeJs) {
+    await loadSample.press('Enter');
+    assert.equal(await page.locator('#ref-rooms').inputValue(), '2');
+    assert.equal(await page.locator('#v1-rooms').inputValue(), '3');
+    await page.getByRole('button', {name:'Comparar as versões', exact:true}).press('Enter');
+    await report.waitFor({state:'visible'});
+    assert.match(await report.locator('.report-note p.no-print').innerText(), /Exemplo fictício.*2 dormitórios, sendo 1 suíte.*3 quartos.*dependência separadamente.*Trate a divergência como pendente/s);
+  } else {
+    assert(await loadSample.isDisabled(), 'no-JS does not offer a nonfunctional demo');
+    assert.match(await page.locator('.workspace noscript').innerText(), /Ative o JavaScript do navegador para preencher e comparar os campos/);
+  }
+  await noOverflow(page, 'home → comparação de quartos ' + width + ' (JS ' + activeJs + ')');
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
 }
 
@@ -4783,7 +4809,8 @@ async function homepage(page, width) {
   const visitExample = appHighlight.getByRole('link',{name:'veja como transformar uma pendência da vistoria em pergunta',exact:true});
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
   const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, networkCase, reviewLink]) {
+  const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -5433,7 +5460,7 @@ async function houseListing(page,width){
         await page.goBack();
         await page.waitForURL(origin + '/');
         await hectareExerciseFromHome(page, width);
-        await listingExerciseFromHome(page, width);
+        await listingExerciseFromHome(page, width, false);
         await oficinaRevisionExerciseFromHome(page, width);
         const areaPath = '/cases/rede-aplicativos-praia-digital.html#oficina-metragem-a-confirmar';
         const areaExample = page.getByRole('link', { name: 'Veja como a Oficina sinaliza a dúvida em um exemplo fictício', exact: true });
