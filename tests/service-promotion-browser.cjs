@@ -1,6 +1,27 @@
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
+async function assertRealEstatePartnership(page, width, activeJs) {
+  const origin = 'https://praia.digital';
+  const destination = '/servicos/ia-para-imobiliarias.html#parceria-corretores';
+  await page.goto(origin + '/ia/ia-atendimento.html#casos-de-uso');
+  const card = page.locator('.atd-card').filter({has:page.getByRole('heading', {name:'Imobiliárias e administradoras',exact:true})});
+  const previous = card.getByRole('link', {name:'Área mínima com exceção',exact:true});
+  const next = card.getByRole('link', {name:'Conheça a proposta de parceria',exact:true});
+  assert.equal(await next.getAttribute('href'), destination);
+  assert.equal(await page.locator('a[href="' + destination + '"]').count(), 1);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + destination), page.keyboard.press('Enter')]);
+  const heading = page.locator('h2#parceria-corretores:target:focus');
+  assert.equal(await heading.innerText(), 'Parceria com corretores e imobiliárias');
+  const interest = heading.locator('..').getByRole('link', {name:'Manifestar interesse por e-mail',exact:true});
+  assert.equal(new URL(await interest.getAttribute('href')).pathname, 'comercial@praia.digital');
+  assert.match(await interest.locator('..').innerText(), /abre um rascunho/);
+  console.log(`Real estate examples → partnership at ${width}px (JS ${activeJs}, no send)`);
+}
 async function assertLateArrivalPair(page, width, activeJs) {
   const url = 'https://praia.digital/anfitrioes/central-stays.html#mensagens';
   await page.goto(url);
@@ -428,6 +449,7 @@ assert.match(localSummary,/^Pergunta para a visita: Se tiver menos de 60 m², h�
 assert.equal(new URL(skipDemo.url()).search,'');
 assert.equal(await skipDemo.getByRole('link',{name:'Consultar catálogo',exact:true}).getAttribute('href'),'/imoveis.html');
 console.log(`Conditional area at ${width}px: criterion and pending question kept separate with no filters or send`);
+await assertRealEstatePartnership(skipDemo, width, true);
 await skipDemo.close();
 const intake=await context.newPage();
 await intake.goto('https://praia.digital/servicos-ia.html');
@@ -593,6 +615,7 @@ if (width === 390) {
   try {
     await withoutJs.route('**/*',routeSite);
     await assertLateArrivalPair(await withoutJs.newPage(),320,false);
+    await assertRealEstatePartnership(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
