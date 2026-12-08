@@ -2145,6 +2145,9 @@ async function evidenceExampleFromHome(page, width, activeJs = true) {
     box = await measure();
   }
   assert(ready(box), `exemplo da vistoria ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
+  const photoExample = target.locator('#foto-vistoria-sem-identificacao');
+  assert.match(await photoExample.innerText(), /Exemplo fictício:.*PDF de entrada de 03\/11\/2026 não lista uma foto da varanda.*05\/12\/2026.*IMG_073\.jpg.*não identifica o cômodo.*Não conclua que houve dano.*não substitui o laudo/);
+  const photoQuestion = await photoExample.locator('q').innerText();
   await noOverflow(page, 'exemplo da vistoria ' + width);
   const checklist = target.getByRole('link', {name:'Checklist de vistoria',exact:true});
   const report = target.getByRole('link', {name:'campos de evidências do Relatório do imóvel',exact:true});
@@ -2172,6 +2175,13 @@ async function evidenceExampleFromHome(page, width, activeJs = true) {
   await page.locator('#report').getByText(example, {exact:true}).waitFor({state:'visible'});
   await pending.fill('');
   assert.equal(await page.locator('#report').getByText(example, {exact:true}).count(), 0);
+  const sources = 'PDF de entrada (03/11/2026): índice sem foto identificada da varanda. Pasta de saída (05/12/2026): IMG_073.jpg sem cômodo identificado.';
+  await page.getByLabel('Fontes e datas de confirmação',{exact:true}).fill(sources);
+  await pending.fill(photoQuestion);
+  const reportPreview = page.locator('#report');
+  await reportPreview.getByText(sources,{exact:true}).waitFor({state:'visible'});
+  await reportPreview.getByText(photoQuestion,{exact:true}).waitFor({state:'visible'});
+  console.log(`${width}px: fontes datadas e pergunta da foto fictícia aparecem separadamente na prévia do Relatório`);
 }
 
 async function inspectionQuestionGuide(page, width, activeJs = true) {
