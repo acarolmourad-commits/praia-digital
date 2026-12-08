@@ -854,10 +854,12 @@ async function mapToExploratoryComparison(page, width) {
   await warning.waitFor({state:'visible'});
   await page.waitForFunction(() => {
     const title = document.querySelector('#data-status-title');
-    const rect = title?.getBoundingClientRect();
+    const rect = title?.closest('.data-warning')?.getBoundingClientRect();
+    const heading = title?.getBoundingClientRect();
     const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
     return document.activeElement === document.querySelector('#comparador:target')
-      && rect && rect.top >= header - 1 && rect.bottom <= innerHeight;
+      && rect && heading && rect.top >= header - 1 && rect.bottom <= innerHeight
+      && heading.top >= header - 1 && heading.bottom <= innerHeight;
   });
   const method = page.getByRole('link',{name:'Confira fontes, pesos e pendências.',exact:true});
   await page.keyboard.press('Tab');
