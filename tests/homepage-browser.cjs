@@ -67,6 +67,44 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function petFriendlyAnswerFirst(page, width, activeJs) {
+  const guide = '/blog/guia-pet-friendly-riviera-sao-lourenco-bertioga-2026.html';
+  await page.goto(origin + guide, {waitUntil:'domcontentloaded'});
+  await noOverflow(page, 'Riviera com pets');
+  const answer = page.getByRole('complementary', {name:'Resposta direta'});
+  const toc = page.getByRole('navigation', {name:'Neste artigo'});
+  assert.match(await answer.innerText(), /Antes de pagar pela hospedagem.*datas da sua reserva.*anúncio e o regulamento divergirem/);
+  assert(await answer.evaluate(el => {
+    const heading = document.getElementById('article-title');
+    const index = document.querySelector('.pd-toc');
+    const rect = el.getBoundingClientRect();
+    return Boolean(heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+      Boolean(el.compareDocumentPosition(index) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+      rect.top >= 0 && rect.bottom <= innerHeight;
+  }), 'direct booking answer precedes the index and fits in the initial viewport');
+  assert.equal(await toc.getByRole('link').count(), 9, 'all original index links remain');
+  for (const [id, name] of [
+    ['hospedagem', 'Como confirmar uma hospedagem pet friendly'],
+    ['mensagem', 'Mensagem para confirmar as condições antes da reserva'],
+  ]) {
+    await followTopicWithKeyboard(page, toc.getByRole('link', {name,exact:true}), guide + '#' + id, 'Riviera pets article index');
+    const heading = page.getByRole('heading', {name,exact:true});
+    const visibleAndFocused = () => heading.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+      return document.activeElement === el && rect.top >= header - 1 && rect.bottom <= innerHeight;
+    });
+    const deadline = Date.now() + 3000;
+    let reached = await visibleAndFocused();
+    while (!reached && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      reached = await visibleAndFocused();
+    }
+    assert(reached, name + ': destination focused and completely visible');
+  }
+  console.log(`${width}px: Riviera pets direct answer before index, both booking anchors keyboard focused (JS ${activeJs})`);
+}
+
 async function guideObjectivesFocusFromHome(page, width, activeJs) {
   const routes = [
     ['Planejar a compra', 'comprar', 'Planejar antes de escolher', 'Comparador de cidades', '/apps/comparador-cidades/'],
@@ -6381,6 +6419,7 @@ async function houseListing(page,width){
         await visitTriageFromHome(page, width);
         await bedsTriageFromHome(page, width);
         if (width === 320) {
+          await petFriendlyAnswerFirst(page, width, false);
           await accessQuestionFromHostingTopic(page, width, false);
           await separateServicesAnchorFromRevisor(page, width, false);
           await parkingAndCheckinFromHostingTopic(page, width);
@@ -6484,6 +6523,7 @@ async function houseListing(page,width){
         if (width === 390) {
           await brokerReviewKeepsDraft(page, width);
           await mapToExploratoryComparison(page, width);
+          await petFriendlyAnswerFirst(page, width, true);
         }
         await houseListing(page,width);
         await appCatalog(browser, page, width);
