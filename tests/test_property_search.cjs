@@ -106,7 +106,7 @@ assert.match(inventoryPage, /id="contato-form"[^>]+aria-describedby="contato-ras
 assert.match(inventoryPage, /id="contato-rascunho-ajuda"[^>]*>O botão abre um rascunho[^<]+Revise a mensagem/);
 assert.match(inventoryPage, /<button type="submit">Abrir rascunho de e-mail<\/button>/);
 assert.match(inventoryPage, /<noscript><p>Para escrever sem este formulário, <a href="mailto:comercial@praia\.digital">/);
-assert.match(inventoryPage, /src="js\/main\.js\?v=contato-rascunho-1"/);
+assert.match(inventoryPage, /src="js\/main\.js\?v=catalogo-imobiliario-20261208"/);
 assert.match(listingSource, /const url = `mailto:comercial@praia\.digital\?/);
 
 const fakeFields = {
@@ -158,3 +158,33 @@ assert.equal(prevented, 2);
 assert.equal(drafts.length, 1, 'no draft or network for missing required field');
 assert.match(feedback[0], /campos obrigatórios/);
 console.log('Listing contact opens a reviewable draft only; network blocked in the test harness');
+
+
+const catalogControls = Object.fromEntries(
+  ['busca', 'cidade-filtro', 'tipo-filtro', 'categoria-filtro', 'quartos-filtro', 'quartos-max-filtro',
+    'preco-filtro', 'preco-label', 'lista-imoveis', 'search-status', 'limpar-busca']
+    .map(id => [id, { tagName: 'INPUT', value: '', addEventListener() {} }])
+);
+let renderCatalog;
+vm.runInNewContext(listingSource, {
+  document: {
+    getElementById: id => catalogControls[id] || null,
+    addEventListener(type, handler) { if (type === 'DOMContentLoaded') renderCatalog = handler; },
+  },
+  window: { PDPropertySearch: s, addEventListener() {} },
+  location: { search: '' },
+  URL, URLSearchParams,
+  fetch: forbidden,
+}, { filename: 'listing-catalog-offline.js' });
+renderCatalog();
+const listingCards = catalogControls['lista-imoveis'].innerHTML;
+assert.equal((listingCards.match(/<article class="property-card">/g) || []).length, inventory.length);
+assert.doesNotMatch(listingCards, /\b(?:itemscope|itemtype|itemprop)\b|https?:\/\/schema\.org\/(?:Product|Offer|InStock)/);
+const sampleListing = inventory.find(item => item.slug === 'sobrado-indaia-94m2');
+assert.ok(sampleListing && sampleListing.availabilityUnconfirmed);
+assert.ok(listingCards.includes(sampleListing.title));
+assert.ok(listingCards.includes(sampleListing.price));
+assert.ok(listingCards.includes('href="imoveis/sobrado-indaia-94m2.html"'));
+assert.match(listingCards, /href="mailto:comercial@praia\.digital\?/);
+assert.match(catalogControls['search-status'].textContent, /imóvel\(is\) encontrado\(s\)/);
+console.log('Property catalog preserves cards and contact routes without retail microdata');
