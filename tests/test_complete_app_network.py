@@ -21,6 +21,24 @@ class Links(HTMLParser):
 class CompleteAppNetworkTests(unittest.TestCase):
     def setUp(self):
         self.slugs = {p.parent.name for p in (ROOT/'apps').glob('*/index.html')}
+    def test_separate_reservations_cite_bertioga_vehicle_authorization(self):
+        guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        self.assertEqual(Links(guide).ids.count('reservas-separadas'), 1)
+        section = guide.split('id="reservas-separadas"', 1)[1].split('</aside>', 1)[0]
+        self.assertEqual(Links(section).links, [
+            '/downloads/ficha-acomodacao.txt',
+            '/apps/revisor-anuncios/#conferencia-hospedagem',
+            '/apps/relatorio-imovel/#pauta-de-retorno',
+            '/cases/rede-aplicativos-praia-digital.html#hospedagem-e-traslado',
+            '/ia/ia-atendimento.html#triagem-traslado',
+            'https://cartadeservicos.bertioga.sp.gov.br/guiafacil/pesquisa-publica/servicos/220',
+        ])
+        note = section.split('<strong>Atenção em Bertioga:</strong>', 1)[1].split('</p>', 1)[0]
+        self.assertIn('não substitui a autorização municipal de entrada, quando exigida', note)
+        self.assertIn('responsável pelo destino do grupo, domiciliado em Bertioga e habilitado a solicitar', note)
+        self.assertIn('procedimento e a antecedência', note)
+        self.assertNotRegex(note, r'mailto:|R\$|\d+\s*(?:dias|passageiros|lugares)')
+
     def test_own_workshop_navigation_case_does_not_claim_draft_persistence(self):
         study_path = 'cases/rede-aplicativos-praia-digital.html'
         portfolio = (ROOT / 'cases.html').read_text(encoding='utf-8')
