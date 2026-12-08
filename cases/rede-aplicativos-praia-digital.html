@@ -26,6 +26,7 @@
     <ul>
       <li><a href="#academy-escolha-email">Escolher um material e preparar o pedido por e-mail</a></li>
       <li><a href="#checklist-automacao">Conferir a rotina antes de automatizar</a></li>
+      <li><a href="#revisor-ou-automacao">Escolher entre revisão manual e automação</a></li>
       <li><a href="#cidade-sem-pontuacao">Comparar cidades com dados incompletos</a></li>
       <li><a href="#praia-acessivel-fonte-e-pendencias">Separar a fonte municipal da vistoria</a></li>
       <li><a href="#prazo-da-entrada">Recalcular o prazo da entrada e estimar a renda</a></li>
@@ -148,6 +149,15 @@
 <p>Os pontos são aproximações, não endereços de entrada. Confirme acesso e regras para animais com o responsável pelo local; para banho, consulte o boletim oficial vigente. O teste verifica navegação e apresentação de referências, não resultados de clientes.</p>
 </section>
 <section aria-labelledby="aplicacao"><h2 id="aplicacao" tabindex="-1">Uma aplicação prática</h2><ol><li><strong>Monte a ficha.</strong> Na <a href="/apps/oficina-ia-imobiliaria/">Oficina de IA</a>, organize as informações confirmadas e registre o que ainda falta.</li><li><strong>Compare versões.</strong> No <a href="/apps/revisor-anuncios/">Revisor de anúncios</a>, use a ficha como referência para identificar diferenças nos campos informados.</li><li><strong>Registre as pendências.</strong> No <a href="/apps/relatorio-imovel/">Relatório do imóvel</a>, reúna fontes, datas e perguntas para confirmar antes de publicar.</li></ol><p>Se a ficha trouxe uma metragem sem dizer o tipo, <a href="#oficina-metragem-a-confirmar">experimente a conferência de área com uma ficha fictícia</a>.</p><p>A ligação é feita por navegação. Os dados não são transferidos automaticamente entre aplicativos, e cada resultado precisa ser revisado antes do uso. O <a href="/guias/usar-apps-com-evidencias.html">guia de uso com evidências</a> mostra o que registrar durante o percurso.</p></section>
+<section aria-labelledby="revisor-ou-automacao">
+  <h2 id="revisor-ou-automacao" tabindex="-1">Revisor gratuito ou automação sob proposta?</h2>
+  <p><strong>Exemplo fictício.</strong> Uma imobiliária quer conferir duas versões do anúncio da mesma unidade. Depois, precisa organizar a revisão de várias fichas toda semana. São tarefas diferentes.</p>
+  <ol>
+    <li><strong>Para conferir um anúncio:</strong> abra o <a href="/apps/revisor-anuncios/#input-heading">Revisor gratuito</a> e informe a ficha de referência e as versões: modalidade, área, quartos, vagas e preço. A ferramenta compara os campos que você preenche; a leitura de descrições e fotos é manual. Nada é publicado.</li>
+    <li><strong>Para planejar uma rotina recorrente:</strong> abra a <a href="/#home-automacao-imobiliarias">chamada de automações na página inicial</a>, siga “Conheça as automações para imobiliárias e corretores” e escolha “Pedir proposta de automação” na página do serviço. Informe quantos anúncios entram na rotina, quem revisa os dados e o que precisa ser entregue. O botão de cotação prepara um rascunho; não envia e-mail, não confirma contratação nem conecta os canais. Integrações dependem de viabilidade e do escopo aprovado.</li>
+  </ol>
+  <p><strong>O que verificamos no projeto próprio:</strong> o caminho da página inicial até a proposta funciona pelo teclado. O Revisor continua disponível sem contratação. Consulte o <a href="https://github.com/acarolmourad-commits/praia-digital/pull/1131">registro da implementação e dos testes no GitHub</a>. O exemplo não demonstra vendas, economia de tempo ou resultado de cliente.</p>
+</section>
 <section aria-labelledby="oficina-metragem-a-confirmar">
   <h2 id="oficina-metragem-a-confirmar">Quando a metragem está preenchida, mas ainda falta confirmar o tipo</h2>
   <p>Em um exemplo fictício, a descrição diz “82 m², tipo não informado”. Na <a href="/apps/oficina-ia-imobiliaria/#listing">Oficina de IA Imobiliária</a>, digite esse texto em “Área e tipo de área” e escolha “Conferir campos faltantes”. A medida entra na contagem de campos preenchidos, mas o checklist pede para confirmar o tipo da área com a fonte antes de publicar.</p>
