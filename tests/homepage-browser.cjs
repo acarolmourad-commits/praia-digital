@@ -5931,6 +5931,47 @@ async function contactAndCases(page, width) {
   await noOverflow(page, `cadastro → revisão opcional ${width}px`);
 }
 
+async function brokerReviewKeepsDraft(page, width, javascriptEnabled = true) {
+  await page.goto(origin + '/');
+  await followTopicWithKeyboard(page, page.getByRole('link', {
+    name:'Corretores: solicitem a divulgação de um imóvel', exact:true
+  }), '/corretores/cadastrar-imovel.html', 'home → cadastro');
+  await followTopicWithKeyboard(page, page.getByRole('link', {
+    name:'revisar os campos do anúncio', exact:true
+  }), '/apps/revisor-anuncios/#input-heading', 'cadastro → revisor');
+  await page.waitForLoadState('load');
+  const revision = page.locator('#input-heading:target');
+  assert(await revision.evaluate(el =>
+    el.getBoundingClientRect().top >= (document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0)
+  ), 'the shared sticky header does not cover the review heading');
+  const draft = page.locator('#property');
+  if (javascriptEnabled) {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'example');
+    await draft.fill('Ficha fictícia A-087');
+  }
+  const shortcut = page.getByRole('link', {name:'relatório do imóvel para compartilhar (abre em nova aba)', exact:true});
+  const path = '/apps/relatorio-imovel/#evidencias-da-visita';
+  assert.equal(await shortcut.getAttribute('href'), path);
+  assert.equal(await shortcut.getAttribute('target'), '_blank');
+  assert.match(await shortcut.getAttribute('rel'), /\bnoopener\b/);
+  assert.match(await shortcut.getAttribute('rel'), /\bnoreferrer\b/);
+  const [report] = await Promise.all([page.waitForEvent('popup'), shortcut.press('Enter')]);
+  try {
+    await report.waitForURL(origin + path, {waitUntil:'load'});
+    assert.equal(await report.evaluate(() => window.opener), null);
+    assert.equal(await report.evaluate(() => document.referrer), '');
+    assert(await report.locator('#evidencias-da-visita:target').evaluate(el =>
+      el.getBoundingClientRect().top >= (document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0)
+    ), 'the shared sticky header does not cover the report fields');
+    assert.equal(await report.locator('#pending').inputValue(), '');
+    await noOverflow(report, `broker → report ${width}px`);
+  } finally { await report.close(); }
+  assert.equal(new URL(page.url()).hash, '#input-heading');
+  if (javascriptEnabled) assert.equal(await draft.inputValue(), 'Ficha fictícia A-087');
+  console.log(`${width}px: Broker → Revisor → Relatório via keyboard, JS=${javascriptEnabled}`);
+}
+
 async function purposeTransitions(page) {
   const buying='comprar apartamento de 2 quartos em Bertioga até R$ 700 mil';
   const renting='alugar apartamento de 2 quartos em Bertioga até R$ 700 mil';
@@ -6014,6 +6055,7 @@ async function houseListing(page,width){
     try {
       const page = await narrow.context.newPage();
       await homepage(page, 320);
+      await brokerReviewKeepsDraft(page, 320);
       assert.deepEqual(narrow.sideEffects, []);
     } finally { await narrow.context.close(); }
     const purchasePlain = await offlineContext(browser, 390, {javaScriptEnabled:false});
@@ -6040,7 +6082,10 @@ async function houseListing(page,width){
         await incomeShortcutFromHome(page, width, false);
         await acquisitionCostsToIncome(page, width, false);
         await appreciationHandoff(page, width, false);
-        if (width === 320) await guideObjectivesFocusFromHome(page, width, false);
+        if (width === 320) {
+          await guideObjectivesFocusFromHome(page, width, false);
+          await brokerReviewKeepsDraft(page, width, false);
+        }
         await rentalComparisonFromHome(page, width, false);
         await page.goto(origin + '/');
         const professionalTopicPath = '/temas/profissionais-e-empresas.html';
@@ -6282,6 +6327,7 @@ async function houseListing(page,width){
         await searchJourney(page, width);
         await purposeTransitions(page);
         await contactAndCases(page, width);
+        if (width === 390) await brokerReviewKeepsDraft(page, width);
         await houseListing(page,width);
         await appCatalog(browser, page, width);
         await marketplaceAffiliateSwitch(page, width);
