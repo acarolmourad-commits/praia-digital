@@ -311,7 +311,27 @@
     if (saved) restoreFilters(saved);
     filter();
   });
+  let returnFocusRevision = 0;
+  function restoreGroupFocus(returnPoint, key, revision) {
+    const href = window.location.href;
+    const cancelOnInput = () => { returnFocusRevision++; };
+    document.addEventListener('keydown', cancelOnInput, true);
+    document.addEventListener('pointerdown', cancelOnInput, true);
+    // Chromium can focus the restored fragment after popstate. Wait for that
+    // native step without overriding any subsequent user interaction or focus.
+    requestAnimationFrame(() => {
+      document.removeEventListener('keydown', cancelOnInput, true);
+      document.removeEventListener('pointerdown', cancelOnInput, true);
+      if (revision !== returnFocusRevision || window.history.state?.[historyKey] !== key || window.location.href !== href) return;
+      const current = document.activeElement;
+      const fragment = document.getElementById(window.location.hash.slice(1));
+      if (current === document.body || current === document.documentElement || current === fragment) {
+        returnPoint.link.focus({preventScroll: true});
+      }
+    });
+  }
   window.addEventListener('popstate', event => {
+    const revision = ++returnFocusRevision;
     if (finishGroupNavigation()) return;
     readObjective();
     const key = event.state?.[historyKey];
@@ -324,7 +344,7 @@
     }
     if (key) handledHash = window.location.hash;
     filter();
-    if (returnPoint && returnPoint.from === key) returnPoint.link.focus({preventScroll: true});
+    if (returnPoint && returnPoint.from === key) restoreGroupFocus(returnPoint, key, revision);
   });
   readObjective();
   const saved = historyFilters.get(window.history.state?.[historyKey]);
