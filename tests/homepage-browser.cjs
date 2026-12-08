@@ -1070,6 +1070,40 @@ async function turnoverFromHome(page, width) {
   assert(await page.getByRole('heading', {name:'Planeje o intervalo entre reservas', exact:true}).isVisible());
   assert(await page.getByRole('button', {name:'Calcular intervalo', exact:true}).isEnabled());
   await noOverflow(page, `intervalo entre reservas ${width}px`);
+  if (width === 390 || width === 1280) {
+    await page.getByRole('button',{name:'Preencher exemplo',exact:true}).press('Enter');
+    const buffer = page.getByLabel('Margem para imprevistos (min)',{exact:true});
+    await buffer.fill('31');
+    await page.getByRole('button',{name:'Calcular intervalo',exact:true}).press('Enter');
+    const result = page.getByRole('region',{name:'Resultado da estimativa',exact:true});
+    const estimate = await result.innerText();
+    assert.match(estimate,/Sobram 59 min/);
+
+    const shortcut = page.getByRole('link',{name:'abra o modelo de mensagem de chegada (abre em nova aba)',exact:true});
+    const modelPath = '/anfitrioes/central-stays.html#instrucoes-checkin';
+    assert.equal(await shortcut.getAttribute('href'),modelPath);
+    assert.equal(await shortcut.getAttribute('rel'),'noopener noreferrer');
+    const [model] = await Promise.all([page.waitForEvent('popup'),shortcut.press('Enter')]);
+    try {
+      await model.waitForURL(origin + modelPath,{waitUntil:'load'});
+      const anchor = model.locator('#instrucoes-checkin:target:focus');
+      assert.match(await anchor.innerText(),/Instruções de chegada/);
+      await model.waitForFunction(() => {
+        const heading = document.getElementById('instrucoes-checkin').getBoundingClientRect();
+        return heading.top >= (document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0) - 1
+          && heading.bottom <= innerHeight;
+      });
+      assert.match(await model.locator('#msg-checkin').innerText(),/\[início\].*\[fim\].*\[horário previsto\]/);
+      assert.equal(await model.evaluate(() => document.referrer),'');
+      assert.equal(await model.evaluate(() => window.opener),null);
+      await model.keyboard.press('Tab');
+      assert(await model.locator('button[data-copy="msg-checkin"]').evaluate(el=>el===document.activeElement));
+    } finally { await model.close(); }
+    assert.equal(page.url(),origin + path);
+    assert.equal(await buffer.inputValue(),'31');
+    assert.equal(await result.innerText(),estimate);
+    console.log(`${width}px: estimativa de intervalo permanece ao consultar modelo de chegada por teclado`);
+  }
   await page.goBack();
   assert.equal(page.url(), home);
   console.log(`${width}px: home → estimativa de intervalo entre reservas → voltar`);
