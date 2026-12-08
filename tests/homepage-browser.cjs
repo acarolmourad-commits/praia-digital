@@ -4159,6 +4159,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   await followTopicWithKeyboard(page, twoMonths, twoMonthsPath, 'home → exercício de duas ocupações');
   const exercise = page.locator('section[aria-labelledby="alta-e-baixa-temporada"]');
   await exercise.locator('h2#alta-e-baixa-temporada:target').waitFor({state:'visible'});
+  assert.match(await exercise.innerText(), /Exercício fictício.+25 noites disponíveis em cada um.+altere apenas.+18 noites ocupadas e depois com 6/s);
+  assert.equal(await exercise.getByRole('link',{name:'Simulador de ROI anual',exact:true}).getAttribute('href'), '/apps/simulador-roi-temporada/#roi-form-title');
+  assert.match(await exercise.innerText(), /outra aba sem fechar a projeção nem transferir valores.+proposta real e datada.+Dois meses não representam o ano inteiro/s);
   const exerciseApp = exercise.getByRole('link', {name:'Temporada ou aluguel anual',exact:true});
   await followTopicWithKeyboard(page, exerciseApp, '/apps/temporada-ou-anual/', 'exercício → comparação mensal');
   const monthlyResult = page.locator('#res');
