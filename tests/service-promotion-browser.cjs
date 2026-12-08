@@ -24,6 +24,42 @@ async function assertRevisorDemoCopy(page, width) {
   await page.close();
   console.log(`Free Revisor demo: manual fields and limits, free CTA and pilot route keyboard verified at ${width}px (no submission)`);
 }
+async function assertServiceFirstRealEstate(page, width) {
+  const origin = 'https://praia.digital';
+  const landing = origin + '/servicos/ia-para-imobiliarias.html';
+  await page.goto(landing);
+  const hero = page.locator('main > .hero');
+  const actions = hero.locator('.actions a');
+  assert.deepEqual(await actions.allTextContents(), [
+    'Pedir proposta de automação', 'Solicitar análise inicial gratuita', 'Abrir oficina gratuita'
+  ]);
+  assert.match(await hero.innerText(), /portal imobiliário do litoral paulista que também desenvolve automações/);
+  const proposal = hero.getByRole('link', {name:'Pedir proposta de automação',exact:true});
+  assert.equal(await proposal.getAttribute('href'), '/planos.html#proposta');
+  assert(!/secondary/.test(await proposal.getAttribute('class')));
+  assert.match(await actions.nth(1).getAttribute('class'), /secondary/);
+  assert.match(await actions.nth(1).getAttribute('href'), /^mailto:comercial@praia\.digital\?/);
+  assert.equal(await actions.nth(2).getAttribute('href'), '/apps/oficina-ia-imobiliaria/');
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'IA landing horizontal overflow');
+  await Promise.all([page.waitForURL(origin + '/planos.html#proposta'), proposal.press('Enter')]);
+  const target = page.locator('#proposta:target');
+  await target.getByRole('heading',{name:'Vamos montar sua proposta?',exact:true}).waitFor({state:'visible'});
+  assert.match(await target.innerText(), /não envia a mensagem automaticamente, não gera cobrança e não confirma contratação/);
+  const mail = target.getByRole('link',{name:'Preparar e-mail de cotação',exact:true});
+  assert.equal(new URL(await mail.getAttribute('href')).pathname, 'comercial@praia.digital');
+  assert.equal(await target.locator('form').count(), 0);
+
+  await page.goto(landing);
+  const example = page.getByRole('region', {name:'Uma entrega possível: conferência de anúncios de temporada'});
+  assert.match(await example.innerText(), /Exemplo fictício.*seis hóspedes.*quatro lugares para dormir.*lista de divergências.*equipe revisar/s);
+  assert.match(await example.innerText(), /não lê portais nem altera anúncios/);
+  const manual = example.getByRole('link', {name:'Conferir capacidade manualmente no Revisor de anúncios',exact:true});
+  const reviewer = origin + '/apps/revisor-anuncios/#conferencia-hospedagem';
+  await Promise.all([page.waitForURL(reviewer), manual.press('Enter')]);
+  await page.locator('#conferencia-hospedagem:target').getByRole('heading', {name:'Conferência por acomodação',exact:true}).waitFor({state:'visible'});
+  await page.close();
+  console.log(`Service-first real estate: primary quote and secondary analysis/reviewer, keyboard paths at ${width}px (no email or purchase)`);
+}
 async function assertRealEstatePartnership(page, width, activeJs) {
   const origin = 'https://praia.digital';
   const destination = '/servicos/ia-para-imobiliarias.html#parceria-corretores';
@@ -803,5 +839,6 @@ assert.equal(await kitDemo.locator('form,input,button,textarea,select').count(),
 assert.ok(await kitDemo.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Kit example overflow');
 await kit.close();
 await assertRevisorDemoCopy(await context.newPage(),width);
+await assertServiceFirstRealEstate(await context.newPage(),width);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
