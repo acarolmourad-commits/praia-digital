@@ -3860,6 +3860,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     optionalServicePath,
   ]);
   const estimate = seasonalGroup.getByRole('link', {name:'Estime uma diária com seus custos e uma hipótese de ocupação',exact:true});
+  assert.match(await estimate.locator('xpath=..').innerText(), /hipótese de ocupação\. No app, confira a ocupação observada pelo calendário em outra aba, sem transferir valores\./);
   const annualShortcut = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
   await link.focus();
   await page.keyboard.press('Tab');
