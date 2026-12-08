@@ -4215,7 +4215,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const roiPath = '/apps/simulador-roi-temporada/#roi-form-title';
   const annual = seasonalGroup.getByRole('link', {name:'simule o retorno com suas próprias premissas',exact:true});
   assert.equal(await page.locator('a[href="' + roiPath + '"]').count(), 1);
-  assert.match(await annual.locator('xpath=..').innerText(), /Dois meses não representam o ano inteiro/);
+  assert.match(await annual.locator('xpath=..').innerText(), /No simulador, compare o saldo de um mesmo mês nas duas modalidades em outra aba, sem fechar a projeção nem transferir valores\. Dois meses não representam o ano inteiro/);
   await link.focus();
   await page.keyboard.press('Tab');
   assert(await estimate.evaluate(el=>el===document.activeElement), 'the daily-rate estimate follows the monthly example');
