@@ -849,8 +849,7 @@ async function mapToExploratoryComparison(page, width) {
   if (await more.getAttribute('open') === null) {
     await more.getByText('Mais caminhos pelos aplicativos', {exact:true}).press('Enter');
   }
-  const buy = more.getByRole('list',{name:'Orçamento e escolha do imóvel',exact:true});
-  const map = buy.getByRole('link',{name:'abra o Mapa Inteligente',exact:true});
+  const map = more.locator('small').getByRole('link',{name:'abra o Mapa Inteligente',exact:true});
   assert.match(await map.locator('xpath=..').innerText(),
     /praias e parques do litoral por cidade.*escolhendo onde morar ou ter uma segunda residência.*comparação exploratória por perfil, com dados históricos, não atuais\./);
   await followTopicWithKeyboard(page, map, '/mapa-inteligente.html', 'home → Mapa Inteligente');
