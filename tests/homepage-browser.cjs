@@ -5432,6 +5432,29 @@ async function homepage(page, width) {
     await price.waitFor({state:'visible'});
     const money = value => Number(value.replace(/[^\d,]/g, '').replace(',', '.'));
     assert.equal(Math.round(money(await price.innerText())), money(nominalPrice), 'Price matches at the Consórcio display precision');
+    await financedValue.fill('470000');
+    await page.getByRole('button', {name:'Comparar SAC e Price',exact:true}).press('Enter');
+    await price.waitFor({state:'visible'});
+    const savedPrice = await price.innerText();
+    const consortiumShortcut = page.getByRole('link', {name:'abra a Calculadora de Consórcio (em nova aba)',exact:true});
+    assert.equal(await consortiumShortcut.getAttribute('href'), consortiumPath + '#tool-main');
+    assert.equal(await consortiumShortcut.getAttribute('target'), '_blank');
+    assert.equal(await consortiumShortcut.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(await page.locator('#consorcio-opcao').innerText(), /não são transferidos[\s\S]+não estima a data da contemplação/);
+    const [consortiumTab] = await Promise.all([page.waitForEvent('popup'), consortiumShortcut.press('Enter')]);
+    try {
+      await consortiumTab.waitForURL(origin + consortiumPath + '#tool-main');
+      assert.equal(await consortiumTab.getByLabel('Crédito desejado (R$)', {exact:true}).inputValue(), example.credit);
+      assert(await consortiumTab.getByRole('region', {name:'Resultado da simulação',exact:true}).isHidden());
+      assert(await consortiumTab.locator('#tool-main').evaluate(el => el === document.activeElement));
+      assert.equal(await consortiumTab.evaluate(() => document.referrer), '');
+      assert.equal(await consortiumTab.evaluate(() => window.opener), null);
+    } finally { await consortiumTab.close(); }
+    await page.bringToFront();
+    assert.equal(await financedValue.inputValue(), '470000');
+    assert.equal(await price.innerText(), savedPrice, 'opening Consórcio preserves the financing calculation');
+    assert(await consortiumShortcut.evaluate(el => el === document.activeElement), 'returning to the source preserves the keyboard position');
+    console.log(`${width}px: SAC/Price → Consórcio em aba protegida, sem transferir dados`);
     await page.goto(origin + '/');
     const morePaths = page.locator('details.home-app-more');
     assert.equal(await morePaths.getAttribute('open'), null);
