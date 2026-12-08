@@ -22,6 +22,43 @@ async function assertRealEstatePartnership(page, width, activeJs) {
   assert.match(await interest.locator('..').innerText(), /abre um rascunho/);
   console.log(`Real estate examples → partnership at ${width}px (JS ${activeJs}, no send)`);
 }
+async function assertListingEmailContact(page, width, activeJs) {
+  const origin = 'https://praia.digital';
+  await page.goto(origin + '/apps/planejador-entrada/');
+  await page.getByRole('link', {name:'Apoio profissional',exact:true}).press('Enter');
+  await page.waitForURL(origin + '/servicos.html');
+  await page.getByRole('link', {name:/^Anúncios Airbnb e Booking/}).press('Enter');
+  const service = origin + '/servicos/anuncios-airbnb-booking.html';
+  await page.waitForURL(service);
+  const offer = page.locator('#investimento');
+  const link = offer.getByRole('link', {name:'Confirmar escopo por e-mail',exact:true});
+  const previous = offer.getByRole('link', {name:'implantação com PriceLabs, mensagens e treinamento'});
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await link.evaluate(el => el === document.activeElement));
+  const mail = new URL(await link.getAttribute('href'));
+  assert.equal(mail.protocol, 'mailto:');
+  assert.equal(mail.pathname, 'comercial@praia.digital');
+  assert.equal(mail.searchParams.get('subject'), 'Escopo do serviço de anúncio Airbnb ou Booking');
+  assert.match(mail.searchParams.get('body'), /Plataforma/);
+  assert.equal(await link.getAttribute('aria-describedby'), 'listing-email-help');
+  const fallback = offer.locator('#listing-email-help');
+  assert.match(await fallback.innerText(), /sem enviar nem iniciar pagamento.+comercial@praia\.digital.+webmail/);
+  assert(await link.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth + 1;
+  }));
+  const checkout = offer.locator('[data-service-payment]');
+  assert.equal(await checkout.count(), 2);
+  for (const item of await checkout.all()) {
+    assert.equal(new URL(await item.getAttribute('href')).hostname, 'buy.stripe.com');
+    assert.equal(await item.getAttribute('target'), '_blank');
+    assert.equal(await item.getAttribute('rel'), 'noopener noreferrer');
+  }
+  assert.equal(page.url(), service);
+  await page.close(); // Do not open a mail client or checkout.
+  console.log(`Planner → services → manual Airbnb/Booking email, ${width}px (JS ${activeJs}, no send)`);
+}
 async function assertLateArrivalPair(page, width, activeJs) {
   const url = 'https://praia.digital/anfitrioes/central-stays.html#mensagens';
   await page.goto(url);
@@ -50,7 +87,7 @@ async function assertLateArrivalPair(page, width, activeJs) {
 }
 (async()=>{const browser=await chromium.launch({headless:true});const root=path.resolve(__dirname,'..');const output=path.join(process.env.RUNNER_TEMP||'/tmp','service-promotion-qa');fs.mkdirSync(output,{recursive:true});
 try{for(const width of [390,1280]){const context=await browser.newContext({viewport:{width,height:900}});
-const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=url.pathname==='/apps/checklist-vistoria/'?'/apps/checklist-vistoria/index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
+const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=['/apps/checklist-vistoria/','/apps/planejador-entrada/'].includes(url.pathname)?url.pathname+'index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
 await context.route('**/*',routeSite);
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
@@ -75,6 +112,7 @@ assert.equal(await charging.getByRole('link',{name:'Veja as regras de cotas do A
 await charging.getByRole('link',{name:'serviço avulso de criação ou edição de anúncios'}).press('Enter');
 await journey.waitForURL('**/servicos/anuncios-airbnb-booking.html#investimento');
 await journey.close();
+await assertListingEmailContact(await context.newPage(),width,true);
 const turnover=await context.newPage();
 await turnover.goto('https://praia.digital/anfitrioes/central-airbnb.html');
 const tutorials = turnover.locator('#gratuitos article').filter({has:turnover.getByRole('heading',{name:'Tutoriais para anfitriões',exact:true})});
@@ -616,6 +654,7 @@ if (width === 390) {
     await withoutJs.route('**/*',routeSite);
     await assertLateArrivalPair(await withoutJs.newPage(),320,false);
     await assertRealEstatePartnership(await withoutJs.newPage(),320,false);
+    await assertListingEmailContact(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
