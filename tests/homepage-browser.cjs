@@ -3607,6 +3607,36 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   await stockExample.close();
   await calculatorPage.close();
 
+  const packageCase = lab.locator('#pacote-e-avulso');
+  await packageCase.getByText('Exercício fictício: pacote e unidade avulsa',{exact:true}).press('Enter');
+  assert.notEqual(await packageCase.getAttribute('open'), null);
+  assert.match(await packageCase.innerText(), /unidades soltas do mesmo estoque.*sem embalagens fechadas.*não cadastra pacotes nem converte quantidades/s);
+  assert.match(await packageCase.innerText(), /cancele apenas a reserva de 1 unidade.*160 físicas, 10 reservadas e 150 disponíveis/s);
+  await noOverflow(page, 'exemplo de pacote e avulso aberto ' + width);
+  if (activeJs) {
+    await lab.getByRole('button',{name:'Reiniciar demonstração',exact:true}).press('Enter');
+    const stock = lab.locator('#inventory tr').filter({hasText:'DEMO-CAM-AZ-M'});
+    const balance = async () => (await stock.locator('td').allTextContents()).slice(2,5).map(Number);
+    assert.deepEqual(await balance(), [160,0,160]);
+    const reserve = async (channel, quantity) => {
+      await lab.getByLabel('Produto',{exact:true}).selectOption('DEMO-CAM-AZ-M');
+      await lab.getByLabel('Canal',{exact:true}).selectOption(channel + ' (simulado)');
+      await lab.getByLabel('Quantidade',{exact:true}).fill(String(quantity));
+      await lab.getByRole('button',{name:'Reservar unidades',exact:true}).press('Enter');
+    };
+    await reserve('Canal A',10);
+    assert.deepEqual(await balance(), [160,10,150]);
+    await reserve('Canal B',1);
+    assert.deepEqual(await balance(), [160,11,149]);
+    const loose = lab.locator('#orders li').filter({hasText:'1 un. · Canal B'});
+    await loose.getByRole('button',{name:/^Cancelar reserva /}).press('Enter');
+    assert.deepEqual(await balance(), [160,10,150]);
+    assert.match(await loose.innerText(), /Cancelado/);
+    assert.match(await lab.locator('#orders li').filter({hasText:'10 un. · Canal A'}).innerText(), /Reservado/);
+    assert.equal(await lab.locator('#reconciliation').innerText(), 'Saldo e histórico conciliados');
+    console.log(`${width}px: pacote/avulso local; 160 físicas, 10 reservadas e 150 disponíveis ao cancelar só Canal B`);
+  } else assert.equal(await lab.getByRole('button',{name:'Reservar unidades',exact:true}).isEnabled(), false);
+
   await page.goto(origin + '/');
   await more.locator('summary').press('Enter');
   await link.focus();
