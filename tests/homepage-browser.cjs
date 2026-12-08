@@ -645,16 +645,35 @@ async function acquisitionCostsHandoff(page, width, activeJs = true) {
     await compare.press('Enter');
     await result.waitFor({state:'visible'});
     assert(await income.isVisible(), 'a valid custom comparison has the shortcut');
-    assert.equal(await income.innerText(), 'abra Renda para Financiar');
+    assert.equal(await income.innerText(), 'abra Renda para Financiar (abre em nova aba)');
     const hint = income.locator('xpath=..');
     assert.match(await hint.innerText(), /informe manualmente.*entrada em percentual.*prazo em meses/);
+    assert.match(await hint.innerText(), /A comparação fica nesta aba; nenhum dado é transferido/);
     assert.match(await hint.innerText(), /apenas principal e juros, sem seguros, tarifas, correção do saldo ou outros compromissos/);
-    await followTopicWithKeyboard(page, income, incomePath, 'comparação patrimonial → renda indicativa');
-    assert.match(await page.locator('h1#pd-app-title:target').innerText(), /Renda para Financiar/);
-    const incomingPrice = page.locator('#valor');
-    assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
-    assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
-    await noOverflow(page, 'renda indicativa após comparação ' + width);
+    assert.equal(await income.getAttribute('target'), '_blank');
+    assert.equal(await income.getAttribute('rel'), 'noopener noreferrer');
+    const beforeIncome = await result.innerText();
+    await income.focus();
+    assert(await income.evaluate(el => el === document.activeElement));
+    const [incomeTab] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+    try {
+      await incomeTab.waitForURL(origin + incomePath,{waitUntil:'load'});
+      assert.match(await incomeTab.locator('h1#pd-app-title:target:focus').innerText(), /Renda para Financiar/);
+      await incomeTab.waitForFunction(() => {
+        const rect = document.querySelector('#pd-app-title').getBoundingClientRect();
+        return rect.top >= (document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0) - 1 && rect.bottom <= innerHeight;
+      });
+      const incomingPrice = incomeTab.locator('#valor');
+      assert.equal(await incomingPrice.inputValue(), await incomingPrice.getAttribute('value'));
+      assert.notEqual(await incomingPrice.inputValue(), fictitiousPrice, 'the source scenario is not transferred');
+      assert.equal(await incomeTab.evaluate(() => document.referrer), '');
+      assert.equal(await incomeTab.evaluate(() => window.opener), null);
+      await noOverflow(incomeTab, 'renda indicativa após comparação ' + width);
+    } finally { await incomeTab.close(); }
+    assert.equal(page.url(), origin + target);
+    assert.equal(await price.inputValue(), fictitiousPrice);
+    assert.equal(await result.innerText(), beforeIncome);
+    console.log(`${width}px: patrimônio projetado → renda indicativa em outra aba; comparação intacta`);
     if (width === 390) {
       await page.goto(origin + '/cases/rede-aplicativos-praia-digital.html#do-patrimonio-a-renda-indicativa');
       const tutorial = page.locator('section[aria-labelledby="do-patrimonio-a-renda-indicativa"]');
