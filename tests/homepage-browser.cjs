@@ -2556,11 +2556,18 @@ async function appCatalog(browser, page, width) {
     await page.waitForURL(origin + '/apps/#grupo-marketplaces');
     assert.equal(await page.locator('#grupo-marketplaces').evaluate(el => el === document.activeElement), true);
     assert.match(await page.locator('#app-results').innerText(), /^16 de 16/);
+    if (startingHash === '#objetivos-apps') await page.evaluate(() => {
+      // Reproduce the interactive browser's late native fragment focus.
+      window.addEventListener('popstate', () => {
+        document.getElementById('objetivos-apps').focus({preventScroll: true});
+      }, {once: true});
+    });
     await page.goBack();
     await page.waitForURL(origin + '/apps/' + startingHash);
     assert.equal(await query.inputValue(), 'ITBI');
     assert.match(await page.locator('#app-results').innerText(), /^1 de 16/);
-    assert.equal(await marketplaces.evaluate(el => el === document.activeElement), true, 'Back restores focus to the activated objective');
+    await page.waitForFunction(() => document.activeElement === document.querySelector('#objetivos-apps a[href="#grupo-marketplaces"]'));
+    assert.equal(await marketplaces.evaluate(el => new Promise(resolve => requestAnimationFrame(() => resolve(el === document.activeElement)))), true, 'Back restores focus to the activated objective after native fragment navigation');
     for (const href of ['/assets/ferramentas/checklist-automatizacao-corretores-litoral-2026.html', '/blog/networking-corretores-litoral-parcerias-indicacoes-2026.html']) {
       await page.keyboard.press('Tab');
       assert.equal(await page.locator('#parcerias-apps + p a[href="' + href + '"]').evaluate(el => el === document.activeElement), true, 'Tab follows the links directly after the restored objective');
