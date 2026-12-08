@@ -87,7 +87,12 @@ async function petFriendlyAnswerFirst(page, width, activeJs) {
     ['hospedagem', 'Como confirmar uma hospedagem pet friendly'],
     ['mensagem', 'Mensagem para confirmar as condições antes da reserva'],
   ]) {
-    await followTopicWithKeyboard(page, toc.getByRole('link', {name,exact:true}), guide + '#' + id, 'Riviera pets article index');
+    const link = toc.getByRole('link', {name,exact:true});
+    assert.equal(await link.count(), 1, name + ': unique link');
+    assert.equal(await link.getAttribute('href'), '#' + id, name + ': original same-page href');
+    await link.focus();
+    assert(await link.evaluate(el => el === document.activeElement), name + ': link focused');
+    await Promise.all([page.waitForURL(origin + guide + '#' + id), page.keyboard.press('Enter')]);
     const heading = page.getByRole('heading', {name,exact:true});
     const visibleAndFocused = () => heading.evaluate(el => {
       const rect = el.getBoundingClientRect();
