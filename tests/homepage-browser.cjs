@@ -2545,6 +2545,27 @@ async function appCatalog(browser, page, width) {
     await page.waitForURL(origin + '/apps/#objetivos-apps');
     assert.equal(await page.locator('#objetivos-apps').evaluate(el => el === document.activeElement), true);
   }
+  const query = page.locator('#app-query');
+  const marketplaces = page.locator('#objetivos-apps a[href="#grupo-marketplaces"]');
+  for (const startingHash of ['#objetivos-apps', '#grupo-marketplaces']) {
+    await page.goto(origin + '/apps/' + startingHash);
+    await page.reload();
+    await query.fill('ITBI');
+    assert.match(await page.locator('#app-results').innerText(), /^1 de 16/);
+    await marketplaces.press('Enter');
+    await page.waitForURL(origin + '/apps/#grupo-marketplaces');
+    assert.equal(await page.locator('#grupo-marketplaces').evaluate(el => el === document.activeElement), true);
+    assert.match(await page.locator('#app-results').innerText(), /^16 de 16/);
+    await page.goBack();
+    await page.waitForURL(origin + '/apps/' + startingHash);
+    assert.equal(await query.inputValue(), 'ITBI');
+    assert.match(await page.locator('#app-results').innerText(), /^1 de 16/);
+    assert.equal(await marketplaces.evaluate(el => el === document.activeElement), true, 'Back restores focus to the activated objective');
+    await page.keyboard.press('Tab');
+    assert.equal(await query.evaluate(el => el === document.activeElement), true, 'Tab continues from the restored objective into search');
+    assert.equal(new URL(page.url()).searchParams.has('busca'), false);
+  }
+  await query.press('Escape');
   const columns = await page.locator('.pd-catalog-group:first-child .card').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x));
   assert.equal(columns[0] === columns[1], width < 640, 'catalog stacks on mobile');
   await noOverflow(page, 'app catalog ' + width);
