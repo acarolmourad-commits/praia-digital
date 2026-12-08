@@ -1272,6 +1272,7 @@ async function staysDiagnosticRefresh(page, width, activeJs = true) {
   const homeEntry = seasonal.getByRole('link',{name:'faça o diagnóstico operacional da Central Stays',exact:true});
   assert.equal(await page.locator('a[href="' + path + '"]').count(),1);
   assert.match(await homeEntry.locator('xpath=..').innerText(), /Ainda não revisa as tarifas com frequência/);
+  assert.match(await homeEntry.locator('xpath=..').innerText(), /Se “Precificação” aparecer no resultado, use o atalho para o checklist semanal de tarifas e calendário\./);
   const monthly = seasonal.getByRole('link',{name:'estime a receita e o resultado da locação na Central Stays',exact:true});
   const samplePath = '/cases/rede-aplicativos-praia-digital.html#ocupacao-e-cenario-mensal';
   const sampleLink = seasonal.getByRole('link',{name:'Veja um exercício fictício para levar as noites ocupadas ao cenário mensal', exact:true});
