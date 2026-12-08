@@ -3538,7 +3538,7 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
   await link.waitFor({state:'visible'});
   const tiktok = more.getByRole('link', {name:'Simule a margem de um pedido com comissão de afiliado',exact:true});
   assert.equal(await tiktok.getAttribute('href'), '/apps/calculadora-precificacao-shopee/#pd-app-title');
-  assert.match(await link.locator('xpath=..').innerText(), /^Depois de estimar a margem, confira o estoque\. Vende em dois canais\?.*distinguir saldo disponível de estoque físico\. Veja um exercício fictício de troca entre TikTok Shop e Shopee\.$/);
+  assert.match(await link.locator('xpath=..').innerText(), /^Depois de estimar a margem, confira o estoque\. Teste a reserva e o cancelamento de uma unidade fictícia para distinguir saldo disponível de estoque físico\. No laboratório, abra “Exercício fictício: pacote e unidade avulsa”\. Veja um exercício fictício de troca entre TikTok Shop e Shopee\.$/);
   assert.equal(await tiktok.locator('xpath=..').getByRole('link').count(), 1, 'the stock lab is not presented as TikTok-only');
   await tiktok.focus();
   await page.keyboard.press('Tab');
