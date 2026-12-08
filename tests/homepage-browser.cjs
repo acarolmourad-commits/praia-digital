@@ -4839,6 +4839,51 @@ async function bedsTriageFromHome(page, width) {
     assert(await workspace.locator('#accommodation-result').isHidden());
   } finally { await central.close(); }
   console.log(`${width}px: home → Revisor → modelo da Central Stays em outra aba, por teclado`);
+  await page.bringToFront();
+  const checklistPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
+  const checklist = workspace.getByRole('link',{name:'use o checklist antes da chegada (abre em nova aba)',exact:true});
+  assert.equal(await workspace.locator('a[href="' + checklistPath + '"]').count(), 1);
+  assert.equal(await checklist.getAttribute('href'), checklistPath);
+  assert.equal(await checklist.getAttribute('target'), '_blank');
+  assert.equal(await checklist.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await checklist.locator('xpath=..').innerText(), /confira chaves, enxoval e itens básicos.*não preenche nem envia a mensagem/);
+  const category = workspace.locator('#accommodation-name');
+  const notes = workspace.locator('#accommodation-notes');
+  await category.fill('Acomodação fictícia');
+  await notes.fill('Conferir o enxoval antes da chegada (fictício).');
+  await model.focus();
+  await page.keyboard.press('Tab');
+  assert(await checklist.evaluate(el => el === document.activeElement));
+  const [host] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await host.waitForURL(origin + checklistPath);
+    const heading = host.locator('#pre-arrival-title:target');
+    assert.equal(await heading.innerText(), '1. Antes da chegada');
+    const geometry = () => heading.evaluate(el => {
+      const box = el.getBoundingClientRect(), menu = document.querySelector('.pd-site-header');
+      return {top:box.top,bottom:box.bottom,menu:menu?.getBoundingClientRect().bottom ?? 0,height:innerHeight,active:el===document.activeElement};
+    });
+    const ready = s => s.active && s.top >= s.menu && s.bottom <= s.height;
+    let s = await geometry();
+    const deadline = Date.now() + 4000;
+    while (!ready(s) && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve,50));
+      s = await geometry();
+    }
+    assert(ready(s), `checklist antes da chegada em ${width}px: ${JSON.stringify(s)}`);
+    await host.keyboard.press('Tab');
+    const first = host.locator('section[aria-labelledby="pre-arrival-title"]').getByRole('checkbox',{name:'Confirmar reserva, quantidade de hóspedes e horário previsto de chegada.',exact:true});
+    assert(await first.evaluate(el => el === document.activeElement));
+    assert.equal(new URL(host.url()).search, '');
+    assert(await host.evaluate(() => window.opener === null && !document.referrer));
+    await noOverflow(host,'Revisor → checklist antes da chegada ' + width);
+  } finally { await host.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), origin + reviewRoute);
+  assert.equal(await category.inputValue(), 'Acomodação fictícia');
+  assert.equal(await notes.inputValue(), 'Conferir o enxoval antes da chegada (fictício).');
+  assert(await checklist.evaluate(el => el === document.activeElement));
+  console.log(`${width}px: Revisor → checklist antes da chegada, foco e rascunho fictício preservados`);
 }
 
 async function visitTriageFromHome(page, width) {
