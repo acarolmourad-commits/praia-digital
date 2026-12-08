@@ -3268,6 +3268,22 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   const heading = page.locator('h1#pd-app-title:target');
   await heading.waitFor({state:'visible'});
   assert.match(await heading.innerText(), /Renda para Financiar/);
+  const measureIncomeLanding = () => heading.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header');
+    return {top:box.top,bottom:box.bottom,viewport:innerHeight,focused:document.activeElement===el,
+      header:header?.getBoundingClientRect().bottom ?? null};
+  });
+  const headingClear = g => g.focused && g.header !== null && g.top >= g.header - 1 && g.bottom <= g.viewport;
+  let landing = await measureIncomeLanding();
+  for (let attempt = 0; attempt < 30 && !headingClear(landing); attempt++) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    landing = await measureIncomeLanding();
+  }
+  assert(headingClear(landing), `${width}px income heading below sticky menu (JS ${activeJs}): ${JSON.stringify(landing)}`);
+  const related = page.getByRole('link', {name:'Ver aplicativos relacionados',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await related.evaluate(el => el === document.activeElement), 'first Tab after the title reaches related apps');
   const calculateIncome = page.getByRole('button', {name:'Calcular renda indicativa',exact:true});
   await calculateIncome.waitFor({state:'visible'});
   if (!activeJs) assert.match(await page.locator('noscript p').innerText(), /Ative JavaScript para calcular/);
