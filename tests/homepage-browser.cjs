@@ -5716,6 +5716,13 @@ async function contactAndCases(page, width) {
   assert.equal(layout, width < 760 ? 1 : 2);
   await noOverflow(page, `cadastro de corretores ${width}px`);
   console.log(`${width}px: cadastro para corretores com três passos, sem ordinal repetido; e-mail não acionado`);
+  const prep = page.getByRole('link', {name:'revisar os campos do anúncio',exact:true});
+  assert.match(await prep.locator('xpath=..').innerText(), /ficha autorizada.*opcional e não transfere dados nem envia a solicitação/s);
+  const reviewPath = '/apps/revisor-anuncios/#input-heading';
+  await followTopicWithKeyboard(page, prep, reviewPath, 'cadastro de corretores → revisão opcional');
+  await page.getByRole('heading',{name:'Ficha e versões do anúncio',exact:true}).and(page.locator('#input-heading:target')).waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).search, '', 'the review never receives broker details in the URL');
+  await noOverflow(page, `cadastro → revisão opcional ${width}px`);
 }
 
 async function purposeTransitions(page) {
