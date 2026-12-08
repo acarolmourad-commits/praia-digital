@@ -844,7 +844,15 @@ async function buyingTopicCard(page, width) {
 }
 
 async function mapToExploratoryComparison(page, width) {
-  await page.goto(origin + '/mapa-inteligente.html');
+  await page.goto(origin + '/#destaques-titulo');
+  const more = page.locator('details.home-app-more');
+  if (await more.getAttribute('open') === null) {
+    await more.getByText('Mais caminhos pelos aplicativos', {exact:true}).press('Enter');
+  }
+  const map = more.locator('small').getByRole('link',{name:'abra o Mapa Inteligente',exact:true});
+  assert.match(await map.locator('xpath=..').innerText(),
+    /praias e parques do litoral por cidade.*escolhendo onde morar ou ter uma segunda residência.*comparação exploratória por perfil, com dados históricos, não atuais\./);
+  await followTopicWithKeyboard(page, map, '/mapa-inteligente.html', 'home → Mapa Inteligente');
   const section = page.locator('section[aria-labelledby="decision-title"]');
   const link = section.getByRole('link',{name:'Abra a comparação exploratória por perfil',exact:true});
   assert.match(await link.locator('xpath=..').innerText(), /base é histórica e não auditada.*dados atuais nas fontes oficiais/);
@@ -865,7 +873,7 @@ async function mapToExploratoryComparison(page, width) {
   await page.keyboard.press('Tab');
   assert.ok(await method.evaluate(el=>el===document.activeElement));
   assert.equal(await method.getAttribute('href'),'#metodologia');
-  console.log(`${width}px: mapa → aviso da comparação exploratória → fontes por teclado`);
+  console.log(`${width}px: home → mapa → aviso da comparação exploratória → fontes por teclado`);
 }
 
 async function buyingAppsFromHome(page, width) {
