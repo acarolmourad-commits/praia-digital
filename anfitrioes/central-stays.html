@@ -79,7 +79,7 @@
     .template h3{margin:0 0 .5rem}.template p{color:var(--muted);white-space:pre-line}
     .template [role="note"] a{text-decoration:underline}
     .template [role="note"] a:focus-visible{outline-color:currentColor}
-    #calculadora,#diagnostico,#instrucoes-checkin,#msg-checkin,#msg-pedido-recebido,#exemplo-chegada-fora-da-janela{scroll-margin-top:6rem}
+    #calculadora,#diagnostico,#instrucoes-checkin,#msg-checkin,#msg-pedido-recebido,#exemplo-chegada-fora-da-janela,#agradecimento-pos-estadia{scroll-margin-top:6rem}
     .template-actions{display:flex;gap:.5rem;flex-wrap:wrap}
     .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
     .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -169,7 +169,7 @@
           <p class="hint" role="note">Antes de enviar, mantenha apenas as regras que o hóspede já pôde ler no anúncio. Veja <a href="/blog/novidades-airbnb-regras-da-casa-e-checkout.html">quais tarefas de checkout o Airbnb permite</a>.</p>
         </article>
         <article class="template">
-          <h3>4. Agradecimento pós-estadia</h3>
+          <h3 id="agradecimento-pos-estadia" tabindex="-1">4. Agradecimento pós-estadia</h3>
           <p id="msg-checkout">Olá, [nome]! Obrigado por se hospedar conosco. Esperamos que tenha aproveitado a estadia. Se puder, compartilhe sua avaliação sincera pela plataforma onde fez a reserva. Seu retorno nos ajuda a melhorar. Boa viagem e até uma próxima oportunidade!</p>
           <div class="template-actions"><button class="btn btn-primary copy-btn" type="button" data-copy="msg-checkout">Copiar mensagem</button></div>
           <p class="hint" role="note">O agradecimento não substitui a conferência da saída. No <a href="/anfitrioes/checklists-anfitrioes.html#checkout-title">checklist de check-out e próxima reserva</a>, marque a devolução das chaves ou o encerramento do acesso digital e confira o que falta preparar.</p>

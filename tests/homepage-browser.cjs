@@ -1131,6 +1131,35 @@ async function turnoverFromHome(page, width) {
   });
   assert(await checkout.getByRole('checkbox',{name:'Confirmar devolução de chaves ou encerramento do acesso digital.'}).isVisible());
   assert(await checkout.getByRole('checkbox',{name:'Inspecionar ambientes e comparar o inventário com o registro anterior.'}).isVisible());
+  if (width === 390 || width === 1280) {
+    const task = checkout.getByRole('checkbox',{name:/^Confirmar devolução de chaves ou encerramento do acesso digital\.(?: — concluída)?$/});
+    const wasChecked = await task.isChecked();
+    if (!wasChecked) await task.press('Space');
+    assert(await task.isChecked());
+    const thanks = checkout.getByRole('link',{name:'abra o modelo de agradecimento pós-estadia (abre em nova aba)',exact:true});
+    const thanksPath = '/anfitrioes/central-stays.html#agradecimento-pos-estadia';
+    assert.equal(await thanks.getAttribute('href'),thanksPath);
+    assert.equal(await thanks.getAttribute('rel'),'noopener noreferrer');
+    const [model] = await Promise.all([page.waitForEvent('popup'),thanks.press('Enter')]);
+    try {
+      await model.waitForURL(origin + thanksPath,{waitUntil:'load'});
+      const title = model.locator('#agradecimento-pos-estadia:target:focus');
+      assert.equal(await title.innerText(),'4. Agradecimento pós-estadia');
+      await model.waitForFunction(() => {
+        const rect = document.querySelector('#agradecimento-pos-estadia').getBoundingClientRect();
+        return rect.top >= (document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom || 0) - 1 && rect.bottom <= innerHeight;
+      });
+      assert.match(await model.locator('#msg-checkout').innerText(),/\[nome\].*Obrigado por se hospedar conosco/);
+      assert.equal(await model.evaluate(()=>document.referrer),'');
+      assert.equal(await model.evaluate(()=>window.opener),null);
+      await model.keyboard.press('Tab');
+      assert(await model.locator('button[data-copy="msg-checkout"]').evaluate(el=>el===document.activeElement));
+    } finally { await model.close(); }
+    assert.equal(page.url(),origin + checkoutPath);
+    assert(await task.isChecked());
+    if (!wasChecked) await task.press('Space');
+    console.log(`${width}px: checklist de saída → agradecimento pós-estadia por teclado, sem perder marcação`);
+  }
   await noOverflow(page, `tarefas de check-out ${width}px`);
   await page.goBack({waitUntil:'domcontentloaded'});
   assert.equal(page.url(), home);
