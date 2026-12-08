@@ -3619,8 +3619,8 @@ async function inventoryLabFromHome(page, width, activeJs = true) {
     const balance = async () => (await stock.locator('td').allTextContents()).slice(2,5).map(Number);
     assert.deepEqual(await balance(), [160,0,160]);
     const reserve = async (channel, quantity) => {
-      await lab.getByLabel('Produto',{exact:true}).selectOption('DEMO-CAM-AZ-M');
-      await lab.getByLabel('Canal',{exact:true}).selectOption(channel + ' (simulado)');
+      await lab.locator('select#sku').selectOption('DEMO-CAM-AZ-M');
+      await lab.locator('select#channel').selectOption(channel + ' (simulado)');
       await lab.getByLabel('Quantidade',{exact:true}).fill(String(quantity));
       await lab.getByRole('button',{name:'Reservar unidades',exact:true}).press('Enter');
     };
