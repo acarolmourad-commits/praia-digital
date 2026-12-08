@@ -1,6 +1,29 @@
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
+async function assertRevisorDemoCopy(page, width) {
+  const origin='https://praia.digital';
+  const guide=origin+'/servicos-ia.html';
+  await page.goto(guide+'#demonstracoes');
+  const card=page.locator('#demonstracoes article').filter({has:page.getByRole('heading',{name:'Revisor de anúncios',exact:true})});
+  assert.match(await card.innerText(),/Preencha os campos no navegador para comparar até duas versões do anúncio com a ficha do imóvel: modalidade, área, quartos, vagas e preço/);
+  assert.match(await card.innerText(),/não lê nem reescreve descrições, nem publica anúncios/);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'demo page has no horizontal overflow');
+  const free=card.getByRole('link',{name:'Abrir revisor de anúncios →',exact:true});
+  assert.equal(await card.getByRole('link').count(),1);
+  assert.equal(await free.getAttribute('href'),'/apps/revisor-anuncios/');
+  await Promise.all([page.waitForURL(origin+'/apps/revisor-anuncios/'),free.press('Enter')]);
+  await page.getByRole('heading',{name:'Ficha e versões do anúncio',exact:true}).waitFor({state:'visible'});
+  await page.goto(guide+'#segmentos');
+  const example=page.getByRole('link',{name:'Veja como testar um anúncio antes de definir um piloto',exact:true});
+  const practice='/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
+  assert.equal(await example.getAttribute('href'),practice);
+  await Promise.all([page.waitForURL(origin+practice),example.press('Enter')]);
+  assert.equal(await page.locator('#teste-um-anuncio:target').innerText(),'Como começamos');
+  await page.getByRole('link',{name:'Revisor de anúncios, compare a ficha com duas versões',exact:true}).waitFor({state:'visible'});
+  await page.close();
+  console.log(`Free Revisor demo: manual fields and limits, free CTA and pilot route keyboard verified at ${width}px (no submission)`);
+}
 async function assertRealEstatePartnership(page, width, activeJs) {
   const origin = 'https://praia.digital';
   const destination = '/servicos/ia-para-imobiliarias.html#parceria-corretores';
@@ -87,7 +110,7 @@ async function assertLateArrivalPair(page, width, activeJs) {
 }
 (async()=>{const browser=await chromium.launch({headless:true});const root=path.resolve(__dirname,'..');const output=path.join(process.env.RUNNER_TEMP||'/tmp','service-promotion-qa');fs.mkdirSync(output,{recursive:true});
 try{for(const width of [390,1280]){const context=await browser.newContext({viewport:{width,height:900}});
-const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=['/apps/checklist-vistoria/','/apps/planejador-entrada/'].includes(url.pathname)?url.pathname+'index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
+const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=['/apps/checklist-vistoria/','/apps/planejador-entrada/','/apps/revisor-anuncios/'].includes(url.pathname)?url.pathname+'index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
 await context.route('**/*',routeSite);
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
@@ -779,5 +802,6 @@ assert.match(kitText,/não acessa estoques, não atualiza anúncios e não envia
 assert.equal(await kitDemo.locator('form,input,button,textarea,select').count(),0);
 assert.ok(await kitDemo.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Kit example overflow');
 await kit.close();
+await assertRevisorDemoCopy(await context.newPage(),width);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
