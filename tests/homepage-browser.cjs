@@ -355,6 +355,17 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   for (const name of names) assert(ax.includes('heading "' + name + '" [level=4]'), name + ': exposed as a heading');
   const rows = topics.getByRole('listitem');
   assert.equal(await rows.count(), names.length);
+  const visit = rows.filter({has:page.getByRole('heading',{name:'Visita e vistoria',exact:true})});
+  const phases = await visit.locator('p').evaluateAll(nodes => nodes.map(p => ({
+    label:p.querySelector('strong')?.textContent,
+    links:[...p.querySelectorAll('a')].map(a=>a.getAttribute('href')),
+    top:p.getBoundingClientRect().top,bottom:p.getBoundingClientRect().bottom
+  })));
+  assert.deepEqual(phases.map(({label,links})=>[label,links]),[
+    ['Antes e durante a visita.',['/ferramentas/assistente-virtual.html#buyer-visit','/apps/checklist-vistoria/#groups','/apps/relatorio-imovel/#evidencias-da-visita']],
+    ['Depois da visita.',['/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa','/apps/guia-de-uso.html#encaminhar-perguntas','/apps/checklist-vistoria/#pendencias-da-vistoria','/apps/guia-de-uso.html#vistoria-para-relatorio']]
+  ]);
+  assert(phases[1].top-phases[0].bottom >= 6, 'the two inspection stages have a visible gap at ' + width + 'px');
   const boxes = await rows.evaluateAll(items => items.map(item => {
     const title = item.querySelector('h4').getBoundingClientRect();
     const copy = item.querySelector('p').getBoundingClientRect();
@@ -2190,7 +2201,7 @@ async function inspectionQuestionGuide(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const source = page.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
   assert.equal(await page.locator('a[href="/apps/checklist-vistoria/#pendencias-da-vistoria"]').count(), 1);
-  assert.match(await source.locator('xpath=..').innerText(), /Terminou a visita\?.*veja como transformar uma pendência da vistoria em pergunta/);
+  assert.match(await source.locator('xpath=..').innerText(), /Depois da visita\..*Ao revisar,.*veja como transformar uma pendência da vistoria em pergunta/);
   await followTopicWithKeyboard(page, source, '/apps/checklist-vistoria/#pendencias-da-vistoria', 'home → pendências da vistoria ' + width);
   const section = page.locator('#pendencias-da-vistoria:target');
   await section.getByRole('heading', {name:'Itens marcados como problema',exact:true}).waitFor({state:'visible'});
