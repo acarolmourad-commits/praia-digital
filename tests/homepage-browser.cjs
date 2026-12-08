@@ -1132,7 +1132,7 @@ async function turnoverFromHome(page, width) {
   assert(await checkout.getByRole('checkbox',{name:'Confirmar devolução de chaves ou encerramento do acesso digital.'}).isVisible());
   assert(await checkout.getByRole('checkbox',{name:'Inspecionar ambientes e comparar o inventário com o registro anterior.'}).isVisible());
   if (width === 390 || width === 1280) {
-    const task = checkout.getByRole('checkbox',{name:'Confirmar devolução de chaves ou encerramento do acesso digital.',exact:true});
+    const task = checkout.getByRole('checkbox',{name:/^Confirmar devolução de chaves ou encerramento do acesso digital\.(?: — concluída)?$/});
     const wasChecked = await task.isChecked();
     if (!wasChecked) await task.press('Space');
     assert(await task.isChecked());
