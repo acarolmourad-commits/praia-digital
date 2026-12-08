@@ -3898,7 +3898,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
         headerBottom:sticky ? header.getBoundingClientRect().bottom : 0,
         focused:el.closest('section')===document.activeElement};
     });
-    const headingVisible = g => g.focused && g.top >= g.headerBottom && g.bottom <= g.viewport;
+    const headingVisible = g => g.focused && g.top >= g.headerBottom && g.top <= 150 && g.bottom <= g.viewport;
     let bounds = await readOccupancyGeometry();
     const deadline = Date.now() + 3000;
     while (!headingVisible(bounds) && Date.now() < deadline) {
