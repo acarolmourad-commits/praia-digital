@@ -10,16 +10,12 @@
     : `imoveis/${p.slug}.html`;
 
   const propertyCardTemplate = (p) => `
-    <article class="property-card" itemscope itemtype="https://schema.org/Product">
-      <meta itemprop="name" content="${escapeHtml(p.title)}">
-      ${p.image ? `<div class="property-media"><img src="${p.image}" alt="${escapeHtml(p.title)}" loading="lazy" itemprop="image"></div>` : ''}
+    <article class="property-card">
+      ${p.image ? `<div class="property-media"><img src="${p.image}" alt="${escapeHtml(p.title)}" loading="lazy"></div>` : ''}
       <div class="property-info">
-        <h3 class="property-title" itemprop="name">${escapeHtml(p.title)}</h3>
+        <h3 class="property-title">${escapeHtml(p.title)}</h3>
         <p class="property-meta">${escapeHtml(p.locationLabel || p.city)} · ${escapeHtml(p.type)}</p>
-        <p class="property-price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-          <meta itemprop="priceCurrency" content="BRL">
-          <meta itemprop="price" content="${priceNumber(p.price)}">
-          ${p.availabilityUnconfirmed ? '' : '<link itemprop="availability" href="https://schema.org/InStock">'}
+        <p class="property-price">
           <span>${escapeHtml(p.price)}</span>
         </p>
         <p class="property-meta">${p.bedrooms != null && p.bedrooms !== '' ? `${escapeHtml(p.bedrooms)} quartos · ` : ''}${escapeHtml(p.area)}</p>
@@ -345,13 +341,6 @@
         "description": "Casa em condomínio fechado em Bertioga: área informada de 105 m², 2 quartos, 2 banheiros e 1 vaga. Piscina, sauna, academia e sala de jogos para uso compartilhado. Condomínio informado: R$ 710/mês, com água e internet inclusas. IPTU informado: R$ 105/mês. Consulte disponibilidade, medidas, valores e condições."
       }
     ];
-
-  function priceNumber(text) {
-    // Extrai valor numérico puro ("R$ 1.250.000" -> 1250000, "R$ 4.500/mês" -> 4500)
-    if (text === null || text === undefined) return '';
-    const value = window.PDPropertySearch.money(String(text).replace(/\/(?:mes|mês|dia).*$/i, ''));
-    return value === null ? '' : value;
-  }
 
   function escapeHtml(text) {
     if (text === null || text === undefined) return '';
