@@ -27,7 +27,15 @@ async function assertRevisorDemoCopy(page, width) {
 async function assertServiceFirstRealEstate(page, width) {
   const origin = 'https://praia.digital';
   const landing = origin + '/servicos/ia-para-imobiliarias.html';
-  await page.goto(landing);
+  await page.goto(origin + '/index.html');
+  const ctaRow = page.locator('#home-automacao-imobiliarias');
+  const homeLink = ctaRow.getByRole('link', {name:'Conheça as automações para imobiliárias e corretores',exact:true});
+  assert.equal(await homeLink.getAttribute('href'), '/servicos/ia-para-imobiliarias.html');
+  assert.equal(await page.locator('main a[href="/servicos/ia-para-imobiliarias.html"]').count(), 1);
+  assert.match(await ctaRow.innerText(), /serviço é sob proposta.*Revisor é manual e gratuito/s);
+  assert.equal(await page.getByRole('link', {name:'Teste a revisão de um anúncio',exact:true}).getAttribute('href'), '/servicos/ia-para-imobiliarias.html#teste-um-anuncio');
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'homepage horizontal overflow');
+  await Promise.all([page.waitForURL(landing), homeLink.press('Enter')]);
   const hero = page.locator('main > .hero');
   const actions = hero.locator('.actions a');
   assert.deepEqual(await actions.allTextContents(), [
@@ -58,7 +66,7 @@ async function assertServiceFirstRealEstate(page, width) {
   await Promise.all([page.waitForURL(reviewer), manual.press('Enter')]);
   await page.locator('#conferencia-hospedagem:target').getByRole('heading', {name:'Conferência por acomodação',exact:true}).waitFor({state:'visible'});
   await page.close();
-  console.log(`Service-first real estate: primary quote and secondary analysis/reviewer, keyboard paths at ${width}px (no email or purchase)`);
+  console.log(`Home → service-first real estate: primary quote and secondary analysis/reviewer, keyboard paths at ${width}px (no email or purchase)`);
 }
 async function assertRealEstatePartnership(page, width, activeJs) {
   const origin = 'https://praia.digital';
