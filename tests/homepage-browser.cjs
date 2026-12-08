@@ -1070,7 +1070,17 @@ async function turnoverFromHome(page, width) {
   assert(await page.getByRole('heading', {name:'Planeje o intervalo entre reservas', exact:true}).isVisible());
   assert(await page.getByRole('button', {name:'Calcular intervalo', exact:true}).isEnabled());
   await noOverflow(page, `intervalo entre reservas ${width}px`);
+  await page.goBack();
+  assert.equal(page.url(), home);
+  console.log(`${width}px: home → estimativa de intervalo entre reservas → voltar`);
   if (width === 390 || width === 1280) {
+    const landing = '/#destaques-titulo';
+    await page.goto(origin + landing);
+    const seasonal = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+    const teaser = seasonal.getByRole('link',{name:'estime o tempo entre reservas',exact:true});
+    assert.match(await teaser.locator('xpath=..').innerText(),
+      /estime o tempo entre reservas antes de combinar a chegada\. Depois de confirmar a janela com a equipe, abra pelo planejador o modelo de chegada em outra aba, sem perder a estimativa\./);
+    await followTopicWithKeyboard(page, teaser, path, 'home inicial → intervalo entre reservas');
     await page.getByRole('button',{name:'Preencher exemplo',exact:true}).press('Enter');
     const buffer = page.getByLabel('Margem para imprevistos (min)',{exact:true});
     await buffer.fill('31');
@@ -1102,11 +1112,11 @@ async function turnoverFromHome(page, width) {
     assert.equal(page.url(),origin + path);
     assert.equal(await buffer.inputValue(),'31');
     assert.equal(await result.innerText(),estimate);
-    console.log(`${width}px: estimativa de intervalo permanece ao consultar modelo de chegada por teclado`);
+    await page.goBack({waitUntil:'domcontentloaded'});
+    await page.waitForURL(origin + landing);
+    await page.goto(home);
+    console.log(`${width}px: home inicial → estimativa de intervalo → modelo de chegada por teclado, sem perder a estimativa`);
   }
-  await page.goBack();
-  assert.equal(page.url(), home);
-  console.log(`${width}px: home → estimativa de intervalo entre reservas → voltar`);
 
   const checkoutPath = '/anfitrioes/checklists-anfitrioes.html#checkout-title';
   const checkoutLink = page.locator('#central-airbnb-booking').getByRole('link', {name:'abra as tarefas de check-out e próxima reserva', exact:true});
