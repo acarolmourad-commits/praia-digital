@@ -27,6 +27,7 @@ header p{max-width:800px;color:#e1edf3;font-size:1.08rem;margin:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;padding:.75rem 1rem;font-weight:750;text-decoration:none}
 .btn-main{background:#bdf3e1;color:#092b2a}.btn-alt{border:1px solid #a9c6d5;color:#fff}
 main{padding:2rem 0 4rem}.section{margin:2.5rem 0}.section h2{font-size:clamp(1.45rem,3vw,2rem);line-height:1.25;color:var(--navy);margin:0 0 .8rem}
+#tabela{scroll-margin-top:90px}
 .section h3{font-size:1.12rem;color:var(--navy);margin:1.2rem 0 .4rem}.muted{color:var(--muted)}
 .notice{padding:1rem 1.1rem;border:1px solid var(--warnline);border-radius:12px;background:var(--warning);color:#624c1d}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem}
@@ -93,8 +94,8 @@ footer{border-top:1px solid var(--line);padding:1.5rem 1rem;color:var(--muted);f
 <p class="caption">Fonte primária: <a href="https://downloads.fipe.org.br/indices/fipezap/fipezap-202605-residencial-venda.pdf" target="_blank" rel="noopener noreferrer">FipeZAP — Venda Residencial, maio de 2026 (PDF)</a>. Percentuais e preços são os divulgados no relatório; não são previsões futuras.</p>
 </section>
 
-<section class="section" id="tabela">
-<h2>Tabela comparativa — venda residencial</h2>
+<section class="section" id="tabela" aria-labelledby="tabela-titulo" tabindex="-1">
+<h2 id="tabela-titulo">Tabela comparativa — venda residencial</h2>
 <div class="table-wrap">
 <table>
 <thead><tr><th>Cidade</th><th>Preço médio anunciado (R$/m²)</th><th>Variação mensal · mai/2026</th><th>Variação em 12 meses</th><th>Fonte / cobertura</th></tr></thead>
