@@ -3872,6 +3872,31 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await daily.getByRole('button',{name:'Calcular diária',exact:true}).isEnabled(),activeJs);
   assert.equal(await daily.locator('#diaria-sem-calculo').isVisible(),!activeJs);
   assert(await page.locator('#resultado').isHidden(), 'opening the calculator never calculates or sends');
+  const estimateOccupancy = daily.getByRole('spinbutton',{name:'Ocupação esperada (%)',exact:true});
+  await estimateOccupancy.fill('42');
+  if (activeJs) await daily.getByRole('button',{name:'Calcular diária',exact:true}).press('Enter');
+  const savedRate = page.locator('#resultado');
+  if (activeJs) await savedRate.waitFor({state:'visible'});
+  const savedRateText = await savedRate.textContent();
+  const observed = page.getByRole('link',{name:'Calcule a ocupação observada da mesma acomodação (abre em nova aba)',exact:true});
+  assert.equal(await observed.getAttribute('href'), occupationPath);
+  assert.equal(await observed.getAttribute('target'), '_blank');
+  assert.equal(await observed.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await observed.locator('xpath=..').innerText(), /Um mês isolado não representa o ano, e nenhum valor é transferido/);
+  const [calendar] = await Promise.all([page.waitForEvent('popup'), observed.press('Enter')]);
+  try {
+    await calendar.waitForURL(origin + occupationPath);
+    const occupancyForm = calendar.locator('#ocupacao-do-periodo:target #form-ocupacao-periodo');
+    await occupancyForm.waitFor({state:'visible'});
+    assert.deepEqual(await occupancyForm.locator('input').evaluateAll(inputs=>inputs.map(input=>input.value)), ['', '', '']);
+    assert.equal(new URL(calendar.url()).search, '');
+    assert(await calendar.evaluate(()=>window.opener===null && !document.referrer));
+  } finally { await calendar.close(); }
+  await page.bringToFront();
+  assert.equal(await estimateOccupancy.inputValue(), '42');
+  assert.equal(await savedRate.textContent(), savedRateText);
+  assert.equal(await savedRate.isVisible(), activeJs);
+  assert(await observed.evaluate(el=>el===document.activeElement), 'returning keeps the keyboard on the original link');
   const dailyNext = page.locator('nav[aria-labelledby="proximos-passos-temporada"]');
   assert.match(await dailyNext.innerText(), /Os dados não passam automaticamente entre as ferramentas/);
   await followTopicWithKeyboard(page, dailyNext.getByRole('link',{name:'Projetar receita, despesas e retorno anual',exact:true}), '/apps/simulador-roi-temporada/', 'diária → ROI anual');
