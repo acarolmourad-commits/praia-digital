@@ -5933,9 +5933,12 @@ async function contactAndCases(page, width) {
 
 async function brokerReviewKeepsDraft(page, width, javascriptEnabled = true) {
   await page.goto(origin + '/');
-  await followTopicWithKeyboard(page, page.getByRole('link', {
+  const cadastro = page.getByRole('link', {
     name:'Corretores: solicitem a divulgação de um imóvel', exact:true
-  }), '/corretores/cadastrar-imovel.html', 'home → cadastro');
+  });
+  assert.match(await cadastro.locator('xpath=..').innerText(),
+    /você revisa e decide se quer enviar\. Antes de enviar, você pode usar o Revisor e abrir o Relatório em outra aba, sem fechar a revisão nem transferir dados\./);
+  await followTopicWithKeyboard(page, cadastro, '/corretores/cadastrar-imovel.html', 'home → cadastro');
   await followTopicWithKeyboard(page, page.getByRole('link', {
     name:'revisar os campos do anúncio', exact:true
   }), '/apps/revisor-anuncios/#input-heading', 'cadastro → revisor');
