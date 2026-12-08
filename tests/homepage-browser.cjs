@@ -843,6 +843,29 @@ async function buyingTopicCard(page, width) {
   return card;
 }
 
+async function mapToExploratoryComparison(page, width) {
+  await page.goto(origin + '/mapa-inteligente.html');
+  const section = page.locator('section[aria-labelledby="decision-title"]');
+  const link = section.getByRole('link',{name:'Abra a comparação exploratória por perfil',exact:true});
+  assert.match(await link.locator('xpath=..').innerText(), /base é histórica e não auditada.*dados atuais nas fontes oficiais/);
+  await followTopicWithKeyboard(page, link, '/apps/comparador-cidades/#comparador', 'mapa → comparação exploratória');
+  await page.waitForLoadState('load');
+  const warning = page.getByRole('heading',{name:'Referências históricas, ainda não revalidadas',exact:true});
+  await warning.waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const title = document.querySelector('#data-status-title');
+    const rect = title?.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return document.activeElement === document.querySelector('#comparador:target')
+      && rect && rect.top >= header - 1 && rect.bottom <= innerHeight;
+  });
+  const method = page.getByRole('link',{name:'Confira fontes, pesos e pendências.',exact:true});
+  await page.keyboard.press('Tab');
+  assert.ok(await method.evaluate(el=>el===document.activeElement));
+  assert.equal(await method.getAttribute('href'),'#metodologia');
+  console.log(`${width}px: mapa → aviso da comparação exploratória → fontes por teclado`);
+}
+
 async function buyingAppsFromHome(page, width) {
   const home = '/#analise';
   const topic = '/temas/comprar-e-investir.html';
@@ -6060,6 +6083,7 @@ async function houseListing(page,width){
       const page = await narrow.context.newPage();
       await homepage(page, 320);
       await brokerReviewKeepsDraft(page, 320);
+      await mapToExploratoryComparison(page, 320);
       assert.deepEqual(narrow.sideEffects, []);
     } finally { await narrow.context.close(); }
     const purchasePlain = await offlineContext(browser, 390, {javaScriptEnabled:false});
@@ -6089,6 +6113,7 @@ async function houseListing(page,width){
         if (width === 320) {
           await guideObjectivesFocusFromHome(page, width, false);
           await brokerReviewKeepsDraft(page, width, false);
+          await mapToExploratoryComparison(page, width);
         }
         await rentalComparisonFromHome(page, width, false);
         await page.goto(origin + '/');
@@ -6331,7 +6356,10 @@ async function houseListing(page,width){
         await searchJourney(page, width);
         await purposeTransitions(page);
         await contactAndCases(page, width);
-        if (width === 390) await brokerReviewKeepsDraft(page, width);
+        if (width === 390) {
+          await brokerReviewKeepsDraft(page, width);
+          await mapToExploratoryComparison(page, width);
+        }
         await houseListing(page,width);
         await appCatalog(browser, page, width);
         await marketplaceAffiliateSwitch(page, width);
