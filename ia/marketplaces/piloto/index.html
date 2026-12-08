@@ -32,6 +32,15 @@
     <p id="feedback" role="status" aria-live="polite">Escolha o roteiro automático ou faça uma reserva manual abaixo. Executar o roteiro substitui somente o cenário desta página.</p>
     <div class="table-scroll" role="region" aria-label="Saldos dos produtos fictícios" tabindex="0"><table><caption>Catálogo fictício — radar visual em até 150 unidades disponíveis por SKU</caption><thead><tr><th scope="col">Produto</th><th scope="col">SKU</th><th scope="col">Físico</th><th scope="col">Reservado</th><th scope="col">Disponível</th><th scope="col">Radar visual</th></tr></thead><tbody id="inventory"></tbody></table></div>
     <p class="small">O radar deste laboratório é apenas visual. Bolsa e boné começam abaixo do limite; produtos diferentes não têm seus saldos somados.</p>
+    <details id="pacote-e-avulso"><summary>Exercício fictício: pacote e unidade avulsa</summary>
+      <p>Neste exemplo, as 160 camisetas do item de demonstração são unidades soltas do mesmo estoque, sem embalagens fechadas. Um pacote fictício será montado com 10 delas. Informe a quantidade de unidades manualmente: o laboratório não cadastra pacotes nem converte quantidades.</p>
+      <ol class="criteria">
+        <li>Em um cenário novo, escolha “Camiseta demonstração · azul / M”. No Canal A, reserve <strong>10</strong> unidades pelo pacote. Confira: 160 físicas, 10 reservadas e 150 disponíveis.</li>
+        <li>Mantenha o mesmo produto. No Canal B, reserve <strong>1</strong> unidade pelo avulso. Confira: 160 físicas, 11 reservadas e 149 disponíveis.</li>
+        <li>Em “Pedidos simulados”, cancele <strong>apenas a reserva de 1 unidade</strong> do Canal B. Confira: 160 físicas, 10 reservadas e 150 disponíveis. A reserva do Canal A permanece; cancelar não é confirmar saída.</li>
+      </ol>
+      <p class="small">Use apenas os canais da simulação. O exercício não acessa contas ou lojas, não separa estoque embalado e não executa nenhuma operação real.</p>
+    </details>
     <form id="reserve-form"><fieldset><legend>Faça uma reserva fictícia</legend><div class="fields"><label for="sku">Produto<select id="sku" required></select></label><label for="quantity">Quantidade<input id="quantity" type="number" min="1" max="10000" step="1" value="12" required></label><label for="channel">Canal<select id="channel"></select></label><label for="actor">Operador<select id="actor"></select></label></div><div class="actions"><button data-ready disabled type="submit">Reservar unidades</button><button id="replay" disabled type="button" class="secondary">Repetir último evento manual</button></div></fieldset></form>
     <h3>Pedidos simulados</h3><p id="empty">Ainda não há pedidos neste cenário.</p><ul id="orders" class="orders"></ul>
     <div class="summary"><p id="reconciliation">Conferência ainda não executada</p><p id="event-count">0 operações aplicadas</p></div>
