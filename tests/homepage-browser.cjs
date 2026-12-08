@@ -3469,8 +3469,8 @@ async function roiKeyboardWithoutReload(page, width, activeJs) {
   await noOverflow(page, `ROI sem recarregar ${width}px (JS ${activeJs})`);
   const guidePath = '/apps/guia-de-uso.html#meses-de-temporada';
   const next = page.locator('section[aria-labelledby="roi-next-title"]');
-  assert.equal(await next.getByRole('link', {name:'Como comparar temporada e aluguel anual?',exact:true}).getAttribute('href'),
-    '/apps/temporada-ou-anual/');
+  assert.equal(await next.getByRole('link', {name:'Compare um mês de temporada com aluguel anual (abre em nova aba)',exact:true}).getAttribute('href'),
+    '/apps/temporada-ou-anual/#tool-main');
   const handoff = next.getByRole('link', {name:'veja como consolidar a ocupação do ano (abre em nova aba)',exact:true});
   assert.equal(await page.locator('a[href="' + guidePath + '"]').count(), 1);
   assert.equal(await handoff.getAttribute('href'), guidePath);
@@ -4300,6 +4300,49 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   if (activeJs) assert(await annualResult.isVisible());
   else assert(await annualResult.isHidden());
   console.log('ROI → PriceLabs protected handoff passed at '+width+'px (JS '+activeJs+'): no transfer, scenario and result retained');
+  {
+    const destination = '/apps/temporada-ou-anual/#tool-main';
+    const nextSteps = page.locator('section[aria-labelledby="roi-next-title"]');
+    const compare = nextSteps.getByRole('link',{name:'Compare um mês de temporada com aluguel anual (abre em nova aba)',exact:true});
+    assert.equal(await compare.getAttribute('href'),destination);
+    assert.equal(await compare.getAttribute('target'),'_blank');
+    assert.equal(await compare.getAttribute('rel'),'noopener noreferrer');
+    assert.match(await compare.locator('..').innerText(), /Seu cenário anual fica nesta aba; nenhum valor é transferido.+no mês escolhido, não o percentual/);
+    await nextSteps.getByRole('link',{name:'Qual diária cobre meus custos?',exact:true}).focus();
+    await page.keyboard.press('Tab');
+    assert(await compare.evaluate(el=>el===document.activeElement));
+    const [month] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+    try {
+      await month.waitForURL(origin+destination);
+      await month.locator('main#tool-main:target:focus').waitFor({state:'visible'});
+      const main = month.locator('main#tool-main:target');
+      const firstInput = main.getByRole('spinbutton',{name:'Valor de referência do imóvel (R$)',exact:true});
+      await firstInput.waitFor({state:'visible'});
+      assert.equal(new URL(month.url()).search,'');
+      assert(await month.evaluate(()=>window.opener===null && document.referrer===''));
+      for (const field of await main.locator('#rental-comparison-form input').all()) {
+        assert.equal(await field.inputValue(),await field.getAttribute('value'),'monthly form keeps its own initial inputs');
+      }
+      assert(await main.locator('#res').isHidden());
+      await month.keyboard.press('Tab');
+      assert(await firstInput.evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        const header=document.querySelector('.pd-site-header').getBoundingClientRect();
+        return document.activeElement===el && rect.top>=header.bottom-1 && rect.bottom<=innerHeight+1;
+      }));
+      await noOverflow(month,'ROI → comparação de um mês '+width);
+    } finally {
+      await month.close();
+    }
+    await page.bringToFront();
+    assert.equal(page.url(),origin+roiPath);
+    assert.deepEqual(await scenarioInputs.evaluateAll(fields=>fields.map(field=>field.value)),annualSnapshot);
+    assert.equal(await annualResult.textContent(),previousResult);
+    assert.equal(await annualResult.isVisible(),activeJs);
+    assert(await compare.evaluate(el=>el===document.activeElement));
+    console.log(`${width}px: Home → ROI → comparação mensal em aba protegida, sem transferência (JS ${activeJs})`);
+  }
+
   await noOverflow(page, 'ROI anual a partir da home ' + width);
   console.log(`${width}px: home → formulário de ROI anual por teclado (JS ${activeJs})`);
   await page.goto(origin + '/');
