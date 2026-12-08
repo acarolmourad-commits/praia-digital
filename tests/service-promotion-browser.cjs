@@ -27,7 +27,29 @@ async function assertRevisorDemoCopy(page, width) {
 async function assertServiceFirstRealEstate(page, width) {
   const origin = 'https://praia.digital';
   const landing = origin + '/servicos/ia-para-imobiliarias.html';
-  await page.goto(origin + '/index.html');
+  const study = origin + '/cases/rede-aplicativos-praia-digital.html';
+  await page.goto(study);
+  const guide = page.getByRole('navigation',{name:'Exemplos por tarefa',exact:true});
+  await guide.getByText('Encontrar um exemplo por tarefa',{exact:true}).press('Enter');
+  const indexLink = guide.getByRole('link',{name:'Escolher entre revisão manual e automação',exact:true});
+  await Promise.all([page.waitForURL(study + '#revisor-ou-automacao'), indexLink.press('Enter')]);
+  const exampleCase = page.getByRole('region',{name:'Revisor gratuito ou automação sob proposta?',exact:true});
+  const caseTitle = exampleCase.getByRole('heading',{name:'Revisor gratuito ou automação sob proposta?',exact:true});
+  await caseTitle.waitFor({state:'visible'});
+  assert.equal(await caseTitle.getAttribute('tabindex'), '-1');
+  await page.waitForFunction(() => {
+    const title = document.getElementById('revisor-ou-automacao');
+    const box = title?.getBoundingClientRect();
+    const menu = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return box && box.top >= (menu?.bottom ?? 0) && box.bottom <= innerHeight;
+  });
+  assert.match(await exampleCase.innerText(), /Exemplo fictício.*O exemplo não demonstra vendas, economia de tempo ou resultado de cliente/s);
+  assert.equal(await exampleCase.getByRole('link',{name:'chamada de automações na página inicial',exact:true}).getAttribute('href'), '/#home-automacao-imobiliarias');
+  const freeRevisor = exampleCase.getByRole('link',{name:'Revisor gratuito',exact:true});
+  await Promise.all([page.waitForURL(origin + '/apps/revisor-anuncios/#input-heading'),freeRevisor.press('Enter')]);
+  await page.getByRole('heading',{name:'Ficha e versões do anúncio',exact:true}).waitFor({state:'visible'});
+  console.log(`Own project case: manual or quotation index, visible anchored heading and Revisor by keyboard at ${width}px`);
+  await page.goto(origin + '/index.html#home-automacao-imobiliarias');
   const ctaRow = page.locator('#home-automacao-imobiliarias');
   const homeLink = ctaRow.getByRole('link', {name:'Conheça as automações para imobiliárias e corretores',exact:true});
   assert.equal(await homeLink.getAttribute('href'), '/servicos/ia-para-imobiliarias.html');
