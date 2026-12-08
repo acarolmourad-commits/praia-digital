@@ -42,21 +42,64 @@
   }
   </script>
   <style>
-    .gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.6rem;margin:1rem 0}
-    .gallery-grid img{width:100%;height:120px;object-fit:cover;border-radius:10px;display:block}
-    .anuncio-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:1.5rem;box-shadow:0 4px 20px rgba(0,0,0,.05)}
-    .badge{display:inline-block;background:#0A3D2E;color:#fff;font-size:.72rem;font-weight:700;padding:.2rem .7rem;border-radius:50px;margin-bottom:.5rem}
-    .preco{font-size:1.3rem;font-weight:800;color:#0077B6;margin:.25rem 0 .75rem}
-    details{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.8rem 1rem;margin-bottom:.6rem}
-    details summary{font-weight:700;cursor:pointer;color:#023047}
-    details p{margin:.5rem 0 0;color:#475569;font-size:.9rem}
+    .pd-broker-page{background:#f2f7f7}
+    .broker-local-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem 1.4rem;padding:0 0 1rem}
+    .broker-local-nav .brand{font-weight:760}
+    .broker-local-nav .tagline{color:#446270;font-size:.9rem}
+    .broker-local-nav .nav-menu{display:flex;flex-wrap:wrap;gap:.25rem 1rem;list-style:none}
+    .broker-local-nav a,.broker-main a:not(.broker-button){color:#075d75;text-decoration:underline;text-underline-offset:.2em;font-weight:650;overflow-wrap:anywhere}
+    .broker-main{--broker-ink:#092d3d;--broker-muted:#405e6b;--broker-line:#cddfdf;display:grid;gap:clamp(1.25rem,3vw,2rem);color:var(--broker-ink)}
+    .broker-main h1,.broker-main h2,.broker-main h3{line-height:1.16;letter-spacing:-.025em}
+    .broker-main h2{font-size:clamp(1.3rem,2.45vw,1.75rem)}
+    .broker-main h3{font-size:1.125rem}
+    .broker-main a:focus-visible,.broker-main summary:focus-visible,.broker-local-nav a:focus-visible{outline:3px solid #007c86;outline-offset:4px;border-radius:.2rem}
+    .broker-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.94fr);align-items:center;gap:clamp(1.25rem,4vw,3.5rem);padding:clamp(1rem,4vw,3.35rem);background:linear-gradient(128deg,#072a3c,#07525a);color:#fff;border-radius:clamp(1.1rem,3vw,2rem);box-shadow:0 16px 40px #072a3c26}
+    .broker-kicker{display:inline-block;color:#b9f2e1;font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.115em}
+    .broker-intro h1{font-size:clamp(2.45rem,5.8vw,4.5rem);margin:.5rem 0 .8rem;max-width:12ch}
+    .broker-intro > p:not(.broker-kicker){color:#e1f3f6;max-width:38ch;font-size:clamp(1.02rem,1.8vw,1.2rem)}
+    .broker-audience{display:inline-block;margin-top:1rem;padding:.4rem .7rem;background:#ffffff15;border:1px solid #ffffff4d;border-radius:.75rem;color:white;font-size:.85rem;font-weight:650}
+    .broker-contact,.broker-panel,.broker-showcase{background:#fff;color:var(--broker-ink);border:1px solid var(--broker-line);border-radius:1.15rem;padding:clamp(1rem,2.5vw,1.7rem)}
+    .broker-contact{box-shadow:0 18px 40px #041b2a33}
+    .broker-contact > p,.broker-panel > p{margin-top:.55rem;color:var(--broker-muted)}
+    .broker-button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;max-width:100%;padding:.65rem .95rem;background:#00636c;color:#fff;border:1px solid transparent;border-radius:.75rem;font-weight:750;text-align:center}
+    .broker-button:hover{background:#084853}
+    .broker-contact .broker-button{margin-top:.95rem}
+    .broker-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem 1.25rem;margin:.9rem 0 .6rem;padding-left:1.15rem;font-size:.88rem}
+    .broker-fields li::marker{color:#00717b}
+    .broker-fields li:last-child{grid-column:1/-1}
+    .broker-contact .broker-email,.broker-contact .broker-privacy{font-size:.88rem}
+    .broker-contact .broker-privacy{background:#eaf7f3;color:#174e4b;border-radius:.65rem;padding:.6rem .75rem;margin-top:.8rem}
+    .broker-content{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1rem;align-items:stretch}
+    .broker-side{display:grid;gap:1rem}
+    .broker-steps{list-style:none;counter-reset:step;display:grid;gap:.8rem;margin-top:.9rem}
+    .broker-steps li{counter-increment:step;display:grid;grid-template-columns:2.25rem minmax(0,1fr);column-gap:.65rem;align-items:start}
+    .broker-steps li::before{content:counter(step);grid-row:span 2;display:grid;place-items:center;min-height:2.25rem;border-radius:.65rem;background:#e4f5ef;color:#075652;font-weight:800}
+    .broker-steps strong{line-height:1.3}
+    .broker-steps p{font-size:.91rem;color:var(--broker-muted);margin-top:.2rem}
+    .broker-showcase > p,.broker-faq > p{color:var(--broker-muted);margin:.45rem 0 1rem}
+    .broker-example{display:grid;gap:.45rem}
+    .broker-badge{justify-self:start;padding:.26rem .55rem;border-radius:.5rem;background:#e4f5ef;color:#075652;font-size:.75rem;font-weight:760;letter-spacing:.045em}
+    .broker-example p{color:var(--broker-muted)}
+    .broker-example .preco{color:#075d75;font-size:1.25rem;font-weight:780}
+    .broker-gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;margin:.35rem 0 .6rem}
+    .broker-gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:.6rem;display:block;background:#e7eeee}
+    .broker-example > a{justify-self:start}
+    .broker-faq details{border-top:1px solid var(--broker-line);padding:.65rem .15rem}
+    .broker-faq h2{margin-bottom:.65rem}
+    .broker-faq summary{font-weight:700;cursor:pointer;min-height:2.25rem;padding-block:.3rem}
+    .broker-faq details p{color:var(--broker-muted);margin:.2rem 0 .25rem}
+    .pd-broker-page footer{border-radius:1rem;margin-top:1.5rem}
+    .pd-broker-page footer a{text-decoration:underline;text-underline-offset:.16em}
+    @media(max-width:760px){.broker-hero,.broker-content{grid-template-columns:minmax(0,1fr)}.broker-intro h1{max-width:none}.broker-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:390px){.broker-fields{grid-template-columns:minmax(0,1fr)}.broker-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(prefers-reduced-motion:reduce){html:has(.pd-broker-page){scroll-behavior:auto}}
   </style>
 <meta name="description" content="Inicie por e-mail uma solicitação de divulgação de imóvel. Sem envio automático, documentos ou fotos no primeiro contato.">
 </head>
-<body>
+<body class="pd-broker-page">
   <div class="wrap">
     <header>
-      <nav aria-label="Navegação principal">
+      <nav class="broker-local-nav" aria-label="Atalhos da área do corretor">
         <div class="logo">
           <p class="brand">🏖️ Praia Digital</p>
           <p class="tagline">Área do Corretor</p>
@@ -65,59 +108,67 @@
           <li><a href="https://praia.digital/index.html">Início</a></li>
           <li><a href="https://praia.digital/servicos.html">Serviços</a></li>
           <li><a href="/afiliados/index.html">Afiliados</a></li>
-          <li></li>
         </ul>
       </nav>
     </header>
 
-    <main id="main">
-      <section class="hero">
-        <h1>Cadastro de Imóvel</h1>
-        <p class="subtitle">Abra um rascunho de e-mail para apresentar um imóvel à Praia Digital. Você decide se quer enviar.</p>
-        <div class="creci-badge" aria-label="Aviso de segurança">Para corretores e imobiliárias com registro profissional válido</div>
-        <div style="max-width:720px;margin:1.5rem auto 0;text-align:left;">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;font-size:0.9rem;">
-            <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:0.9rem;"><strong>1️⃣ Prepare a mensagem</strong><br>Inclua seu nome profissional, CRECI/UF e um resumo do imóvel.</div>
-            <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:0.9rem;"><strong>2️⃣ Aguarde a revisão</strong><br>A equipe confere o pedido e orienta o próximo passo.</div>
-            <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:0.9rem;"><strong>3️⃣ Aprove antes de publicar</strong><br>O contato inicial não cadastra nem publica o imóvel.</div>
-          </div>
+    <main id="main" class="broker-main">
+      <section class="broker-hero" aria-labelledby="broker-titulo">
+        <div class="broker-intro">
+          <p class="broker-kicker">Praia Digital · Área do corretor</p>
+          <h1 id="broker-titulo">Cadastro de imóvel para corretores</h1>
+          <p>Apresente um imóvel à Praia Digital por e-mail. A equipe avalia o pedido antes de qualquer cadastro ou publicação.</p>
+          <span class="broker-audience">Para corretores e imobiliárias com registro profissional válido</span>
         </div>
+        <section class="broker-contact" aria-labelledby="broker-contato">
+          <h2 id="broker-contato">Inicie a solicitação</h2>
+          <p id="cadastro-ajuda">Abra um rascunho no seu aplicativo de e-mail. Você revisa e decide se quer enviar.</p>
+          <a class="broker-button" aria-describedby="cadastro-ajuda" href="mailto:comercial@praia.digital?subject=Interesse%20em%20divulgar%20im%C3%B3vel%20%7C%20Corretor&amp;body=Ol%C3%A1%2C%20equipe%20da%20Praia%20Digital!%0D%0A%0D%0ATenho%20interesse%20em%20divulgar%20um%20im%C3%B3vel%20no%20portal.%0D%0A%0D%0ANome%20profissional%3A%0D%0ACRECI%2FUF%3A%0D%0ACidade%20e%20bairro%3A%0D%0ATipo%20e%20finalidade%20(venda%20ou%20loca%C3%A7%C3%A3o)%3A%0D%0ALink%20de%20an%C3%BAncio%20p%C3%BAblico%20autorizado%2C%20se%20houver%3A%0D%0A%0D%0AObrigado(a).">Abrir rascunho de e-mail <span aria-hidden="true">→</span></a>
+          <ul class="broker-fields" aria-label="Dados para o primeiro contato">
+            <li>Nome profissional</li>
+            <li>CRECI/UF</li>
+            <li>Cidade e bairro</li>
+            <li>Tipo de imóvel e finalidade</li>
+            <li>Link público autorizado, se houver</li>
+          </ul>
+          <p class="broker-email">Se o aplicativo não abrir, escreva para <a href="mailto:comercial@praia.digital">comercial@praia.digital</a>.</p>
+          <p class="broker-privacy"><strong>Primeiro contato:</strong> não envie CPF, RG, dados do proprietário, endereço completo, documentos ou fotos. A página não envia dados nem recebe anexos.</p>
+        </section>
       </section>
 
-      <section class="section">
-        <div class="card">
-          <h2>Inicie a solicitação por e-mail</h2>
-          <p id="cadastro-ajuda">O botão abre um rascunho no seu aplicativo de e-mail. Revise a mensagem antes de decidir se quer enviá-la. Esta página não envia dados nem recebe anexos.</p>
-          <p><a class="btn" aria-describedby="cadastro-ajuda" href="mailto:comercial@praia.digital?subject=Interesse%20em%20divulgar%20im%C3%B3vel%20%7C%20Corretor&amp;body=Ol%C3%A1%2C%20equipe%20da%20Praia%20Digital!%0D%0A%0D%0ATenho%20interesse%20em%20divulgar%20um%20im%C3%B3vel%20no%20portal.%0D%0A%0D%0ANome%20profissional%3A%0D%0ACRECI%2FUF%3A%0D%0ACidade%20e%20bairro%3A%0D%0ATipo%20e%20finalidade%20(venda%20ou%20loca%C3%A7%C3%A3o)%3A%0D%0ALink%20de%20an%C3%BAncio%20p%C3%BAblico%20autorizado%2C%20se%20houver%3A%0D%0A%0D%0AObrigado(a).">Abrir rascunho de e-mail</a></p>
-          <p>Se o aplicativo não abrir, escreva para <a href="mailto:comercial@praia.digital">comercial@praia.digital</a>. Informe nome profissional, CRECI/UF, cidade e bairro, tipo e finalidade. Se houver, inclua um link público autorizado.</p>
-          <p>Não envie CPF, RG, dados do proprietário, endereço completo, documentos ou fotos nesse primeiro contato.</p>
+      <div class="broker-content">
+        <section class="broker-panel" aria-labelledby="broker-etapas">
+          <h2 id="broker-etapas">Como funciona</h2>
+          <ol class="broker-steps">
+            <li><strong>Prepare a mensagem</strong><p>Informe seus dados profissionais e um resumo do imóvel.</p></li>
+            <li><strong>Aguarde a revisão</strong><p>A equipe confere o pedido e orienta o próximo passo.</p></li>
+            <li><strong>Aprove antes de publicar</strong><p>O primeiro contato não cadastra nem publica o imóvel.</p></li>
+          </ol>
+        </section>
+        <div class="broker-side">
+          <aside class="broker-panel" aria-labelledby="broker-parceria">
+            <h2 id="broker-parceria">Conheça a parceria</h2>
+            <p>Uma eventual publicação depende de revisão, confirmação do registro profissional aplicável e autorização.</p>
+            <p><a href="/servicos/ia-para-imobiliarias.html#parceria-corretores">Veja como funciona a parceria</a></p>
+            <p><a href="https://praia.digital/termos-de-uso.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="https://praia.digital/politica-privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+          </aside>
+          <section class="broker-panel" aria-labelledby="comissao-guia">
+            <h2 id="comissao-guia">Proteja sua comissão</h2>
+            <p>Venda ou locação concluída e comissão em atraso? Confira o guia de direitos e documentos.</p>
+            <p><a href="/corretores/comissao-atrasada.html">Ler o guia de comissão atrasada ou não paga</a></p>
+          </section>
         </div>
+      </div>
 
-        <aside class="card">
-          <h2>Conheça a parceria</h2>
-          <p>Uma eventual publicação depende de revisão, confirmação do registro profissional aplicável e autorização.</p>
-          <p><a href="/servicos/ia-para-imobiliarias.html#parceria-corretores">Veja como funciona a parceria para corretores e imobiliárias</a></p>
-          <p><a href="https://praia.digital/termos-de-uso.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="https://praia.digital/politica-privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
-        </aside>
-      </section>
-
-      <section class="section" aria-labelledby="comissao-guia">
-        <div class="card">
-          <h2 id="comissao-guia">Proteja sua comissão</h2>
-          <p>Venda ou locação concluída e comissão em atraso? Confira os direitos do corretor, documentos e caminhos de cobrança, com referências oficiais.</p>
-          <p><a href="/corretores/comissao-atrasada.html">Ler o guia de comissão atrasada ou não paga</a></p>
-        </div>
-      </section>
-
-      <section class="section" id="imovel-cadastrado">
-        <h2>Exemplo de ficha publicada</h2>
+      <section class="broker-showcase" id="imovel-cadastrado" aria-labelledby="broker-exemplo">
+        <h2 id="broker-exemplo">Exemplo de ficha publicada</h2>
         <p class="muted">Veja um exemplo de página publicada no portal. O anúncio não confirma disponibilidade atual nem garante publicação de novas solicitações.</p>
-        <div class="anuncio-card">
-          <span class="badge">ANÚNCIO PUBLICADO</span>
-          <h3 style="margin:.25rem 0;color:#023047">🏡 Casa em condomínio fechado — Bertioga</h3>
-          <p style="margin:0;color:#475569;font-size:.9rem">105m² · 2 dormitórios · 2 banheiros · 100m da praia · piscina, sauna e academia</p>
+        <div class="broker-example">
+          <span class="broker-badge">ANÚNCIO PUBLICADO</span>
+          <h3>Casa em condomínio fechado em Bertioga</h3>
+          <p>105m² · 2 dormitórios · 2 banheiros · 100m da praia · piscina, sauna e academia</p>
           <p class="preco">R$ 595.000</p>
-          <div class="gallery-grid">
+          <div class="broker-gallery">
             <img src="/img/bertioga-casa-fachada-externa.webp" alt="Fachada externa da casa em Bertioga" loading="lazy" decoding="async">
             <img src="/img/bertioga-casa-hall-living-nautico.webp" alt="Hall living náutico" loading="lazy" decoding="async">
             <img src="/img/bertioga-casa-sala-estar-living.webp" alt="Sala de estar e living" loading="lazy" decoding="async">
@@ -129,12 +180,12 @@
             <img src="/img/bertioga-condominio-area-lazer-sauna.webp" alt="Área de lazer e sauna do condomínio" loading="lazy" decoding="async">
             <img src="/img/bertioga-terraco-vista-mar-condominio.webp" alt="Terraço com vista para o mar" loading="lazy" decoding="async">
           </div>
-          <a href="/casa-condominio-fechado-bertioga.html" style="display:inline-block;background:#0077B6;color:#fff;padding:.6rem 1.4rem;border-radius:50px;font-weight:700;font-size:.9rem;text-decoration:none">Ver anúncio completo →</a>
+          <a href="/casa-condominio-fechado-bertioga.html">Ver anúncio completo →</a>
         </div>
       </section>
 
-      <section class="section" id="faq">
-        <h2>Perguntas frequentes</h2>
+      <section class="broker-panel broker-faq" id="faq" aria-labelledby="broker-perguntas">
+        <h2 id="broker-perguntas">Perguntas frequentes</h2>
         <details><summary>Quanto custa cadastrar um imóvel?</summary><p>Não há cobrança para manifestar interesse. O primeiro contato não confirma o cadastro nem a publicação.</p></details>
         <details><summary>Quais fotos devo enviar?</summary><p>Não envie fotos no primeiro contato. Se a solicitação avançar, a equipe orienta o envio de materiais autorizados.</p></details>
         <details><summary>Como o imóvel é divulgado?</summary><p>A equipe analisa a solicitação e combina o formato, o conteúdo autorizado e o canal de atendimento antes de publicar.</p></details>
@@ -143,7 +194,7 @@
     </main>
 
     <footer aria-label="Rodapé">
-      <p>© Praia Digital •  • <a href="mailto:comercial@praia.digital">comercial@praia.digital</a> • (11) 95434-6288</p>
+      <p>© Praia Digital • <a href="mailto:comercial@praia.digital">comercial@praia.digital</a> • (11) 95434-6288</p>
       <p><a href="https://praia.digital/sitemap.html">Mapa do site</a></p>
     </footer>
     <script src="https://praia.digital/js/shared.js?v=2.0"></script>
