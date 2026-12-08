@@ -23,7 +23,7 @@
     "heading_id": "pd-app-title",
     "scripts": [
       "<script defer src=\"/js/shared.js\">",
-      "<script defer src=\"/js/app-catalog.js?v=0ce4a491145f\">",
+      "<script defer src=\"/js/app-catalog.js?v=20261208-foco-retorno\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],
     "controls": [
