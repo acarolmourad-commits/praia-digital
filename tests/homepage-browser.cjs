@@ -2201,7 +2201,7 @@ async function inspectionQuestionGuide(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const source = page.getByRole('link', {name:'Revise os itens marcados como problema no Checklist',exact:true});
   assert.equal(await page.locator('a[href="/apps/checklist-vistoria/#pendencias-da-vistoria"]').count(), 1);
-  assert.match(await source.locator('xpath=..').innerText(), /Depois da visita\..*Ao revisar,.*veja como transformar uma pendência da vistoria em pergunta/);
+  assert.match(await source.locator('xpath=..').innerText(), /Depois da visita\..*Revise os itens marcados como problema no Checklist.*veja como transformar uma pendência da vistoria em pergunta/);
   await followTopicWithKeyboard(page, source, '/apps/checklist-vistoria/#pendencias-da-vistoria', 'home → pendências da vistoria ' + width);
   const section = page.locator('#pendencias-da-vistoria:target');
   await section.getByRole('heading', {name:'Itens marcados como problema',exact:true}).waitFor({state:'visible'});
