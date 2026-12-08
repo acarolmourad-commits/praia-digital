@@ -4816,7 +4816,7 @@ async function bedsTriageFromHome(page, width) {
   assert.match(await example.innerText(), /Exemplo fictício.*O limite anunciado não informa o tipo nem a quantidade de camas.*não confirma disponibilidade, não faz reservas nem envia mensagens/s);
   await noOverflow(page, 'demonstração de camas e berço ' + width);
   await page.goto(origin + '/');
-  assert.match(await lodgingNote.innerText(), /Com horário e acesso confirmados, você pode abrir no Revisor o modelo de chegada da Central Stays em outra aba, sem fechar a ficha\./);
+  assert.match(await lodgingNote.innerText(), /No Revisor, abra o checklist de chaves e enxoval ou, com horário e acesso confirmados, o modelo de chegada da Central Stays\. Cada atalho abre em outra aba, sem fechar a ficha nem transferir dados\./);
   await followTopicWithKeyboard(page, review, reviewRoute, 'home → conferência por acomodação ' + width);
   const workspace = page.locator('#conferencia-hospedagem:target');
   const templatePath = '/anfitrioes/central-stays.html#instrucoes-checkin';
