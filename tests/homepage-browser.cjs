@@ -2556,6 +2556,12 @@ async function appCatalog(browser, page, width) {
     await page.waitForURL(origin + '/apps/#grupo-marketplaces');
     assert.equal(await page.locator('#grupo-marketplaces').evaluate(el => el === document.activeElement), true);
     assert.match(await page.locator('#app-results').innerText(), /^16 de 16/);
+    if (startingHash === '#objetivos-apps') await page.evaluate(() => {
+      // Reproduce the interactive browser's late native fragment focus.
+      window.addEventListener('popstate', () => {
+        document.getElementById('objetivos-apps').focus({preventScroll: true});
+      }, {once: true});
+    });
     await page.goBack();
     await page.waitForURL(origin + '/apps/' + startingHash);
     assert.equal(await query.inputValue(), 'ITBI');
