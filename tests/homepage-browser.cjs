@@ -1118,6 +1118,13 @@ async function turnoverFromHome(page, width) {
     console.log(`${width}px: home inicial → estimativa de intervalo → modelo de chegada por teclado, sem perder a estimativa`);
   }
 
+  if (width === 390 || width === 1280) {
+    await page.goto(origin + '/#temas');
+    const topic = page.locator('a#central-airbnb-booking');
+    assert.match(await topic.locator('p').innerText(),
+      /Depois de conferir o check-out, abra pelo checklist o modelo de agradecimento em outra aba, sem perder as marcações\./);
+    await followTopicWithKeyboard(page, topic, '/temas/airbnb-e-temporada.html', 'home → tema Airbnb e temporada');
+  }
   const checkoutPath = '/anfitrioes/checklists-anfitrioes.html#checkout-title';
   const checkoutLink = page.locator('#central-airbnb-booking').getByRole('link', {name:'abra as tarefas de check-out e próxima reserva', exact:true});
   await followTopicWithKeyboard(page, checkoutLink, checkoutPath, `atalho check-out ${width}px`);
@@ -1158,7 +1165,7 @@ async function turnoverFromHome(page, width) {
     assert.equal(page.url(),origin + checkoutPath);
     assert(await task.isChecked());
     if (!wasChecked) await task.press('Space');
-    console.log(`${width}px: checklist de saída → agradecimento pós-estadia por teclado, sem perder marcação`);
+    console.log(`${width}px: home → tema Airbnb → checklist de saída → agradecimento pós-estadia, sem perder marcação`);
   }
   await noOverflow(page, `tarefas de check-out ${width}px`);
   await page.goBack({waitUntil:'domcontentloaded'});
