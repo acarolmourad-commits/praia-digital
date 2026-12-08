@@ -67,6 +67,38 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function mongaguaAnnualExample(page, width) {
+  const guide = '/blog/mongagua-rentabilidade-imoveis-2026.html';
+  const roi = '/apps/simulador-roi-temporada/#roi-form-title';
+  await page.goto(origin + guide, {waitUntil:'domcontentloaded'});
+  await noOverflow(page, 'Mongaguá annual example');
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), origin + guide);
+  assert.equal(await page.locator('#pd-ads-inarticle').count(), 1);
+  assert.match(await page.locator('.container').filter({has:page.getByRole('heading',{name:'Exemplo fictício: 40% ou 50% de ocupação?'})}).innerText(), /72 noites ocupadas.*R\$ 8\.100.*90 noites ocupadas.*R\$ 12\.375/s);
+  const faqs = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const faq = faqs.map(JSON.parse).find(item=>item['@type']==='FAQPage');
+  assert.equal(faq.mainEntity.length, 2);
+  for (const entry of faq.mainEntity) {
+    const h = page.getByRole('heading',{name:entry.name,exact:true});
+    assert.equal(await h.evaluate(el=>el.nextElementSibling.innerText),entry.acceptedAnswer.text);
+  }
+  await followTopicWithKeyboard(page, page.getByRole('link', {name:'Abra o Simulador de ROI e reproduza os dois cenários',exact:true}), roi, 'Mongaguá → simulador de temporada');
+  const heading = page.getByRole('heading',{name:'Monte seu cenário',exact:true});
+  assert(await heading.evaluate(el => el===document.activeElement), 'ROI heading takes focus');
+  await noOverflow(page, 'ROI calculator from Mongaguá');
+  for (const [id,value] of Object.entries({valor:'300000',adr:'250',noites:'180',custos:'6000',plataforma:'5',iptu:'1000',cond:'2000',ir:'0'})) {
+    await page.locator('#'+id).fill(value);
+  }
+  for (const [occupancy,nights,gross,balance] of [['40','72','18.000,00','8.100,00'],['50','90','22.500,00','12.375,00']]) {
+    await page.locator('#ocup').fill(occupancy);
+    await page.getByRole('button',{name:'Calcular rentabilidade',exact:true}).click();
+    assert.equal(await page.locator('#rNoites').innerText(), nights + ' noites');
+    assert((await page.locator('#rBruta').innerText()).endsWith(gross));
+    assert((await page.locator('#rLiq').innerText()).endsWith(balance));
+  }
+  console.log(`${width}px: Mongaguá example reachable, 40%→72/R$8.100 and 50%→90/R$12.375 simulated`);
+}
+
 async function petFriendlyAnswerFirst(page, width, activeJs) {
   const guide = '/blog/guia-pet-friendly-riviera-sao-lourenco-bertioga-2026.html';
   await page.goto(origin + guide, {waitUntil:'domcontentloaded'});
@@ -6529,6 +6561,7 @@ async function houseListing(page,width){
           await brokerReviewKeepsDraft(page, width);
           await mapToExploratoryComparison(page, width);
           await petFriendlyAnswerFirst(page, width, true);
+          await mongaguaAnnualExample(page, width);
         }
         await houseListing(page,width);
         await appCatalog(browser, page, width);
