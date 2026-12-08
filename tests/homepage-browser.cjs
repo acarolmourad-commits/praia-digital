@@ -2561,8 +2561,12 @@ async function appCatalog(browser, page, width) {
     assert.equal(await query.inputValue(), 'ITBI');
     assert.match(await page.locator('#app-results').innerText(), /^1 de 16/);
     assert.equal(await marketplaces.evaluate(el => el === document.activeElement), true, 'Back restores focus to the activated objective');
+    for (const href of ['/assets/ferramentas/checklist-automatizacao-corretores-litoral-2026.html', '/blog/networking-corretores-litoral-parcerias-indicacoes-2026.html']) {
+      await page.keyboard.press('Tab');
+      assert.equal(await page.locator('#parcerias-apps + p a[href="' + href + '"]').evaluate(el => el === document.activeElement), true, 'Tab follows the links directly after the restored objective');
+    }
     await page.keyboard.press('Tab');
-    assert.equal(await query.evaluate(el => el === document.activeElement), true, 'Tab continues from the restored objective into search');
+    assert.equal(await query.evaluate(el => el === document.activeElement), true, 'the next Tab enters the search');
     assert.equal(new URL(page.url()).searchParams.has('busca'), false);
   }
   await query.press('Escape');
