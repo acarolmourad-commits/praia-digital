@@ -1137,6 +1137,21 @@ async function turnoverFromHome(page, width) {
   console.log(`${width}px: tema Airbnb → tarefas de check-out → voltar`);
 }
 
+async function pendingHostArrivalExercise(page, width) {
+  await page.goto(origin + '/#destaques-titulo');
+  const seasonal = page.locator('.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  await followTopicWithKeyboard(page, seasonal.getByRole('link',{name:'estime o tempo entre reservas',exact:true}),
+    '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas', 'home → planejar troca');
+  const planner = page.locator('#intervalo-entre-reservas');
+  const guide = planner.getByRole('link',{name:'Veja como repassar uma reposição pendente ou ajustar as noites disponíveis',exact:true});
+  await followTopicWithKeyboard(page, guide, '/apps/guia-de-uso.html#troca-no-mesmo-dia', 'planejador → guia da troca');
+  const caseText = page.locator('#troca-no-mesmo-dia:target').getByText('Exercício fictício: o intervalo é suficiente, mas a janela ainda não foi confirmada.',{exact:true});
+  assert(await caseText.isVisible());
+  assert.match(await caseText.locator('xpath=..').innerText(),
+    /quem entrega as chaves ainda não confirmou o horário.*“Pode chegar às 14h30”.*“Recebi seu pedido de chegada\. Vou confirmar com a equipe e aviso quando tiver um horário”\?.*segunda diz que o pedido foi recebido, sem confirmar a chegada.*não copie nem envie a resposta/s);
+  console.log(`${width}px: home → planejador → exercício de chegada ainda não confirmada por teclado`);
+}
+
 async function seasonalOperationsFromHome(page, width) {
   const home = origin + '/temas/airbnb-e-temporada.html';
   const target = '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html#exemplo-ilustrativo';
@@ -6167,6 +6182,7 @@ async function houseListing(page,width){
         if (width === 320) {
           await guideObjectivesFocusFromHome(page, width, false);
           await brokerReviewKeepsDraft(page, width, false);
+          await pendingHostArrivalExercise(page, width);
           await mapToExploratoryComparison(page, width);
         }
         await rentalComparisonFromHome(page, width, false);
@@ -6431,6 +6447,7 @@ async function houseListing(page,width){
         await waterCheckFromHome(page, width);
       }
         await turnoverFromHome(page, width);
+        if (width === 390) await pendingHostArrivalExercise(page, width);
         await financingPracticeFromHome(page, width);
         await visitNotesFromHome(page, width);
         await visitQuestionFromHome(page, width);
