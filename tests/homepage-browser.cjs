@@ -3314,6 +3314,7 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   await comparison.waitFor({state:'visible'});
   assert.equal(await page.locator('a[href="' + comparisonDestination + '"]').count(), 1);
   assert.match(await comparison.locator('xpath=..').innerText(), /Já tem valor do imóvel, entrada, juros e prazo/);
+  assert.match(await comparison.locator('xpath=..').innerText(), /O simulador também dá acesso à Calculadora de Consórcio em outra aba, sem transferir valores/);
   await shortcut.focus();
   await page.keyboard.press('Tab');
   assert(await comparison.evaluate(el => el === document.activeElement), 'the next Tab after income reaches SAC and Price');
