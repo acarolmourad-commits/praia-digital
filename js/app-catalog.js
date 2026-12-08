@@ -52,6 +52,7 @@
   const historyFilters = new Map();
   const documentKey = Date.now() + '-' + Math.random();
   let historySequence = 0;
+  let activeHistoryKey;
   function rememberFilters(create = false) {
     const current = window.history.state;
     const key = current?.[historyKey];
@@ -60,11 +61,13 @@
     const saved = {query: query.value, includeQuery: Boolean(includeQuery?.checked)};
     if (known) {
       historyFilters.set(key, saved);
+      activeHistoryKey = key;
       return;
     }
     const next = documentKey + '-' + ++historySequence;
     historyFilters.set(next, saved);
     window.history.replaceState({...current, [historyKey]: next}, '', window.location.href);
+    activeHistoryKey = next;
   }
   function readSearchFromUrl() {
     return (new URLSearchParams(window.location.search).get('busca') || '').slice(0, query.maxLength);
@@ -246,15 +249,23 @@
   });
   const objectives = document.getElementById('objetivos-apps');
   let handledHash = window.location.hash;
-  let pendingGroupHash = '';
+  let pendingGroup;
+  // Record only the keyboard departure on each created destination entry. A
+  // return focus never changes the browser's own history or scroll position.
+  const groupReturnPoints = new Map();
+  function rememberGroupReturn(from, link) {
+    if (link) groupReturnPoints.set(activeHistoryKey, {from, link});
+  }
   function finishGroupNavigation() {
-    if (!pendingGroupHash || window.location.hash !== pendingGroupHash) return false;
-    handledHash = pendingGroupHash;
-    pendingGroupHash = '';
+    if (!pendingGroup || window.location.hash !== pendingGroup.hash) return false;
+    const {hash, from, link} = pendingGroup;
+    handledHash = hash;
+    pendingGroup = undefined;
     // The anchor has created the new history entry. Clear only that URL, never
     // the filtered view the browser needs when the visitor goes Back.
     reset();
     rememberFilters(true);
+    rememberGroupReturn(from, link);
     return true;
   }
   if (objectives) objectives.addEventListener('click', event => {
@@ -263,25 +274,28 @@
     const link = event.target.closest('a[href^="#grupo-"]');
     if (!link) return;
     const target = link.getAttribute('href');
+    const keyboardLink = event.detail === 0 && document.activeElement === link ? link : null;
     if (target === window.location.hash) {
       if (!query.value && !goal.value && !new URLSearchParams(window.location.search).has('busca')) return;
       // A native click on the same fragment does not add a history entry.
       // Keep the filtered view Back can restore, without putting the term in the URL.
       event.preventDefault();
       rememberFilters(true);
+      const from = activeHistoryKey;
       const url = new URL(window.location.href);
       url.searchParams.delete('objetivo');
       url.searchParams.delete('busca');
       window.history.pushState(null, '', url);
       reset();
       rememberFilters(true);
+      rememberGroupReturn(from, keyboardLink);
       const heading = document.getElementById(target.slice(1));
       heading?.focus({preventScroll: true});
       heading?.scrollIntoView();
       return;
     }
     rememberFilters(true);
-    pendingGroupHash = target;
+    pendingGroup = {hash: target, from: activeHistoryKey, link: keyboardLink};
     resetValues();
     filter(false); // Reveal and keep the native anchor's scroll and focus.
   });
@@ -301,6 +315,8 @@
     if (finishGroupNavigation()) return;
     readObjective();
     const key = event.state?.[historyKey];
+    const returnPoint = groupReturnPoints.get(activeHistoryKey);
+    activeHistoryKey = key;
     // Ordinary anchors can leave an older, shared URL without a private state key.
     // Its explicit search must still replace the term from the entry being left.
     if (key || new URLSearchParams(window.location.search).has('busca')) {
@@ -308,6 +324,7 @@
     }
     if (key) handledHash = window.location.hash;
     filter();
+    if (returnPoint && returnPoint.from === key) returnPoint.link.focus({preventScroll: true});
   });
   readObjective();
   const saved = historyFilters.get(window.history.state?.[historyKey]);
