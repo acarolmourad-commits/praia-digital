@@ -3888,6 +3888,28 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     await calendar.waitForURL(origin + occupationPath);
     const occupancyForm = calendar.locator('#ocupacao-do-periodo:target #form-ocupacao-periodo');
     await occupancyForm.waitFor({state:'visible'});
+    // Confirm the native fragment landing before an interaction can scroll it into view.
+    const periodHeading = calendar.getByRole('heading',{name:'Qual foi a ocupação do período?',exact:true});
+    const readOccupancyGeometry = () => periodHeading.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header');
+      const sticky = header && ['fixed','sticky'].includes(getComputedStyle(header).position);
+      return {top:box.top,bottom:box.bottom,viewport:innerHeight,
+        headerBottom:sticky ? header.getBoundingClientRect().bottom : 0,
+        focused:el.closest('section')===document.activeElement};
+    });
+    const headingVisible = g => g.focused && g.top >= g.headerBottom && g.bottom <= g.viewport;
+    let bounds = await readOccupancyGeometry();
+    const deadline = Date.now() + 3000;
+    while (!headingVisible(bounds) && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve,50));
+      bounds = await readOccupancyGeometry();
+    }
+    assert(headingVisible(bounds), `Ocupação abaixo do cabeçalho em ${width}px (JS: ${activeJs}): ${JSON.stringify(bounds)}`);
+    await calendar.keyboard.press('Tab');
+    const help = calendar.getByRole('link',{name:'Veja quais noites entram na taxa de ocupação',exact:true});
+    assert(await help.evaluate(el=>el===document.activeElement), 'first Tab after the occupancy heading reaches the existing calendar help');
+    console.log(`${width}px: foco na ocupação; título y=${Math.round(bounds.top)}, cabeçalho termina em y=${Math.round(bounds.headerBottom)}; próximo Tab no guia (JS: ${activeJs})`);
     assert.deepEqual(await occupancyForm.locator('input').evaluateAll(inputs=>inputs.map(input=>input.value)), ['', '', '']);
     assert.equal(new URL(calendar.url()).search, '');
     assert(await calendar.evaluate(()=>window.opener===null && !document.referrer));
