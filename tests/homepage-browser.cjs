@@ -491,6 +491,27 @@ async function openOfficialItbiGuide(page, width, activeJs) {
   assert.equal(page.url(), source);
 }
 
+async function rivieraAccessFromBuyerTopic(page, width, activeJs = true) {
+  const themePath = '/temas/encontrar-imovel.html';
+  const guidePath = '/blog/como-chegar-na-riviera-de-sao-lourenco-rotas-dicas-2026.html';
+  const section = page.locator('#imoveis');
+  const checklist = section.getByRole('link',{name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true});
+  const guide = section.getByRole('link',{name:'guia de acesso à Riviera',exact:true});
+  assert.equal(await page.locator('a[href="' + guidePath + '"]').count(),1);
+  assert.match(await guide.locator('xpath=..').innerText(),/Vai visitar um imóvel na Riviera\?.*rotas e canais oficiais de pedágio/s);
+  await checklist.focus();
+  assert(await checklist.evaluate(a=>a===document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await guide.evaluate(a=>a===document.activeElement && a.matches(':focus-visible')));
+  await followTopicWithKeyboard(page, guide, guidePath, 'tema de busca → guia de acesso à Riviera');
+  assert.equal(await page.locator('h1').innerText(),'Como chegar na Riviera de São Lourenço — Rotas e dicas 2026');
+  const cnl = page.getByRole('link',{name:'portal oficial de pedágio eletrônico da CNL',exact:true});
+  assert.equal(await cnl.getAttribute('href'),'https://novolitoral.com.br/pedagio-eletronico/');
+  await page.locator('#pedagio-saida-transicao-2026').getByRole('heading',{name:/Siga Fácil na Anchieta–Imigrantes/}).waitFor({state:'visible'});
+  await page.goto(origin + themePath, {waitUntil:'domcontentloaded'});
+  console.log(`${width}px: tema de busca → Checklist antes do guia de acesso por teclado (JS ${activeJs})`);
+}
+
 async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
@@ -6030,6 +6051,7 @@ async function homepage(page, width) {
       const buyer = page.locator('#imoveis');
       assert.equal(await buyer.getByRole('link', {name:'Veja um exercício fictício de perfil de compra',exact:true}).getAttribute('href'), '/blog/assistente-virtual-compradores-litoral-2026.html#exercicio-perfil-de-compra');
       assert.equal(await buyer.getByRole('link', {name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true}).getAttribute('href'), '/apps/checklist-vistoria/#perguntas-da-visita');
+      if (width === 320 || width === 390) await rivieraAccessFromBuyerTopic(page, width);
     }
     if (route.href === '/temas/profissionais-e-empresas.html') {
       const theme = origin + route.href;
@@ -6808,6 +6830,7 @@ async function houseListing(page,width){
         const questions = page.locator('#imoveis').getByRole('link',{name:'Veja o que observar na visita com o Checklist de Vistoria',exact:true});
         assert.equal(await questions.getAttribute('href'), questionsPath);
         assert.equal(await page.locator('main a[href="' + questionsPath + '"]').count(), 1);
+        if (width === 320) await rivieraAccessFromBuyerTopic(page, width, false);
         await Promise.all([
           page.waitForURL(origin + questionsPath, {waitUntil:'domcontentloaded'}),
           questions.press('Enter'),
