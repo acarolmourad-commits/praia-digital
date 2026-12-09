@@ -5941,6 +5941,38 @@ async function listingExerciseFromHome(page, width, activeJs = true) {
   assert(await page.locator('#report').isHidden(), 'no report opens automatically');
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
   console.log(`${width}px: home → checklist do Guia de briefing → Revisor, por teclado (JS ${activeJs})`);
+
+  const approvalPath = '/apps/guia-de-uso.html#aprovar-por-canal';
+  const approval = page.getByRole('link',{name:'Veja como registrar a aprovação por canal',exact:true});
+  assert.equal(await page.locator('a[href="' + approvalPath + '"]').count(),1);
+  await briefing.focus();
+  await page.keyboard.press('Tab');
+  assert(await approval.evaluate(a => a===document.activeElement && a.matches(':focus-visible')));
+  await followTopicWithKeyboard(page, approval, approvalPath, 'home → exercício de aprovação por canal');
+  const title = page.locator('#aprovar-por-canal:target');
+  await title.and(page.locator(':focus')).waitFor({state:'visible'});
+  assert.equal(await title.innerText(),'Texto revisado: a liberação vale para quais canais?');
+  const box = () => title.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return {top:r.top,bottom:r.bottom,height:innerHeight,menu:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0};
+  });
+  const inView = r => r.top>=r.menu && r.bottom<=r.height;
+  let r=await box();
+  for(let i=0;i<30 && !inView(r);i++) {
+    await new Promise(resolve=>setTimeout(resolve,50));
+    r=await box();
+  }
+  assert(inView(r), `${width}px: aprovação por canal visível (JS ${activeJs}): ${JSON.stringify(r)}`);
+  const section = title.locator('xpath=..');
+  assert.match(await section.innerText(), /Exercício fictício.*site autorizado, publicação ainda não conferida.*canal de reservas aguardando aprovação/s);
+  const next = section.getByRole('link',{name:'conferência por acomodação do Revisor de anúncios',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(a=>a===document.activeElement), 'primeiro Tab leva ao Revisor');
+  await followTopicWithKeyboard(page, next, '/apps/revisor-anuncios/#conferencia-hospedagem', 'aprovação por canal → Revisor');
+  assert.equal(await page.locator('#conferencia-hospedagem:target #accommodation-notes').inputValue(),'');
+  assert(await page.locator('#accommodation-result').isHidden());
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  console.log(`${width}px: Home → exercício de aprovação → Revisor sem preenchimento (JS ${activeJs})`);
 }
 
 async function oficinaRevisionExerciseFromHome(page, width) {
@@ -6068,7 +6100,7 @@ async function homepage(page, width) {
   const modeStatusExercise = appHighlight.getByRole('link', {name:'Veja como registrar a venda separadamente', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
   const homePartialReturn = appHighlight.getByRole('link',{name:'Veja como atualizar só a dúvida que ficou em aberto',exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }

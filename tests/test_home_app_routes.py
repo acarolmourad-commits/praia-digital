@@ -49,7 +49,7 @@ class HomeAppRoutes(unittest.TestCase):
         examples, rest = block[1].split('</ul>', 1)
         headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
         self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
-        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [8, 10, 1, 3, 2, 2])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [8, 11, 1, 3, 2, 2])
         lodging = examples.split('<h4>Capacidade na hospedagem</h4>', 1)[1].split('</li>', 1)[0]
         family_href = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar'
         self.assertEqual(re.findall(r'href="([^"]+)"', lodging),
@@ -67,6 +67,9 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertEqual(home.count(f'href="{briefing_path}"'), 1)
         preparation = examples.split('<h4>Preparação do anúncio</h4>', 1)[1].split('</li>', 1)[0]
         self.assertIn(f'Antes de publicar, <a href="{briefing_path}">consulte o checklist do Guia de briefing</a>', preparation)
+        approval = '/apps/guia-de-uso.html#aprovar-por-canal'
+        self.assertEqual(home.count(f'href="{approval}"'), 1)
+        self.assertIn(f'Site liberado, canal de reservas pendente? <a href="{approval}">Veja como registrar a aprovação por canal</a>', preparation)
         income = examples.split('<h4>Renda para financiar</h4>', 1)[1].split('</li>', 1)[0]
         exercise_path = '/apps/planejador-entrada/'
         exercise_href = exercise_path + '#comparar-aportes'
