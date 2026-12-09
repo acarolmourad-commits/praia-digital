@@ -1759,10 +1759,35 @@ async function linensBeforeArrivalFromHome(page, width, activeJs) {
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
   const arrival = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
   const route = arrival.getByRole('link',{name:'Oriente o trajeto e veja um exemplo de teste do Wi-Fi',exact:true});
-  await followTopicWithKeyboard(page, route, arrive, 'home → anfitrião prepara chegada');
-  const guide = page.locator('#ficha-de-chegada:target');
+  const linenRoute = '/apps/guia-de-uso.html#enxoval-incluso-na-chegada';
+  const model = arrival.getByRole('link',{name:'adapte o modelo de mensagem de check-in',exact:true});
+  const linen = arrival.getByRole('link',{name:'Veja um exercício fictício sobre o que o enxoval inclui',exact:true});
+  assert.equal(await route.getAttribute('href'), arrive);
+  assert.equal(await model.getAttribute('href'), '/anfitrioes/central-stays.html#instrucoes-checkin');
+  assert.equal(await page.locator('a[href="'+linenRoute+'"]').count(), 1);
+  await model.focus();
+  await page.keyboard.press('Tab');
+  assert(await linen.evaluate(el => el === document.activeElement), 'linen exercise follows the check-in model');
+  await noOverflow(page, 'pre-arrival linen link');
+  await followTopicWithKeyboard(page, linen, linenRoute, 'home → exercício de enxoval antes da chegada');
+  const guide = page.locator('#ficha-de-chegada');
   const exampleHeading = guide.getByRole('heading',{name:'Quais itens do enxoval vão estar na acomodação?',exact:true});
   assert.equal(await exampleHeading.getAttribute('id'),'enxoval-incluso-na-chegada');
+  const heading = page.locator('#enxoval-incluso-na-chegada:target:focus');
+  await heading.waitFor({state:'visible'});
+  const readLanding = () => {
+    const box = document.querySelector('#enxoval-incluso-na-chegada').getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return {top:box.top, bottom:box.bottom, headerBottom:header?.bottom ?? 0, viewport:innerHeight};
+  };
+  const headingVisible = box => box.top >= box.headerBottom && box.bottom <= box.viewport;
+  const deadline = Date.now() + 3000;
+  let landing = await page.evaluate(readLanding);
+  while (!headingVisible(landing) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    landing = await page.evaluate(readLanding);
+  }
+  assert(headingVisible(landing), 'linen heading clear of the header: ' + JSON.stringify(landing));
   assert.match(await guide.innerText(), /mesma unidade e as mesmas datas.*lençóis e toalhas de banho, mas ainda não confirmou as de praia.*Nas instruções de check-in, mencione só o que foi confirmado/s);
   assert.equal(await guide.locator('q').filter({hasText:question}).count(), 1);
   await noOverflow(page, 'enxoval arrival guide');
@@ -6473,6 +6498,9 @@ async function houseListing(page,width){
         await page.keyboard.press('Tab');
         const modelLink = hostHighlight.getByRole('link',{name:'adapte o modelo de mensagem de check-in',exact:true});
         assert.equal(await modelLink.evaluate(el=>el===document.activeElement),true);
+        await page.keyboard.press('Tab');
+        const linenLink = hostHighlight.getByRole('link',{name:'Veja um exercício fictício sobre o que o enxoval inclui',exact:true});
+        assert.equal(await linenLink.evaluate(el=>el===document.activeElement),true);
         await page.keyboard.press('Tab');
         assert.equal(await calendarLink.evaluate(el=>el===document.activeElement),true);
         await page.keyboard.press('Enter');
