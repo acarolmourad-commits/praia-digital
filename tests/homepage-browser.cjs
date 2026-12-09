@@ -4488,7 +4488,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 11, 14, 4][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 11, 15, 4][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -4572,11 +4572,13 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const seasonalGroup = more.getByRole('list', {name:'Temporada e aluguel anual',exact:true});
   const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
   const dailyPath = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
+  const annualAdrExamplePath = '/cases/rede-aplicativos-praia-digital.html#comparacao-mensal-diaria-media';
   const lodgingGuidePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#ficha-por-acomodacao';
   assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/?objetivo=comparar#grupo-comparar',
     viabilityPath,
     '/apps/temporada-ou-anual/#pd-app-title',
+    annualAdrExamplePath,
     '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada',
     '/apps/guia-de-uso.html#meses-de-temporada',
     dailyPath,
@@ -4817,6 +4819,14 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const twoMonthsPath = '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada';
   const twoMonths = seasonalGroup.getByRole('link', {name:'Experimente variar de 18 para 6 noites ocupadas',exact:true});
+  const monthlyComparison = seasonalGroup.getByRole('link', {name:'compare temporada e aluguel anual',exact:true});
+  const annualAdrExample = seasonalGroup.getByRole('link', {name:'passo a passo para levar a diária média ao Simulador de ROI',exact:true});
+  assert.equal(await annualAdrExample.getAttribute('href'), annualAdrExamplePath);
+  await monthlyComparison.focus();
+  await page.keyboard.press('Tab');
+  assert(await annualAdrExample.evaluate(a => a === document.activeElement), 'the ADR example follows the direct comparison link');
+  await page.keyboard.press('Tab');
+  assert(await twoMonths.evaluate(a => a === document.activeElement), 'the two-month exercise remains a separate keyboard stop');
   assert.equal(await page.locator('a[href="' + twoMonthsPath + '"]').count(), 1);
   assert.match(await twoMonths.locator('xpath=..').innerText(), /18 para 6 noites.*exemplos fictícios, não uma previsão/s);
   await followTopicWithKeyboard(page, twoMonths, twoMonthsPath, 'home → exercício de duas ocupações');
