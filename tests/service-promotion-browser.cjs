@@ -84,7 +84,11 @@ async function assertBertiogaBeforeVisit(page, width) {
   assert.match(await copy.innerText(), /Vai morar em Bertioga.*dados históricos, não atuais.*Vai visitar um imóvel/s);
   await copy.getByRole('link',{name:'abra o Mapa Inteligente',exact:true}).focus();
   await page.keyboard.press('Tab');
-  assert(await promo.evaluate(a=>a===document.activeElement),'Bertioga visit follows the existing map link');
+  const mapSources = copy.getByRole('link',{name:'consulte a lista de locais e fontes',exact:true});
+  assert.equal(await mapSources.getAttribute('href'),'/mapa-inteligente.html#referencias-titulo');
+  assert(await mapSources.evaluate(a=>a===document.activeElement),'The list shortcut follows the existing map link');
+  await page.keyboard.press('Tab');
+  assert(await promo.evaluate(a=>a===document.activeElement),'Bertioga visit follows the map list shortcut');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'homepage horizontal overflow');
   await Promise.all([page.waitForURL(source),page.keyboard.press('Enter')]);
   const block = page.getByRole('region',{name:'Da escolha do bairro à visita em Bertioga',exact:true});
