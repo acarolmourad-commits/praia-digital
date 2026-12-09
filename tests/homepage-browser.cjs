@@ -351,6 +351,7 @@ async function acquisitionCostsFromHome(page, width, activeJs) {
   const description = await costs.locator('xpath=..').innerText();
   assert.equal(await costs.getAttribute('aria-describedby'), 'home-itbi-fontes');
   assert.equal(await purchase.locator('#home-itbi-fontes').innerText(), '(ITBI e cartório, por exemplo; veja no app o guia com fontes oficiais de Santos e Bertioga)');
+  assert.match(description, /Se a mesma reserva cobre a entrada e as despesas de fechamento, desconte os custos confirmados e informe só o saldo destinado à entrada no Planejador\. Deixe despesas desconhecidas pendentes\./);
   assert.match(description, /use a proporção dos custos, sem incluir a entrada.*estimar a renda em outra aba sem perder o orçamento/s);
   await noOverflow(page, `home → custos e renda ${width}px`);
   await followTopicWithKeyboard(page, costs, source, `home → orçamento de compra ${width}px`);
@@ -623,6 +624,20 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
     assert(await result.isHidden());
   }
   await noOverflow(page, `custos de compra após abrir renda ${width}px`);
+  const savingsPath = '/apps/planejador-entrada/#pd-app-title';
+  const savings = planning.getByRole('link', {name:'planejador de entrada', exact:true});
+  assert.match(await savings.locator('xpath=..').innerText(), /mesma reserva cobre entrada e custos de fechamento/);
+  assert.equal(await savings.getAttribute('target'), null);
+  await followTopicWithKeyboard(page, savings, savingsPath, `home → custos → entrada ${width}px`);
+  await page.locator('h1#pd-app-title:target:focus').waitFor({state:'visible'});
+  const reserved = page.getByLabel('Saldo já reservado para a entrada (R$)', {exact:true});
+  assert.equal(await reserved.inputValue(), await reserved.getAttribute('value'), 'the Planner keeps its own starting balance');
+  assert.equal(await page.locator('#valor').inputValue(), await page.locator('#valor').getAttribute('value'));
+  assert.notEqual(await page.locator('#valor').inputValue(), sample.valor);
+  assert(await page.locator('#res').isHidden(), 'landing does not calculate a new scenario');
+  assert.equal(await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).isEnabled(), activeJs);
+  await noOverflow(page, `custos → saldo da entrada ${width}px`);
+  console.log(`${width}px: Home → Custos → Planejador: teclado, saldo próprio e nenhuma transferência (JS ${activeJs})`);
   const study = '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento';
   await page.goto(origin + '/');
   const routes = page.locator('details.home-app-more');
