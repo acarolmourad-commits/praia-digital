@@ -177,6 +177,17 @@ async function guideObjectivesFocusFromHome(page, width, activeJs) {
     await page.keyboard.press('Tab');
     assert(await first.evaluate(el => el === document.activeElement), `primeiro Tab no roteiro ${id}`);
     await noOverflow(page, `roteiro ${id} em ${width}px`);
+    if (id === 'anunciar') {
+      const title = section.getByRole('heading',{name:'Texto revisado: a liberação vale para quais canais?',exact:true});
+      const exercise = title.locator('xpath=..');
+      assert.match(await exercise.innerText(), /Exercício fictício.*site autorizado, publicação ainda não conferida.*canal de reservas aguardando aprovação.*reabra a página pública/s);
+      const reviewer = exercise.getByRole('link',{name:'conferência por acomodação do Revisor de anúncios',exact:true});
+      await followTopicWithKeyboard(page, reviewer, '/apps/revisor-anuncios/#conferencia-hospedagem', 'aprovação por canal → Revisor');
+      const reviewerTarget = page.locator('#conferencia-hospedagem:target');
+      await reviewerTarget.getByRole('heading',{name:'Conferência por acomodação',exact:true}).waitFor({state:'visible'});
+      assert.equal(await reviewerTarget.getByLabel('Pendências e próximo passo',{exact:true}).inputValue(), '');
+      assert(await reviewerTarget.locator('#accommodation-result').isHidden());
+    }
   }
   console.log(`PASS: ${width}px — quatro roteiros da home: título, foco nativo e primeiro Tab (JS ${activeJs})`);
 }
