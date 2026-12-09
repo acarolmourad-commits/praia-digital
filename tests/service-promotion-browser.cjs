@@ -6,7 +6,19 @@ async function assertBertiogaBeforeVisit(page, width) {
   const source = origin + '/bairros/bertioga/index.html#da-escolha-do-bairro-a-visita';
   const neighborhood = '/guias/ficha-comparacao-bairros-litoral.html#ficha';
   const checklist = '/apps/checklist-vistoria/#tool-main';
-  await page.goto(source);
+  await page.goto(origin + '/index.html#home-bertioga-visita');
+  const more = page.locator('details.home-app-more');
+  if (!(await more.evaluate(el=>el.open))) await more.locator('summary').press('Enter');
+  const promo = more.getByRole('link',{name:'Prepare o trajeto e a vistoria em Bertioga',exact:true});
+  assert.equal(await promo.getAttribute('href'),new URL(source).pathname + new URL(source).hash);
+  assert.equal(await page.locator('a[href="'+new URL(source).pathname + new URL(source).hash+'"]').count(),1);
+  const copy = promo.locator('xpath=..');
+  assert.match(await copy.innerText(), /Vai morar em Bertioga.*dados históricos, não atuais.*Vai visitar um imóvel/s);
+  await copy.getByRole('link',{name:'abra o Mapa Inteligente',exact:true}).focus();
+  await page.keyboard.press('Tab');
+  assert(await promo.evaluate(a=>a===document.activeElement),'Bertioga visit follows the existing map link');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'homepage horizontal overflow');
+  await Promise.all([page.waitForURL(source),page.keyboard.press('Enter')]);
   const block = page.getByRole('region',{name:'Da escolha do bairro à visita em Bertioga',exact:true});
   const heading = block.locator('#da-escolha-do-bairro-a-visita:target');
   await heading.and(page.locator(':focus')).waitFor({state:'visible'});
@@ -31,7 +43,7 @@ async function assertBertiogaBeforeVisit(page, width) {
   await main.getByRole('heading',{name:'Progresso do registro',exact:true}).waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>location.search),'');
   await page.close();
-  console.log(`Bertioga → address sheet and checklist by keyboard at ${width}px`);
+  console.log(`Home → Bertioga → address sheet and checklist by keyboard at ${width}px`);
 }
 async function assertParkingGuidePromotion(page, width) {
   const origin = 'https://praia.digital';
