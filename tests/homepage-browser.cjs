@@ -1050,7 +1050,7 @@ async function buyingTopicCard(page, width) {
   return card;
 }
 
-async function mapToExploratoryComparison(page, width) {
+async function mapToExploratoryComparison(page, width, activeJs = true) {
   await page.goto(origin + '/#destaques-titulo');
   const more = page.locator('details.home-app-more');
   if (await more.getAttribute('open') === null) {
@@ -1060,6 +1060,46 @@ async function mapToExploratoryComparison(page, width) {
   assert.match(await map.locator('xpath=..').innerText(),
     /praias e parques do litoral por cidade.*escolhendo onde morar ou ter uma segunda residência.*comparação exploratória por perfil, com dados históricos, não atuais\./);
   await followTopicWithKeyboard(page, map, '/mapa-inteligente.html', 'home → Mapa Inteligente');
+  const places = '/mapa-inteligente.html#referencias-titulo';
+  const jump = page.getByRole('link', {name:'Ir para a lista de locais e fontes',exact:true});
+  const cards = page.locator('#poi-list article.poi:not([hidden])');
+  if (activeJs) {
+    const cityPicker = page.locator('select#city');
+    assert.equal(await cityPicker.evaluate(el=>el.labels[0]?.firstChild?.textContent?.trim()), 'Cidade');
+    await cityPicker.selectOption('Bertioga');
+    assert.match(await page.locator('#status').innerText(), /3 de 10 referências exibidas/);
+    assert.deepEqual(await cards.evaluateAll(rows=>rows.map(row=>row.getAttribute('data-city'))), ['Bertioga','Bertioga','Bertioga']);
+  } else {
+    const fallback = page.locator('section[aria-labelledby="explore-title"] noscript p.notice');
+    assert(await fallback.isVisible(), 'orientação sem JavaScript permanece visível');
+    assert.match(await fallback.innerText(), /O mapa e os filtros precisam de JavaScript\. Consulte abaixo os locais e suas fontes oficiais/);
+    assert.equal(await cards.count(), 10);
+  }
+  assert.equal(await jump.count(), 1);
+  assert.equal(await jump.getAttribute('href'), '#referencias-titulo');
+  assert.equal(await jump.evaluate(a=>a.href), origin + places);
+  await Promise.all([page.waitForURL(origin + places), jump.press('Enter')]);
+  const sourcesTitle = page.locator('#referencias-titulo:target:focus');
+  await sourcesTitle.waitFor({state:'visible'});
+  assert.equal(await sourcesTitle.innerText(), 'Locais e fontes oficiais');
+  const measure = () => sourcesTitle.evaluate(heading => {
+    const r=heading.getBoundingClientRect();
+    return {top:r.top,bottom:r.bottom,header:document.querySelector('.pd-site-header').getBoundingClientRect().bottom,viewport:innerHeight};
+  });
+  const inView = b => b.top >= b.header && b.bottom <= b.viewport;
+  let b = await measure();
+  for (let i=0; i<20 && !inView(b); i++) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    b = await measure();
+  }
+  assert(inView(b), `mapa: título da lista ${width}px (JS ${activeJs}) ${JSON.stringify(b)}`);
+  await page.keyboard.press('Tab');
+  const firstSource = cards.first().locator('a.source');
+  assert(await firstSource.evaluate(a => a === document.activeElement), 'primeiro Tab vai à fonte do primeiro local visível');
+  assert.match(await firstSource.innerText(), activeJs ? /SIGAM\/SEMIL/ : /Prefeitura de Guarujá/);
+  assert.equal(await cards.count(), activeJs ? 3 : 10);
+  await noOverflow(page, 'mapa: lista de locais e fontes ' + width);
+  console.log(`${width}px: home → mapa → lista de ${await cards.count()} locais; foco e primeira fonte (JS ${activeJs}) ${JSON.stringify(b)}`);
   const section = page.locator('section[aria-labelledby="decision-title"]');
   const link = section.getByRole('link',{name:'Abra a comparação exploratória por perfil',exact:true});
   assert.match(await link.locator('xpath=..').innerText(), /base é histórica e não auditada.*dados atuais nas fontes oficiais/);
@@ -6535,7 +6575,7 @@ async function houseListing(page,width){
           await guideObjectivesFocusFromHome(page, width, false);
           await brokerReviewKeepsDraft(page, width, false);
           await pendingHostArrivalExercise(page, width);
-          await mapToExploratoryComparison(page, width);
+          await mapToExploratoryComparison(page, width, false);
         }
         await rentalComparisonFromHome(page, width, false);
         await page.goto(origin + '/');
@@ -6789,6 +6829,8 @@ async function houseListing(page,width){
           await mapToExploratoryComparison(page, width);
           await petFriendlyAnswerFirst(page, width, true);
           await mongaguaAnnualExample(page, width);
+        } else if (width === 1280) {
+          await mapToExploratoryComparison(page, width);
         }
         await houseListing(page,width);
         await appCatalog(browser, page, width);
