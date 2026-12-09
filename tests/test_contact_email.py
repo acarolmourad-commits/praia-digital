@@ -137,3 +137,36 @@ class EmailContactTest(unittest.TestCase):
         qs = parse_qs(dest.query)
         self.assertEqual(qs['subject'], ['Contato — Central Stays: ferramentas para anfitriões | Praia Digital'])
         self.assertEqual(qs['body'], ['Olá, acessei a Central Stays da Praia Digital e quero informações sobre os serviços.'])
+
+
+    def test_b2b_practical_assessment_uses_manual_email_on_static_site(self):
+        relative = Path('lp/avaliacao-pratica.html')
+        source = (Path(__file__).resolve().parents[1] / relative).read_text(encoding='utf-8')
+        rendered = transform(source, relative)
+        self.assertEqual(rendered, source, 'The static contact works without deployment rewriting')
+        self.assertIn('href="https://praia.digital/lp/avaliacao-pratica.html"', rendered)
+        body = rendered.split('<body>', 1)[1]
+        self.assertNotRegex(body, r'<(?:form|input|textarea|select|script)\b')
+        self.assertNotIn('/leads/avaliacao-pratica', rendered)
+        self.assertNotIn('Solicitação recebida', body)
+        self.assertNotIn('24 horas úteis', body)
+        self.assertIn('Nada é enviado automaticamente.', body)
+        self.assertIn('<strong>comercial@praia.digital</strong>', body)
+        self.assertIn('Não é necessário informar telefone nem enviar documentos.', body)
+        self.assertIn('Não inclua senhas ou dados de clientes.', body)
+        self.assertIn('aria-describedby="lp-email-help"', body)
+        self.assertIn('id="lp-email-help"', body)
+        links = Links(body).hrefs
+        self.assertIn('/politica-de-privacidade.html', links)
+        self.assertIn('/', links)
+        mailto, = [urlsplit(href) for href in links if href and href.startswith('mailto:')]
+        self.assertEqual(mailto.path, 'comercial@praia.digital')
+        self.assertEqual(parse_qs(mailto.query), {
+            'subject': ['Avaliação prática da operação | Praia Digital'],
+            'body': ['\r\n'.join([
+                'Olá, equipe da Praia Digital!', '',
+                'Gostaria de conversar sobre uma avaliação prática da nossa operação.', '',
+                'Nome profissional:', 'Empresa:', 'Em uma frase, o que precisamos resolver:',
+                '', 'Obrigado(a).',
+            ])],
+        })
