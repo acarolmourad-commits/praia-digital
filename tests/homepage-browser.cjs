@@ -1070,7 +1070,9 @@ async function mapToExploratoryComparison(page, width, activeJs = true) {
     assert.match(await page.locator('#status').innerText(), /3 de 10 referências exibidas/);
     assert.deepEqual(await cards.evaluateAll(rows=>rows.map(row=>row.getAttribute('data-city'))), ['Bertioga','Bertioga','Bertioga']);
   } else {
-    assert.match(await page.locator('noscript').filter({hasText:'O mapa e os filtros precisam de JavaScript'}).innerText(), /Consulte abaixo os locais e suas fontes oficiais/);
+    const fallback = page.locator('section[aria-labelledby="explore-title"] noscript p.notice');
+    assert(await fallback.isVisible(), 'orientação sem JavaScript permanece visível');
+    assert.match(await fallback.innerText(), /O mapa e os filtros precisam de JavaScript\. Consulte abaixo os locais e suas fontes oficiais/);
     assert.equal(await cards.count(), 10);
   }
   assert.equal(await jump.count(), 1);
