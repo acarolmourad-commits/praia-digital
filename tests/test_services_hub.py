@@ -3,6 +3,8 @@ import re
 import unittest
 from html import unescape
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from scripts.build_contact_email import transform
 ROOT = Path(__file__).resolve().parents[1]
 
 class ServicesHubTests(unittest.TestCase):
@@ -58,6 +60,35 @@ class ServicesHubTests(unittest.TestCase):
         self.assertNotIn('<nav aria-label="Navegação principal" class="navbar">', source)
         for term in ['R$ 150/imóvel', '20 fotos editadas/mês', 'Desconto de 30%']:
             self.assertIn(term, source)
+
+    def test_photography_quote_is_a_native_reviewable_email(self):
+        relative = Path('servico-fotografia-edicao.html')
+        source = (ROOT / relative).read_text(encoding='utf-8')
+        self.assertEqual(transform(source, relative), source, 'Contact must not depend on a build rewrite')
+        for anchor in ('contato', 'form', 'leadForm'):
+            self.assertEqual(source.count(f'id="{anchor}"'), 1)
+        self.assertNotRegex(source, r'<form\b|localStorage|lead_pre_qualificado|academy\.praia\.digital/leads|wa\.me')
+        self.assertNotIn('contact-email-form.js', source)
+        contact = source.split('id="contato"', 1)[1].split('</section>', 1)[0]
+        link = re.search(r'id="photo-draft-link" href="([^"]+)" aria-describedby="photo-draft-help"', contact)
+        self.assertIsNotNone(link)
+        draft = urlsplit(unescape(link[1]))
+        self.assertEqual((draft.scheme, draft.path), ('mailto', 'comercial@praia.digital'))
+        values = parse_qs(draft.query, strict_parsing=True)
+        self.assertEqual(set(values), {'subject', 'body'})
+        self.assertEqual(values['subject'], ['Orçamento de fotografia e edição de imóveis'])
+        self.assertEqual(values['body'][0].splitlines()[-3:], [
+            'Cidade do imóvel:', 'Quantidade de imóveis:', 'Serviço (fotografia, edição ou ambos):',
+        ])
+        self.assertIn('nada é enviado automaticamente', contact)
+        self.assertIn('Se o aplicativo não abrir, copie', contact)
+        self.assertIn('href="mailto:comercial@praia.digital"', contact)
+        self.assertIn('Não é preciso informar telefone', contact)
+        faq, = (schema for schema in (json.loads(match) for match in
+                re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', source))
+                if schema.get('@type') == 'FAQPage')
+        self.assertEqual(faq['mainEntity'][0]['acceptedAnswer']['text'],
+                         'Abra um rascunho de e-mail na página. Revise e envie pelo seu aplicativo de e-mail.')
 
     def test_footer_links_to_public_bulletin_without_collecting_data(self):
         source = (ROOT / 'partials/footer.html').read_text()
