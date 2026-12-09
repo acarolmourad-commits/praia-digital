@@ -31,7 +31,15 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
       });
       for(const url of pages) {
         const page=await context.newPage();
-        await page.goto('https://praia.digital'+url,{waitUntil:'load'});
+        if(url==='/servico-fotografia-edicao.html') {
+          await page.goto('https://praia.digital/servicos.html',{waitUntil:'load'});
+          const photography = page.locator('a.card[href="https://praia.digital/servico-fotografia-edicao.html"]');
+          assert.match(await photography.innerText(), /Mídia profissional[\s\S]*Fotografia e edição/);
+          await photography.focus();
+          await Promise.all([page.waitForURL('https://praia.digital'+url,{waitUntil:'load'}), page.keyboard.press('Enter')]);
+        } else {
+          await page.goto('https://praia.digital'+url,{waitUntil:'load'});
+        }
         assert.equal(await page.locator('.pd-site-header').count(),1,'navigation build required');
         assert.equal(await page.locator('h1').count(),1);
         assert.equal(await page.locator('main').count(),1);
@@ -85,6 +93,33 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
           await page.evaluate(()=>scrollTo(0,0));
         }
         await page.screenshot({path:path.join(output,`${path.basename(url,'.html')}-${width}.png`),fullPage:true});
+        if(url==='/servico-fotografia-edicao.html') {
+          const evidenceLink = page.getByRole('link',{name:'Relatório do imóvel gratuito',exact:true});
+          assert.equal(await evidenceLink.getAttribute('href'),'/apps/relatorio-imovel/#evidencias-da-visita');
+          assert.match(await evidenceLink.locator('..').innerText(), /origem e a data[\s\S]*autorização[\s\S]*Pontos a confirmar[\s\S]*sem anexar fotos/);
+          await page.locator('main .hero a.btn-secondary[href^="mailto:"]').focus();
+          await page.keyboard.press('Tab');
+          assert.ok(await evidenceLink.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
+          const reportUrl = 'https://praia.digital/apps/relatorio-imovel/#evidencias-da-visita';
+          await Promise.all([page.waitForURL(reportUrl,{waitUntil:'load'}), page.keyboard.press('Enter')]);
+          const report = page.locator('#evidencias-da-visita:target');
+          const sources = report.getByLabel('Fontes e datas de confirmação',{exact:true});
+          const pending = report.getByLabel('Pontos a confirmar',{exact:true});
+          await sources.waitFor();
+          assert.ok(await sources.isEnabled());
+          assert.equal(await sources.inputValue(),'');
+          assert.equal(await pending.inputValue(),'');
+          assert.equal(await report.locator('input[type="file"]').count(),0);
+          await page.waitForFunction(() => {
+            const legend = document.querySelector('#evidencias-da-visita:target legend')?.getBoundingClientRect();
+            const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+            return legend && header && legend.top >= header.bottom && legend.bottom <= innerHeight;
+          });
+          assert.ok(await report.evaluate(el=>el===document.activeElement));
+          await page.keyboard.press('Tab');
+          assert.ok(await sources.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
+          console.log(`${width}px: Serviços → Fotografia → evidências visíveis do Relatório, foco em Fontes e formulário vazio`);
+        }
         await page.close();
       }
       assert.deepEqual(sideEffects,[]);
