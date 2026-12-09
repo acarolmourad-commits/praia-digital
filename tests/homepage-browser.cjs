@@ -2884,6 +2884,32 @@ async function pendingReportFromApps(page, width, activeJs = true) {
       assert.equal(report.url(), origin + destination);
       assert.deepEqual([await source.inputValue(), await pending.inputValue()], before);
       console.log(`${width}px: Relatório → exercício de orçamento por teclado (JS ${activeJs}); campos preservados`);
+      if (label.startsWith('Pontos a confirmar no Relatório')) {
+        const roiPath = '/apps/simulador-roi-temporada/#roi-form-title';
+        const roiLink = report.getByRole('link',{name:'Simule receitas, despesas e retorno (abre em nova aba)',exact:true});
+        assert.equal(await roiLink.getAttribute('href'), roiPath);
+        assert.equal(await roiLink.getAttribute('target'), '_blank');
+        assert.equal(await roiLink.getAttribute('rel'), 'noopener noreferrer');
+        assert.match(await roiLink.locator('xpath=..').innerText(), /relatório fica aberto e nenhum dado vai para o simulador/);
+        const [roi] = await Promise.all([report.waitForEvent('popup'), roiLink.press('Enter')]);
+        try {
+          await roi.waitForURL(origin + roiPath,{waitUntil:'load'});
+          const heading = roi.locator('#roi-form-title:target');
+          assert.equal(await heading.innerText(),'Monte seu cenário');
+          assert(await heading.evaluate(h=>h===document.activeElement));
+          assert(await roi.evaluate(() => window.opener===null && document.referrer===''));
+          const initialValue = roi.locator('#valor');
+          assert.equal(await initialValue.inputValue(),await initialValue.getAttribute('value'));
+          assert.match(await roi.locator('#roi-example').innerText(), /exemplos editáveis/);
+          await roi.keyboard.press('Tab');
+          assert(await initialValue.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
+        } finally { await roi.close(); }
+        await report.bringToFront();
+        assert.equal(report.url(),origin + destination);
+        assert.deepEqual([await source.inputValue(),await pending.inputValue()],before);
+        if(activeJs) assert.equal(await report.locator('#report [data-field="pending"]').innerText(),before[1]);
+        console.log(`${width}px: Relatório → ROI em aba protegida, sem transferir dados (JS ${activeJs})`);
+      }
       await noOverflow(report, `pendências ${width}px (JS ${activeJs})`);
     } finally { await report.close(); }
     assert.equal(page.url(), origin + source);
