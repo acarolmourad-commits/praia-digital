@@ -510,7 +510,7 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
     bounds = await measure();
   }
   assert(visible(bounds), `retorno parcial ${width}px (JS ${activeJs}): ${JSON.stringify(bounds)}`);
-  const example = partialHeading.locator('xpath=following-sibling::p[1]');
+  const example = page.locator('h4#retorno-parcial-da-vistoria + p');
   assert.equal(await example.locator('q').innerText(), 'O interfone da entrada também chama esta unidade?');
   const partialReport = example.getByRole('link', {name:'revisar só os pontos a confirmar na pauta', exact:true});
   await page.keyboard.press('Tab');
