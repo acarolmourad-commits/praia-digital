@@ -1,6 +1,38 @@
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
+async function assertBertiogaBeforeVisit(page, width) {
+  const origin = 'https://praia.digital';
+  const source = origin + '/bairros/bertioga/index.html#da-escolha-do-bairro-a-visita';
+  const neighborhood = '/guias/ficha-comparacao-bairros-litoral.html#ficha';
+  const checklist = '/apps/checklist-vistoria/#tool-main';
+  await page.goto(source);
+  const block = page.getByRole('region',{name:'Da escolha do bairro à visita em Bertioga',exact:true});
+  const heading = block.locator('#da-escolha-do-bairro-a-visita:target');
+  await heading.and(page.locator(':focus')).waitFor({state:'visible'});
+  assert.match(await block.innerText(), /entrada real do imóvel.*data e horário.*mapa.*não verificado.*Exemplo fictício.*janela em aberto.*não transferem dados/s);
+  const before = block.getByRole('link',{name:'Ficha de comparação por endereço',exact:true});
+  const inside = block.getByRole('link',{name:'abra o Checklist de Vistoria',exact:true});
+  assert.equal(await before.getAttribute('href'),neighborhood);
+  assert.equal(await inside.getAttribute('href'),checklist);
+  assert(await block.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'Bertioga visit card horizontal overflow');
+  await page.keyboard.press('Tab');
+  assert(await before.evaluate(a=>a===document.activeElement),'First Tab leads to the address guide');
+  await Promise.all([page.waitForURL(origin+neighborhood),page.keyboard.press('Enter')]);
+  await page.locator('h2#ficha:target').waitFor({state:'visible'});
+  assert.equal(await page.locator('#ficha').innerText(),'Uma ficha por endereço, com a mesma régua');
+  await page.goto(source);
+  await heading.and(page.locator(':focus')).waitFor({state:'visible'});
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  assert(await inside.evaluate(a=>a===document.activeElement),'Second Tab leads to the inspection tool');
+  await Promise.all([page.waitForURL(origin+checklist),page.keyboard.press('Enter')]);
+  const main = page.locator('#tool-main:target');
+  await main.getByRole('heading',{name:'Progresso do registro',exact:true}).waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>location.search),'');
+  await page.close();
+  console.log(`Bertioga → address sheet and checklist by keyboard at ${width}px`);
+}
 async function assertParkingGuidePromotion(page, width) {
   const origin = 'https://praia.digital';
   const path = '/apps/guia-de-uso.html#estacionamento-de-visitantes-na-revisao';
@@ -930,5 +962,6 @@ await assertRevisorDemoCopy(await context.newPage(),width);
 await assertServiceFirstRealEstate(await context.newPage(),width);
 await assertOwnerListingReview(await context.newPage(),width);
 await assertParkingGuidePromotion(await context.newPage(),width);
+await assertBertiogaBeforeVisit(await context.newPage(),width);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
