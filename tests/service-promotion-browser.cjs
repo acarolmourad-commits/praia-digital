@@ -1,6 +1,55 @@
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
+async function assertManualFirstContactCase(page, width) {
+  const origin = 'https://praia.digital';
+  const study = origin + '/cases/rede-aplicativos-praia-digital.html';
+  const fragment = '#primeiro-contato-por-email';
+  await page.goto(study);
+  const guide = page.getByRole('navigation',{name:'Exemplos por tarefa',exact:true});
+  await guide.getByText('Encontrar um exemplo por tarefa',{exact:true}).press('Enter');
+  const indexLink = guide.getByRole('link',{name:'Preparar o primeiro contato por e-mail',exact:true});
+  assert.equal(await indexLink.getAttribute('href'),fragment);
+  await Promise.all([page.waitForURL(study + fragment),indexLink.press('Enter')]);
+  const title = page.locator('h2' + fragment + ':target:focus');
+  const example = page.getByRole('region',{name:'Como simplificamos o primeiro contato por e-mail',exact:true});
+  await title.waitFor({state:'visible'});
+  await page.waitForFunction((id)=>{
+    const box=document.getElementById(id)?.getBoundingClientRect();
+    const menu=document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return box && box.top >= (menu?.bottom ?? 0) && box.bottom <= innerHeight;
+  },fragment.slice(1));
+  assert.match(await example.innerText(),/projeto próprio.*telefone é opcional.*não enviou e-mails/s);
+  assert.equal(await example.locator('form,input,button,textarea').count(),0);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'case page horizontal overflow');
+  const paths = [
+    ['Anuncie seu imóvel de temporada','/anunciar-temporada.html#pd-season-checklist','h2#pd-season-checklist','a.pd-season-draft',false],
+    ['avaliação prática da operação','/lp/avaliacao-pratica.html#lp-heading','h1#lp-heading','a.lp-email',false],
+    ['Avaliação de Imóveis','/servicos/avaliacao.html#consulta-rapida','form#consulta-rapida','a#consulta-email',true],
+    ['Captação Digital','/servicos/captacao.html#consulta-rapida','form#consulta-rapida','a#consulta-email',true],
+  ];
+  for (const [i,[name,href,target,mail,hasPhone]] of paths.entries()){
+    const link=example.getByRole('link',{ name,exact:true });
+    assert.equal(await link.getAttribute('href'),href);
+    await page.keyboard.press('Tab');
+    if(i>0)for(let j=0;j<i;j++)await page.keyboard.press('Tab');
+    assert(await link.evaluate(el=>el===document.activeElement),'target reachable in the case tab order');
+    await Promise.all([page.waitForURL(origin+href),page.keyboard.press('Enter')]);
+    await page.locator(target+':target').waitFor({state:'visible'});
+    const destination=page.locator(target).locator('xpath=ancestor::section[1]');
+    assert.match(await destination.innerText(),/revise.*envie.*webmail/is);
+    assert.equal((await destination.locator(mail).getAttribute('href')).split('?')[0],'mailto:comercial@praia.digital');
+    const phone=destination.locator('input[type=tel]');
+    assert.equal(await phone.count(),hasPhone?1:0);
+    if (hasPhone) assert.equal(await phone.getAttribute('required'),null);
+    if(i<paths.length-1){
+      await page.goto(study + fragment);
+      await title.waitFor({state:'visible'});
+    }
+  }
+  await page.close();
+  console.log(`Own-site first contact case at ${width}px: keyboard links, four public targets, manual review, optional phone; no message sent`);
+}
 async function assertBertiogaBeforeVisit(page, width) {
   const origin = 'https://praia.digital';
   const source = origin + '/bairros/bertioga/index.html#da-escolha-do-bairro-a-visita';
@@ -975,5 +1024,6 @@ await assertServiceFirstRealEstate(await context.newPage(),width);
 await assertOwnerListingReview(await context.newPage(),width);
 await assertParkingGuidePromotion(await context.newPage(),width);
 await assertBertiogaBeforeVisit(await context.newPage(),width);
+await assertManualFirstContactCase(await context.newPage(),width);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
