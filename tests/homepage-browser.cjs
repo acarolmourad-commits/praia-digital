@@ -629,7 +629,33 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   assert.match(await savings.locator('xpath=..').innerText(), /mesma reserva cobre entrada e custos de fechamento/);
   assert.equal(await savings.getAttribute('target'), null);
   await followTopicWithKeyboard(page, savings, savingsPath, `home → custos → entrada ${width}px`);
-  await page.locator('h1#pd-app-title:target:focus').waitFor({state:'visible'});
+  async function checkSavingsAnchor(tab, entry) {
+    const title = tab.locator('h1#pd-app-title:target:focus');
+    const related = tab.locator('a.pd-next-shortcut[href="#pd-network-title"]');
+    await title.waitFor({state:'visible'});
+    const geometry = () => tab.evaluate(() => {
+      const header = document.querySelector('.pd-site-header').getBoundingClientRect();
+      const title = document.querySelector('h1#pd-app-title').getBoundingClientRect();
+      const next = document.querySelector('a.pd-next-shortcut[href="#pd-network-title"]').getBoundingClientRect();
+      return {headerBottom:header.bottom, viewport:innerHeight, titleTop:title.top, titleBottom:title.bottom, nextTop:next.top, nextBottom:next.bottom};
+    });
+    const inView = b => b.headerBottom > 0 && b.titleTop >= b.headerBottom + 2 && b.titleBottom <= b.viewport
+      && b.nextTop >= b.headerBottom + 2 && b.nextBottom <= b.viewport;
+    let bounds = await geometry();
+    for (let i = 0; i < 20 && !inView(bounds); i++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      bounds = await geometry();
+    }
+    const context = `${entry} ${width}px (JS ${activeJs})`;
+    assert(inView(bounds), `${context}: heading and first control below the menu: ${JSON.stringify(bounds)}`);
+    await tab.keyboard.press('Tab');
+    assert(await related.evaluate(a => a === document.activeElement), context + ': first Tab reaches related applications');
+    bounds = await geometry();
+    assert(bounds.nextTop >= bounds.headerBottom + 2 && bounds.nextBottom <= bounds.viewport,
+      `${context}: focused control stays visible: ${JSON.stringify(bounds)}`);
+    console.log(`${context}: Planejador título e primeiro Tab abaixo do menu ${JSON.stringify(bounds)}`);
+  }
+  await checkSavingsAnchor(page, 'Home → Custos → Planejador');
   const reserved = page.getByLabel('Saldo já reservado para a entrada (R$)', {exact:true});
   assert.equal(await reserved.inputValue(), await reserved.getAttribute('value'), 'the Planner keeps its own starting balance');
   assert.equal(await page.locator('#valor').inputValue(), await page.locator('#valor').getAttribute('value'));
@@ -638,6 +664,12 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   assert.equal(await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).isEnabled(), activeJs);
   await noOverflow(page, `custos → saldo da entrada ${width}px`);
   console.log(`${width}px: Home → Custos → Planejador: teclado, saldo próprio e nenhuma transferência (JS ${activeJs})`);
+  const directSavings = await page.context().newPage();
+  try {
+    await directSavings.goto(origin + savingsPath);
+    await checkSavingsAnchor(directSavings, 'Âncora direta');
+  } finally { await directSavings.close(); }
+  await page.bringToFront();
   const study = '/cases/rede-aplicativos-praia-digital.html#custos-renda-sem-perder-orcamento';
   await page.goto(origin + '/');
   const routes = page.locator('details.home-app-more');
