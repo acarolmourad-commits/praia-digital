@@ -143,7 +143,7 @@
   "apps/renda-para-financiar/index.html": {
     "heading_id": "pd-app-title",
     "scripts": [
-      "<script src=\"/apps/renda-para-financiar/calculadora.js?v=003e56afd641\">",
+      "<script src=\"/apps/renda-para-financiar/calculadora.js?v=1e24a45eba7c\">",
       "<script defer src=\"/js/shared.js\">",
       "<script defer src=\"/assets/js/related-ads.js\">"
     ],

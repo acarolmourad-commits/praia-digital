@@ -3912,6 +3912,25 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
     await calculateIncome.press('Enter');
     await incomeResult.waitFor({state:'visible'});
     assert.match(await incomeResult.locator('#rsac').innerText(), /R\$/);
+    const resultTitle = incomeResult.getByRole('heading', {name:'Resultado da renda indicativa',exact:true});
+    const visibleResult = await resultTitle.evaluate(el => {
+      const box=el.getBoundingClientRect();
+      return {focused:document.activeElement===el,visibleFocus:el.matches(':focus-visible'),
+        top:box.top,bottom:box.bottom,viewport:innerHeight,
+        header:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? null};
+    });
+    assert(visibleResult.focused && visibleResult.visibleFocus && visibleResult.header !== null &&
+      visibleResult.top >= visibleResult.header && visibleResult.bottom <= visibleResult.viewport,
+      `${width}px visible focus on the income result: ${JSON.stringify(visibleResult)}`);
+    await page.keyboard.press('Shift+Tab');
+    assert(await calculateIncome.evaluate(el=>el===document.activeElement),'Shift+Tab returns to calculation');
+    await page.locator('#pct').fill('0');
+    await page.locator('#pct').press('Enter');
+    assert(await incomeResult.isHidden());
+    assert(await page.locator('#pct').evaluate(el=>el===document.activeElement && el.getAttribute('aria-invalid')==='true'));
+    await page.locator('#pct').fill(sample.pct);
+    await page.locator('#pct').press('Enter');
+    assert(await resultTitle.evaluate(el=>el===document.activeElement),'Enter in an input focuses the result as well');
     incomeSnapshot = await incomeResult.innerText();
   } else assert(await incomeResult.isHidden());
   const guidePath = '/apps/guia-de-uso.html#comprar';
