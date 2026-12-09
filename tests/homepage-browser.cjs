@@ -1064,7 +1064,9 @@ async function mapToExploratoryComparison(page, width, activeJs = true) {
   const jump = page.getByRole('link', {name:'Ir para a lista de locais e fontes',exact:true});
   const cards = page.locator('#poi-list article.poi:not([hidden])');
   if (activeJs) {
-    await page.getByLabel('Cidade',{exact:true}).selectOption('Bertioga');
+    const cityPicker = page.locator('select#city');
+    assert.equal(await cityPicker.evaluate(el=>el.labels[0]?.firstChild?.textContent?.trim()), 'Cidade');
+    await cityPicker.selectOption('Bertioga');
     assert.match(await page.locator('#status').innerText(), /3 de 10 referências exibidas/);
     assert.deepEqual(await cards.evaluateAll(rows=>rows.map(row=>row.getAttribute('data-city'))), ['Bertioga','Bertioga','Bertioga']);
   } else {
