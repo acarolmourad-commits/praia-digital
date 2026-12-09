@@ -2516,6 +2516,12 @@ async function evidenceExampleFromHome(page, width, activeJs = true) {
   const photoExample = target.locator('#foto-vistoria-sem-identificacao');
   assert.match(await photoExample.innerText(), /Exemplo fictício:.*PDF de entrada de 03\/11\/2026 não lista uma foto da varanda.*05\/12\/2026.*IMG_073\.jpg.*não identifica o cômodo.*Não conclua que houve dano.*não substitui o laudo/);
   const photoQuestion = await photoExample.locator('q').innerText();
+  const partial = target.locator('#retorno-parcial-da-vistoria + p');
+  assert.match(await partial.innerText(), /Exercício fictício:.*chamou a portaria, mas não testou a chamada para a unidade.*cópia original do Checklist.*Nenhuma informação é transferida/s);
+  const partialLink = partial.getByRole('link',{name:'revisar só os pontos a confirmar na pauta',exact:true});
+  assert.equal(await partialLink.getAttribute('href'),'/apps/relatorio-imovel/#perguntas-para-encaminhar');
+  const partialQuestion = await partial.locator('q').innerText();
+  assert.equal(partialQuestion,'O interfone da entrada também chama esta unidade?');
   await noOverflow(page, 'exemplo da vistoria ' + width);
   const checklist = target.getByRole('link', {name:'Checklist de vistoria',exact:true});
   const report = target.getByRole('link', {name:'campos de evidências do Relatório do imóvel',exact:true});
@@ -2550,6 +2556,21 @@ async function evidenceExampleFromHome(page, width, activeJs = true) {
   await reportPreview.getByText(sources,{exact:true}).waitFor({state:'visible'});
   await reportPreview.getByText(photoQuestion,{exact:true}).waitFor({state:'visible'});
   console.log(`${width}px: fontes datadas e pergunta da foto fictícia aparecem separadamente na prévia do Relatório`);
+  const partialSource = '08/12/2026 — retorno da equipe: o interfone chamou a portaria; chamada para a unidade não testada.';
+  const sourceField = page.locator('#sources');
+  await sourceField.fill(partialSource);
+  await pending.fill('O interfone da entrada chama a portaria?\n' + partialQuestion);
+  await pending.fill(partialQuestion);
+  await page.getByText('Pauta de retorno para copiar',{exact:true}).press('Enter');
+  const agenda = page.locator('#agenda-text');
+  assert((await agenda.inputValue()).includes(partialSource));
+  const pendingFilter = page.locator('#only-pending');
+  await pendingFilter.press('Space');
+  const filtered = await agenda.inputValue();
+  assert(filtered.includes(partialQuestion));
+  assert(!filtered.includes(partialSource) && !filtered.includes('O interfone da entrada chama a portaria?'));
+  assert.equal(await sourceField.inputValue(),partialSource);
+  console.log(`${width}px: retorno parcial permanece como fonte; pauta filtrada inclui só a dúvida sobre a unidade`);
 }
 
 async function inspectionQuestionGuide(page, width, activeJs = true) {
