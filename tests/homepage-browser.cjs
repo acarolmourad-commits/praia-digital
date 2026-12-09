@@ -1059,8 +1059,16 @@ async function mapToExploratoryComparison(page, width, activeJs = true) {
   const map = more.locator('small').getByRole('link',{name:'abra o Mapa Inteligente',exact:true});
   assert.match(await map.locator('xpath=..').innerText(),
     /praias e parques do litoral por cidade.*escolhendo onde morar ou ter uma segunda residência.*comparação exploratória por perfil, com dados históricos, não atuais\./);
-  await followTopicWithKeyboard(page, map, '/mapa-inteligente.html', 'home → Mapa Inteligente');
   const places = '/mapa-inteligente.html#referencias-titulo';
+  const listShortcut = map.locator('xpath=..').getByRole('link',{name:'consulte a lista de locais e fontes',exact:true});
+  assert.equal(await page.locator('a[href="' + places + '"]').count(), 1);
+  assert.equal(await listShortcut.getAttribute('href'), places);
+  assert.equal(await listShortcut.evaluate(a=>a.href), origin + places);
+  assert.match(await map.locator('xpath=..').innerText(), /Para comparar o entorno antes da visita, consulte a lista de locais e fontes/);
+  await map.focus();
+  await page.keyboard.press('Tab');
+  assert(await listShortcut.evaluate(a => a === document.activeElement), 'a lista de locais vem logo depois do mapa geral');
+  await followTopicWithKeyboard(page, map, '/mapa-inteligente.html', 'home → Mapa Inteligente');
   const jump = page.getByRole('link', {name:'Ir para a lista de locais e fontes',exact:true});
   const cards = page.locator('#poi-list article.poi:not([hidden])');
   if (activeJs) {
