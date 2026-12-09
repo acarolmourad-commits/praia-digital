@@ -21,6 +21,23 @@ class Links(HTMLParser):
 class CompleteAppNetworkTests(unittest.TestCase):
     def setUp(self):
         self.slugs = {p.parent.name for p in (ROOT/'apps').glob('*/index.html')}
+    def test_listing_example_distinguishes_visitors_parking_from_property_space(self):
+        guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
+        anchor = 'estacionamento-de-visitantes-na-revisao'
+        self.assertEqual(Links(guide).ids.count(anchor), 1)
+        section = guide.split(f'<aside class="guide-example" aria-labelledby="{anchor}">', 1)[1].split('</aside>', 1)[0]
+        self.assertIn(f'<h3 id="{anchor}" tabindex="-1" style="scroll-margin-top:7rem">', section)
+        self.assertEqual(Links(section).links, [
+            '/apps/revisor-anuncios/#input-heading',
+            '/apps/relatorio-imovel/#pending',
+        ])
+        self.assertIn('Exercício fictício', section)
+        self.assertIn('Transcreva 1 na ficha, 2 na versão do portal e 1 na versão da equipe', section)
+        self.assertIn('não lê a descrição nem confirma a disponibilidade', section)
+        self.assertIn('Não conte o estacionamento de visitantes como segunda vaga do imóvel', section)
+        self.assertIn('fonte, a data e a pergunta', section)
+        self.assertIn('Nada é transferido automaticamente', section)
+
     def test_separate_reservations_cite_bertioga_vehicle_authorization(self):
         guide = (ROOT / 'apps/guia-de-uso.html').read_text(encoding='utf-8')
         self.assertEqual(Links(guide).ids.count('reservas-separadas'), 1)
