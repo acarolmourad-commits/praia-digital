@@ -272,6 +272,22 @@ async function listingPreparationFromHome(page, width, activeJs) {
   assert.match(await review.locator('xpath=..').innerText(), /da ficha e de duas versões/);
   await followTopicWithKeyboard(page, review, '/apps/revisor-anuncios/', 'guia → comparar versões');
   await page.getByRole('heading', {level:1, name:'Revisor de anúncios imobiliários', exact:true}).waitFor({state:'visible'});
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + '/apps/guia-de-uso.html#anunciar');
+  const comparison = section.locator('#revisao-em-duas-etapas');
+  const exercise = comparison.locator('#venda-e-locacao-status-separados + p');
+  assert.match(await exercise.innerText(), /Exercício fictício:.*locação mensal pausada e venda a confirmar.*uma modalidade por vez.*não consulta disponibilidade, não atualiza anúncios e não confirma negociação/s);
+  const previous = comparison.getByRole('link',{name:'Relatório do imóvel',exact:true});
+  const localReview = exercise.getByRole('link',{name:'Revisor de anúncios',exact:true});
+  await previous.focus();
+  await page.keyboard.press('Tab');
+  assert(await localReview.evaluate(el => el===document.activeElement), 'Tab reaches the distinct-modalities exercise link');
+  await noOverflow(page, 'guia das modalidades ' + width);
+  await followTopicWithKeyboard(page, localReview, '/apps/revisor-anuncios/#input-heading', 'exercício de modalidades → Revisor');
+  await page.getByRole('heading',{name:'Ficha e versões do anúncio',exact:true}).and(page.locator('#input-heading:target')).waitFor({state:'visible'});
+  assert.equal(await page.locator('#confirmed').isChecked(), false);
+  await noOverflow(page, 'Revisor das modalidades ' + width);
+  console.log(`${width}px: Guia → ficha do Revisor, locação pausada e venda a confirmar sem suposição (JS ${activeJs})`);
   console.log(`PASS: ${width}px — home → guia de anúncios → Oficina e Revisor por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
 
