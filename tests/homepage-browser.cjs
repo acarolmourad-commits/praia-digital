@@ -5715,7 +5715,11 @@ async function listingExerciseFromHome(page, width, activeJs = true) {
   assert.equal(await page.locator('a[href="' + roomsPath + '"]').count(), 1);
   await districtFromHome.focus();
   await page.keyboard.press('Tab');
-  assert(await roomsLink.evaluate(a => a === document.activeElement), 'Revisor follows the existing district example');
+  const modalityStatus = page.getByRole('link', {name:'Veja como registrar a venda separadamente',exact:true});
+  assert.equal(await modalityStatus.getAttribute('href'), '/apps/guia-de-uso.html#venda-e-locacao-status-separados');
+  assert(await modalityStatus.evaluate(a => a === document.activeElement), 'the modalities shortcut follows the existing district example');
+  await page.keyboard.press('Tab');
+  assert(await roomsLink.evaluate(a => a === document.activeElement), 'Revisor follows the modalities shortcut');
   await followTopicWithKeyboard(page, roomsLink, roomsPath, 'home → comparação de quartos');
   const entry = page.locator('#input-heading:target');
   assert.equal(await entry.innerText(), 'Ficha e versões do anúncio');
