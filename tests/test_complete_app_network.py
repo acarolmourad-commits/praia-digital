@@ -224,7 +224,16 @@ class CompleteAppNetworkTests(unittest.TestCase):
         self.assertIn('Ganhos → Programados ou Pagos', help_text)
         self.assertIn('selecione uma transação', help_text)
         self.assertIn('taxa de serviço descontada do anfitrião', help_text)
-        self.assertIn('O valor inicial é um exemplo', help_text)
+        self.assertIn('O valor inicial é só um exemplo', help_text)
+        self.assertIn('receita bruta de diárias de todos os canais no mesmo período', help_text)
+        self.assertIn('incluindo as reservas diretas', help_text)
+        self.assertIn('Não repita a taxa nos custos operacionais', help_text)
+        self.assertEqual(Links(roi).ids.count('taxa-reservas-mistas'), 1)
+        mixed = roi.split('id="taxa-reservas-mistas"', 1)[1].split('<h3>Como a conta funciona</h3>', 1)[0]
+        self.assertIn('Números fictícios, não tarifas dos canais', mixed)
+        self.assertIn('9% no simulador (3/5 × 15%)', mixed)
+        self.assertIn('deixe de fora também a parte da taxa sobre a limpeza', mixed)
+        self.assertIn('Sem receita, não há taxa efetiva para calcular', mixed)
 
         rental = guide.split('id="locar"', 1)[1].split('</section>', 1)[0]
         compared = rental.split('<h3>Coloque as modalidades lado a lado</h3>', 1)[1].split('</li>', 1)[0]
