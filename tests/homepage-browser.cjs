@@ -5095,23 +5095,41 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     await noOverflow(ruleGuide, 'regra do condomínio ' + width);
   } finally { await ruleGuide.close(); }
   const adrPath = '/apps/simulador-roi-temporada/#adr';
-  const adrLink = page.getByRole('link', {name:'campo Diária média — ADR no Simulador de ROI',exact:true});
+  const adrLink = page.getByRole('link', {name:'Abra o campo Diária média (ADR) no Simulador de ROI (abre em nova aba)',exact:true});
   const method = page.getByRole('heading', {name:'Limitações e próximos passos',exact:true}).locator('xpath=..');
   assert.match(await method.innerText(), /sem a limpeza cobrada à parte.*noites ocupadas.*Não faça a média simples/s);
-  await followTopicWithKeyboard(page, adrLink, adrPath, 'comparador mensal → diária média anual');
-  const adr = page.getByLabel('Diária média — ADR (R$)', {exact:true});
-  assert(await adr.evaluate(el => el.matches(':target') && el === document.activeElement));
-  assert.equal(await adr.inputValue(), await adr.getAttribute('value'), 'the link does not transfer values');
-  if (activeJs) {
-    // The fictitious year has no other bookings: the two simulated months contribute the eight occupied nights.
-    await adr.fill(String(gross / sold));
-    await page.locator('#noites').fill('16');
-    await page.locator('#ocup').fill(String(sold / 16 * 100));
-    await page.getByRole('button', {name:'Calcular rentabilidade',exact:true}).press('Enter');
-    await page.locator('#rBruta').waitFor({state:'visible'});
-    assert.equal(amount(await page.locator('#rBruta').innerText()), gross);
-  }
-  await noOverflow(page, 'diária média anual ' + width);
+  assert.equal(await adrLink.count(), 1, 'comparador mensal → diária média anual: unique link');
+  assert.equal(await adrLink.getAttribute('href'), adrPath);
+  assert.equal(await adrLink.getAttribute('target'), '_blank');
+  assert.equal(await adrLink.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await adrLink.locator('xpath=..').innerText(), /comparação mensal fica aberta.*Digite a média.*nenhum valor é transferido/s);
+  await ruleLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await adrLink.evaluate(el => el === document.activeElement), 'the ADR handoff is next in keyboard order');
+  const [annualRoi] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await annualRoi.waitForURL(origin + adrPath, {waitUntil:'domcontentloaded'});
+    const adr = annualRoi.getByLabel('Diária média — ADR (R$)', {exact:true});
+    assert(await adr.evaluate(el => el.matches(':target') && el === document.activeElement));
+    assert.equal(await adr.inputValue(), await adr.getAttribute('value'), 'the link does not transfer values');
+    assert.equal(new URL(annualRoi.url()).search, '');
+    assert(await annualRoi.evaluate(() => window.opener === null && document.referrer === ''));
+    assert.equal(page.url(), origin + rentalPath);
+    assert.deepEqual(await Promise.all(premiseIds.map(id => page.locator('#'+id).inputValue())), premisesBefore);
+    assert.equal(await page.locator('#res').innerText(), resultBefore);
+    assert.equal(await page.locator('#res').isVisible(), activeJs);
+    if (activeJs) {
+      // The fictitious year has no other bookings: the two simulated months contribute the eight occupied nights.
+      await adr.fill(String(gross / sold));
+      await annualRoi.locator('#noites').fill('16');
+      await annualRoi.locator('#ocup').fill(String(sold / 16 * 100));
+      await annualRoi.getByRole('button', {name:'Calcular rentabilidade',exact:true}).press('Enter');
+      await annualRoi.locator('#rBruta').waitFor({state:'visible'});
+      assert.equal(amount(await annualRoi.locator('#rBruta').innerText()), gross);
+    }
+    await noOverflow(annualRoi, 'diária média anual ' + width);
+  } finally { await annualRoi.close(); }
+  console.log(`${width}px: comparação mensal → diária média em aba protegida, cenário preservado (JS ${activeJs})`);
   await page.goto(origin + '/');
   await more.locator('summary').press('Enter');
   await followTopicWithKeyboard(page, link, path, 'home → months of seasonality');
