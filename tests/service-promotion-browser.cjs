@@ -5,8 +5,8 @@ async function assertParkingGuidePromotion(page, width) {
   const origin = 'https://praia.digital';
   const path = '/apps/guia-de-uso.html#estacionamento-de-visitantes-na-revisao';
   await page.goto(origin + '/index.html#home-vagas-visitantes');
-  const promo = page.locator('#temas #home-vagas-visitantes:target:focus');
-  await promo.waitFor({state:'visible'});
+  const promo = page.locator('#temas #home-vagas-visitantes:target');
+  await promo.and(page.locator(':focus')).waitFor({state:'visible'});
   assert.match(await promo.innerText(), /exercício fictício no Guia de Uso/);
   const prev = page.locator('#home-automacao-imobiliarias a');
   const next = promo.getByRole('link',{name:'Compare a vaga do imóvel e o estacionamento de visitantes',exact:true});
