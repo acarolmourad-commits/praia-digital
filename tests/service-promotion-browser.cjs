@@ -1,6 +1,34 @@
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
+async function assertOwnerListingReview(page, width) {
+  const origin = 'https://praia.digital';
+  const topic = origin + '/temas/anunciar-imovel.html';
+  const reviewer = origin + '/apps/revisor-anuncios/#input-heading';
+  await page.goto(origin + '/index.html#temas');
+  const homeLink = page.locator('a#anunciar');
+  assert.equal(await homeLink.getAttribute('href'), '/temas/anunciar-imovel.html');
+  await Promise.all([page.waitForURL(topic), homeLink.press('Enter')]);
+  const step = page.locator('#conferir-antes-de-publicar');
+  await step.waitFor({state:'visible'});
+  assert.match(await step.innerText(), /3\. Compare antes de publicar.*copie manualmente.*mesmo imóvel e a mesma modalidade.*uma vaga e o portal mostra duas.*não lê o texto nem publica/s);
+  const prior = page.getByRole('link',{name:'confira como gerar de novo antes de copiar na Oficina',exact:true});
+  const next = step.getByRole('link',{name:'Abra o Revisor de anúncios',exact:true});
+  assert.equal(await next.getAttribute('href'), '/apps/revisor-anuncios/#input-heading');
+  assert.equal(await page.locator('a[href="/apps/revisor-anuncios/#input-heading"]').count(), 1);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'owner topic horizontal overflow');
+  await prior.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(el=>document.activeElement===el),'Revisor follows Oficina in tab order');
+  await Promise.all([page.waitForURL(reviewer), page.keyboard.press('Enter')]);
+  await page.locator('#input-heading:target').waitFor({state:'visible'});
+  assert.equal(await page.locator('#property').inputValue(), '');
+  assert.equal(await page.locator('#confirmed').isChecked(), false);
+  assert.equal(await page.evaluate(()=>location.search), '');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Revisor horizontal overflow');
+  await page.close();
+  console.log(`Home → owner topic → manual Revisor: keyboard, original sequence and no transfer at ${width}px`);
+}
 async function assertRevisorDemoCopy(page, width) {
   const origin='https://praia.digital';
   const guide=origin+'/servicos-ia.html';
@@ -870,5 +898,6 @@ assert.ok(await kitDemo.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Kit exam
 await kit.close();
 await assertRevisorDemoCopy(await context.newPage(),width);
 await assertServiceFirstRealEstate(await context.newPage(),width);
+await assertOwnerListingReview(await context.newPage(),width);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
