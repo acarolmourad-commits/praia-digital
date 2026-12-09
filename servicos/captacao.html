@@ -287,18 +287,19 @@
 
     <section class="servicos-section">
       <h2>Consulta rápida</h2>
-      <p class="subtitle">Prefere atendimento imediato? Envie seus dados pelo WhatsApp.</p>
-      <form id="consulta-rapida" style="display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto" aria-label="Contact form">
-        <input type="text" id="consulta-nome" placeholder="Seu nome" required>
-        <input type="tel" id="consulta-telefone" placeholder="Seu telefone" required>
-        <select id="consulta-cidade">
+      <p class="subtitle">Informe seu nome e sua cidade para preparar um rascunho de e-mail. O telefone é opcional.</p>
+      <form id="consulta-rapida" style="display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto" aria-label="Consulta rápida por e-mail">
+        <input type="text" id="consulta-nome" placeholder="Seu nome" aria-label="Seu nome" autocomplete="name" required>
+        <input type="tel" id="consulta-telefone" placeholder="Seu telefone (opcional)" aria-label="Seu telefone (opcional)" autocomplete="tel">
+        <select id="consulta-cidade" aria-label="Cidade" required>
           <option value="">Cidade</option>
           <option>Santos</option><option>Guarujá</option><option>Praia Grande</option>
           <option>São Vicente</option><option>Itanhaém</option><option>Mongaguá</option>
           <option>Peruíbe</option><option>Bertioga</option>
         </select>
-        <button type="submit" class="btn-whatsapp">Pedir no WhatsApp</button>
+        <button type="submit" class="btn-whatsapp">Abrir rascunho de e-mail</button>
       </form>
+      <p>Revise e envie a mensagem no seu aplicativo de e-mail. Se não abrir, copie <a id="consulta-email" href="mailto:comercial@praia.digital?subject=Contato%20%E2%80%94%20Capta%C3%A7%C3%A3o%20Digital%20%E2%80%94%20Praia%20Digital">comercial@praia.digital</a> e escreva pelo webmail.</p>
       <script>(function(){
         const form=document.getElementById('consulta-rapida');
         if(!form)return;
@@ -307,9 +308,11 @@
           const nome=document.getElementById('consulta-nome').value.trim();
           const telefone=document.getElementById('consulta-telefone').value.trim();
           const cidade=document.getElementById('consulta-cidade').value.trim();
-          if(!nome||!telefone||!cidade){alert('Preencha nome, telefone e cidade.');return;}
-          const msg=encodeURIComponent('Olá! Quero captação digital para divulgar meu imóvel. Nome: '+nome+', Telefone: '+telefone+', Cidade: '+cidade);
-          window.location.href='https://wa.me/5511954346288?utm_source=site&utm_medium=whatsapp&utm_campaign=geral'+msg;
+          if(!nome||!cidade){alert('Preencha nome e cidade.');return;}
+          const linhas=['Olá! Quero captação digital para divulgar meu imóvel.','Nome: '+nome,'Cidade: '+cidade];
+          if(telefone)linhas.push('Telefone: '+telefone);
+          const destino=document.getElementById('consulta-email').href;
+          window.location.href=destino+'&body='+encodeURIComponent(linhas.join('\r\n'));
         });
       })();</script>
     </section>
