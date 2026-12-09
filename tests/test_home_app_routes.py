@@ -49,7 +49,7 @@ class HomeAppRoutes(unittest.TestCase):
         examples, rest = block[1].split('</ul>', 1)
         headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
         self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
-        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [8, 9, 1, 3, 2, 1])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [8, 10, 1, 3, 2, 1])
         lodging = examples.split('<h4>Capacidade na hospedagem</h4>', 1)[1].split('</li>', 1)[0]
         family_href = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar'
         self.assertEqual(re.findall(r'href="([^"]+)"', lodging),
@@ -102,6 +102,9 @@ class HomeAppRoutes(unittest.TestCase):
         district_href = f'{article_path}#{district_id}'
         self.assertEqual(home.count(f'href="{district_href}"'), 1)
         self.assertIn(f'<a href="{district_href}">Confira o bairro antes de publicar</a> se título e ficha divergirem.', listing_copy)
+        status_href = '/apps/guia-de-uso.html#venda-e-locacao-status-separados'
+        self.assertEqual(home.count(f'href="{status_href}"'), 1)
+        self.assertIn(f'Locação mensal pausada? <a href="{status_href}">Veja como registrar a venda separadamente</a>.', listing_copy)
         self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(article).elements
                           if a.get('id') == district_id], [('h3', '-1')])
         district = article.split(f'id="{district_id}"', 1)[1].split('</section>', 1)[0]
