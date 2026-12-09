@@ -5105,6 +5105,29 @@ async function occupancyFromHostingTopic(page, width, activeJs = true) {
   const occupancy = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
   await page.goto(origin + '/#temas');
   await followTopicWithKeyboard(page, page.locator('.topic-card[href="' + theme + '"]'), theme, 'Home → Airbnb e temporada ' + width);
+  if (width === 320 || (activeJs && [390,1280].includes(width))) {
+    const area = page.locator('#central-airbnb-booking');
+    const managementPath = '/servicos/gestao-imoveis.html';
+    const management = area.getByRole('link',{name:'Veja o escopo da gestão do imóvel e como pedir uma proposta',exact:true});
+    const earlier = area.getByRole('link',{name:'Abrir central do proprietário',exact:true});
+    const retained = area.getByRole('link',{name:'implantação do Airbnb com treinamento para o proprietário',exact:true});
+    assert.equal(await area.locator('a[href="'+managementPath+'"]').count(),1);
+    assert.match(await management.locator('xpath=..').innerText(),/delegar reservas e a rotina de chegada e saída dos hóspedes/);
+    assert.equal(await retained.getAttribute('href'),'/servicos/implantacao-airbnb.html');
+    await earlier.focus();
+    await page.keyboard.press('Tab');
+    assert(await management.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
+    await page.keyboard.press('Tab');
+    assert(await retained.evaluate(el=>el===document.activeElement));
+    await followTopicWithKeyboard(page, management, managementPath, 'temporada → gestão operacional');
+    const choice = page.getByRole('region',{name:'Gestão do imóvel ou só revisão do anúncio?',exact:true});
+    assert.equal(await choice.getByRole('link',{name:'veja o serviço de anúncios para Airbnb e Booking',exact:true}).getAttribute('href'),'/servicos/anuncios-airbnb-booking.html#entregaveis');
+    const draft = choice.getByRole('link',{name:'Pedir proposta de gestão por e-mail',exact:true});
+    assert.match(await draft.getAttribute('href'),/^mailto:comercial@praia\.digital\?subject=/);
+    await noOverflow(page, 'distinção entre gestão e anúncio ' + width);
+    await page.goto(origin + theme,{waitUntil:'domcontentloaded'});
+    console.log(`${width}px: home → tema de temporada → gestão operacional sem enviar e-mail (JS ${activeJs})`);
+  }
   const tools = page.locator('#central-airbnb-booking .hub-links');
   const link = tools.getByRole('link', { name: 'Calcular a ocupação informando as noites do calendário', exact: true });
   for (const href of ['/anfitrioes/index.html', '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html',
