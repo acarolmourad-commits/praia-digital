@@ -5790,7 +5790,8 @@ async function homepage(page, width) {
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
   const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
+  const homePartialReturn = appHighlight.getByRole('link',{name:'Veja como atualizar só a dúvida que ficou em aberto',exact:true});
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
