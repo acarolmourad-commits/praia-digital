@@ -65,9 +65,23 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
         }
         if(url.includes('fotografia')) {
           assert.equal(await page.locator('nav.navbar').count(),0);
-          await page.locator('a[href="#contato"]').click();
-          await page.getByLabel('Nome completo',{exact:true}).waitFor();
-          assert.equal(await page.locator('#formStatus').getAttribute('role'),'status');
+          const quote = page.locator('a[href="#contato"]');
+          await quote.focus();
+          await Promise.all([page.waitForURL('https://praia.digital'+url+'#contato'), page.keyboard.press('Enter')]);
+          const contact = page.locator('#contato:target');
+          await contact.waitFor();
+          const draft = contact.getByRole('link',{name:'Abrir rascunho de e-mail',exact:true});
+          await page.keyboard.press('Tab');
+          assert(await draft.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
+          const email = new URL(await draft.getAttribute('href'));
+          assert.equal(email.protocol,'mailto:');
+          assert.equal(email.pathname,'comercial@praia.digital');
+          assert.match(email.searchParams.get('body'), /Cidade do imóvel:[\s\S]*Quantidade de imóveis:[\s\S]*Serviço \(fotografia, edição ou ambos\):/);
+          assert.match(await contact.locator('#photo-draft-help').innerText(), /nada é enviado automaticamente/);
+          assert.equal(await contact.getByRole('link',{name:'comercial@praia.digital',exact:true}).getAttribute('href'),'mailto:comercial@praia.digital');
+          assert.equal(await contact.locator('form,input,select,textarea').count(),0);
+          // Inspect the mailto link only: never start an external mail interaction.
+          console.log(`${width}px: fotografia → orçamento → rascunho revisável por teclado, sem coleta ou envio`);
           await page.evaluate(()=>scrollTo(0,0));
         }
         await page.screenshot({path:path.join(output,`${path.basename(url,'.html')}-${width}.png`),fullPage:true});
