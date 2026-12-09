@@ -275,6 +275,36 @@ async function listingPreparationFromHome(page, width, activeJs) {
   console.log(`PASS: ${width}px — home → guia de anúncios → Oficina e Revisor por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
 
+async function familyCapacityFromGuide(page, width, activeJs) {
+  const path = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar';
+  await page.goto(origin + path, {waitUntil:'domcontentloaded'});
+  const heading = page.locator('#capacidade-da-familia-a-confirmar:target:focus');
+  assert.equal(await heading.innerText(), '“Até quatro” inclui as crianças?');
+  await noOverflow(page, 'family capacity guide');
+  const aside = page.locator('#conferencia-reservas');
+  const question = 'O limite de quatro inclui todos os hóspedes, inclusive crianças?';
+  assert.match(await aside.innerText(), /Exercício fictício:.*até quatro hóspedes no total.*até quatro adultos, crianças à parte.*deixe a capacidade desmarcada.*fonte e a data de cada texto/s);
+  assert.equal(await aside.locator('q').filter({hasText:question}).count(), 1);
+  const review = aside.getByRole('link', {name:'lista de conferência por acomodação do Revisor',exact:true});
+  await followTopicWithKeyboard(page, review, '/apps/revisor-anuncios/#conferencia-hospedagem', 'guide → confirm family capacity');
+  const target = page.locator('#conferencia-hospedagem:target');
+  const box = target.getByRole('checkbox', {name:'A capacidade e os serviços incluídos correspondem à categoria e à oferta consultadas.',exact:true});
+  const notes = target.getByRole('textbox',{name:'Pendências e próximo passo',exact:true});
+  assert.equal(await box.isChecked(), false);
+  assert.equal(await notes.inputValue(), '');
+  if (activeJs) {
+    await notes.fill(question);
+    await target.getByRole('button',{name:'Gerar resumo da acomodação',exact:true}).press('Enter');
+    const result = target.locator('#accommodation-result');
+    await result.waitFor({state:'visible'});
+    const summary = await result.getByRole('textbox',{name:'Resumo da conferência manual',exact:true}).inputValue();
+    assert(summary.includes(question), 'only a manually entered fictitious question appears');
+    assert.equal(await box.isChecked(), false, 'an open question never marks capacity verified');
+  }
+  await noOverflow(page, 'family capacity review');
+  console.log(`${width}px: family capacity example → manual Revisor question, no checked capacity (JS ${activeJs})`);
+}
+
 async function appreciationHandoff(page, width, activeJs = true) {
   await page.goto(origin + '/apps/guia-de-uso.html#comprar');
   const route = page.locator('#comprar:target').getByRole('link', {name:'Valorização projetada',exact:true});
@@ -6492,6 +6522,7 @@ async function houseListing(page,width){
           await catalogObjectivesFromHome(page, width);
         }
         await listingPreparationFromHome(page, width, false);
+        if (width === 320) await familyCapacityFromGuide(page, width, false);
         await distinguishRentalOutputsFromHome(page, width, false);
         await hostMaintenanceExerciseFromHome(page, width, false);
         await checkInLanguagesFromHostingTopic(page, width, false);
@@ -6610,6 +6641,7 @@ async function houseListing(page,width){
           await guideObjectivesFocusFromHome(page, width, true);
           await rentalComparisonFromHome(page, width);
           await listingPreparationFromHome(page, width, true);
+          await familyCapacityFromGuide(page, width, true);
           await practicalListingRouteFromHome(page, width);
           await distinguishRentalOutputsFromHome(page, width, true);
         }
