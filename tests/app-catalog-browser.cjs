@@ -410,6 +410,37 @@ try{for(const width of [360,768,1280]){
   const bookingResource = '/blog/novidades-airbnb-booking.html';
   const noScriptCase = origin + '/cases.html#caso-catalogo-sem-javascript';
   const headingAnchor = origin + '/apps/#buscar-apps-titulo';
+  const meetingPrintName = 'Escolher e imprimir os aplicativos para a reunião';
+  const openMeetingPrint = async (tab, enabled) => {
+    await tab.goto(origin + '/');
+    const apps = tab.locator('a#apps');
+    assert.match(await apps.innerText(), /Aplicativos gratuitos/);
+    await apps.press('Enter');
+    await tab.waitForURL(origin + '/temas/aplicativos.html');
+    const link = tab.getByRole('link',{name:meetingPrintName,exact:true});
+    assert.equal(await link.getAttribute('href'),'/apps/#buscar-apps-titulo');
+    assert.match(await link.locator('xpath=..').innerText(), /Com JavaScript, filtre a lista e escolha “Imprimir seleção ou salvar em PDF”\. O PDF lista os aplicativos encontrados e seus endereços, não os valores das simulações/);
+    await link.press('Enter');
+    await tab.waitForURL(headingAnchor);
+    const heading = tab.locator('h2#buscar-apps-titulo:target:focus');
+    await heading.waitFor({state:'visible'});
+    const measure = () => heading.evaluate(h => {
+      const r=h.getBoundingClientRect();
+      return {top:r.top,bottom:r.bottom,nav:document.querySelector('.pd-site-header').getBoundingClientRect().bottom,height:innerHeight};
+    });
+    const visible = b => b.top >= b.nav && b.bottom <= b.height;
+    let b = await measure();
+    for (let i=0; i<20 && !visible(b); i++) {
+      await new Promise(resolve => setTimeout(resolve,50));
+      b = await measure();
+    }
+    assert(visible(b), `imprimir aplicativos ${width}px (JS ${enabled}): ${JSON.stringify(b)}`);
+    const first = enabled ? tab.locator('#app-query') : tab.locator('#buscar-apps noscript a[href="#catalogo-apps"]');
+    await tab.keyboard.press('Tab');
+    assert(await first.evaluate(el=>el===document.activeElement), 'primeiro Tab: '+(enabled?'filtro por nome':'catálogo sem JavaScript'));
+    console.log(`${width}px: Home → tema → busca do catálogo para imprimir, foco visível e primeiro Tab (JS ${enabled})`);
+  };
+  await openMeetingPrint(page,true);
   const caseSearchLink = {name:'painel “Encontre a ferramenta para sua próxima etapa”', exact:true};
   await page.goto(noScriptCase);
   await page.locator('#caso-catalogo-sem-javascript:target').getByRole('link',caseSearchLink).press('Enter');
@@ -1130,6 +1161,7 @@ try{for(const width of [360,768,1280]){
   assert.equal(await plain.locator('main#catalogo-apps:target:focus').count(),1);
   assert.equal(await plain.locator('.pd-catalog-group .card:visible').count(),16);
   assert.ok(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await openMeetingPrint(plain,false);
   await plain.goto(noScriptCase);
   await plain.locator('#caso-catalogo-sem-javascript:target').getByRole('link',caseSearchLink).press('Enter');
   await plain.waitForURL(headingAnchor);
