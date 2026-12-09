@@ -1,6 +1,36 @@
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {screenshot}=require('./screenshot.cjs');
+async function assertParkingGuidePromotion(page, width) {
+  const origin = 'https://praia.digital';
+  const path = '/apps/guia-de-uso.html#estacionamento-de-visitantes-na-revisao';
+  await page.goto(origin + '/index.html#home-vagas-visitantes');
+  const promo = page.locator('#temas #home-vagas-visitantes:target');
+  await promo.and(page.locator(':focus')).waitFor({state:'visible'});
+  assert.match(await promo.innerText(), /exercício fictício no Guia de Uso/);
+  const prev = page.locator('#home-automacao-imobiliarias a');
+  const next = promo.getByRole('link',{name:'Compare a vaga do imóvel e o estacionamento de visitantes',exact:true});
+  assert.equal(await next.getAttribute('href'),path);
+  assert.equal(await page.locator('a[href="' + path + '"]').count(),1);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'homepage horizontal overflow');
+  await prev.focus();
+  await page.keyboard.press('Tab');
+  assert(await next.evaluate(a=>a===document.activeElement),'parking guide follows the existing service link');
+  await Promise.all([page.waitForURL(origin+path),page.keyboard.press('Enter')]);
+  const title = page.locator('h3#estacionamento-de-visitantes-na-revisao:target:focus');
+  await title.waitFor({state:'visible'});
+  assert.equal(await title.innerText(),'Estacionamento de visitantes conta como vaga do imóvel?');
+  await page.waitForFunction(()=>{
+    const t=document.querySelector('#estacionamento-de-visitantes-na-revisao')?.getBoundingClientRect();
+    const menu=document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return t && t.top >= (menu?.bottom ?? 0) && t.bottom <= innerHeight;
+  });
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').getAttribute('href'),'/apps/revisor-anuncios/#input-heading');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'guide horizontal overflow');
+  await page.close();
+  console.log(`Home → guide of visitors parking → first Tab Revisor at ${width}px`);
+}
 async function assertOwnerListingReview(page, width) {
   const origin = 'https://praia.digital';
   const topic = origin + '/temas/anunciar-imovel.html';
@@ -899,5 +929,6 @@ await kit.close();
 await assertRevisorDemoCopy(await context.newPage(),width);
 await assertServiceFirstRealEstate(await context.newPage(),width);
 await assertOwnerListingReview(await context.newPage(),width);
+await assertParkingGuidePromotion(await context.newPage(),width);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
