@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const root = path.resolve(process.env.SERVICES_PREVIEW_ROOT || path.join(__dirname, '..'));
 const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'service-promotion-qa');
-const pages = ['/servicos.html', '/servicos/propaganda-imobiliaria.html', '/servico-fotografia-edicao.html'];
+const management = '/servicos/gestao-imoveis.html';
+const pages = ['/servicos.html', '/servicos/propaganda-imobiliaria.html', '/servico-fotografia-edicao.html', management];
 const payment = 'https://buy.stripe.com/bJe28sd4c0XdfxZ19e4ZR1Y';
 function luminance(rgb) {
   const c = rgb.map(v => {v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;});
@@ -37,6 +38,12 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
           assert.match(await photography.innerText(), /Mídia profissional[\s\S]*Fotografia e edição/);
           await photography.focus();
           await Promise.all([page.waitForURL('https://praia.digital'+url,{waitUntil:'load'}), page.keyboard.press('Enter')]);
+        } else if (url===management) {
+          await page.goto('https://praia.digital/servicos.html',{waitUntil:'load'});
+          const card = page.locator('a.card[href="https://praia.digital'+management+'"]');
+          assert.match(await card.innerText(), /Gestão de imóvel[\s\S]*Administração profissional/);
+          await card.focus();
+          await Promise.all([page.waitForURL('https://praia.digital'+management,{waitUntil:'load'}), page.keyboard.press('Enter')]);
         } else {
           await page.goto('https://praia.digital'+url,{waitUntil:'load'});
         }
@@ -65,6 +72,27 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
           await page.screenshot({path:path.join(output,`hub-newsletter-${width}.png`)});
           await page.evaluate(()=>scrollTo(0,0));
           if(width<=1080){const toggle=page.locator('.pd-site-toggle');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');await toggle.click();await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');}
+        }
+        if(url===management) {
+          assert.match(await page.locator('main .lead').innerText(), /Praia Digital é um portal imobiliário.*escopo e a disponibilidade na proposta/);
+          const choice = page.getByRole('region',{name:'Gestão do imóvel ou só revisão do anúncio?',exact:true});
+          const ad = choice.getByRole('link',{name:'veja o serviço de anúncios para Airbnb e Booking',exact:true});
+          const draft = choice.getByRole('link',{name:'Pedir proposta de gestão por e-mail',exact:true});
+          assert.match(await choice.innerText(), /quais etapas a equipe assume.*não inclui gestão de hóspedes nem acompanhamento contínuo/s);
+          assert.equal(await ad.getAttribute('href'),'/servicos/anuncios-airbnb-booking.html#entregaveis');
+          await ad.focus();
+          await page.keyboard.press('Tab');
+          assert(await draft.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
+          assert((await draft.boundingBox()).height>=44);
+          const to = new URL(await draft.getAttribute('href'));
+          assert.equal(to.protocol,'mailto:');
+          assert.equal(to.pathname,'comercial@praia.digital');
+          assert.equal(to.searchParams.get('subject'),'Proposta de gestão de imóvel — Praia Digital');
+          assert.match(to.searchParams.get('body'), /Cidade do imóvel:[\s\S]*Modalidade[\s\S]*Etapa que quero delegar/);
+          assert.match(await choice.locator('#management-email-help').innerText(), /revisar e enviar.*Não envie senhas/);
+          assert.equal(await page.locator('#leadForm').count(),1);
+          // Inspect the native link only; do not open email, submit the legacy form, or interact with payment.
+          console.log(`${width}px: Serviços → Gestão por teclado e opções distintas; rascunho verificado sem envio`);
         }
         if(url.includes('propaganda')) {
           assert.equal(await page.locator('a[href="'+payment+'"]').count(),1);
@@ -125,6 +153,6 @@ function contrast(a,b) {const x=luminance(a),y=luminance(b);return (Math.max(x,y
       assert.deepEqual(sideEffects,[]);
       await context.close();
     }
-    console.log('Services hub: 3 pages at 320/390/768/1280; no overflow; labels, FAQ keyboard, mobile menu, contrast, payment URLs and zero submissions passed.');
+    console.log('Services hub: 4 pages at 320/390/768/1280; no overflow; labels, FAQ keyboard, mobile menu, contrast, payment URLs and zero submissions passed.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -29,6 +29,9 @@
     .lead { opacity: .85; line-height: 1.6; }
     ul { opacity: .85; line-height: 1.6; }
     .btn-whatsapp { display: inline-block; margin-top: 18px; padding: 10px 14px; border-radius: 12px; background: #1f6feb; color: #fff; text-decoration: none; font-weight: 600; }
+    .management-choice a { color: #cfe3ff; text-underline-offset: 3px; }
+    .management-choice a:focus-visible { outline: 3px solid #facc15; outline-offset: 4px; border-radius: 4px; }
+    .management-email { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 12px; border: 1px solid currentColor; border-radius: 10px; font-weight: 700; }
     footer { margin-top: 22px; opacity: .6; font-size: 12px; }
   </style>
 <!-- Google tag (gtag.js) -->
@@ -57,7 +60,7 @@ gtag('config', '', { anonymize_ip: true });
 
     <main id="main">
       <h1>Gestão de imóvel</h1>
-      <p class="lead">Operação profissional para temporada e long stay no litoral paulista, com foco em ocupação, conservação e transparência.</p>
+      <p class="lead">A Praia Digital é um portal imobiliário do litoral paulista que oferece gestão de imóveis de temporada e de estadias mais longas. Confirme o escopo e a disponibilidade na proposta.</p>
 
       <h2>O que inclui</h2>
       <ul>
@@ -68,16 +71,13 @@ gtag('config', '', { anonymize_ip: true });
       </ul>
 
       
-      <h2>Sobre este serviço</h2>
-<p>Gestão profissional de imóveis no litoral: reservas, check-in/out, limpeza, manutenção e relatórios de desempenho.</p>
-
-<h2>O que você ganha</h2>
-<ul>
-<li>Gestão de reservas e canais de anúncio.</li>
-<li>Check-in e check-out organizados.</li>
-<li>Limpeza, manutenção preventiva e resposta a ocorrências.</li>
-<li>Relatórios de ocupação e desempenho.</li>
-</ul>
+      <section class="management-choice" aria-labelledby="management-choice-title">
+        <h2 id="management-choice-title">Gestão do imóvel ou só revisão do anúncio?</h2>
+        <p><strong>Gestão do imóvel:</strong> para quem precisa de apoio na rotina da locação, como reservas, check-in e check-out. A proposta define quais etapas a equipe assume.</p>
+        <p><strong>Só o anúncio:</strong> se você quer apenas criar ou revisar um anúncio, <a href="/servicos/anuncios-airbnb-booking.html#entregaveis">veja o serviço de anúncios para Airbnb e Booking</a>. Essa entrega não inclui gestão de hóspedes nem acompanhamento contínuo.</p>
+        <p><a class="management-email" href="mailto:comercial@praia.digital?subject=Proposta%20de%20gest%C3%A3o%20de%20im%C3%B3vel%20%E2%80%94%20Praia%20Digital&amp;body=Ol%C3%A1%2C%20equipe%20da%20Praia%20Digital!%0D%0A%0D%0AGostaria%20de%20alinhar%20uma%20proposta%20de%20gest%C3%A3o%20de%20im%C3%B3vel.%0D%0ACidade%20do%20im%C3%B3vel%3A%0D%0AModalidade%20(temporada%20ou%20estadia%20mais%20longa)%3A%0D%0AEtapa%20que%20quero%20delegar%20(ex.%3A%20reservas%2C%20chegada%20e%20sa%C3%ADda%20ou%20apoio%20%C3%A0%20limpeza)%3A%0D%0A" aria-describedby="management-email-help">Pedir proposta de gestão por e-mail</a></p>
+        <p id="management-email-help">O botão abre um rascunho para você revisar e enviar. Comece pela cidade, pela modalidade de locação e pela etapa que quer delegar. Não envie senhas.</p>
+      </section>
 
 <h2>Para quem é</h2>
 <p>Proprietários que querem profissionalizar gestão e aumentar rentabilidade.</p>
