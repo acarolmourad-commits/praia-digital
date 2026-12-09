@@ -5,6 +5,25 @@ async function assertManualFirstContactCase(page, width) {
   const origin = 'https://praia.digital';
   const study = origin + '/cases/rede-aplicativos-praia-digital.html';
   const fragment = '#primeiro-contato-por-email';
+  await page.goto(origin + '/index.html#home-primeiro-contato');
+  const promotion = page.locator('#temas a#home-primeiro-contato:target');
+  await promotion.and(page.locator(':focus')).waitFor({state:'visible'});
+  assert.equal(await promotion.textContent(),'Veja o que informar no primeiro e-mail');
+  assert.equal(await promotion.getAttribute('href'),'/cases/rede-aplicativos-praia-digital.html' + fragment);
+  assert.equal(await page.locator('main a[href="/cases/rede-aplicativos-praia-digital.html' + fragment + '"]').count(),1);
+  assert.match(await promotion.locator('xpath=..').innerText(),/anunciar por temporada, avaliar uma automação ou pedir uma consulta rápida/);
+  await page.waitForFunction(()=>{
+    const link=document.querySelector('#home-primeiro-contato')?.getBoundingClientRect();
+    const menu=document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return link && link.top >= (menu?.bottom ?? 0) && link.bottom <= innerHeight;
+  });
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'home first contact promotion horizontal overflow');
+  await page.locator('#home-vagas-visitantes a').focus();
+  await page.keyboard.press('Tab');
+  assert(await promotion.evaluate(e=>e===document.activeElement),'link follows the existing visitor parking shortcut');
+  await Promise.all([page.waitForURL(study + fragment),page.keyboard.press('Enter')]);
+  await page.locator('h2'+fragment+':target:focus').waitFor({state:'visible'});
+  console.log(`Home → first contact case by keyboard at ${width}px`);
   await page.goto(study);
   const guide = page.getByRole('navigation',{name:'Exemplos por tarefa',exact:true});
   await guide.getByText('Encontrar um exemplo por tarefa',{exact:true}).press('Enter');
