@@ -1752,6 +1752,38 @@ async function availabilityBetweenChannelsFromHome(page, width) {
   console.log(width + 'px: home → exercício de disponibilidade → Guia com três aplicativos');
 }
 
+async function linensBeforeArrivalFromHome(page, width, activeJs) {
+  const arrive = '/apps/guia-de-uso.html#ficha-de-chegada';
+  const report = '/apps/relatorio-imovel/#evidencias-da-visita';
+  const question = 'As toalhas de praia estão incluídas para esta unidade nas datas da reserva?';
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const arrival = page.locator('article.highlight').filter({has:page.getByRole('heading',{name:'Prepare a chegada dos hóspedes',exact:true})});
+  const route = arrival.getByRole('link',{name:'Oriente o trajeto e veja um exemplo de teste do Wi-Fi',exact:true});
+  await followTopicWithKeyboard(page, route, arrive, 'home → anfitrião prepara chegada');
+  const guide = page.locator('#ficha-de-chegada:target');
+  const exampleHeading = guide.getByRole('heading',{name:'Quais itens do enxoval vão estar na acomodação?',exact:true});
+  assert.equal(await exampleHeading.getAttribute('id'),'enxoval-incluso-na-chegada');
+  assert.match(await guide.innerText(), /mesma unidade e as mesmas datas.*lençóis e toalhas de banho, mas ainda não confirmou as de praia.*Nas instruções de check-in, mencione só o que foi confirmado/s);
+  assert.equal(await guide.locator('q').filter({hasText:question}).count(), 1);
+  await noOverflow(page, 'enxoval arrival guide');
+  const link = guide.getByRole('link',{name:'campos de fontes e pendências do Relatório do imóvel',exact:true});
+  await followTopicWithKeyboard(page, link, report, 'guia do enxoval → fontes e pendências');
+  const evidence = page.locator('#evidencias-da-visita:target');
+  const sources = evidence.getByRole('textbox',{name:'Fontes e datas de confirmação',exact:true});
+  const pending = evidence.getByRole('textbox',{name:'Pontos a confirmar',exact:true});
+  assert.equal(await sources.inputValue(), '');
+  assert.equal(await pending.inputValue(), '', 'the example does not prefill the report');
+  if (activeJs) {
+    await sources.fill('Exercício fictício: site e canal de reservas, consultados na data da revisão.');
+    await pending.fill(question);
+    await page.getByText('Pauta de retorno para copiar',{exact:true}).press('Enter');
+    const agenda = await page.getByRole('textbox',{name:'Texto da pauta',exact:true}).inputValue();
+    assert(agenda.includes(question));
+  }
+  await noOverflow(page, 'enxoval arrival report');
+  console.log(`${width}px: linen inclusion from home → manual report, no automatic transfer (JS ${activeJs})`);
+}
+
 async function arrivalWifiFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
   const route = '/apps/guia-de-uso.html#ficha-de-chegada';
@@ -6448,6 +6480,7 @@ async function houseListing(page,width){
         await page.locator('#caso-divergencia-ical:target').getByRole('heading',{name:'Da divergência do calendário à próxima conferência',exact:true}).waitFor({state:'visible'});
         await noOverflow(page, 'calendar discrepancy case from home without JavaScript ' + width);
         await arrivalWifiFromHome(page, width, false);
+        if (width === 320) await linensBeforeArrivalFromHome(page, width, false);
         await lateArrivalExampleFromHome(page, width, false);
         await availabilityBetweenChannelsFromHome(page, width);
         await lateCheckoutFromHome(page, width);
@@ -6657,6 +6690,7 @@ async function houseListing(page,width){
         await hostSafetyFromHome(page, width);
         if (width === 390 || width === 1280) {
           await arrivalWifiFromHome(page, width);
+          await linensBeforeArrivalFromHome(page, width, true);
           await lateArrivalExampleFromHome(page, width);
           await hostMaintenanceExerciseFromHome(page, width, true);
           await checkInLanguagesFromHostingTopic(page, width, true);
