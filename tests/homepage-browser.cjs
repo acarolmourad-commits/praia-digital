@@ -2125,7 +2125,8 @@ async function hostMaintenanceExerciseFromHome(page, width, activeJs) {
   assert.equal(await more.getAttribute('open'), null);
   await summary.press('Enter');
   const hrefs = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
-  assert.deepEqual(hrefs, ['/apps/guia-de-uso.html#salvar-conferencias', '/apps/checklist-vistoria/#entrega-das-chaves', path]);
+  const resumePath = '/apps/checklist-vistoria/#retomar-vistoria';
+  assert.deepEqual(hrefs, ['/apps/guia-de-uso.html#salvar-conferencias', '/apps/checklist-vistoria/#entrega-das-chaves', path, resumePath]);
   const link = more.getByRole('link', {name:'Veja como registrar o que foi conferido e o que falta', exact:true});
   assert.match(await link.locator('xpath=..').innerText(), /exercício fictício/);
   await noOverflow(page, 'exercício de manutenção na home ' + width);
@@ -2150,6 +2151,45 @@ async function hostMaintenanceExerciseFromHome(page, width, activeJs) {
     assert.equal(page.url(), origin + path);
   } finally { await popup.close(); }
   console.log(`PASS: ${width}px — home → exercício de manutenção → Relatório por teclado (JS ${activeJs ? 'on' : 'off'})`);
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  await summary.press('Enter');
+  const resume = more.getByRole('link',{name:'Retome pelo primeiro item sem marcação',exact:true});
+  assert.equal(await page.locator('a[href="'+resumePath+'"]').count(),1);
+  assert.match(await resume.locator('xpath=..').innerText(),/só é recuperado se as marcações estiverem salvas neste navegador/);
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert(await resume.evaluate(a=>a===document.activeElement && a.matches(':focus-visible')));
+  await followTopicWithKeyboard(page, resume, resumePath, 'home → retomar vistoria');
+  const progress = page.locator('h2#retomar-vistoria:target');
+  await progress.waitFor({state:'visible'});
+  assert.equal(await progress.innerText(),'Progresso do registro');
+  const targetFits = () => progress.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const menu = document.querySelector('.pd-site-header').getBoundingClientRect();
+    return document.activeElement===el && box.top>=menu.bottom-1 && box.bottom<=innerHeight;
+  });
+  let visible = await targetFits();
+  for (let i=0; !visible && i<30; i++) {
+    await new Promise(resolve=>setTimeout(resolve,50));
+    visible = await targetFits();
+  }
+  assert(visible,'progress title and focus remain below sticky header');
+  const shortcut = page.locator('#visit-next');
+  if (activeJs) {
+    const nextItem = page.locator('#groups .item:not(.ok):not(.bad) .opts button:first-child').first();
+    await nextItem.waitFor({state:'visible'});
+    const id = await nextItem.getAttribute('id');
+    await page.keyboard.press('Tab');
+    assert(await shortcut.evaluate(a=>a===document.activeElement));
+    assert.equal(await shortcut.getAttribute('href'),'#'+id);
+    await page.keyboard.press('Enter');
+    await page.waitForURL(origin+'/apps/checklist-vistoria/#'+id);
+    assert(await nextItem.evaluate(el=>el===document.activeElement && el.matches(':focus-visible')));
+  } else {
+    assert(await shortcut.isHidden());
+    assert.match(await page.locator('#visit-startup').innerText(),/só ficam disponíveis quando o JavaScript do checklist carrega/);
+  }
+  console.log(`${width}px: Home → progresso do Checklist por teclado (JS ${activeJs}); sem editar marcações`);
 }
 
 async function waterCheckFromHome(page, width, activeJs = true) {
@@ -4400,7 +4440,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert.equal(await more.locator('a[href="/apps/?objetivo=comparar#grupo-comparar"]').count(), 1);
   const groups = ['Marketplaces', 'Orçamento e escolha do imóvel', 'Temporada e aluguel anual', 'Cópias do checklist'];
   assert.deepEqual(await more.getByRole('heading', {level:4}).allTextContents(), groups);
-  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 11, 14, 3][i]])) {
+  for (const [label, itemCount, linkCount] of groups.map((label, i) => [label, [3, 3, 5, 1][i], [5, 11, 14, 4][i]])) {
     const group = more.getByRole('list', {name:label,exact:true});
     assert.equal(await group.getByRole('listitem').count(), itemCount, label + ': routes in separate rows');
     assert.equal(await group.getByRole('link').count(), linkCount, label + ': expected number of links');
@@ -4410,6 +4450,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/apps/guia-de-uso.html#salvar-conferencias',
     '/apps/checklist-vistoria/#entrega-das-chaves',
     '/anfitrioes/checklists-anfitrioes.html#boas-praticas',
+    '/apps/checklist-vistoria/#retomar-vistoria',
   ]);
   const purchaseGroup = more.getByRole('list', {name:'Orçamento e escolha do imóvel',exact:true});
   const rivieraRepairPath = '/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html#conferir-reparo-predial';
