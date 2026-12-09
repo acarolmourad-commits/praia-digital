@@ -5141,11 +5141,22 @@ async function bedsTriageFromHome(page, width) {
   const title = page.locator('h4#capacidade-da-familia-a-confirmar:target:focus');
   await title.waitFor({state:'visible'});
   assert.equal(await title.innerText(),'“Até quatro” inclui as crianças?');
-  await page.waitForFunction(()=>{
+  const readLanding = () => {
     const box=document.querySelector('#capacidade-da-familia-a-confirmar')?.getBoundingClientRect();
     const header=document.querySelector('.pd-site-header')?.getBoundingClientRect();
-    return box && box.top>= (header?.bottom ?? 0) && box.bottom<=innerHeight;
-  });
+    if (!box) return null;
+    return {top:box.top,bottom:box.bottom,headerBottom:header?.bottom ?? 0,viewport:innerHeight};
+  };
+  try {
+    await page.waitForFunction(`(() => {
+      const box=(${readLanding.toString()})();
+      return box && box.top>=box.headerBottom && box.bottom<=box.viewport;
+    })()`);
+  } catch (error) {
+    console.error('Family capacity landing:',await page.evaluate(readLanding));
+    throw error;
+  }
+  console.log(`Family capacity landing ${width}px:`,await page.evaluate(readLanding));
   assert.match(await title.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*exceção que a ficha não confirma/);
   await noOverflow(page, 'exercício de capacidade da família ' + width);
   console.log(`${width}px: Home → exercício fictício sobre capacidade da família, por teclado e com foco visível`);
