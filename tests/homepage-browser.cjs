@@ -5115,11 +5115,12 @@ async function bedsTriageFromHome(page, width) {
   await page.goto(origin + '/');
   const route = '/ia/ia-atendimento.html#triagem-camas-e-berco';
   const reviewRoute = '/apps/revisor-anuncios/#conferencia-hospedagem';
+  const familyRoute = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar';
   const highlight = page.locator('.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
   const lodgingNote = highlight.getByRole('listitem').filter({has:page.getByRole('heading', {name:'Capacidade na hospedagem', exact:true})});
   const review = lodgingNote.getByRole('link', {name:'Confira a capacidade da acomodação no site e no canal de reservas', exact:true});
   const demo = lodgingNote.getByRole('link', {name:'Veja um exemplo fictício sobre camas e berço', exact:true});
-  assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, route]);
+  assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, route, familyRoute]);
   assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
   await review.focus();
   await page.keyboard.press('Tab');
@@ -5130,6 +5131,24 @@ async function bedsTriageFromHome(page, width) {
   await example.getByRole('heading', {name:'Camas e berço para um grupo', exact:true}).waitFor({state:'visible'});
   assert.match(await example.innerText(), /Exemplo fictício.*O limite anunciado não informa o tipo nem a quantidade de camas.*não confirma disponibilidade, não faz reservas nem envia mensagens/s);
   await noOverflow(page, 'demonstração de camas e berço ' + width);
+  await page.goto(origin + '/');
+  const family = lodgingNote.getByRole('link',{name:'Exercício fictício: crianças contam no limite de hóspedes?',exact:true});
+  assert.equal(await page.locator('a[href="'+familyRoute+'"]').count(),1);
+  await demo.focus();
+  await page.keyboard.press('Tab');
+  assert(await family.evaluate(el=>el===document.activeElement),'Family capacity follows the bedding example');
+  await Promise.all([page.waitForURL(origin+familyRoute),page.keyboard.press('Enter')]);
+  const title = page.locator('h4#capacidade-da-familia-a-confirmar:target:focus');
+  await title.waitFor({state:'visible'});
+  assert.equal(await title.innerText(),'“Até quatro” inclui as crianças?');
+  await page.waitForFunction(()=>{
+    const box=document.querySelector('#capacidade-da-familia-a-confirmar')?.getBoundingClientRect();
+    const header=document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return box && box.top>= (header?.bottom ?? 0) && box.bottom<=innerHeight;
+  });
+  assert.match(await title.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*exceção que a ficha não confirma/);
+  await noOverflow(page, 'exercício de capacidade da família ' + width);
+  console.log(`${width}px: Home → exercício fictício sobre capacidade da família, por teclado e com foco visível`);
   await page.goto(origin + '/');
   assert.match(await lodgingNote.innerText(), /No Revisor, abra o checklist de chaves e enxoval ou, com horário e acesso confirmados, o modelo de chegada da Central Stays\. Cada atalho abre em outra aba, sem fechar a ficha nem transferir dados\./);
   await followTopicWithKeyboard(page, review, reviewRoute, 'home → conferência por acomodação ' + width);
@@ -5581,7 +5600,7 @@ async function homepage(page, width) {
   const reviewGuidance = reviewLink.locator('xpath=..');
   assert.match(await reviewGuidance.innerText(), /Confira lotação e camas separadamente; leve manualmente só as perguntas pendentes à Pauta de retorno do Relatório\./);
   assert.deepEqual(await reviewGuidance.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href'))),
-    [reviewPath, '/ia/ia-atendimento.html#triagem-camas-e-berco']);
+    [reviewPath, '/ia/ia-atendimento.html#triagem-camas-e-berco', '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar']);
   await reviewGuidance.getByRole('link', { name: 'Veja um exemplo fictício sobre camas e berço', exact: true }).waitFor({ state: 'visible' });
   const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
   const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
