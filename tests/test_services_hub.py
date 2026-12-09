@@ -58,8 +58,16 @@ class ServicesHubTests(unittest.TestCase):
         self.assertEqual(source.count('<main id="main">'), 1)
         self.assertEqual(source.count('</main>'), 1)
         self.assertNotIn('<nav aria-label="Navegação principal" class="navbar">', source)
-        for term in ['R$ 150/imóvel', '20 fotos editadas/mês', 'Desconto de 30%']:
+        self.assertNotRegex(source, r'(?i)\b(?:24|48)\s*h(?:oras?)?\b|\b30\s*%')
+        for term in ['A partir de R$ 150/imóvel', 'Até 10 fotos editadas', '20 fotos editadas/mês',
+                     'Até 5 imóveis/mês', 'Entrega prioritária', '10 fotos + vídeo/imóvel',
+                     'Edição avançada', 'Consultoria de apresentação']:
             self.assertIn(term, source)
+        self.assertEqual(source.count('Prazo de entrega confirmado no orçamento'), 2)
+        self.assertIn('Condições do pacote confirmadas no orçamento', source)
+        self.assertIn('Revise o material', source)
+        self.assertIn('Receba o material editado no prazo combinado no orçamento e revise antes de aprovar.', source)
+        self.assertIn('O prazo de entrega e as revisões são confirmados no orçamento.', source)
 
     def test_photography_quote_is_a_native_reviewable_email(self):
         relative = Path('servico-fotografia-edicao.html')
