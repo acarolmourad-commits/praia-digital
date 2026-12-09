@@ -6000,6 +6000,7 @@ async function checklistUndoHintFromHome(page, width, appHighlight) {
   assert.match(await visitLink.locator('xpath=..').innerText(),/Marcou por engano\? Dá para desfazer só aquele item\./);
   assert.equal(await page.locator('a[href="' + visitPath + '"]').count(), 1);
   assert.equal(await visitLink.getAttribute('href'), visitPath);
+  assert.match(await appHighlight.locator('.home-inspection-after').innerText(), /Ver a vaga não confirma que ela pertence à unidade\. Confirme a quantidade com o responsável e siga do Checklist ao Revisor para comparar as duas versões do anúncio\./);
   await visitLink.focus();
   assert(await visitLink.evaluate(link => link === document.activeElement));
   await page.keyboard.press('Enter');
@@ -6007,6 +6008,8 @@ async function checklistUndoHintFromHome(page, width, appHighlight) {
   const visitItems = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
   await visitItems.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
   assert.equal(await visitItems.getAttribute('aria-describedby'),'visit-toggle-hint');
+  const review = page.getByRole('link',{name:'Compare a quantidade nas duas versões do anúncio no Revisor (abre em nova aba)',exact:true});
+  assert.equal(await review.getAttribute('href'), '/apps/revisor-anuncios/#input-heading');
   const hint = page.locator('#visit-toggle-hint');
   assert.equal(await hint.innerText(),'Para desfazer a marcação de um item, acione novamente o botão selecionado.');
   const geometry = () => page.evaluate(() => {
