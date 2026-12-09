@@ -532,6 +532,31 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   assert(await collapsed.locator('summary').evaluate(summary => summary === document.activeElement));
   await noOverflow(page, 'home app examples ' + width + 'px, JS ' + activeJs);
   console.log(`${width}px: seis tópicos da home separados na árvore de acessibilidade, ordem de Tab preservada (JS ${activeJs})`);
+  const furniture = rows.filter({has:page.getByRole('heading',{name:'Móveis nas fotos',exact:true})});
+  const photoPath = '/servico-fotografia-edicao.html';
+  const photos = furniture.getByRole('link',{name:'O que avaliar nas imagens',exact:true});
+  assert.equal(await page.locator('a[href="'+photoPath+'"]').count(),1);
+  assert.match(await furniture.innerText(), /Móveis na foto não são garantia de inclusão.*origem e as autorizações pendentes no Relatório do imóvel/s);
+  await followTopicWithKeyboard(page, photos, photoPath, 'home → critérios de fotografia');
+  const photoCriteria = page.locator('section').filter({has:page.getByRole('heading',{name:'O que avaliar nas imagens',exact:true})});
+  const evidenceLink = photoCriteria.getByRole('link',{name:'Relatório do imóvel gratuito',exact:true});
+  assert.match(await photoCriteria.innerText(), /origem e a data de cada foto.*Pontos a confirmar.*sem anexar fotos/s);
+  await followTopicWithKeyboard(page, evidenceLink, '/apps/relatorio-imovel/#evidencias-da-visita', 'fotografia → registro manual');
+  const evidence = page.locator('fieldset#evidencias-da-visita:target');
+  const sources = evidence.getByLabel('Fontes e datas de confirmação',{exact:true});
+  const pending = evidence.getByLabel('Pontos a confirmar',{exact:true});
+  assert.equal(await sources.inputValue(),'');
+  assert.equal(await pending.inputValue(),'');
+  if (activeJs) {
+    await page.keyboard.press('Tab');
+    assert(await sources.evaluate(el=>el===document.activeElement), 'first Tab reaches source and date');
+  } else {
+    assert(await pending.isDisabled());
+    assert.match(await evidence.locator('#pending-manual-note').innerText(), /Anote as perguntas fora do formulário/);
+  }
+  await noOverflow(page, 'Relatório para fotos ' + width + 'px');
+  console.log(`${width}px: home → fotografia → Relatório por teclado, sem dados transferidos (JS ${activeJs})`);
+  await page.goto(origin + '/');
   const partialPath = '/apps/guia-de-uso.html#retorno-parcial-da-vistoria';
   const partialHome = visit.getByRole('link', {name:'Veja como atualizar só a dúvida que ficou em aberto', exact:true});
   const reportPath = '/apps/relatorio-imovel/#perguntas-para-encaminhar';
