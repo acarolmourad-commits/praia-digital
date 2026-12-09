@@ -5949,7 +5949,8 @@ async function listingExerciseFromHome(page, width, activeJs = true) {
   await page.keyboard.press('Tab');
   assert(await approval.evaluate(a => a===document.activeElement && a.matches(':focus-visible')));
   await followTopicWithKeyboard(page, approval, approvalPath, 'home → exercício de aprovação por canal');
-  const title = page.locator('#aprovar-por-canal:target:focus');
+  const title = page.locator('#aprovar-por-canal:target');
+  await title.and(page.locator(':focus')).waitFor({state:'visible'});
   assert.equal(await title.innerText(),'Texto revisado: a liberação vale para quais canais?');
   const box = () => title.evaluate(el=>{
     const r=el.getBoundingClientRect();
