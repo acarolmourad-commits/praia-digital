@@ -1073,7 +1073,10 @@ async function mapToExploratoryComparison(page, width, activeJs = true) {
     assert.match(await page.locator('noscript').filter({hasText:'O mapa e os filtros precisam de JavaScript'}).innerText(), /Consulte abaixo os locais e suas fontes oficiais/);
     assert.equal(await cards.count(), 10);
   }
-  await followTopicWithKeyboard(page, jump, places, 'mapa → lista de locais e fontes');
+  assert.equal(await jump.count(), 1);
+  assert.equal(await jump.getAttribute('href'), '#referencias-titulo');
+  assert.equal(await jump.evaluate(a=>a.href), origin + places);
+  await Promise.all([page.waitForURL(origin + places), jump.press('Enter')]);
   const sourcesTitle = page.locator('#referencias-titulo:target:focus');
   await sourcesTitle.waitFor({state:'visible'});
   assert.equal(await sourcesTitle.innerText(), 'Locais e fontes oficiais');
