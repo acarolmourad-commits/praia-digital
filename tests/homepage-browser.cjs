@@ -2102,7 +2102,25 @@ async function arrivalWifiFromHome(page, width, activeJs = true) {
   console.log(`PASS: ${width}px — home → modelo de check-in por teclado, mesma aba e sem envio (JS ${activeJs ? 'on' : 'off'})`);
   await followTopicWithKeyboard(page, link, route, 'home → ficha de chegada');
   const guide = page.locator('#ficha-de-chegada:target');
-  await guide.getByRole('heading', {name:'Como explicar a chegada quando o trajeto tem duas etapas',exact:true}).waitFor({state:'visible'});
+  const title = guide.getByRole('heading', {name:'Como explicar a chegada quando o trajeto tem duas etapas',exact:true});
+  await title.waitFor({state:'visible'});
+  const measureArrival = () => title.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const topMenu = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return {focused:document.activeElement===el.closest('#ficha-de-chegada'),top:box.top,
+      bottom:box.bottom,menu:topMenu,viewport:innerHeight};
+  });
+  const canReadArrival = g => g.focused && g.top >= g.menu && g.bottom <= g.viewport;
+  let landing = await measureArrival();
+  const deadline = Date.now() + 3000;
+  while (!canReadArrival(landing) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    landing = await measureArrival();
+  }
+  assert(canReadArrival(landing), `${width}px: arrival title visible and its section focused (JS ${activeJs}): ${JSON.stringify(landing)}`);
+  const tool = guide.getByRole('link',{name:'Checklist de vistoria',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await tool.evaluate(el => document.activeElement===el), 'first Tab from the arrival section reaches the inspection checklist');
   const checklist = guide.getByRole('link',{name:'checklist Antes da chegada',exact:true});
   assert.match(await checklist.locator('xpath=..').innerText(), /Exemplo fictício:.*Wi-Fi ainda não foi confirmado.*dados móveis/);
   const checklistPath = '/anfitrioes/checklists-anfitrioes.html#pre-arrival-title';
