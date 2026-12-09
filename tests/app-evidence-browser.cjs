@@ -390,6 +390,29 @@ async function verifyValueEstimator(page, width) {
           const region = page.locator('#groups:target').and(page.getByRole('region', { name: 'Itens da vistoria' }));
           await region.getByRole('heading', { name: /Maresia & Umidade/ }).waitFor({ state: 'visible' });
           assert.ok(await region.getByText('Esquadrias sem corrosão (alumínio/anodizado)', { exact: true }).isVisible());
+          const routeToReview = '/apps/revisor-anuncios/#input-heading';
+          const visitLinks = page.locator('.visit-links');
+          const review = visitLinks.getByRole('link', { name: 'Compare a quantidade nas duas versões do anúncio no Revisor (abre em nova aba)', exact: true });
+          assert.equal(await review.getAttribute('href'), routeToReview);
+          assert.equal(await review.getAttribute('target'), '_blank');
+          assert.equal(await review.getAttribute('rel'), 'noopener noreferrer');
+          const mark = region.locator('button[id$="-ok"]').first();
+          if (await mark.getAttribute('aria-pressed') !== 'true') await mark.press('Enter');
+          assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+          await visitLinks.getByRole('link', { name: /Da vistoria à revisão do anúncio/ }).press('Tab');
+          assert.equal(await review.evaluate(node => node === document.activeElement), true);
+          const [reviewer] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+          await reviewer.waitForURL('https://praia.digital' + routeToReview);
+          await reviewer.getByRole('heading', { name: 'Ficha e versões do anúncio', exact: true }).waitFor();
+          await reviewer.locator('#review-controls:not([disabled])').waitFor();
+          assert.equal(await reviewer.evaluate(() => document.referrer), '');
+          assert.equal(await reviewer.locator('#confirmed').isChecked(), false);
+          assert.equal(await reviewer.locator('#record-fields input').evaluateAll(inputs => inputs.every(input => input.value === '')), true);
+          assert.ok(page.url().endsWith(route));
+          assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+          await reviewer.close();
+          await mark.press('Enter');
+          assert.equal(await mark.getAttribute('aria-pressed'), 'false');
         }
         if ([390, 1280].includes(width)) {
           phase = `${width}px js=${javaScriptEnabled} evidência da entrada e renda`;
