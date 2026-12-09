@@ -5147,16 +5147,16 @@ async function bedsTriageFromHome(page, width) {
     if (!box) return null;
     return {top:box.top,bottom:box.bottom,headerBottom:header?.bottom ?? 0,viewport:innerHeight};
   };
-  try {
-    await page.waitForFunction(`(() => {
-      const box=(${readLanding.toString()})();
-      return box && box.top>=box.headerBottom && box.bottom<=box.viewport;
-    })()`);
-  } catch (error) {
-    console.error('Family capacity landing:',await page.evaluate(readLanding));
-    throw error;
+  const headingVisible = box=>box && box.top>=box.headerBottom && box.bottom<=box.viewport;
+  const deadline=Date.now()+3000;
+  let landing=await page.evaluate(readLanding);
+  while (!headingVisible(landing) && Date.now()<deadline) {
+    // Browser-page polling can stall when JavaScript is disabled.
+    await new Promise(resolve=>setTimeout(resolve,50));
+    landing=await page.evaluate(readLanding);
   }
-  console.log(`Family capacity landing ${width}px:`,await page.evaluate(readLanding));
+  assert(headingVisible(landing),`Family capacity heading below sticky header at ${width}px: ${JSON.stringify(landing)}`);
+  console.log(`Family capacity landing ${width}px:`,landing);
   assert.match(await title.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*exceção que a ficha não confirma/);
   await noOverflow(page, 'exercício de capacidade da família ' + width);
   console.log(`${width}px: Home → exercício fictício sobre capacidade da família, por teclado e com foco visível`);
