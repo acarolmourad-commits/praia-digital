@@ -110,6 +110,28 @@ async function assertBertiogaBeforeVisit(page, width) {
   const main = page.locator('#tool-main:target');
   await main.getByRole('heading',{name:'Progresso do registro',exact:true}).waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>location.search),'');
+  const studyPath = '/cases/rede-aplicativos-praia-digital.html#trajeto-e-vistoria-bertioga';
+  await page.goto(origin + '/index.html#home-bertioga-visita');
+  if (!(await more.evaluate(el=>el.open))) await more.locator('summary').press('Enter');
+  const example = copy.getByRole('link',{name:'Veja um exemplo fictício de trajeto e vistoria',exact:true});
+  assert.equal(await example.getAttribute('href'),studyPath);
+  assert.equal(await page.locator('a[href="'+studyPath+'"]').count(),1);
+  await promo.focus();
+  await page.keyboard.press('Tab');
+  assert(await example.evaluate(a=>a===document.activeElement),'The fictitious example follows, not replaces, the primary Bertioga link');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'homepage horizontal overflow after the example link');
+  await Promise.all([page.waitForURL(origin+studyPath),page.keyboard.press('Enter')]);
+  const caseTitle = page.locator('h3#trajeto-e-vistoria-bertioga:target:focus');
+  await caseTitle.waitFor({state:'visible'});
+  assert.equal(await caseTitle.innerText(),'Bertioga: onde registrar o trajeto e o que foi visto no imóvel');
+  await page.waitForFunction(()=>{
+    const r=document.querySelector('#trajeto-e-vistoria-bertioga')?.getBoundingClientRect();
+    const top=document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return r && r.top>=top && r.bottom<=innerHeight;
+  });
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').getAttribute('href'),new URL(source).pathname+new URL(source).hash);
+  console.log(`Home → fictitious Bertioga case → first Tab to the Bertioga guide at ${width}px`);
   await page.close();
   console.log(`Home → Bertioga → address sheet and checklist by keyboard at ${width}px`);
 }
