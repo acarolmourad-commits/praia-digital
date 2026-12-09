@@ -49,7 +49,7 @@ class HomeAppRoutes(unittest.TestCase):
         examples, rest = block[1].split('</ul>', 1)
         headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
         self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
-        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [7, 9, 1, 3, 2, 1])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [8, 9, 1, 3, 2, 1])
         lodging = examples.split('<h4>Capacidade na hospedagem</h4>', 1)[1].split('</li>', 1)[0]
         family_href = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar'
         self.assertEqual(re.findall(r'href="([^"]+)"', lodging),

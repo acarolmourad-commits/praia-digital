@@ -469,7 +469,7 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   })));
   assert.deepEqual(phases.map(({label,links})=>[label,links]),[
     ['Antes e durante a visita.',['/ferramentas/assistente-virtual.html#buyer-visit','/apps/checklist-vistoria/#groups','/apps/relatorio-imovel/#evidencias-da-visita']],
-    ['Depois da visita.',['/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa','/apps/guia-de-uso.html#encaminhar-perguntas','/apps/checklist-vistoria/#pendencias-da-vistoria','/apps/guia-de-uso.html#vistoria-para-relatorio']]
+    ['Depois da visita.',['/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa','/apps/guia-de-uso.html#encaminhar-perguntas','/apps/checklist-vistoria/#pendencias-da-vistoria','/apps/guia-de-uso.html#vistoria-para-relatorio','/apps/guia-de-uso.html#retorno-parcial-da-vistoria']]
   ]);
   assert(phases[1].top-phases[0].bottom >= 6, 'the two inspection stages have a visible gap at ' + width + 'px');
   const boxes = await rows.evaluateAll(items => items.map(item => {
@@ -492,6 +492,42 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   assert(await collapsed.locator('summary').evaluate(summary => summary === document.activeElement));
   await noOverflow(page, 'home app examples ' + width + 'px, JS ' + activeJs);
   console.log(`${width}px: seis tópicos da home separados na árvore de acessibilidade, ordem de Tab preservada (JS ${activeJs})`);
+  const partialPath = '/apps/guia-de-uso.html#retorno-parcial-da-vistoria';
+  const partialHome = visit.getByRole('link', {name:'Veja como atualizar só a dúvida que ficou em aberto', exact:true});
+  const reportPath = '/apps/relatorio-imovel/#perguntas-para-encaminhar';
+  await followTopicWithKeyboard(page, partialHome, partialPath, 'home → retorno parcial da vistoria');
+  const partialHeading = page.locator('h4#retorno-parcial-da-vistoria:target:focus');
+  await partialHeading.waitFor({state:'visible'});
+  assert.equal(await partialHeading.innerText(), 'O retorno respondeu só parte da vistoria?');
+  const measure = () => partialHeading.evaluate(h => {
+    const b = h.getBoundingClientRect();
+    return {top:b.top,bottom:b.bottom,menu:document.querySelector('.pd-site-header').getBoundingClientRect().bottom,viewport:innerHeight};
+  });
+  const visible = b => b.top >= b.menu && b.bottom <= b.viewport;
+  let bounds = await measure();
+  for (let i = 0; !visible(bounds) && i < 30; i++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    bounds = await measure();
+  }
+  assert(visible(bounds), `retorno parcial ${width}px (JS ${activeJs}): ${JSON.stringify(bounds)}`);
+  const example = page.locator('h4#retorno-parcial-da-vistoria + p');
+  assert.equal(await example.locator('q').innerText(), 'O interfone da entrada também chama esta unidade?');
+  const partialReport = example.getByRole('link', {name:'revisar só os pontos a confirmar na pauta', exact:true});
+  await page.keyboard.press('Tab');
+  assert(await partialReport.evaluate(a => a === document.activeElement), 'o primeiro Tab chega ao link da pauta filtrada');
+  await followTopicWithKeyboard(page, partialReport, reportPath, 'retorno parcial → pauta filtrada');
+  assert.equal(await page.locator('#sources').inputValue(), '');
+  assert.equal(await page.locator('#pending').inputValue(), '');
+  if (activeJs) {
+    assert(await page.locator('#only-pending').isChecked());
+    assert.equal(await page.locator('#agenda-text').inputValue(), '');
+  } else {
+    assert(await page.locator('#agenda-fields').isHidden());
+    const summary = page.locator('#pauta-de-retorno > summary');
+    if (!(await page.locator('#pauta-de-retorno').evaluate(details => details.open))) await summary.press('Enter');
+    await page.getByText(/Para montar a pauta manualmente/).waitFor({state:'visible'});
+  }
+  console.log(`${width}px: Home → retorno parcial → Relatório por teclado, sem dados transferidos (JS ${activeJs}) ${JSON.stringify(bounds)}`);
 }
 
 async function incomeShortcutFromHome(page, width, activeJs = true) {
@@ -5754,7 +5790,8 @@ async function homepage(page, width) {
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
   const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
+  const homePartialReturn = appHighlight.getByRole('link',{name:'Veja como atualizar só a dúvida que ficou em aberto',exact:true});
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
