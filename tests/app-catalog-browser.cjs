@@ -787,10 +787,70 @@ try{for(const width of [360,768,1280]){
   }
   assert.notEqual(startingCatalogState.pdAppCatalogEntry, editedCatalogState.pdAppCatalogEntry);
   assert.deepEqual(await readStorage(page), beforeSearchStorage, 'private search does not write either browser storage');
-  const [toolTab] = await Promise.all([
-    context.waitForEvent('page'),
-    onlyResult.click({modifiers:['Control']}),
-  ]);
+  // Passive diagnostics for an intermittent native Ctrl+click popup timeout.
+  // Log only element IDs/types and fixed route matches; never log search, URLs or storage.
+  const clickTrace = [];
+  const isApp = url => { try { return new URL(url).pathname === privateApp; } catch { return false; } };
+  const recordConsole = message => {
+    const line = message.text();
+    if (line.startsWith('pd-catalog-control-click:')) clickTrace.push(line);
+  };
+  const recordNavigation = frame => {
+    if (frame === page.mainFrame()) clickTrace.push({sameTabNavigation:true, expectedApp:isApp(frame.url())});
+  };
+  const recordNewPage = tab => clickTrace.push({newPage:true, expectedApp:isApp(tab.url())});
+  page.on('console', recordConsole);
+  page.on('framenavigated', recordNavigation);
+  context.on('page', recordNewPage);
+  const beforeClick = await onlyResult.evaluate(link => {
+    const events = [];
+    const targetKind = target => link.contains(target) ? 'result-link' : (target?.tagName || null);
+    const snapshot = () => {
+      const rect = link.getBoundingClientRect();
+      return {
+        documentFocused:document.hasFocus(), visibility:document.visibilityState,
+        activeElement:targetKind(document.activeElement),
+        centerHit:targetKind(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)),
+        center:[Math.round(rect.x + rect.width / 2), Math.round(rect.y + rect.height / 2)],
+      };
+    };
+    const seen = event => {
+      const data = {
+        type:event.type, trusted:event.isTrusted, target:targetKind(event.target), ctrl:event.ctrlKey,
+        button:event.button, atCapturePrevented:event.defaultPrevented,
+        documentFocused:document.hasFocus(), activeElement:targetKind(document.activeElement),
+      };
+      events.push({event,data});
+      console.debug('pd-catalog-control-click:' + JSON.stringify(data));
+    };
+    const types = ['pointerdown', 'pointerup', 'click'];
+    for (const type of types) document.addEventListener(type, seen, {capture:true,passive:true});
+    window.__pdCatalogClickTrace = () => {
+      for (const type of types) document.removeEventListener(type, seen, true);
+      delete window.__pdCatalogClickTrace;
+      return {after:snapshot(), events:events.map(({event,data}) => ({...data,defaultPrevented:event.defaultPrevented}))};
+    };
+    return snapshot();
+  });
+  let toolTab;
+  try {
+    [toolTab] = await Promise.all([
+      context.waitForEvent('page'),
+      onlyResult.click({modifiers:['Control']}),
+    ]);
+  } catch (error) {
+    const afterClick = await page.evaluate(() => window.__pdCatalogClickTrace?.()).catch(() => null);
+    console.error('Catalog Ctrl+click diagnostics', JSON.stringify({
+      width, beforeClick, afterClick, clickTrace,
+      pages:context.pages().map(tab => ({originTab:tab===page, expectedApp:isApp(tab.url())})),
+    }));
+    throw error;
+  } finally {
+    await page.evaluate(() => window.__pdCatalogClickTrace?.()).catch(() => null);
+    context.off('page', recordNewPage);
+    page.off('framenavigated', recordNavigation);
+    page.off('console', recordConsole);
+  }
   try {
     await toolTab.waitForURL(origin + privateApp);
     assert.equal(new URL(toolTab.url()).search, '');
