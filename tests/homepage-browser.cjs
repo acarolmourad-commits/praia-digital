@@ -282,11 +282,35 @@ async function listingPreparationFromHome(page, width, activeJs) {
   await previous.focus();
   await page.keyboard.press('Tab');
   assert(await localReview.evaluate(el => el===document.activeElement), 'Tab reaches the distinct-modalities exercise link');
+  const shortcutPath = '/apps/guia-de-uso.html#venda-e-locacao-status-separados';
+  await page.goto(origin + '/#destaques-titulo', {waitUntil:'domcontentloaded'});
+  const homeShortcut = page.getByRole('link', {name:'Veja como registrar a venda separadamente',exact:true});
+  assert.match(await homeShortcut.locator('xpath=..').innerText(), /Locação mensal pausada\? Veja como registrar a venda separadamente/);
+  await followTopicWithKeyboard(page, homeShortcut, shortcutPath, 'home → situação por modalidade');
+  const targetTitle = page.locator('h4#venda-e-locacao-status-separados:target:focus');
+  await targetTitle.waitFor({state:'visible'});
+  assert.equal(await targetTitle.innerText(), 'A locação foi pausada. E a venda?');
+  const measureStatus = () => targetTitle.evaluate(h => {
+    const r=h.getBoundingClientRect();
+    return {top:r.top,bottom:r.bottom,menu:document.querySelector('.pd-site-header').getBoundingClientRect().bottom,viewport:innerHeight};
+  });
+  const visible = b => b.top >= b.menu && b.bottom <= b.viewport;
+  let bounds = await measureStatus();
+  for (let i=0; i<30 && !visible(bounds); i++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    bounds = await measureStatus();
+  }
+  assert(visible(bounds), `modalidades ${width}px (JS ${activeJs}): ${JSON.stringify(bounds)}`);
+  const exerciseLink = page.locator('#venda-e-locacao-status-separados + p').getByRole('link',{name:'Revisor de anúncios',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await exerciseLink.evaluate(el => el===document.activeElement), 'primeiro Tab a partir do exercício chega ao Revisor');
   await noOverflow(page, 'guia das modalidades ' + width);
-  await followTopicWithKeyboard(page, localReview, '/apps/revisor-anuncios/#input-heading', 'exercício de modalidades → Revisor');
+  await followTopicWithKeyboard(page, exerciseLink, '/apps/revisor-anuncios/#input-heading', 'exercício de modalidades → Revisor');
   await page.getByRole('heading',{name:'Ficha e versões do anúncio',exact:true}).and(page.locator('#input-heading:target')).waitFor({state:'visible'});
   assert.equal(await page.locator('#confirmed').isChecked(), false);
+  assert.equal(await page.locator('#property').inputValue(), '');
   await noOverflow(page, 'Revisor das modalidades ' + width);
+  console.log(`${width}px: Home → exercício de venda e locação mensal → Revisor, título visível, primeiro Tab e nada transferido (JS ${activeJs}) ${JSON.stringify(bounds)}`);
   console.log(`${width}px: Guia → ficha do Revisor, locação pausada e venda a confirmar sem suposição (JS ${activeJs})`);
   console.log(`PASS: ${width}px — home → guia de anúncios → Oficina e Revisor por teclado (JS ${activeJs ? 'on' : 'off'})`);
 }
@@ -5853,9 +5877,10 @@ async function homepage(page, width) {
   const visitExample = appHighlight.getByRole('link',{name:'veja como transformar uma pendência da vistoria em pergunta',exact:true});
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
   const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
+  const modeStatusExercise = appHighlight.getByRole('link', {name:'Veja como registrar a venda separadamente', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
   const homePartialReturn = appHighlight.getByRole('link',{name:'Veja como atualizar só a dúvida que ficou em aberto',exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
