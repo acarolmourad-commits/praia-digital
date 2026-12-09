@@ -787,12 +787,48 @@ try{for(const width of [360,768,1280]){
   }
   assert.notEqual(startingCatalogState.pdAppCatalogEntry, editedCatalogState.pdAppCatalogEntry);
   assert.deepEqual(await readStorage(page), beforeSearchStorage, 'private search does not write either browser storage');
-  const [toolTab] = await Promise.all([
-    context.waitForEvent('page'),
-    onlyResult.click({modifiers:['Control']}),
-  ]);
+  const expectedToolUrl = origin + privateApp;
+  const urlState = raw => {
+    if (raw === expectedToolUrl) return 'expected';
+    if (!raw || raw === 'about:blank') return 'blank';
+    try {
+      const parsed = new URL(raw);
+      if (parsed.origin !== origin) return 'other-origin';
+      return parsed.pathname === privateApp ? 'unexpected-url-suffix' : 'other-path';
+    } catch { return 'invalid-url'; }
+  };
+  const navigation = [];
+  const record = (request, status) => {
+    if (!request.isNavigationRequest() || navigation.length >= 8) return;
+    // Navigation requests may precede creation of their Frame object.
+    try { if (request.frame().parentFrame()) return; } catch {}
+    navigation.push([urlState(request.url()), status]);
+  };
+  const onResponse = response => record(response.request(), response.status());
+  const onRequestFailed = request => record(request, 'request-failed');
+  context.on('response', onResponse);
+  context.on('requestfailed', onRequestFailed);
+  let toolTab;
   try {
-    await toolTab.waitForURL(origin + privateApp);
+    [toolTab] = await Promise.all([
+      context.waitForEvent('page'),
+      onlyResult.click({modifiers:['Control']}),
+    ]);
+    // Assert the actual document, not the window load event for unrelated assets.
+    await toolTab.waitForURL(expectedToolUrl, {waitUntil:'commit'});
+    await toolTab.getByRole('heading', {
+      name:'Calculadora de Precificação — Shopee & TikTok Shop', exact:true, level:1,
+    }).waitFor({state:'visible'});
+  } catch {
+    throw new Error(`${width}px: Ctrl+click did not reach the Shopee calculator; popup=${toolTab ? urlState(toolTab.url()) : 'not-observed'}; source=${page.url() === localSearchUrl ? 'unchanged' : 'changed'}; document requests=${JSON.stringify(navigation)}`);
+  } finally {
+    context.off('response', onResponse);
+    context.off('requestfailed', onRequestFailed);
+  }
+  try {
+    assert.notEqual(toolTab, page);
+    assert.equal(page.url(), localSearchUrl, 'native Ctrl+click preserves the original catalog tab');
+    assert.equal(toolTab.url(), expectedToolUrl, 'opened calculator keeps its exact URL');
     assert.equal(new URL(toolTab.url()).search, '');
     const recipientState = await toolTab.evaluate(() => JSON.stringify(history.state));
     assert(!recipientState?.includes(privateInitialTerm));
