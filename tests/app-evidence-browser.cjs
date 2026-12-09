@@ -78,6 +78,9 @@ async function verifyValueEstimator(page, width) {
   await page.goto('https://praia.digital/apps/?objetivo=comparar#grupo-comparar');
   await page.locator('[aria-labelledby=grupo-comparar] a.card[href="/apps/valor-imovel/"]').press('Enter');
   await page.waitForURL('**/apps/valor-imovel/');
+  const register = page.getByRole('link', { name: '📢 Cadastre seu imóvel para conversar com a equipe', exact: true });
+  assert.equal(await register.count(), 1);
+  assert.equal(await register.getAttribute('href'), '/cadastrar-imovel.html');
   const area = page.getByRole('spinbutton', { name: 'Área construída (m²)' });
   const city = page.getByLabel('Cidade', { exact: true });
   const result = page.locator('#res');
