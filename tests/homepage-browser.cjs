@@ -4026,6 +4026,42 @@ async function incomeCalculatorFromHome(page, width, activeJs = true) {
   }
   if (!activeJs) assert.match(await page.locator('main noscript').innerText(), /JavaScript/);
   await noOverflow(page, `Home → SAC e Price ${width}px (JS ${activeJs})`);
+  const acquisition = page.getByRole('link', {name:'Organizar os custos de aquisição (abre em nova aba)',exact:true});
+  const financingResult = page.locator('#resultado');
+  const propertyAmount = comparisonForm.getByLabel('Valor do imóvel (R$)', {exact:true});
+  let financingSnapshot;
+  if (activeJs) {
+    await propertyAmount.fill('470000');
+    const compare = comparisonForm.getByRole('button', {name:'Comparar SAC e Price',exact:true});
+    await page.waitForFunction(() => !document.querySelector('#calculator button[type="submit"]')?.disabled);
+    await compare.press('Enter');
+    await financingResult.waitFor({state:'visible'});
+    assert.match(await financingResult.innerText(), /Primeira parcela com encargos/);
+    financingSnapshot = await financingResult.innerText();
+  }
+  assert.equal(await acquisition.getAttribute('href'), '/apps/custo-de-compra/');
+  assert.equal(await acquisition.getAttribute('target'), '_blank');
+  assert.equal(await acquisition.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await acquisition.locator('xpath=..').innerText(), /nenhum valor é transferido/);
+  await acquisition.focus();
+  assert(await acquisition.evaluate(el=>el===document.activeElement));
+  const [costTab] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await costTab.waitForURL(origin + '/apps/custo-de-compra/');
+    const costReference = costTab.getByLabel('Preço de referência do imóvel (R$), apenas para calcular a proporção', {exact:true});
+    await costReference.waitFor({state:'visible'});
+    assert.equal(await costReference.inputValue(), '');
+    assert(await costTab.evaluate(() => window.opener === null && document.referrer === '' && location.search === ''));
+    await noOverflow(costTab, `Custos de Compra em outra aba ${width}px (JS ${activeJs})`);
+  } finally { await costTab.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(), origin + comparisonDestination);
+  assert(await acquisition.evaluate(el=>el===document.activeElement), 'closing Costs keeps the source link focused');
+  if (activeJs) {
+    assert.equal(await propertyAmount.inputValue(), '470000');
+    assert.equal(await financingResult.innerText(), financingSnapshot);
+  }
+  console.log(`${width}px: home → SAC/Price → Custos sem transferir valores (JS ${activeJs})`);
   await page.goto(origin + '/');
   const examplePath = '/apps/guia-de-uso.html#mesmo-cenario-financiamento';
   const sameTerms = more.getByRole('link',{name:'Compare os dois simuladores com as mesmas premissas em um exercício fictício',exact:true});
