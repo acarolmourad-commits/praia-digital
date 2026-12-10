@@ -5683,8 +5683,15 @@ async function bedsTriageFromHome(page, width, activeJs = true) {
     assert(await agendaPanel.evaluate(el=>el.open), 'the direct link opens the return agenda');
     assert.equal(await agendaPanel.getByLabel('Texto da pauta',{exact:true}).inputValue(), '');
     const evidenceLink = agendaPanel.getByRole('link',{name:'Voltar aos campos de fontes e pendências',exact:true});
-    await followTopicWithKeyboard(page, evidenceLink, '/apps/relatorio-imovel/#evidencias-da-visita', 'pauta → campos para digitação');
-    assert.equal(await page.getByLabel('Pontos a confirmar',{exact:true}).inputValue(), '');
+    assert.equal(await evidenceLink.count(), 1);
+    assert.equal(await evidenceLink.getAttribute('href'), '#evidencias-da-visita');
+    await evidenceLink.focus();
+    assert(await evidenceLink.evaluate(el=>el===document.activeElement), 'focus the link back to the fields');
+    await Promise.all([
+      page.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita', {waitUntil:'domcontentloaded'}),
+      page.keyboard.press('Enter'),
+    ]);
+    assert.equal(await page.locator('#evidencias-da-visita:target').getByLabel('Pontos a confirmar',{exact:true}).inputValue(), '');
   } else {
     if (!(await agendaPanel.evaluate(el=>el.open))) await agendaSummary.press('Enter');
     assert(await agendaPanel.evaluate(el=>el.open), 'the native disclosure works without JavaScript');
