@@ -49,13 +49,20 @@ class HomeAppRoutes(unittest.TestCase):
         examples, rest = block[1].split('</ul>', 1)
         headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
         self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
-        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [8, 11, 1, 3, 2, 2])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [8, 11, 1, 4, 2, 2])
         lodging = examples.split('<h4>Capacidade na hospedagem</h4>', 1)[1].split('</li>', 1)[0]
         family_href = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar'
+        report_path = '/apps/relatorio-imovel/'
+        agenda_anchor = 'pauta-de-retorno'
+        agenda_href = f'{report_path}#{agenda_anchor}'
         self.assertEqual(re.findall(r'href="([^"]+)"', lodging),
-                         ['/apps/revisor-anuncios/#conferencia-hospedagem',
+                         ['/apps/revisor-anuncios/#conferencia-hospedagem', agenda_href,
                           '/ia/ia-atendimento.html#triagem-camas-e-berco', family_href])
         self.assertEqual(home.count(f'href="{family_href}"'), 1)
+        self.assertEqual(home.count(f'href="{agenda_href}"'), 1)
+        self.assertIn(f'leve manualmente só as perguntas pendentes à <a href="{agenda_href}">Pauta de retorno do Relatório</a>.', lodging)
+        report = (ROOT / report_path.lstrip('/') / 'index.html').read_text(encoding='utf-8')
+        self.assertEqual([tag for tag, attrs in Tags(report).elements if attrs.get('id') == agenda_anchor], ['details'])
         photos = examples.split('<h4>Móveis nas fotos</h4>', 1)[1].split('</li>', 1)[0]
         photo_href = '/servico-fotografia-edicao.html'
         self.assertEqual(re.findall(r'href="([^"]+)"', photos),
