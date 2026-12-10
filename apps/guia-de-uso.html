@@ -14,8 +14,8 @@
   <meta property="og:image" content="https://praia.digital/img/default-home.jpg">
   <link rel="stylesheet" href="/css/app-network.css?v=10a0e1e08b7c">
   <link rel="stylesheet" href="/css/app-guide.css?v=3b0f971661e1">
-  <!-- Keep the seasonal example's fragment landing immediate at narrow widths. -->
-  <style>@media(max-width:390px){html:has(#temporada-a-confirmar:target, #temporada-a-confirmar-titulo:target){scroll-behavior:auto}}</style>
+  <!-- Keep specific Guide fragment landings immediate at narrow widths. -->
+  <style>@media(max-width:390px){html:has(#temporada-a-confirmar:target, #temporada-a-confirmar-titulo:target, #compartilhar-objetivo:target, #trocar-busca:target){scroll-behavior:auto}}</style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Guia prático dos aplicativos imobiliários","url":"https://praia.digital/apps/guia-de-uso.html","description":"Quatro roteiros e checklists para usar os 16 aplicativos gratuitos da Praia Digital.","inLanguage":"pt-BR","dateModified":"2026-11-26"}</script>
   <script src="/js/app-guide.js?v=20261202-status-exportacao" defer></script>
 </head>
@@ -36,7 +36,7 @@
       <p class="guide-note">As marcações servem para esta consulta e não são salvas pelo site. Se desmarcar o checklist por engano, escolha “Desfazer limpeza” antes de marcar outro item ou sair da página. Escolha um roteiro ou todos para imprimir, salvar em PDF ou baixar em texto; as marcações dos demais permanecem nesta página. O arquivo de texto traz links para retomar cada roteiro e campos para completar depois. Sem JavaScript, os links e checkboxes continuam disponíveis; a impressão do navegador inclui os quatro roteiros.</p>
     </div>
 
-    <aside class="guide-example" id="compartilhar-objetivo" aria-labelledby="compartilhar-objetivo-titulo" style="scroll-margin-top:6rem">
+    <aside class="guide-example" id="compartilhar-objetivo" aria-labelledby="compartilhar-objetivo-titulo" tabindex="-1" style="scroll-margin-top:6rem">
       <h2 id="compartilhar-objetivo-titulo">Compartilhe o objetivo e guarde suas conferências</h2>
       <p>Vai revisar um anúncio com outra pessoa? Abra o <a href="/apps/?objetivo=preparar#buscar-apps">catálogo com as ferramentas de preparação</a> e use <strong>Copiar link do objetivo</strong>. Quem receber o endereço verá esse grupo de aplicativos e poderá escolher por onde começar.</p>
       <ol>
@@ -47,7 +47,7 @@
       <p>O endereço leva o objetivo e, se você marcar a opção, o termo da busca. Preenchimentos, simulações e marcações ficam fora do endereço. O checklist baixado é uma cópia daquela consulta: novas marcações exigem um novo arquivo.</p>
     </aside>
 
-    <aside class="guide-example" id="trocar-busca" aria-labelledby="trocar-busca-titulo" style="scroll-margin-top:6rem">
+    <aside class="guide-example" id="trocar-busca" aria-labelledby="trocar-busca-titulo" tabindex="-1" style="scroll-margin-top:6rem">
       <h2 id="trocar-busca-titulo">Troque a busca sem perder o objetivo</h2>
       <p>No <a href="/apps/?objetivo=planejar#buscar-apps">catálogo de planejamento</a>, procure “entrada” para localizar o planejador. Com o cursor no campo da busca, pressione <kbd>Esc</kbd>: o termo é apagado e as seis ferramentas desse objetivo reaparecem. Você pode então procurar “ITBI” para abrir Custos de Compra.</p>
       <p>Para voltar a todos os aplicativos, use <strong>Limpar filtros</strong>. Se uma busca não encontrar resultados no grupo escolhido, use <strong>Ver todos deste objetivo</strong>, inclusive no celular. Antes de compartilhar, confira o link: limpar o termo também retira a busca do endereço.</p>
