@@ -5608,18 +5608,23 @@ async function downPaymentWithoutJs(page) {
   console.log('Planejador sem JS: exercício de aporte pontual mantém o campo original');
 }
 
-async function bedsTriageFromHome(page, width) {
+async function bedsTriageFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
+  const agendaRoute = '/apps/relatorio-imovel/#pauta-de-retorno';
   const route = '/ia/ia-atendimento.html#triagem-camas-e-berco';
   const reviewRoute = '/apps/revisor-anuncios/#conferencia-hospedagem';
   const familyRoute = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar';
   const highlight = page.locator('.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
   const lodgingNote = highlight.getByRole('listitem').filter({has:page.getByRole('heading', {name:'Capacidade na hospedagem', exact:true})});
   const review = lodgingNote.getByRole('link', {name:'Confira a capacidade da acomodação no site e no canal de reservas', exact:true});
+  const agenda = lodgingNote.getByRole('link', {name:'Pauta de retorno do Relatório', exact:true});
   const demo = lodgingNote.getByRole('link', {name:'Veja um exemplo fictício sobre camas e berço', exact:true});
-  assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, route, familyRoute]);
+  assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, agendaRoute, route, familyRoute]);
   assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
+  assert.equal(await page.locator('a[href="' + agendaRoute + '"]').count(), 1);
   await review.focus();
+  await page.keyboard.press('Tab');
+  assert(await agenda.evaluate(el => el === document.activeElement), 'the return agenda comes after the listing review');
   await page.keyboard.press('Tab');
   assert(await demo.evaluate(el => el === document.activeElement));
   await noOverflow(page, 'capacidade e camas na home ' + width);
@@ -5657,6 +5662,43 @@ async function bedsTriageFromHome(page, width) {
   assert.match(await title.locator('xpath=following-sibling::p[1]').innerText(), /Exercício fictício.*exceção que a ficha não confirma/);
   await noOverflow(page, 'exercício de capacidade da família ' + width);
   console.log(`${width}px: Home → exercício fictício sobre capacidade da família, por teclado e com foco visível`);
+  await page.goto(origin + '/');
+  await followTopicWithKeyboard(page, agenda, agendaRoute, 'home → pauta das pendências de hospedagem ' + width);
+  const agendaPanel = page.locator('#pauta-de-retorno:target');
+  const agendaSummary = agendaPanel.locator('summary');
+  assert.equal(await agendaSummary.innerText(), 'Pauta de retorno para copiar');
+  const agendaPosition = () => agendaSummary.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return { top:box.top, bottom:box.bottom, header:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0, viewport:innerHeight };
+  });
+  const aboveSticky = r => r.top >= r.header - 1 && r.bottom <= r.viewport;
+  const end = Date.now() + 3000;
+  let agendaPlacement = await agendaPosition();
+  while (!aboveSticky(agendaPlacement) && Date.now() < end) {
+    await new Promise(resolve=>setTimeout(resolve,50));
+    agendaPlacement = await agendaPosition();
+  }
+  assert(aboveSticky(agendaPlacement), `pauta abaixo do cabeçalho ${width}px (JS ${activeJs}): ` + JSON.stringify(agendaPlacement));
+  if (activeJs) {
+    assert(await agendaPanel.evaluate(el=>el.open), 'the direct link opens the return agenda');
+    assert.equal(await agendaPanel.getByLabel('Texto da pauta',{exact:true}).inputValue(), '');
+    const evidenceLink = agendaPanel.getByRole('link',{name:'Voltar aos campos de fontes e pendências',exact:true});
+    assert.equal(await evidenceLink.count(), 1);
+    assert.equal(await evidenceLink.getAttribute('href'), '#evidencias-da-visita');
+    await evidenceLink.focus();
+    assert(await evidenceLink.evaluate(el=>el===document.activeElement), 'focus the link back to the fields');
+    await Promise.all([
+      page.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita', {waitUntil:'domcontentloaded'}),
+      page.keyboard.press('Enter'),
+    ]);
+    assert.equal(await page.locator('#evidencias-da-visita:target').getByLabel('Pontos a confirmar',{exact:true}).inputValue(), '');
+  } else {
+    if (!(await agendaPanel.evaluate(el=>el.open))) await agendaSummary.press('Enter');
+    assert(await agendaPanel.evaluate(el=>el.open), 'the native disclosure works without JavaScript');
+    await agendaPanel.getByText(/Para montar a pauta manualmente/).waitFor({state:'visible'});
+  }
+  await noOverflow(page,'pauta de hospedagem '+width);
+  console.log(`${width}px: Home → Pauta do Relatório sem transferir dados (JS ${activeJs})`);
   await page.goto(origin + '/');
   assert.match(await lodgingNote.innerText(), /No Revisor, abra o checklist de chaves e enxoval ou, com horário e acesso confirmados, o modelo de chegada da Central Stays\. Cada atalho abre em outra aba, sem fechar a ficha nem transferir dados\./);
   await followTopicWithKeyboard(page, review, reviewRoute, 'home → conferência por acomodação ' + width);
@@ -6147,7 +6189,7 @@ async function homepage(page, width) {
   const reviewGuidance = reviewLink.locator('xpath=..');
   assert.match(await reviewGuidance.innerText(), /Confira lotação e camas separadamente; leve manualmente só as perguntas pendentes à Pauta de retorno do Relatório\./);
   assert.deepEqual(await reviewGuidance.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href'))),
-    [reviewPath, '/ia/ia-atendimento.html#triagem-camas-e-berco', '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar']);
+    [reviewPath, '/apps/relatorio-imovel/#pauta-de-retorno', '/ia/ia-atendimento.html#triagem-camas-e-berco', '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar']);
   await reviewGuidance.getByRole('link', { name: 'Veja um exemplo fictício sobre camas e berço', exact: true }).waitFor({ state: 'visible' });
   const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
   const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
@@ -7058,7 +7100,7 @@ async function houseListing(page,width){
         await monthlyStaysFromHome(page, width, false);
         await staysDiagnosticRefresh(page, width, false);
         await visitTriageFromHome(page, width);
-        await bedsTriageFromHome(page, width);
+        await bedsTriageFromHome(page, width, false);
         if (width === 320) {
           await petFriendlyAnswerFirst(page, width, false);
           await accessQuestionFromHostingTopic(page, width, false);
