@@ -1584,6 +1584,18 @@ async function seasonalOperationsFromHome(page, width) {
   const home = origin + '/temas/airbnb-e-temporada.html';
   const target = '/blog/ocupacao-gestao-automatica-locacao-temporada-litoral-2026.html#exemplo-ilustrativo';
   await page.goto(home);
+  const description = "Calcule a diária com seus custos, compare temporada com aluguel anual e use o checklist para preparar a chegada dos hóspedes.";
+  assert.equal(await page.locator('meta[name="description"]').getAttribute('content'), description);
+  assert.equal(await page.locator('meta[property="og:description"]').getAttribute('content'), description);
+  assert.equal(JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).description, description);
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), home);
+  const routes = [
+    '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html', '/apps/temporada-ou-anual/',
+    '/anfitrioes/checklists-anfitrioes.html#safety-title',
+  ];
+  for (const href of routes) {
+    assert(await page.locator('main a[href="' + href + '"]').isVisible(), 'description names an available resource');
+  }
   const feature = page.locator('#central-airbnb-booking').getByRole('link', {name:'Acompanhe ocupação e dúvidas de chegada', exact:true});
   assert.equal(await feature.getAttribute('href'), target);
   assert.equal(await page.locator(`a[href="${target}"]`).count(), 1);
