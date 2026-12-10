@@ -4609,6 +4609,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   const occupationPath = '/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
   const dailyPath = '/ferramentas/calculadora-diaria-ideal-airbnb-2026.html#form-calculo';
   const annualAdrExamplePath = '/cases/rede-aplicativos-praia-digital.html#comparacao-mensal-diaria-media';
+  const monthlyOccupancyCasePath = '/cases.html#caso-comparacao-mensal-ocupacao';
   const lodgingGuidePath = '/blog/uma-ficha-tres-anuncios-imobiliarios.html#ficha-por-acomodacao';
   assert.deepEqual(await seasonalGroup.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
     '/apps/?objetivo=comparar#grupo-comparar',
@@ -4616,6 +4617,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/apps/temporada-ou-anual/#pd-app-title',
     annualAdrExamplePath,
     '/cases/rede-aplicativos-praia-digital.html#alta-e-baixa-temporada',
+    monthlyOccupancyCasePath,
     '/apps/guia-de-uso.html#meses-de-temporada',
     dailyPath,
     '/apps/simulador-roi-temporada/#roi-form-title',
@@ -4865,6 +4867,23 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert(await twoMonths.evaluate(a => a === document.activeElement), 'the two-month exercise remains a separate keyboard stop');
   assert.equal(await page.locator('a[href="' + twoMonthsPath + '"]').count(), 1);
   assert.match(await twoMonths.locator('xpath=..').innerText(), /18 para 6 noites.*exemplos fictícios, não uma previsão/s);
+  const monthlyOccupancyCaseLink = seasonalGroup.getByRole('link', {name:'atalho do comparador para a ocupação do período',exact:true});
+  assert.equal(await page.locator('a[href="' + monthlyOccupancyCasePath + '"]').count(), 1);
+  await page.keyboard.press('Tab');
+  assert(await monthlyOccupancyCaseLink.evaluate(el => el === document.activeElement), 'the occupancy case follows the two-month exercise');
+  await followTopicWithKeyboard(page, monthlyOccupancyCaseLink, monthlyOccupancyCasePath, 'home → caso de ocupação do comparador');
+  const occupancyCase = page.locator('section[aria-labelledby="caso-comparacao-mensal-ocupacao"]');
+  await occupancyCase.locator('h2#caso-comparacao-mensal-ocupacao:target:focus').waitFor({state:'visible'});
+  const fromCaseToApp = occupancyCase.getByRole('link',{name:'Comparador Temporada ou Aluguel Anual',exact:true});
+  await page.keyboard.press('Tab');
+  assert(await fromCaseToApp.evaluate(el => el === document.activeElement), 'the next Tab reaches the comparator');
+  await noOverflow(page, 'cartão do caso de ocupação ' + width);
+  await followTopicWithKeyboard(page, fromCaseToApp, '/apps/temporada-ou-anual/', 'caso de ocupação → comparador');
+  await page.getByRole('heading',{level:1,name:/Temporada ou Aluguel Anual/}).waitFor({state:'visible'});
+  assert.equal(await page.getByRole('link',{name:'Confira a ocupação observada na Central PriceLabs (abre em nova aba)',exact:true}).getAttribute('href'), occupationPath);
+  console.log(`PASS: ${width}px — home → caso de ocupação → comparador (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   await followTopicWithKeyboard(page, twoMonths, twoMonthsPath, 'home → exercício de duas ocupações');
   const exercise = page.locator('section[aria-labelledby="alta-e-baixa-temporada"]');
   await exercise.locator('h2#alta-e-baixa-temporada:target').waitFor({state:'visible'});
