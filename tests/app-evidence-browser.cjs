@@ -67,6 +67,24 @@ async function verifyCityComparisonFallback(page, width, javaScriptEnabled) {
       assert(await references.evaluate(el => el.scrollLeft > 0 && el === document.activeElement));
     }
   }
+  await method.focus();
+  await Promise.all([page.waitForURL('**' + path + '#metodologia'), page.keyboard.press('Enter')]);
+  const methodology = page.locator('#metodologia:target');
+  assert.match(await methodology.locator('#methodology-title').textContent(), /Fontes, pesos e limites da comparação/);
+  for (let i = 0; i < 30; i++) {
+    if (await methodology.evaluate(el => {
+      const title = el.querySelector('#methodology-title').getBoundingClientRect();
+      const sticky = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+      return el === document.activeElement && title.top >= Math.max(0, sticky - 1) && title.bottom <= innerHeight;
+    })) break;
+    if (i === 29) assert.fail(`methodology must be focused and its heading unobscured at ${width}px (JS ${javaScriptEnabled})`);
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  await page.keyboard.press('Tab');
+  const firstMethodControl = methodology.locator('summary').first();
+  assert.equal(await firstMethodControl.textContent(), 'Como ler estes dados');
+  assert(await firstMethodControl.evaluate(el => el === document.activeElement), 'first Tab remains within the methodology');
+  console.log(`${width}px: metodologia com foco, título visível e primeiro Tab preservado (JS ${javaScriptEnabled})`);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log(`${width}px: Comparador usa o ranking ou a tabela histórica certa, por teclado (JS ${javaScriptEnabled})`);
 }
