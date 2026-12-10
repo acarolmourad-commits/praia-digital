@@ -220,6 +220,44 @@ async function assertRevisorDemoCopy(page, width) {
   await page.close();
   console.log(`Free Revisor demo: manual fields and limits, free CTA and pilot route keyboard verified at ${width}px (no submission)`);
 }
+async function assertHomeRevisorOrAutomationCase(page, width) {
+  const origin = 'https://praia.digital';
+  const study = '/cases/rede-aplicativos-praia-digital.html';
+  const fragment = '#revisor-ou-automacao';
+  await page.goto(origin + '/index.html#home-automacao-imobiliarias');
+  const primary = page.locator('#home-automacao-imobiliarias a');
+  const example = page.getByRole('link', {
+    name: 'compare o Revisor gratuito e a automação sob proposta em um exemplo fictício', exact: true,
+  });
+  assert.equal(await example.getAttribute('href'), study + fragment);
+  assert.equal(await page.locator('#temas a[href="' + study + fragment + '"]').count(), 1);
+  await primary.focus();
+  for (const retainedHref of [
+    '/apps/guia-de-uso.html#estacionamento-de-visitantes-na-revisao',
+    study + '#primeiro-contato-por-email',
+    study + '#retirada-de-anuncios',
+  ]) {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').getAttribute('href'), retainedHref);
+  }
+  await page.keyboard.press('Tab');
+  assert(await example.evaluate(link => link === document.activeElement));
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await Promise.all([page.waitForURL(origin + study + fragment), page.keyboard.press('Enter')]);
+  await page.locator('h2' + fragment + ':target:focus').waitFor({state:'visible'});
+  await page.waitForFunction(() => {
+    const title = document.getElementById('revisor-ou-automacao').getBoundingClientRect();
+    const menu = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+    return title.top >= (menu?.bottom ?? 0) && title.bottom <= innerHeight;
+  });
+  await page.keyboard.press('Tab');
+  const revisor = '/apps/revisor-anuncios/#input-heading';
+  assert.equal(await page.locator(':focus').getAttribute('href'), revisor);
+  await Promise.all([page.waitForURL(origin + revisor), page.keyboard.press('Enter')]);
+  await page.getByRole('heading', {name:'Ficha e versões do anúncio',exact:true}).waitFor({state:'visible'});
+  await page.close();
+}
+
 async function assertServiceFirstRealEstate(page, width) {
   const origin = 'https://praia.digital';
   const landing = origin + '/servicos/ia-para-imobiliarias.html';
@@ -1066,6 +1104,7 @@ assert.ok(await kitDemo.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Kit exam
 await kit.close();
 await assertRevisorDemoCopy(await context.newPage(),width);
 await assertServiceFirstRealEstate(await context.newPage(),width);
+await assertHomeRevisorOrAutomationCase(await context.newPage(),width);
 await assertOwnerListingReview(await context.newPage(),width);
 await assertParkingGuidePromotion(await context.newPage(),width);
 await assertBertiogaBeforeVisit(await context.newPage(),width);
