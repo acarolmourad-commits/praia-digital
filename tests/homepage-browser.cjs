@@ -5176,6 +5176,33 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     await noOverflow(annualRoi, 'diária média anual ' + width);
   } finally { await annualRoi.close(); }
   console.log(`${width}px: comparação mensal → diária média em aba protegida, cenário preservado (JS ${activeJs})`);
+
+  const observedCalendarLink = page.getByRole('link', {name:'Confira a ocupação observada na Central PriceLabs (abre em nova aba)',exact:true});
+  assert.equal(await observedCalendarLink.getAttribute('href'), occupationPath);
+  assert.equal(await observedCalendarLink.getAttribute('target'), '_blank');
+  assert.equal(await observedCalendarLink.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await observedCalendarLink.locator('xpath=..').innerText(), /quantidade de noites para o mês hipotético, não a porcentagem.*nenhum dado é transferido/s);
+  await adrLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await observedCalendarLink.evaluate(el => el === document.activeElement), 'the calendar handoff follows the ADR link');
+  await noOverflow(page, 'comparador mensal antes de conferir a ocupação observada ' + width);
+  const [observedCalendarPopup] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await observedCalendarPopup.waitForURL(origin + occupationPath, {waitUntil:'domcontentloaded'});
+    const occupancy = observedCalendarPopup.locator('#ocupacao-do-periodo:target');
+    await occupancy.getByRole('heading', {name:'Qual foi a ocupação do período?',exact:true}).waitFor({state:'visible'});
+    for (const label of ['Noites do período', 'Noites bloqueadas', 'Noites reservadas']) {
+      assert.equal(await occupancy.getByLabel(label, {exact:true}).inputValue(), '', 'no values passed from the comparison');
+    }
+    assert.equal(new URL(observedCalendarPopup.url()).search, '');
+    assert(await observedCalendarPopup.evaluate(() => window.opener === null && document.referrer === ''));
+    assert.equal(page.url(), origin + rentalPath);
+    assert.deepEqual(await Promise.all(premiseIds.map(id => page.locator('#'+id).inputValue())), premisesBefore);
+    assert.equal(await page.locator('#res').innerText(), resultBefore);
+    assert.equal(await page.locator('#res').isVisible(), activeJs);
+    await noOverflow(observedCalendarPopup, 'ocupação observada a partir do comparador ' + width);
+  } finally { await observedCalendarPopup.close(); }
+
   await page.goto(origin + '/');
   await more.locator('summary').press('Enter');
   await followTopicWithKeyboard(page, link, path, 'home → months of seasonality');
