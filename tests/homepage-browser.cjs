@@ -67,6 +67,38 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function catalogGuideAnchorsFromHome(page, width, activeJs) {
+  const topic = '/temas/aplicativos.html';
+  const guide = '/apps/guia-de-uso.html';
+  for (const [label, id, catalogPath, group] of [
+    ['veja como encontrar a próxima ferramenta sem perder o objetivo', 'trocar-busca', '/apps/?objetivo=planejar#buscar-apps', 'grupo-planejar'],
+    ['Veja como compartilhar o objetivo e guardar suas conferências', 'compartilhar-objetivo', '/apps/?objetivo=preparar#buscar-apps', 'grupo-preparar'],
+  ]) {
+    await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+    await followTopicWithKeyboard(page, page.locator('a.topic-card#apps'), topic, 'home → tema de aplicativos');
+    const shortcut = page.getByRole('link', {name:label, exact:true});
+    await followTopicWithKeyboard(page, shortcut, guide + '#' + id, 'tema → seção ' + id);
+    const section = page.locator('aside#' + id + ':target:focus');
+    await section.waitFor({state:'visible'});
+    await page.waitForFunction(anchor => {
+      const heading = document.getElementById(anchor + '-titulo').getBoundingClientRect();
+      const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
+      return heading.top >= (header?.bottom ?? 0) && heading.bottom <= innerHeight;
+    }, id);
+    await noOverflow(page, 'guide catalog anchor ' + id + ' at ' + width + 'px');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').getAttribute('href'), catalogPath, 'first Tab leads to the correct catalog group');
+    await Promise.all([page.waitForURL(origin + catalogPath), page.keyboard.press('Enter')]);
+    await page.locator('#buscar-apps:target').waitFor({state:'visible'});
+    if (activeJs) {
+      await page.waitForFunction(value => document.getElementById('app-goal').value === value, group);
+    } else {
+      assert(await page.locator('#' + group).isVisible(), 'static catalog retains the requested group');
+    }
+  }
+  console.log(`Home → Guides’ named sections → correct catalog groups (${width}px, JS ${activeJs})`);
+}
+
 async function mongaguaAnnualExample(page, width) {
   const guide = '/blog/mongagua-rentabilidade-imoveis-2026.html';
   const roi = '/apps/simulador-roi-temporada/#roi-form-title';
@@ -6998,6 +7030,7 @@ async function houseListing(page,width){
         await appreciationHandoff(page, width, false);
         if (width === 320) {
           await guideObjectivesFocusFromHome(page, width, false);
+          await catalogGuideAnchorsFromHome(page, width, false);
           await brokerReviewKeepsDraft(page, width, false);
           await pendingHostArrivalExercise(page, width);
           await mapToExploratoryComparison(page, width, false);
@@ -7260,6 +7293,7 @@ async function houseListing(page,width){
         }
         await houseListing(page,width);
         await appCatalog(browser, page, width);
+        if (width === 390 || width === 1280) await catalogGuideAnchorsFromHome(page, width, true);
         await marketplaceAffiliateSwitch(page, width);
         await occupancyCrossFieldErrors(page, width);
         await occupancyFromHostingTopic(page, width);
