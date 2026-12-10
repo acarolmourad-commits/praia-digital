@@ -80,11 +80,19 @@ async function catalogGuideAnchorsFromHome(page, width, activeJs) {
     await followTopicWithKeyboard(page, shortcut, guide + '#' + id, 'tema → seção ' + id);
     const section = page.locator('aside#' + id + ':target:focus');
     await section.waitFor({state:'visible'});
-    await page.waitForFunction(anchor => {
-      const heading = document.getElementById(anchor + '-titulo').getBoundingClientRect();
-      const header = document.querySelector('.pd-site-header')?.getBoundingClientRect();
-      return heading.top >= (header?.bottom ?? 0) && heading.bottom <= innerHeight;
-    }, id);
+    const heading = section.getByRole('heading', {level:2});
+    const measure = () => heading.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return {top:box.top,bottom:box.bottom,height:innerHeight,
+        menu:document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0};
+    });
+    const visible = box => box.top >= box.menu && box.bottom <= box.height;
+    let box = await measure();
+    for (let i=0; !visible(box) && i<30; i++) {
+      await new Promise(resolve => setTimeout(resolve,50));
+      box = await measure();
+    }
+    assert(visible(box), `guia ${id} ${width}px (JS ${activeJs}): ${JSON.stringify(box)}`);
     await noOverflow(page, 'guide catalog anchor ' + id + ' at ' + width + 'px');
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(':focus').getAttribute('href'), catalogPath, 'first Tab leads to the correct catalog group');
