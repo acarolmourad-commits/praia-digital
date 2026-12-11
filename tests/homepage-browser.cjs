@@ -1471,6 +1471,8 @@ async function freeHostingToolsShortcut(page, width) {
   assert.equal(await firstResource.getAttribute('href'), '/anfitrioes/index.html');
   await noOverflow(page, 'atalho de ferramentas gratuitas do tema ' + width);
   console.log(`${width}px: atalho do tema → ferramentas gratuitas, foco e primeiro Tab`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + '/temas/airbnb-e-temporada.html');
 }
 
 async function turnoverFromHome(page, width) {
