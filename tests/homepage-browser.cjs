@@ -2544,6 +2544,24 @@ async function postLeaseFromHome(page, width, scripts = true) {
   console.log(`${width}px: home → tema Profissionais → duas demonstrações e Relatório${mode}`);
 }
 
+async function checkBriefingTitleAndFocus(page, fragmentId) {
+  const heading = page.getByRole('heading',{name:'1. Briefing e revisão de completude',exact:true});
+  const measure = () => heading.evaluate((el,id) => {
+    const rect = el.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    const target = document.getElementById(id);
+    return {focused:target === document.activeElement && target.matches(':target'), top:rect.top, bottom:rect.bottom, header, viewport:innerHeight};
+  },fragmentId);
+  const uncovered = p => p.focused && p.top >= p.header - 1 && p.bottom <= p.viewport;
+  let position = await measure();
+  const deadline = Date.now() + 3000;
+  while (!uncovered(position) && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    position = await measure();
+  }
+  assert(uncovered(position),'briefing title must be visible with focus on ' + fragmentId + ': ' + JSON.stringify(position));
+}
+
 async function retiredListingFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/#anunciar');
   const theme = '/temas/anunciar-imovel.html';
@@ -2561,20 +2579,7 @@ async function retiredListingFromHome(page, width, activeJs = true) {
   assert.equal(await start.getAttribute('href'),'/apps/oficina-ia-imobiliaria/#listing-title');
   const briefingPath = '/apps/oficina-ia-imobiliaria/#listing-title';
   await followTopicWithKeyboard(page,start,briefingPath,'tema Anunciar → briefing da Oficina ' + width);
-  const briefingHeading = page.getByRole('heading',{name:'1. Briefing e revisão de completude',exact:true});
-  const briefingPlacement = () => briefingHeading.evaluate(el => {
-    const rect = el.getBoundingClientRect();
-    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
-    return {focused:el === document.activeElement, top:rect.top, bottom:rect.bottom, header, viewport:innerHeight};
-  });
-  const briefingVisible = p => p.focused && p.top >= p.header - 1 && p.bottom <= p.viewport;
-  let briefingPosition = await briefingPlacement();
-  const briefingDeadline = Date.now() + 3000;
-  while (!briefingVisible(briefingPosition) && Date.now() < briefingDeadline) {
-    await new Promise(resolve => setTimeout(resolve,50));
-    briefingPosition = await briefingPlacement();
-  }
-  assert(briefingVisible(briefingPosition),'briefing title must receive focus and be visible: ' + JSON.stringify(briefingPosition));
+  await checkBriefingTitleAndFocus(page,'listing-title');
   const firstBriefingField = page.getByRole('textbox',{name:'Tipo do imóvel',exact:true});
   assert.equal(await firstBriefingField.inputValue(),'');
   if (activeJs) {
@@ -6539,6 +6544,7 @@ async function homepage(page, width) {
       await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
       const briefingForm = page.getByRole('form', {name:'1. Briefing e revisão de completude', exact:true});
       await briefingForm.waitFor({state:'visible'});
+      await checkBriefingTitleAndFocus(page,'listing');
       const firstInput = briefingForm.getByLabel('Tipo do imóvel', {exact:true});
       await page.waitForFunction(() => {
         const form = document.querySelector('#listing:target');
@@ -7170,6 +7176,7 @@ async function houseListing(page,width){
         await areaSection.getByRole('link', { name: 'Oficina de IA Imobiliária', exact: true }).press('Enter');
         await page.waitForURL(origin + '/apps/oficina-ia-imobiliaria/#listing');
         await page.locator('#listing:target').waitFor({state:'visible'});
+        await checkBriefingTitleAndFocus(page,'listing');
         await noOverflow(page, 'Oficina example from homepage without JavaScript ' + width);
         await page.goto(origin + '/');
         const calendarCase = '/cases.html#caso-divergencia-ical';
