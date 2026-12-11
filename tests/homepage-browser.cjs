@@ -2559,6 +2559,36 @@ async function retiredListingFromHome(page, width, activeJs = true) {
   const revisionPath = '/apps/oficina-ia-imobiliaria/#revisao-do-resultado';
   const revision = page.getByRole('link',{name:'confira como gerar de novo antes de copiar na Oficina',exact:true});
   assert.equal(await start.getAttribute('href'),'/apps/oficina-ia-imobiliaria/#listing-title');
+  const briefingPath = '/apps/oficina-ia-imobiliaria/#listing-title';
+  await followTopicWithKeyboard(page,start,briefingPath,'tema Anunciar → briefing da Oficina ' + width);
+  const briefingHeading = page.getByRole('heading',{name:'1. Briefing e revisão de completude',exact:true});
+  const briefingPlacement = () => briefingHeading.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    return {focused:el === document.activeElement, top:rect.top, bottom:rect.bottom, header, viewport:innerHeight};
+  });
+  const briefingVisible = p => p.focused && p.top >= p.header - 1 && p.bottom <= p.viewport;
+  let briefingPosition = await briefingPlacement();
+  const briefingDeadline = Date.now() + 3000;
+  while (!briefingVisible(briefingPosition) && Date.now() < briefingDeadline) {
+    await new Promise(resolve => setTimeout(resolve,50));
+    briefingPosition = await briefingPlacement();
+  }
+  assert(briefingVisible(briefingPosition),'briefing title must receive focus and be visible: ' + JSON.stringify(briefingPosition));
+  const firstBriefingField = page.getByRole('textbox',{name:'Tipo do imóvel',exact:true});
+  assert.equal(await firstBriefingField.inputValue(),'');
+  if (activeJs) {
+    await page.waitForFunction(() => !document.querySelector('#listing input[name="tipo"]').disabled);
+    await page.keyboard.press('Tab');
+    assert(await firstBriefingField.evaluate(el => el === document.activeElement), 'first Tab goes to the property type');
+  } else {
+    assert(await firstBriefingField.isDisabled());
+    assert.match(await page.locator('noscript').innerText(), /Ative o JavaScript para usar a oficina.*guias continuam disponíveis/s);
+  }
+  await noOverflow(page,'briefing da Oficina ' + width);
+  console.log(`${width}px: home → tema Anunciar → título do briefing com foco e visível (JS ${activeJs})`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + theme);
   assert.equal(await page.locator('a[href="' + revisionPath + '"]').count(),1);
   assert.match(await revision.locator('xpath=..').innerText(), /A Oficina não publica anúncios|a Oficina não publica anúncios/);
   await start.focus();
