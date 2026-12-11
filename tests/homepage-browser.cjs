@@ -6165,7 +6165,8 @@ async function listingExerciseFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
 
   const roomsPath = '/apps/revisor-anuncios/#input-heading';
-  const roomsLink = page.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
+  const roomsLink = page.getByRole('link', {name:'Compare a contagem de quartos no Revisor', exact:true});
+  assert.match(await roomsLink.locator('xpath=..').innerText(), /carregue o exemplo fictício do mesmo imóvel \(2 na ficha, 3 no anúncio\)/);
   assert.equal(await page.locator('a[href="' + roomsPath + '"]').count(), 1);
   await districtFromHome.focus();
   await page.keyboard.press('Tab');
@@ -6371,7 +6372,7 @@ async function homepage(page, width) {
   const prepareVisit = appHighlight.getByRole('link', {name:'Prepare uma pergunta sobre o anúncio',exact:true});
   const districtExercise = appHighlight.getByRole('link', {name:'Confira o bairro antes de publicar', exact:true});
   const modeStatusExercise = appHighlight.getByRole('link', {name:'Veja como registrar a venda separadamente', exact:true});
-  const roomsExercise = appHighlight.getByRole('link', {name:'Compare 2 e 3 quartos no Revisor', exact:true});
+  const roomsExercise = appHighlight.getByRole('link', {name:'Compare a contagem de quartos no Revisor', exact:true});
   const homePartialReturn = appHighlight.getByRole('link',{name:'Veja como atualizar só a dúvida que ficou em aberto',exact:true});
   for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
