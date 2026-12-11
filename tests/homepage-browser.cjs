@@ -1449,6 +1449,36 @@ async function financingPracticeFromHome(page, width) {
   console.log(`${width}px: home Academy → questões de TTI → simulador SAC e Price → voltar`);
 }
 
+async function freeHostingToolsShortcut(page, width) {
+  const targetPath = '/temas/airbnb-e-temporada.html#ferramentas-temporada';
+  const freeShortcut = page.getByRole('link', {name:'Ver ferramentas gratuitas', exact:true});
+  assert.equal(await freeShortcut.count(), 1, 'a única chamada para o conjunto de ferramentas');
+  assert.equal(await freeShortcut.getAttribute('href'), '#ferramentas-temporada');
+  await freeShortcut.focus();
+  assert(await freeShortcut.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + targetPath), page.keyboard.press('Enter')]);
+  const target = page.locator('#ferramentas-temporada:target');
+  const isFocusedAndVisible = () => target.evaluate(el => {
+    const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+    const rect = el.getBoundingClientRect();
+    return el === document.activeElement && rect.top >= header - 1 && rect.top < innerHeight && rect.bottom > header;
+  });
+  let landed = false;
+  for (let i = 0; i < 40; i++) {
+    if ((landed = await isFocusedAndVisible())) break;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  assert(landed, 'the free resources receive focus and stay below the header');
+  const firstResource = target.getByRole('link', {name:'Guias do anfitrião', exact:true});
+  await page.keyboard.press('Tab');
+  assert(await firstResource.evaluate(el => el === document.activeElement), 'first Tab remains in the list of free resources');
+  assert.equal(await firstResource.getAttribute('href'), '/anfitrioes/index.html');
+  await noOverflow(page, 'atalho de ferramentas gratuitas do tema ' + width);
+  console.log(`${width}px: atalho do tema → ferramentas gratuitas, foco e primeiro Tab`);
+  await page.goBack({waitUntil:'domcontentloaded'});
+  await page.waitForURL(origin + '/temas/airbnb-e-temporada.html');
+}
+
 async function turnoverFromHome(page, width) {
   const home = origin + '/temas/airbnb-e-temporada.html';
   const path = '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas';
@@ -1516,6 +1546,7 @@ async function turnoverFromHome(page, width) {
     assert.match(await topic.locator('p').innerText(),
       /Depois de conferir o check-out, abra pelo checklist o modelo de agradecimento em outra aba, sem perder as marcações\./);
     await followTopicWithKeyboard(page, topic, '/temas/airbnb-e-temporada.html', 'home → tema Airbnb e temporada');
+    await freeHostingToolsShortcut(page, width);
   }
   const checkoutPath = '/anfitrioes/checklists-anfitrioes.html#checkout-title';
   const checkoutLink = page.locator('#central-airbnb-booking').getByRole('link', {name:'abra as tarefas de check-out e próxima reserva', exact:true});
@@ -7141,6 +7172,7 @@ async function houseListing(page,width){
         assert.match(await groupTopic.innerText(), /conferência da capacidade anunciada/);
         await groupTopic.press('Enter');
         await page.waitForURL(origin + '/temas/airbnb-e-temporada.html');
+        await freeHostingToolsShortcut(page, width);
         await page.getByRole('link',{name:'Veja como organizar um pedido fictício de hospedagem para evento',exact:true}).press('Enter');
         await page.waitForURL(origin + '/ia/ia-atendimento.html#triagem-grupo-evento');
         await page.locator('#triagem-grupo-evento:target').getByRole('heading').waitFor({state:'visible'});
