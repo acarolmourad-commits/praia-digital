@@ -77,7 +77,33 @@ async function verifyCityComparisonFallback(page, width, javaScriptEnabled) {
       const sticky = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
       return el === document.activeElement && title.top >= Math.max(0, sticky - 1) && title.bottom <= innerHeight;
     })) break;
-    if (i === 29) assert.fail(`methodology must be focused and its heading unobscured at ${width}px (JS ${javaScriptEnabled})`);
+    if (i === 29) {
+      try {
+        const context = await page.evaluate(() => {
+          const active = document.activeElement;
+          const title = document.getElementById('methodology-title')?.getBoundingClientRect();
+          const stickyBottom = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
+          const table = document.querySelector('[role="region"][aria-labelledby="references-title"]');
+          return {
+            activeElementId: active?.id ?? null,
+            activeElementTag: active?.tagName ?? null,
+            fragment: location.hash,
+            titleTop: title?.top ?? null,
+            titleBottom: title?.bottom ?? null,
+            stickyBottom,
+            scrollX,
+            scrollY,
+            innerHeight,
+            innerWidth,
+            tableScrollLeft: table?.scrollLeft ?? null,
+          };
+        });
+        console.error(`Methodology diagnostics: ${JSON.stringify(context)}`);
+      } catch {
+        console.error('Methodology diagnostics unavailable');
+      }
+      assert.fail(`methodology must be focused and its heading unobscured at ${width}px (JS ${javaScriptEnabled})`);
+    }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
   await page.keyboard.press('Tab');
