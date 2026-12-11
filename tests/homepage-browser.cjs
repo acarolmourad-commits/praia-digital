@@ -1452,7 +1452,11 @@ async function financingPracticeFromHome(page, width) {
 async function freeHostingToolsShortcut(page, width) {
   const targetPath = '/temas/airbnb-e-temporada.html#ferramentas-temporada';
   const freeShortcut = page.getByRole('link', {name:'Ver ferramentas gratuitas', exact:true});
-  await followTopicWithKeyboard(page, freeShortcut, targetPath, 'tema → ferramentas gratuitas');
+  assert.equal(await freeShortcut.count(), 1, 'a única chamada para o conjunto de ferramentas');
+  assert.equal(await freeShortcut.getAttribute('href'), '#ferramentas-temporada');
+  await freeShortcut.focus();
+  assert(await freeShortcut.evaluate(el => el === document.activeElement));
+  await Promise.all([page.waitForURL(origin + targetPath), page.keyboard.press('Enter')]);
   const target = page.locator('#ferramentas-temporada:target');
   const isFocusedAndVisible = () => target.evaluate(el => {
     const header = document.querySelector('.pd-site-header')?.getBoundingClientRect().bottom ?? 0;
