@@ -4557,6 +4557,34 @@ async function marketplaceGuideKeepsScenario(page, width, activeJs = true) {
     } else assert(await result.isHidden());
   }
   console.log(`${width}px: Home → precificação → ambos roteiros em nova aba; cenário e foco preservados (JS ${activeJs})`);
+  const newPath = "/cases/rede-aplicativos-praia-digital.html#troca-de-plataforma-marketplace";
+  const panel = page.locator('section[aria-labelledby="roteiro-precificacao-titulo"]');
+  const practice = panel.getByRole('link',{name:"Veja o teste fictício da troca entre Shopee e TikTok Shop (abre em nova aba)",exact:true});
+  assert.equal(await page.locator('a[href="' + newPath + '"]').count(),1);
+  assert.equal(await practice.getAttribute('href'),newPath);
+  assert.equal(await practice.getAttribute('target'),'_blank');
+  assert.equal(await practice.getAttribute('rel'),'noopener noreferrer');
+  await panel.getByRole('link',{name:labels[0],exact:true}).focus();
+  await page.keyboard.press('Tab');
+  assert(await practice.evaluate(el=>el===document.activeElement),'the exercise follows the existing pricing guide');
+  const [exercise] = await Promise.all([page.waitForEvent('popup'),page.keyboard.press('Enter')]);
+  try {
+    await exercise.waitForURL(origin + newPath);
+    await exercise.locator('h2#troca-de-plataforma-marketplace:target:focus').waitFor({state:'visible'});
+    assert(await exercise.evaluate(()=>window.opener === null && location.search === ''));
+    await noOverflow(exercise,'exercise in separate tab ' + width);
+  } finally { await exercise.close(); }
+  await page.bringToFront();
+  assert.equal(page.url(),origin + calculator);
+  assert(await practice.evaluate(el=>el===document.activeElement));
+  assert.equal(await cost.inputValue(),sample.cost);
+  assert.equal(await price.inputValue(),sample.price);
+  if (activeJs) {
+    assert.equal(await page.locator('#plat').inputValue(),'tiktok');
+    assert.equal(await page.locator('#afiliado').inputValue(),'7.53');
+    assert.equal(await result.innerText(),snapshot);
+  } else assert(await result.isHidden());
+  console.log(`${width}px: platform-switch case opens separately and the pricing scenario stays intact (JS ${activeJs})`);
 }
 
 async function returnNoticeFromSellerGuide(page, width, activeJs) {
