@@ -134,6 +134,25 @@
       "local": "A Praia do Perequê fica entre a balsa e a Vila, próxima ao centro comercial. Seu entorno reúne restaurantes, quiosques e uma ciclovia acompanhando a orla.",
       "visit": "Perequê é uma referência para reconhecer a faixa urbana. Se o imóvel estiver em outra região da ilha, confira o trajeto completo antes de usar essa estrutura como parâmetro.",
       "check": "Inclua a travessia no planejamento quando houver viagens ao continente. Consulte a operação vigente e não considere um tempo fixo de espera para todos os dias.",
+      "visitChecks": [
+        {
+          "label": "A pé ou de bicicleta",
+          "before": "a AcquaVias informa",
+          "source": [
+            "https://acquavias.com.br/catamara-sao-sebastiao-ilhabela-30-minutos/",
+            "saídas programadas do catamarã"
+          ],
+          "after": " a cada 30 minutos, das 6h às 20h. Se o vento suspender as lanchas, as balsas atendem pedestres e ciclistas."
+        },
+        {
+          "label": "De carro",
+          "source": [
+            "https://acquavias.com.br/sao-sebastiao-ilhabela/",
+            "consulte a operação da balsa São Sebastião–Ilhabela"
+          ],
+          "after": ". A página da AcquaVias também dá acesso ao Hora Marcada. Confira antes de sair, pois a espera varia."
+        }
+      ],
       "source": "https://turismoilhabela.com/praias/praia-do-pereque/",
       "sourceLabel": "Turismo Ilhabela — Praia do Perequê"
     },
