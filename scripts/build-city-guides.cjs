@@ -66,7 +66,10 @@ function localEntrepreneursCatalog(catalog) {
 }
 function itaguareTrail(trail) {
   if (!trail) return '';
-  return `<article class="card" id="trilha-itaguare" aria-labelledby="trilha-itaguare-titulo"><h3 id="trilha-itaguare-titulo">${esc(trail.title)}</h3><p>${esc(trail.summary)}</p><p>${link(...trail.source)}</p></article>`;
+  const guidance = trail.groupGuidance;
+  const groupAdvice = guidance ? ` ${esc(guidance.before)} ${link(...guidance.park)} ${esc(guidance.after)}` : '';
+  const accessAdvice = trail.visitNote ? ` ${esc(trail.visitNote)}` : '';
+  return `<article class="card" id="trilha-itaguare" aria-labelledby="trilha-itaguare-titulo"><h3 id="trilha-itaguare-titulo">${esc(trail.title)}</h3><p>${esc(trail.summary)}${groupAdvice}${accessAdvice}</p><p>${link(...trail.source)}</p></article>`;
 }
 function islandVisitorAccess(visit) {
   if (!visit) return '';
