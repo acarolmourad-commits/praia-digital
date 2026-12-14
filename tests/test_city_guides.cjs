@@ -150,9 +150,10 @@ assert(bertiogaTrail,'Trail card should be inside Referências locais');
 assert.equal((bertiogaTrailPage.match(/id="trilha-itaguare"/g)||[]).length,1);
 assert(bertiogaTrail.includes('aria-labelledby="trilha-itaguare-titulo"'));
 assert(bertiogaTrail.includes('<h3 id="trilha-itaguare-titulo">Trilha do Itaguaré: Relíquias do Passado</h3>'));
-for(const term of ['1 a 2 km','duração estimada de 1h30 a 2h','A monitoria é opcional','Confira as condições de acesso'])
+for(const term of ['1 a 2 km','duração estimada de 1h30 a 2h','Vai com escola ou grupo organizado?','se é preciso agendamento e acompanhamento de monitor para o seu grupo','Confira as condições de acesso'])
  assert(bertiogaTrail.includes(term),term);
-assert.deepEqual([...bertiogaTrail.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['https://www.bertioga.sp.gov.br/turismo/pontos-turisticos/trilhas/trilha-do-veu-da-noiva']);
+assert(!bertiogaTrail.includes('A monitoria é opcional'),'do not generalize monitor requirements');
+assert.deepEqual([...bertiogaTrail.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['https://guiadeareasprotegidas.sp.gov.br/ap/parque-estadual-restinga-de-bertioga/','https://www.bertioga.sp.gov.br/turismo/pontos-turisticos/trilhas/trilha-do-veu-da-noiva']);
 console.log('Itaguaré Trail visitor guidance is linked only from Bertioga with practical checks and time estimates.');
 
 const bertiogaAgenda='/eventos-litoral-paulista-2026-2027/agenda-eventos-bertioga.html';
