@@ -697,7 +697,9 @@ async function studyGuide(browser, preview, width) {
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), route);
     await study.getByRole('link', {name:'Ler a síntese em sete temas', exact:true}).press('Enter');
     assert.equal(new URL(page.url()).pathname, '/curso/apostila-completa.html');
-    assert(await page.getByRole('heading', {name:'Módulo 1 — Legislação e ética', exact:true}).isVisible());
+    const firstModule = page.getByRole('heading', {name:'Módulo 1 — Legislação e ética', exact:true});
+    await firstModule.waitFor({state:'visible'});
+    assert(await firstModule.isVisible());
     await page.goBack();
     await study.getByRole('link', {name:'simulado autoral de TTI com gabarito comentado', exact:true}).press('Enter');
     assert.equal(new URL(page.url()).pathname, '/blog/simulado-tti-questoes-gabarito-comentado.html');
