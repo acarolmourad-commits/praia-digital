@@ -85,7 +85,8 @@ function worksReference(reference, slug) {
 }
 function visitCheck(c) {
   if (!c.visitChecks?.length) return `<p>${esc(c.check)}</p>`;
-  return c.visitChecks.map(({label, before, source, after}) =>
+  const baseCheck = c.visitChecksAfterCheck ? `<p>${esc(c.check)}</p>` : '';
+  return baseCheck + c.visitChecks.map(({label, before, source, after}) =>
     `<p><strong>${esc(label)}:</strong> ${before ? esc(before) + ' ' : ''}${link(...source)}${esc(after)}</p>`
   ).join('');
 }
