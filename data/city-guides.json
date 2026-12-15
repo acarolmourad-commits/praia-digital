@@ -253,18 +253,22 @@
       "source": "https://www.turismosantos.com.br/pt-br/content/jardim-da-orla",
       "sourceLabel": "Turismo Santos — Jardim da Orla",
       "santosOrlaTraffic": {
-        "title": "Faixa reversível na orla de Santos",
-        "operation": "A faixa reversível da Avenida Presidente Wilson, entre os canais 1 e 2, começou a funcionar em 1º de dezembro de 2026. A Prefeitura informa que ela é exclusiva para carros e motos, das 7h às 10h (horário de Brasília), exceto aos domingos.",
-        "bus": "Os ônibus seguem pelo canal 1 (Avenida Pinheiro Machado), pela Avenida Floriano Peixoto e pelo canal 2 (Avenida Bernardino de Campos), antes de voltar à orla.",
-        "pause": "A Prefeitura prevê uma pausa nas obras de 19 de dezembro de 2026 a 31 de janeiro de 2027. Antes de sair, confira se a operação e o desvio continuam em vigor.",
+        "title": "Trânsito na orla de Santos",
+        "operation": "Em comunicado de 8 de dezembro de 2026, a Prefeitura anunciou a suspensão da faixa reversível na Avenida Presidente Wilson a partir de 9 de dezembro.",
+        "works": "Os avisos seguintes registraram a continuidade das obras em trechos da orla.",
+        "planning": "Antes de sair, consulte o Santos Mais para conferir os avisos da data e do trecho do seu trajeto e siga a sinalização local.",
         "sources": [
           [
-            "https://www.santos.sp.gov.br/?q=node/175439",
-            "Regras da faixa e desvio dos ônibus"
+            "https://www.santos.sp.gov.br/?q=noticia/reurbanizacao-da-orla-de-santos-e-acelerada-e-pista-sera-liberada-nesta-quarta",
+            "Comunicado da Prefeitura sobre a suspensão"
           ],
           [
-            "https://www.santos.sp.gov.br/?q=node/175488",
-            "Comunicado da Prefeitura de 1º de dezembro"
+            "https://www.santos.sp.gov.br/?q=node/175724",
+            "Atualização das obras em 14 de dezembro"
+          ],
+          [
+            "https://www.santos.sp.gov.br/?q=santosmais",
+            "Avisos do programa Santos Mais"
           ]
         ]
       }
