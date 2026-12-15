@@ -68,6 +68,20 @@
           "after": ". Essa orientação é para transporte fretado, não para a viagem em carro particular."
         }
       ],
+      "propertyTaxNotice": {
+        "title": "IPTU digital 2027 em Ubatuba",
+        "summary": "Os carnês de 2027 serão digitais e não serão enviados pelos Correios. A Prefeitura prevê liberar o carnê e publicar o tutorial de acesso na segunda quinzena de janeiro de 2027.",
+        "inPerson": "Quem tiver dificuldade com a emissão online pode solicitar a via impressa no Fácil, no Paço Municipal, ou no Espaço Cidadão, na Maranduba.",
+        "deadline": "O vencimento da cota única ou da primeira de 11 parcelas é 10 de fevereiro de 2027.",
+        "notice": [
+          "https://www.ubatuba.sp.gov.br/noticias/iptudigital27",
+          "Comunicado da Prefeitura de Ubatuba"
+        ],
+        "decree": [
+          "https://ubatuba.sp.gov.br/diario-oficial/01a251eb-923c-7336-8eeb-7018f36de548/download#page=2",
+          "Decreto nº 9.247/2026, art. 5º (PDF)"
+        ]
+      },
       "source": "https://turismo.ubatuba.sp.gov.br/praias/praia-do-itagua/",
       "sourceLabel": "Turismo de Ubatuba — Itaguá"
     },
