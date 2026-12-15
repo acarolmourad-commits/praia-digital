@@ -372,6 +372,21 @@
     },
     {
       "slug": "ilha-comprida",
+      "reviewed": "2026-12-15",
+      "seasonalEvent": {
+        "title": "Ilha Verão 2027: programação e show no Boqueirão",
+        "summary": "A Prefeitura de Ilha Comprida anunciou o Ilha Verão 2027 de 1º a 30 de janeiro, com atrações musicais, esportivas e culturais.",
+        "show": "Os Paralamas do Sucesso confirmam show gratuito no sábado, 16 de janeiro, na Arena de Eventos do Boqueirão.",
+        "planning": "Se estiver escolhendo onde ficar, confira o trajeto de ida e volta entre a hospedagem e a arena. Consulte a programação oficial antes de sair para confirmar horário e orientações de acesso.",
+        "municipality": [
+          "https://www.ilhacomprida.sp.gov.br/servicos/turismo/ilha-verao-2027-promete-movimentar-a-temporada-com-shows-esportes-turismo-e-cultura",
+          "Anúncio da Prefeitura de Ilha Comprida"
+        ],
+        "artist": [
+          "https://www.osparalamas.com.br/evento/ilha-comprida-sp-2/",
+          "Agenda oficial dos Paralamas"
+        ]
+      },
       "name": "Ilha Comprida",
       "region": "Litoral Sul (Lagamar)",
       "intro": "Boqueirão Norte, Boqueirão Sul e as vilas voltadas ao Mar Pequeno exigem atenção à localização e ao acesso escolhido.",
