@@ -83,6 +83,11 @@ function worksReference(reference, slug) {
   if (!reference?.citySlugs.includes(slug)) return '';
   return `<p class="src">${esc(reference.context)} ${link(...reference.source)}.</p>`;
 }
+function seasonalEvent(event) {
+  if (!event) return '';
+  return `<article class="card" id="ilha-verao-2027" aria-labelledby="ilha-verao-2027-titulo"><h3 id="ilha-verao-2027-titulo">${esc(event.title)}</h3><p>${esc(event.summary)}</p><p>${esc(event.show)}</p><p>${esc(event.planning)}</p><p>Fontes: ${link(...event.municipality)} · ${link(...event.artist)}.</p></article>`;
+}
+
 function propertyTaxNotice(notice) {
   if (!notice) return '';
   return `<article class="card" id="iptu-digital-2027" aria-labelledby="iptu-digital-2027-titulo"><h3 id="iptu-digital-2027-titulo">${esc(notice.title)}</h3><p>${esc(notice.summary)}</p><p>${esc(notice.inPerson)}</p><p>${esc(notice.deadline)}</p><p>Fontes: ${link(...notice.notice)} · ${link(...notice.decree)}.</p></article>`;
@@ -114,7 +119,7 @@ function city(c) {
   body += section('bairros',`Bairros e regiões de ${c.name}`,neighborhoods(c),true);
   const related={bertioga:['/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html','Riviera de São Lourenço: infraestrutura e critérios de análise'],'praia-grande':['/blog/estudo-rental-yield-apartamentos-1-2-dormitorios-praia-grande-2026.html','Praia Grande: cenários de locação para apartamentos de 1 e 2 dormitórios']}[c.slug];
   if(related) body += section('leitura','Aprofunde a pesquisa',`<article class="card"><h3>${link(...related)}</h3><p>Conteúdo já publicado e revisado na Praia Digital. Consulte suas fontes e limitações antes de aplicar qualquer cenário ao seu imóvel.</p></article>`);
-  body += section('visita',c.slug==='cubatao'?'Paisagem e patrimônio de Cubatão':`Praias e referências locais de ${c.name}`,p(c.visit)+worksReference(data.sp055WorksReference,c.slug)+iperoigTrafficNotice(c.iperoigTrafficNotice)+santosOrlaTraffic(c.santosOrlaTraffic)+(c.visitAgenda?`<p class="src">Para conhecer a programação local, consulte a ${link(...c.visitAgenda)} e confira os comunicados oficiais.</p>`:'')+accessibleBeachService(c.accessibleBeachService)+historicCenterTour(c.historicCenterTour)+ilhaDianaVisit(c.ilhaDianaVisit)+localEntrepreneursCatalog(c.localEntrepreneursCatalog)+itaguareTrail(c.itaguareTrail)+islandVisitorAccess(c.islandVisitorAccess)+highwayAccessNotice(data.accessNotice,c.slug));
+  body += section('visita',c.slug==='cubatao'?'Paisagem e patrimônio de Cubatão':`Praias e referências locais de ${c.name}`,p(c.visit)+worksReference(data.sp055WorksReference,c.slug)+iperoigTrafficNotice(c.iperoigTrafficNotice)+santosOrlaTraffic(c.santosOrlaTraffic)+(c.visitAgenda?`<p class="src">Para conhecer a programação local, consulte a ${link(...c.visitAgenda)} e confira os comunicados oficiais.</p>`:'')+accessibleBeachService(c.accessibleBeachService)+historicCenterTour(c.historicCenterTour)+ilhaDianaVisit(c.ilhaDianaVisit)+localEntrepreneursCatalog(c.localEntrepreneursCatalog)+itaguareTrail(c.itaguareTrail)+islandVisitorAccess(c.islandVisitorAccess)+highwayAccessNotice(data.accessNotice,c.slug)+seasonalEvent(c.seasonalEvent));
   body += section('analise','Acesso, rotina e pontos de atenção',`<div class="proscons"><div class="pc pos"><h3>Na visita</h3>${visitCheck(c)}</div><div class="pc att"><h3>Na comparação</h3><p>Peça documentos, despesas e informações de conservação do imóvel. Confirme serviços e deslocamentos no endereço, em vez de presumir condições iguais em toda a cidade.</p></div></div>${propertyTaxNotice(c.propertyTaxNotice)}${trafficNotice(c.trafficNotice)}`,true);
   body += section('ferramentas',`Ferramentas para pesquisar em ${c.name}`,`<div class="grid g3">${[
     ['/apps/custo-de-compra/','Custos da compra','Organize despesas e confira as alíquotas aplicáveis ao seu caso.'],
