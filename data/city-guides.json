@@ -38,6 +38,36 @@
       "local": "Itaguá reúne comércio, restaurantes e hospedagem junto à orla. O portal municipal descreve sua ligação com a Praia do Cruzeiro pela barra do Rio Tavares.",
       "visit": "Use Itaguá como referência para observar serviços e circulação a pé. Praia urbanizada e proximidade do mar não dispensam a consulta à balneabilidade antes do banho.",
       "check": "Compare a distância real entre o endereço, os serviços e a praia escolhida. Não trate todas as praias de Ubatuba como um único mercado.",
+      "visitChecksAfterCheck": true,
+      "visitChecks": [
+        {
+          "label": "Entrada com veículo",
+          "before": "consulte a",
+          "source": [
+            "https://ubatuba.sp.gov.br/tpa",
+            "Taxa de Preservação Ambiental (TPA) de Ubatuba"
+          ],
+          "after": " para o veículo da viagem. A TPA não cobre estacionamento."
+        },
+        {
+          "label": "Estacionamento na rua",
+          "before": "a",
+          "source": [
+            "https://www.transparencia.emdurb.ubatuba.sp.gov.br/zonaAzul/guia.php",
+            "Zona Azul da EMDURB"
+          ],
+          "after": " é o estacionamento rotativo público. Se o anúncio indicar garagem ou vaga privativa, confirme com a hospedagem: são coisas diferentes."
+        },
+        {
+          "label": "Transporte fretado",
+          "before": "para excursão de outro município em ônibus, micro-ônibus ou van, consulte a",
+          "source": [
+            "https://comturubatuba.com.br/fretamento-turistico/",
+            "autorização prévia da Comtur para fretamento turístico"
+          ],
+          "after": ". Essa orientação é para transporte fretado, não para a viagem em carro particular."
+        }
+      ],
       "source": "https://turismo.ubatuba.sp.gov.br/praias/praia-do-itagua/",
       "sourceLabel": "Turismo de Ubatuba — Itaguá"
     },
