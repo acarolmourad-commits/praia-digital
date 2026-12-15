@@ -46,7 +46,7 @@ function iperoigTrafficNotice(n) {
 }
 function santosOrlaTraffic(n) {
   if (!n) return '';
-  return `<article class="card" id="faixa-reversivel-orla" aria-labelledby="faixa-reversivel-orla-titulo"><h3 id="faixa-reversivel-orla-titulo">${esc(n.title)}</h3><p>${esc(n.operation)}</p><p>${esc(n.bus)}</p><p>${esc(n.pause)}</p><p class="src">${n.sources.map(source=>link(...source)).join(' · ')}</p></article>`;
+  return `<article class="card" id="faixa-reversivel-orla" aria-labelledby="faixa-reversivel-orla-titulo"><h3 id="faixa-reversivel-orla-titulo">${esc(n.title)}</h3><p>${esc(n.operation)}</p><p>${esc(n.works)}</p><p>${esc(n.planning)}</p><p class="src">${n.sources.map(source=>link(...source)).join(' · ')}</p></article>`;
 }
 function accessibleBeachService(service) {
   if (!service) return '';
