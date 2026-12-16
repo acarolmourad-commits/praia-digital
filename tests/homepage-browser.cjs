@@ -581,7 +581,7 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   })));
   assert.deepEqual(phases.map(({label,links})=>[label,links]),[
     ['Antes e durante a visita.',['/ferramentas/assistente-virtual.html#buyer-visit','/apps/checklist-vistoria/#groups','/apps/relatorio-imovel/#evidencias-da-visita']],
-    ['Depois da visita.',['/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa','/apps/guia-de-uso.html#encaminhar-perguntas','/apps/checklist-vistoria/#pendencias-da-vistoria','/apps/guia-de-uso.html#vistoria-para-relatorio','/apps/guia-de-uso.html#retorno-parcial-da-vistoria']]
+    ['Depois da visita.',['/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa','/apps/guia-de-uso.html#encaminhar-perguntas','/apps/checklist-vistoria/#pendencias-da-vistoria','/apps/guia-de-uso.html#vistoria-para-relatorio','/apps/guia-de-uso.html#retorno-parcial-da-vistoria','/apps/relatorio-imovel/#pauta-de-retorno']]
   ]);
   assert(phases[1].top-phases[0].bottom >= 6, 'the two inspection stages have a visible gap at ' + width + 'px');
   const boxes = await rows.evaluateAll(items => items.map(item => {
@@ -665,6 +665,29 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
     await page.getByText(/Para montar a pauta manualmente/).waitFor({state:'visible'});
   }
   console.log(`${width}px: Home → retorno parcial → Relatório por teclado, sem dados transferidos (JS ${activeJs}) ${JSON.stringify(bounds)}`);
+
+  await page.goto(origin + '/');
+  const directAgenda = visit.getByRole('link', { name: 'abra a pauta de retorno no Relatório', exact: true });
+  const directAgendaPath = '/apps/relatorio-imovel/#pauta-de-retorno';
+  await followTopicWithKeyboard(page, directAgenda, directAgendaPath, 'home → pauta de retorno da vistoria');
+  const directPanel = page.locator('details#pauta-de-retorno:target');
+  const directSummary = directPanel.locator(':scope > summary');
+  await directSummary.waitFor({state:'visible'});
+  assert.equal(await directSummary.innerText(), 'Pauta de retorno para copiar');
+  assert.equal(await page.locator('#sources').inputValue(), '');
+  assert.equal(await page.locator('#pending').inputValue(), '');
+  if (activeJs) {
+    await page.locator('details#pauta-de-retorno[open]:target').waitFor({state:'visible'});
+    assert.equal(await directPanel.getByLabel('Texto da pauta', {exact:true}).inputValue(), '');
+    assert.equal(await directPanel.getByRole('button', {name:'Copiar pauta completa', exact:true}).isDisabled(), true);
+  } else {
+    if (!(await directPanel.evaluate(details => details.open))) await directSummary.press('Enter');
+    assert(await directPanel.evaluate(details => details.open), 'o resumo nativo abre a pauta sem JavaScript');
+    assert(await directPanel.locator('#agenda-fields').isHidden());
+    await directPanel.getByText(/Para montar a pauta manualmente/).waitFor({state:'visible'});
+  }
+  await noOverflow(page, 'pauta de retorno da vistoria ' + width + 'px');
+  console.log(`${width}px: Home → pauta de retorno da vistoria, sem preenchimento (JS ${activeJs})`);
 }
 
 async function incomeShortcutFromHome(page, width, activeJs = true) {
@@ -6409,13 +6432,6 @@ async function homepage(page, width) {
   await page.waitForFunction(() => document.getElementById('app-goal')?.value === 'grupo-preparar');
   assert.ok(await page.locator('#grupo-preparar:target').isVisible());
   assert.equal(await page.locator('.pd-catalog-group:visible').count(), 1);
-  await page.goto(origin + '/');
-  await homeAgenda.press('Enter');
-  await page.waitForURL(origin + homeAgendaRoute);
-  const homeAgendaPanel = page.locator('details#pauta-de-retorno[open]:target');
-  await homeAgendaPanel.getByRole('button', { name: 'Pauta de retorno para copiar', exact: true }).waitFor({ state: 'visible' });
-  assert.equal(await homeAgendaPanel.getByLabel('Texto da pauta', { exact: true }).inputValue(), '');
-  assert.equal(await homeAgendaPanel.getByRole('button', { name: 'Copiar pauta completa', exact: true }).isDisabled(), true);
   await page.goto(origin + '/');
   const lodgingPath = '/ia/ia-atendimento.html#triagem-grupo-evento';
   const lodgingDemo = page.locator('#temas').getByRole('link', {name:'Triagem fictícia de grupos: pedido não é reserva', exact:true});
