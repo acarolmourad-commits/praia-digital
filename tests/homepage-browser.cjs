@@ -567,13 +567,13 @@ async function officeBriefingFromHome(page, width, activeJs = true) {
   const homePath = origin + '/';
   const entry = '/apps/oficina-ia-imobiliaria/#listing-title';
   await page.goto(homePath);
-  const note = page.locator('#home-automacao-imobiliarias');
-  const service = note.getByRole('link', {name:'Conheça as automações para imobiliárias e corretores', exact:true});
-  const office = note.getByRole('link', {name:'Monte o briefing na Oficina gratuita', exact:true});
-  assert.deepEqual(await note.getByRole('link').evaluateAll(nodes => nodes.map(a => a.getAttribute('href'))),
-                   ['/servicos/ia-para-imobiliarias.html', entry], 'collocated service and independent free tool retained');
-  assert.match(await note.innerText(), /serviço é sob proposta.*Revisor é manual e gratuito/s);
-  await service.focus();
+  const service = page.locator('#home-automacao-imobiliarias a');
+  assert.equal(await service.count(), 1, 'the service callout remains separate');
+  assert.equal(await service.getAttribute('href'), '/servicos/ia-para-imobiliarias.html');
+  const example = page.getByRole('link', {name:'compare o Revisor gratuito e a automação sob proposta em um exemplo fictício', exact:true});
+  const office = page.locator('#home-oficina-briefing').getByRole('link', {name:'Monte o briefing na Oficina gratuita', exact:true});
+  assert.equal(await page.locator('a[href="'+entry+'"]').count(), 1);
+  await example.focus();
   await page.keyboard.press('Tab');
   assert(await office.evaluate(el => el === document.activeElement && el.matches(':focus-visible')), 'next Tab reaches the free tool');
   await followTopicWithKeyboard(page, office, entry, 'home → briefing gratuito');
