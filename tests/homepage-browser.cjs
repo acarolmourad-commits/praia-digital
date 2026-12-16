@@ -67,6 +67,29 @@ async function noOverflow(page, label) {
     `${label} horizontal overflow: ${JSON.stringify(dimensions)}`);
 }
 
+async function academySamplesFromHome(page, width) {
+  const route = '/education/ebooks/#catalogo';
+  await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
+  const shortcut = page.locator('#home-academy-amostras').getByRole('link', {name:'Ler amostras grátis de e-books',exact:true});
+  const classic = page.locator('a.topic-card#academy');
+  assert.equal(await classic.getAttribute('href'), '/temas/academy.html');
+  assert.equal(await shortcut.getAttribute('target'), null, 'uses the same tab');
+  await noOverflow(page, 'home Academy discovery at ' + width + 'px');
+  await followTopicWithKeyboard(page, shortcut, route, 'home → e-books');
+  const heading = page.locator('#catalogo:target');
+  await heading.waitFor({state:'visible'});
+  assert.equal(await heading.innerText(), 'Escolha seu próximo assunto');
+  const sample = page.locator('#primeiro-anuncio-airbnb summary');
+  await sample.press('Enter');
+  assert.equal(await page.locator('#primeiro-anuncio-airbnb details').evaluate(el => el.open), true);
+  assert.match(await page.locator('#primeiro-anuncio-airbnb details p').innerText(), /^Exemplo fictício\./);
+  await noOverflow(page, 'e-books from homepage at ' + width + 'px');
+  await page.goBack({waitUntil:'domcontentloaded'});
+  assert.equal(page.url(), origin + '/');
+  await page.locator('#smartsearch #finalidade').waitFor({state:'visible'});
+  console.log(`Home → e-books sample by keyboard (${width}px)`);
+}
+
 async function catalogGuideAnchorsFromHome(page, width, activeJs) {
   const topic = '/temas/aplicativos.html';
   const guide = '/apps/guia-de-uso.html';
@@ -7188,6 +7211,11 @@ async function houseListing(page,width){
       await mapToExploratoryComparison(page, 320);
       assert.deepEqual(narrow.sideEffects, []);
     } finally { await narrow.context.close(); }
+    const academyPlain = await offlineContext(browser, 320, {javaScriptEnabled:false});
+    try {
+      await academySamplesFromHome(await academyPlain.context.newPage(), 320);
+      assert.deepEqual(academyPlain.sideEffects, []);
+    } finally { await academyPlain.context.close(); }
     const purchasePlain = await offlineContext(browser, 390, {javaScriptEnabled:false});
     try {
       await acquisitionCostsFromHome(await purchasePlain.context.newPage(), 390, false);
@@ -7454,6 +7482,7 @@ async function houseListing(page,width){
         await page.goto(origin + '/');
         const highlight = page.locator('.highlight').filter({ has:page.getByRole('heading',{name:'Da simulação à próxima decisão',exact:true}) });
         await checklistUndoHintFromHome(page, 320, highlight);
+        await academySamplesFromHome(page, 320);
         assert.deepEqual(narrow.sideEffects,[]);
       } finally {
         await narrow.context.close();
@@ -7467,6 +7496,7 @@ async function houseListing(page,width){
       page.on('pageerror', error => errors.push(error.message));
       try {
         await homepage(page, width);
+        if (width === 390 || width === 1280) await academySamplesFromHome(page, width);
         await searchJourney(page, width);
         await purposeTransitions(page);
         await contactAndCases(page, width);
