@@ -726,6 +726,24 @@ async function incomeShortcutFromHome(page, width, activeJs = true) {
   console.log(`${width}px: home leva pelo teclado ao exercício do Planejador, com atalho para renda (JS ${activeJs})`);
 }
 
+async function openSavingsFromCosts(page, link, path) {
+  assert.equal(await link.count(), 1);
+  assert.equal(await link.getAttribute('href'), path);
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  await link.focus();
+  assert(await link.evaluate(a => a === document.activeElement), 'the Planner shortcut receives keyboard focus');
+  const [planner] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  try {
+    await planner.waitForURL(origin + path, {waitUntil:'domcontentloaded'});
+    assert(await planner.evaluate(() => window.opener === null && !document.referrer && location.search === ''), 'protected new tab with no transferred parameters or referrer');
+    return planner;
+  } catch (error) {
+    await planner.close();
+    throw error;
+  }
+}
+
 async function acquisitionCostsToIncome(page, width, activeJs = true) {
   const source = await acquisitionCostsFromHome(page, width, activeJs);
   const sample = {valor:'700000', itbi:'14000', escritura:'0', registro:'0', banco:'0', outros:'0'};
@@ -821,10 +839,9 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
   }
   await noOverflow(page, `custos de compra após abrir renda ${width}px`);
   const savingsPath = '/apps/planejador-entrada/#pd-app-title';
-  const savings = planning.getByRole('link', {name:'planejador de entrada', exact:true});
-  assert.match(await savings.locator('xpath=..').innerText(), /mesma reserva cobre entrada e custos de fechamento/);
-  assert.equal(await savings.getAttribute('target'), null);
-  await followTopicWithKeyboard(page, savings, savingsPath, `home → custos → entrada ${width}px`);
+  const savings = planning.getByRole('link', {name:'planejador de entrada (abre em nova aba)', exact:true});
+  assert.match(await savings.locator('xpath=..').innerText(), /mesma reserva cobre entrada e custos de fechamento.*Seu orçamento fica nesta aba; preencha o Planejador manualmente\./s);
+  const planner = await openSavingsFromCosts(page, savings, savingsPath);
   async function checkSavingsAnchor(tab, entry) {
     const title = tab.locator('h1#pd-app-title:target:focus');
     const related = tab.locator('a.pd-next-shortcut[href="#pd-network-title"]');
@@ -851,15 +868,23 @@ async function acquisitionCostsToIncome(page, width, activeJs = true) {
       `${context}: focused control stays visible: ${JSON.stringify(bounds)}`);
     console.log(`${context}: Planejador título e primeiro Tab abaixo do menu ${JSON.stringify(bounds)}`);
   }
-  await checkSavingsAnchor(page, 'Home → Custos → Planejador');
-  const reserved = page.getByLabel('Saldo já reservado para a entrada (R$)', {exact:true});
-  assert.equal(await reserved.inputValue(), await reserved.getAttribute('value'), 'the Planner keeps its own starting balance');
-  assert.equal(await page.locator('#valor').inputValue(), await page.locator('#valor').getAttribute('value'));
-  assert.notEqual(await page.locator('#valor').inputValue(), sample.valor);
-  assert(await page.locator('#res').isHidden(), 'landing does not calculate a new scenario');
-  assert.equal(await page.getByRole('button', {name:'Planejar minha entrada',exact:true}).isEnabled(), activeJs);
-  await noOverflow(page, `custos → saldo da entrada ${width}px`);
-  console.log(`${width}px: Home → Custos → Planejador: teclado, saldo próprio e nenhuma transferência (JS ${activeJs})`);
+  try {
+    await checkSavingsAnchor(planner, 'Home → Custos → Planejador');
+    const reserved = planner.getByLabel('Saldo já reservado para a entrada (R$)', {exact:true});
+    assert.equal(await reserved.inputValue(), await reserved.getAttribute('value'), 'the Planner keeps its own starting balance');
+    assert.equal(await planner.locator('#valor').inputValue(), await planner.locator('#valor').getAttribute('value'));
+    assert.notEqual(await planner.locator('#valor').inputValue(), sample.valor);
+    assert(await planner.locator('#res').isHidden(), 'landing does not calculate a new scenario');
+    assert.equal(await planner.getByRole('button', {name:'Planejar minha entrada',exact:true}).isEnabled(), activeJs);
+    await noOverflow(planner, `custos → saldo da entrada ${width}px`);
+  } finally { await planner.close(); }
+  assert.equal(page.url(), origin + source);
+  for (const [id, value] of Object.entries(sample)) assert.equal(await page.locator('#' + id).inputValue(), value);
+  if (activeJs) {
+    assert(await result.isVisible());
+    assert.deepEqual(await result.locator('#total, #pct').allTextContents(), totalsBeforeGuide);
+  } else assert(await result.isHidden());
+  console.log(`${width}px: Home → Custos → Planejador em aba protegida, saldo próprio e orçamento preservado (JS ${activeJs})`);
   const directSavings = await page.context().newPage();
   try {
     await directSavings.goto(origin + savingsPath);
@@ -5589,7 +5614,7 @@ async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
   assert(await otherCosts.evaluate(el => el === document.activeElement));
   await noOverflow(page, 'custos de compra separados ' + width);
   const plannerPath = '/apps/planejador-entrada/#pd-app-title';
-  const plannerLink = page.locator('main').getByRole('link', {name:'planejador de entrada',exact:true});
+  const plannerLink = page.locator('main').getByRole('link', {name:'planejador de entrada (abre em nova aba)',exact:true});
   assert.match(await plannerLink.locator('xpath=..').innerText(), /Soma dos custos informados.*Saldo já reservado para a entrada.*não some os custos ao percentual de entrada/s);
   const planningCard = page.locator('main .card').filter({has: page.getByRole('heading', {name:'Continue seu planejamento',exact:true})});
   const noTransferNote = planningCard.locator('p').filter({hasText:'Nenhum valor é transferido entre as ferramentas.'});
@@ -5613,25 +5638,36 @@ async function separatePurchaseBudgetFromHome(page, width, activeJs = true) {
     closingCosts = money(await page.locator('#total').innerText());
     assert.equal(closingCosts, 6000);
   }
-  await followTopicWithKeyboard(page, plannerLink, plannerPath, 'custos → saldo da entrada');
-  await page.locator('h1#pd-app-title:target').waitFor({state:'visible'});
-  const reserve = page.getByLabel('Saldo já reservado para a entrada (R$)', {exact:true});
-  assert.equal(await reserve.inputValue(), '15000', 'the Planner retains its own example, not the cost total');
-  if (activeJs) {
-    await page.locator('#valor').fill(referencePrice);
-    await reserve.fill(String(saved));
-    await reserve.press('Enter');
-    await page.locator('#meta').waitFor({state:'visible'});
-    const target = money(await page.locator('#meta').innerText());
-    const missing = money(await page.locator('#falta').innerText());
-    assert(target > saved && missing > 0);
-    await reserve.fill(String(saved - closingCosts));
-    await reserve.press('Enter');
-    await page.locator('#meta').waitFor({state:'visible'});
-    assert.equal(money(await page.locator('#meta').innerText()), target, 'the target does not include closing costs');
-    assert.equal(money(await page.locator('#falta').innerText()), missing + closingCosts, 'the amount still needed accounts for the part reserved separately');
-  }
-  await noOverflow(page, 'orçamento → Planejador ' + width);
+  const costsUrl = page.url();
+  const costInputs = ['valor', 'itbi', 'escritura', 'registro', 'banco', 'outros'];
+  const before = await Promise.all(costInputs.map(id => page.locator('#'+id).inputValue()));
+  const costsResult = page.locator('#res');
+  const beforeResult = await costsResult.textContent();
+  const planner = await openSavingsFromCosts(page, plannerLink, plannerPath);
+  try {
+    await planner.locator('h1#pd-app-title:target').waitFor({state:'visible'});
+    const reserve = planner.getByLabel('Saldo já reservado para a entrada (R$)', {exact:true});
+    assert.equal(await reserve.inputValue(), '15000', 'the Planner retains its own example, not the cost total');
+    if (activeJs) {
+      await planner.locator('#valor').fill(referencePrice);
+      await reserve.fill(String(saved));
+      await reserve.press('Enter');
+      await planner.locator('#meta').waitFor({state:'visible'});
+      const target = money(await planner.locator('#meta').innerText());
+      const missing = money(await planner.locator('#falta').innerText());
+      assert(target > saved && missing > 0);
+      await reserve.fill(String(saved - closingCosts));
+      await reserve.press('Enter');
+      await planner.locator('#meta').waitFor({state:'visible'});
+      assert.equal(money(await planner.locator('#meta').innerText()), target, 'the target does not include closing costs');
+      assert.equal(money(await planner.locator('#falta').innerText()), missing + closingCosts, 'the amount still needed accounts for the part reserved separately');
+    }
+    await noOverflow(planner, 'orçamento → Planejador ' + width);
+  } finally { await planner.close(); }
+  assert.equal(page.url(), costsUrl);
+  assert.deepEqual(await Promise.all(costInputs.map(id => page.locator('#'+id).inputValue())), before);
+  assert.equal(await costsResult.textContent(), beforeResult);
+  assert.equal(await costsResult.isVisible(), activeJs);
   console.log(`${width}px: home → guia separa entrada e custos em dois apps (JS ${activeJs})`);
 }
 
