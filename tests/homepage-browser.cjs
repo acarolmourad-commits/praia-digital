@@ -563,6 +563,38 @@ async function rivieraAccessFromBuyerTopic(page, width, activeJs = true) {
   console.log(`${width}px: tema de busca → Checklist antes do guia de acesso por teclado (JS ${activeJs})`);
 }
 
+async function officeBriefingFromHome(page, width, activeJs = true) {
+  const homePath = origin + '/';
+  const entry = '/apps/oficina-ia-imobiliaria/#listing-title';
+  await page.goto(homePath);
+  const note = page.locator('#home-automacao-imobiliarias');
+  const service = note.getByRole('link', {name:'Conheça as automações para imobiliárias e corretores', exact:true});
+  const office = note.getByRole('link', {name:'Monte o briefing na Oficina gratuita', exact:true});
+  assert.deepEqual(await note.getByRole('link').evaluateAll(nodes => nodes.map(a => a.getAttribute('href'))),
+                   ['/servicos/ia-para-imobiliarias.html', entry], 'collocated service and independent free tool retained');
+  assert.match(await note.innerText(), /serviço é sob proposta.*Revisor é manual e gratuito/s);
+  await service.focus();
+  await page.keyboard.press('Tab');
+  assert(await office.evaluate(el => el === document.activeElement && el.matches(':focus-visible')), 'next Tab reaches the free tool');
+  await followTopicWithKeyboard(page, office, entry, 'home → briefing gratuito');
+  await checkBriefingTitleAndFocus(page, 'listing-title');
+  const form = page.locator('form#listing');
+  const first = form.getByLabel('Tipo do imóvel', {exact:true});
+  for (const field of ['tipo','cidade','finalidade']) assert.equal(await form.locator('input[name="'+field+'"]').inputValue(), '');
+  assert.equal(new URL(page.url()).search, '', 'the link passes no form data');
+  if (activeJs) {
+    await form.locator('input[name="tipo"]:enabled').waitFor({state:'visible'});
+    await page.keyboard.press('Tab');
+    assert(await first.evaluate(el=>el === document.activeElement), 'first Tab reaches the empty briefing form');
+  } else {
+    assert(await first.isDisabled());
+    assert(await form.getByRole('button', {name:'Montar briefing e prompt', exact:true}).isDisabled());
+    await page.getByText(/Ative o JavaScript para usar a oficina/).waitFor({state:'visible'});
+  }
+  await noOverflow(page, `Oficina aberta pela home ${width}px (JS ${activeJs})`);
+  console.log(`${width}px: home → Oficina gratuita com foco, sem dados preenchidos (JS ${activeJs})`);
+}
+
 async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
@@ -6680,6 +6712,7 @@ async function homepage(page, width) {
     }
     await buyingAppsFromHome(page, width);
     await acquisitionCostsHandoff(page, width);
+    await officeBriefingFromHome(page, width);
     await appExamplesLayoutFromHome(page, width);
     await incomeShortcutFromHome(page, width);
     await acquisitionCostsToIncome(page, width);
@@ -7175,6 +7208,7 @@ async function houseListing(page,width){
         const routes = await page.locator('.topic-card').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
         assert.equal(routes.length,8);
         await acquisitionCostsHandoff(page, width, false);
+        await officeBriefingFromHome(page, width, false);
         await appExamplesLayoutFromHome(page, width, false);
         await incomeShortcutFromHome(page, width, false);
         await acquisitionCostsToIncome(page, width, false);
