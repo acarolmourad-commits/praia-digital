@@ -5785,7 +5785,8 @@ async function bedsTriageFromHome(page, width, activeJs = true) {
   const demo = lodgingNote.getByRole('link', {name:'Veja um exemplo fictício sobre camas e berço', exact:true});
   assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, agendaRoute, route, familyRoute]);
   assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
-  assert.equal(await page.locator('a[href="' + agendaRoute + '"]').count(), 1);
+  assert.equal(await page.locator('a[href="' + agendaRoute + '"]').count(), 2);
+  assert.equal(await lodgingNote.locator('a[href="' + agendaRoute + '"]').count(), 1);
   await review.focus();
   await page.keyboard.press('Tab');
   assert(await agenda.evaluate(el => el === document.activeElement), 'the return agenda comes after the listing review');
@@ -6374,7 +6375,10 @@ async function homepage(page, width) {
   const modeStatusExercise = appHighlight.getByRole('link', {name:'Veja como registrar a venda separadamente', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare a contagem de quartos no Revisor', exact:true});
   const homePartialReturn = appHighlight.getByRole('link',{name:'Veja como atualizar só a dúvida que ficou em aberto',exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), networkCase, reviewLink]) {
+  const homeAgendaRoute = '/apps/relatorio-imovel/#pauta-de-retorno';
+  const homeAgenda = appHighlight.getByRole('link', { name: 'abra a pauta de retorno no Relatório', exact: true });
+  assert.equal(await homeAgenda.getAttribute('href'), homeAgendaRoute);
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, homeAgenda, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -6405,6 +6409,13 @@ async function homepage(page, width) {
   await page.waitForFunction(() => document.getElementById('app-goal')?.value === 'grupo-preparar');
   assert.ok(await page.locator('#grupo-preparar:target').isVisible());
   assert.equal(await page.locator('.pd-catalog-group:visible').count(), 1);
+  await page.goto(origin + '/');
+  await homeAgenda.press('Enter');
+  await page.waitForURL(origin + homeAgendaRoute);
+  const homeAgendaPanel = page.locator('details#pauta-de-retorno[open]:target');
+  await homeAgendaPanel.getByRole('button', { name: 'Pauta de retorno para copiar', exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await homeAgendaPanel.getByLabel('Texto da pauta', { exact: true }).inputValue(), '');
+  assert.equal(await homeAgendaPanel.getByRole('button', { name: 'Copiar pauta completa', exact: true }).isDisabled(), true);
   await page.goto(origin + '/');
   const lodgingPath = '/ia/ia-atendimento.html#triagem-grupo-evento';
   const lodgingDemo = page.locator('#temas').getByRole('link', {name:'Triagem fictícia de grupos: pedido não é reserva', exact:true});
