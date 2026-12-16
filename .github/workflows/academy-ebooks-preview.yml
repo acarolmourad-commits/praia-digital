@@ -1,0 +1,23 @@
+name: Academy e-books preview
+on:
+  pull_request:
+    paths:
+      - 'education/ebooks/**'
+      - 'tests/academy-ebooks-preview.cjs'
+      - '.github/workflows/academy-ebooks-preview.yml'
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/academy-ebooks-preview.cjs
+      - name: Verify keyboard navigation and mobile samples (offline)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/academy-ebooks" playwright@1.63.0 --no-audit --no-fund
+          bash scripts/setup_ci_chromium.sh "$RUNNER_TEMP/academy-ebooks"
+          NODE_PATH="$RUNNER_TEMP/academy-ebooks/node_modules" ACADEMY_EBOOKS_BROWSER=1 node --test tests/academy-ebooks-preview.cjs
