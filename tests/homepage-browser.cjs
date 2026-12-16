@@ -70,7 +70,7 @@ async function noOverflow(page, label) {
 async function academySamplesFromHome(page, width) {
   const route = '/education/ebooks/#catalogo';
   await page.goto(origin + '/', {waitUntil:'domcontentloaded'});
-  const shortcut = page.getByRole('list', {name:'Atalhos por assunto',exact:true}).getByRole('link', {name:'Ler amostras grátis de e-books',exact:true});
+  const shortcut = page.locator('#home-academy-amostras').getByRole('link', {name:'Ler amostras grátis de e-books',exact:true});
   const classic = page.locator('a.topic-card#academy');
   assert.equal(await classic.getAttribute('href'), '/temas/academy.html');
   assert.equal(await shortcut.getAttribute('target'), null, 'uses the same tab');
