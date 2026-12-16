@@ -84,6 +84,9 @@ async function academySamplesFromHome(page, width) {
   assert.equal(await page.locator('#primeiro-anuncio-airbnb details').evaluate(el => el.open), true);
   assert.match(await page.locator('#primeiro-anuncio-airbnb details p').innerText(), /^Exemplo fictício\./);
   await noOverflow(page, 'e-books from homepage at ' + width + 'px');
+  await page.goBack({waitUntil:'domcontentloaded'});
+  assert.equal(page.url(), origin + '/');
+  await page.locator('#smartsearch #finalidade').waitFor({state:'visible'});
   console.log(`Home → e-books sample by keyboard (${width}px)`);
 }
 
