@@ -38,6 +38,14 @@ class HomepageContent(unittest.TestCase):
         catalog=(ROOT/'imoveis.html').read_text()
         self.assertNotIn('<h3>Case real</h3>',catalog)
         self.assertIn('Cenário hipotético de captação',catalog)
+    def test_home_links_once_to_ebook_samples_without_replacing_academy(self):
+        shortcut = [(t, a) for t, a in self.tags if t == 'a' and a.get('href', '').startswith('/education/ebooks/')]
+        self.assertEqual(shortcut, [('a', {'href': '/education/ebooks/#catalogo'})])
+        self.assertTrue(any(a.get('id') == 'academy' and a.get('href') == '/temas/academy.html'
+                            for t, a in self.tags if t == 'a'))
+        self.assertTrue(any(a.get('href') == '/education/kits-2026.html' for t, a in self.tags if t == 'a'))
+        catalog = Tags((ROOT / 'education/ebooks/index.html').read_text()).tags
+        self.assertEqual([(t, a.get('tabindex')) for t, a in catalog if a.get('id') == 'catalogo'], [('h2', '-1')])
     def test_links_and_schema(self):
         ids={a['id'] for t,a in self.tags if 'id' in a}
         from urllib.parse import urlsplit
