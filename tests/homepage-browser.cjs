@@ -581,7 +581,7 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   })));
   assert.deepEqual(phases.map(({label,links})=>[label,links]),[
     ['Antes e durante a visita.',['/ferramentas/assistente-virtual.html#buyer-visit','/apps/checklist-vistoria/#groups','/apps/relatorio-imovel/#evidencias-da-visita']],
-    ['Depois da visita.',['/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa','/apps/guia-de-uso.html#encaminhar-perguntas','/apps/checklist-vistoria/#pendencias-da-vistoria','/apps/guia-de-uso.html#vistoria-para-relatorio','/apps/guia-de-uso.html#retorno-parcial-da-vistoria']]
+    ['Depois da visita.',['/cases/rede-aplicativos-praia-digital.html#relatorio-voltar-da-previa','/apps/guia-de-uso.html#encaminhar-perguntas','/apps/checklist-vistoria/#pendencias-da-vistoria','/apps/guia-de-uso.html#vistoria-para-relatorio','/apps/guia-de-uso.html#retorno-parcial-da-vistoria','/apps/relatorio-imovel/#pauta-de-retorno']]
   ]);
   assert(phases[1].top-phases[0].bottom >= 6, 'the two inspection stages have a visible gap at ' + width + 'px');
   const boxes = await rows.evaluateAll(items => items.map(item => {
@@ -665,6 +665,29 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
     await page.getByText(/Para montar a pauta manualmente/).waitFor({state:'visible'});
   }
   console.log(`${width}px: Home → retorno parcial → Relatório por teclado, sem dados transferidos (JS ${activeJs}) ${JSON.stringify(bounds)}`);
+
+  await page.goto(origin + '/');
+  const directAgenda = visit.getByRole('link', { name: 'abra a pauta de retorno no Relatório', exact: true });
+  const directAgendaPath = '/apps/relatorio-imovel/#pauta-de-retorno';
+  await followTopicWithKeyboard(page, directAgenda, directAgendaPath, 'home → pauta de retorno da vistoria');
+  const directPanel = page.locator('details#pauta-de-retorno:target');
+  const directSummary = directPanel.locator(':scope > summary');
+  await directSummary.waitFor({state:'visible'});
+  assert.equal(await directSummary.innerText(), 'Pauta de retorno para copiar');
+  assert.equal(await page.locator('#sources').inputValue(), '');
+  assert.equal(await page.locator('#pending').inputValue(), '');
+  if (activeJs) {
+    await page.locator('details#pauta-de-retorno[open]:target').waitFor({state:'visible'});
+    assert.equal(await directPanel.getByLabel('Texto da pauta', {exact:true}).inputValue(), '');
+    assert.equal(await directPanel.getByRole('button', {name:'Copiar pauta completa', exact:true}).isDisabled(), true);
+  } else {
+    if (!(await directPanel.evaluate(details => details.open))) await directSummary.press('Enter');
+    assert(await directPanel.evaluate(details => details.open), 'o resumo nativo abre a pauta sem JavaScript');
+    assert(await directPanel.locator('#agenda-fields').isHidden());
+    await directPanel.getByText(/Para montar a pauta manualmente/).waitFor({state:'visible'});
+  }
+  await noOverflow(page, 'pauta de retorno da vistoria ' + width + 'px');
+  console.log(`${width}px: Home → pauta de retorno da vistoria, sem preenchimento (JS ${activeJs})`);
 }
 
 async function incomeShortcutFromHome(page, width, activeJs = true) {
@@ -5785,7 +5808,8 @@ async function bedsTriageFromHome(page, width, activeJs = true) {
   const demo = lodgingNote.getByRole('link', {name:'Veja um exemplo fictício sobre camas e berço', exact:true});
   assert.deepEqual(await lodgingNote.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [reviewRoute, agendaRoute, route, familyRoute]);
   assert.equal(await page.locator('a[href="' + route + '"]').count(), 1);
-  assert.equal(await page.locator('a[href="' + agendaRoute + '"]').count(), 1);
+  assert.equal(await page.locator('a[href="' + agendaRoute + '"]').count(), 2);
+  assert.equal(await lodgingNote.locator('a[href="' + agendaRoute + '"]').count(), 1);
   await review.focus();
   await page.keyboard.press('Tab');
   assert(await agenda.evaluate(el => el === document.activeElement), 'the return agenda comes after the listing review');
@@ -6374,7 +6398,10 @@ async function homepage(page, width) {
   const modeStatusExercise = appHighlight.getByRole('link', {name:'Veja como registrar a venda separadamente', exact:true});
   const roomsExercise = appHighlight.getByRole('link', {name:'Compare a contagem de quartos no Revisor', exact:true});
   const homePartialReturn = appHighlight.getByRole('link',{name:'Veja como atualizar só a dúvida que ficou em aberto',exact:true});
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), networkCase, reviewLink]) {
+  const homeAgendaRoute = '/apps/relatorio-imovel/#pauta-de-retorno';
+  const homeAgenda = appHighlight.getByRole('link', { name: 'abra a pauta de retorno no Relatório', exact: true });
+  assert.equal(await homeAgenda.getAttribute('href'), homeAgendaRoute);
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, homeAgenda, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), networkCase, reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
