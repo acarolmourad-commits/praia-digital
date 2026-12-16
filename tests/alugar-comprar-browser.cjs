@@ -7,6 +7,38 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const artifacts = '/tmp/pd-rent-buy-previews';
 fs.mkdirSync(artifacts, { recursive: true });
+
+const projectionRoute = '/apps/calculadora-valorizacao/';
+async function checkProjectionShortcut(page, jsEnabled) {
+  const originalUrl = page.url();
+  await page.locator('#valor').fill('620000');
+  await page.locator('#horizonte').fill('15');
+  await page.locator('#valoriz').fill('-3');
+  if (jsEnabled) await page.getByRole('button', { name: 'Comparar patrimônios', exact: true }).press('Enter');
+  const previousResult = jsEnabled ? await page.locator('#owner-wealth').innerText() : '';
+  const link = page.getByRole('link', { name: 'Teste hipóteses na Calculadora de Valorização (abre em nova aba)', exact: true });
+  assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  await page.locator('#valoriz').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await link.evaluate(el => el === document.activeElement), true);
+  const [popup] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+  const destination = new URL(projectionRoute + '#pd-app-title', originalUrl).href;
+  await popup.waitForURL(destination, { waitUntil: 'domcontentloaded' });
+  await popup.getByRole('heading', { name: /Calculadora de Valorização/ }).waitFor();
+  assert.equal(await popup.locator('#valor').inputValue(), '500000');
+  assert.equal(await popup.locator('#anos').inputValue(), '10');
+  assert.equal(await popup.locator('#taxa').inputValue(), '0');
+  assert.equal(await popup.locator('#res').isHidden(), true);
+  assert.deepEqual(await popup.evaluate(() => [window.opener === null, document.referrer]), [true, '']);
+  if (!jsEnabled) assert.match(await popup.locator('noscript').innerText(), /Nenhum resultado é produzido/);
+  await popup.close();
+  assert.equal(page.url(), originalUrl);
+  assert.equal(await page.locator('#valor').inputValue(), '620000');
+  assert.equal(await page.locator('#horizonte').inputValue(), '15');
+  assert.equal(await page.locator('#valoriz').inputValue(), '-3');
+  assert.equal(await page.locator('#res').isVisible(), jsEnabled);
+  if (jsEnabled) assert.equal(await page.locator('#owner-wealth').innerText(), previousResult);
+}
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -15,10 +47,10 @@ fs.mkdirSync(artifacts, { recursive: true });
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.route('**/*', route => {
+      await context.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.hostname !== 'pd.test') return route.abort();
-        const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+        const file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
         if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return route.fulfill({ status: 404, body: '' });
         const contentType = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }[path.extname(file)] || 'application/octet-stream';
         return route.fulfill({ status: 200, contentType, body: fs.readFileSync(file) });
@@ -112,15 +144,17 @@ fs.mkdirSync(artifacts, { recursive: true });
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('.pd-site-menu').isVisible(), false);
       }
+      await checkProjectionShortcut(page, true);
+      assert.equal(await overflow(), false, `projection shortcut overflows at ${width}px`);
       assert.deepEqual(errors, [], `JavaScript errors at ${width}px`);
       console.log(`PASS ${width}px: layout, keyboard, validation, cash/financing, SAC, effective rate, indexation, tables, reset, menu, axe`);
       await context.close();
     }
     const nojs = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 900 }, locale: 'pt-BR' });
-    await nojs.route('**/*', route => {
+    await nojs.context().route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.hostname !== 'pd.test') return route.abort();
-      const file = path.resolve(root, '.' + url.pathname);
+      const file = path.resolve(root, '.' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''));
       if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });
       return route.fulfill({ contentType: file.endsWith('.css') ? 'text/css' : 'text/html', body: fs.readFileSync(file) });
     });
@@ -135,7 +169,8 @@ fs.mkdirSync(artifacts, { recursive: true });
     await nojs.keyboard.press('Tab');
     assert(await nojs.evaluate(() => !document.activeElement.closest('.rb-actions')), 'Tab skips both unavailable actions');
     assert.equal(await nojs.locator('#res').isHidden(), true);
-    console.log('PASS 320px sem JS: comparar e restaurar indisponíveis; nenhuma submissão');
+    await checkProjectionShortcut(nojs, false);
+    console.log('PASS 320px sem JS: comparar e restaurar indisponíveis; projeção abre em nova aba sem transportar dados');
     await nojs.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
