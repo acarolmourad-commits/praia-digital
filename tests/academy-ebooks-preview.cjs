@@ -8,15 +8,22 @@ const academy = fs.readFileSync(path.join(__dirname, '../education/index.html'),
 const css = fs.readFileSync(path.join(__dirname, '../education/assets/academy.css'), 'utf8');
 const paper = 'https://ebooks.pd.test';
 const ids = ['primeiro-anuncio-airbnb', 'gestao-profissional-locacao', 'crm-para-corretores'];
+const newMail = {
+  "booking-primeira-reserva": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Booking.com%3A%20do%20cadastro%20%C3%A0%20primeira%20reserva",
+  "rotina-da-estadia": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Rotina%20da%20estadia",
+  "fotografia-imoveis-temporada": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Fotografia%20de%20im%C3%B3veis%20de%20temporada"
+};
+const genericMail = 'mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%20dos%20e-books%20%E2%80%94%20Praia%20Digital';
+ids.push(...Object.keys(newMail));
 
 test('catalogue remains a public sample, not a purchase or download flow', () => {
   assert.doesNotMatch(catalogue, /stripe|hotmart|checkout|drive\.google|R\$|\.pdf\b|\.zip\b|\.docx\b|\bdownload\b|<(?:form|input|textarea|script|iframe)\b/i);
   const links = [...catalogue.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(match => match[1]);
   const allowed = new Set(['/', '#main', '#catalogo', '/education/index.html', '/education/ebooks/', '/education/assets/academy.css', 'https://praia.digital/education/ebooks/']);
   const email = links.filter(x => x.startsWith('mailto:'));
-  assert.equal(email.length, 1);
-  assert.match(email[0], /^mailto:comercial@praia\.digital\?subject=[^&]+$/);
-  assert.ok(links.every(link => allowed.has(link) || link === email[0]));
+  assert.deepEqual(email, [...Object.values(newMail), genericMail]);
+  assert.ok(email.every(link => /^mailto:comercial@praia\.digital\?subject=[^&]+$/.test(link)));
+  assert.ok(links.every(link => allowed.has(link) || email.includes(link)));
 });
 
 if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
@@ -39,7 +46,7 @@ if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
             });
             await page.goto(paper + '/education/ebooks/');
             assert.equal(await page.getByRole('heading', { level: 1, name: 'E-books da Praia Digital' }).count(), 1);
-            assert.equal(await page.getByText('Em preparação', { exact: true }).count(), 3);
+            assert.equal(await page.getByText('Em preparação', { exact: true }).count(), ids.length);
             const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
             assert.equal(await overflow(), false, `initial overflow at ${width}px, JS ${javaScriptEnabled}`);
             await page.keyboard.press('Tab');
@@ -53,6 +60,17 @@ if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
               const details = card.locator('details');
               const summary = details.locator('summary');
               assert.equal(await details.evaluate(el => el.open), false);
+              if (newMail[id]) {
+                await summary.focus();
+                await page.keyboard.press('Tab');
+                const mail = card.getByRole('link');
+                assert.equal(await mail.evaluate(el => el === document.activeElement), true);
+                assert.equal(await mail.getAttribute('href'), newMail[id]);
+                await page.keyboard.press('Shift+Tab');
+                assert.equal(await summary.evaluate(el => el === document.activeElement), true);
+              } else {
+                assert.equal(await card.getByRole('link').count(), 0);
+              }
               await summary.press('Enter');
               assert.equal(await details.evaluate(el => el.open), true);
               assert.match(await details.locator('p').innerText(), /^Exemplo fictício\./);
