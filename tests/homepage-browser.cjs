@@ -6054,7 +6054,7 @@ async function visitTriageFromHome(page, width) {
   const demos = page.getByRole('list', {name:'Atalhos por assunto',exact:true});
   const groups = demos.getByRole('listitem');
   assert.deepEqual(await groups.locator('strong').allTextContents(), ['Hospedagem:', 'Imobiliárias:', 'Atendimento:']);
-  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [2, 4, 2]);
+  assert.deepEqual(await groups.evaluateAll(items => items.map(item => item.querySelectorAll('a').length)), [3, 4, 2]);
   const geometry = await groups.evaluateAll(items => items.map(item => ({
     x:item.getBoundingClientRect().x,
     y:item.getBoundingClientRect().y,
@@ -6077,7 +6077,8 @@ async function visitTriageFromHome(page, width) {
   const listingPath = '/servicos/ia-para-imobiliarias.html#teste-um-anuncio';
   const partnershipPath = '/servicos/ia-para-imobiliarias.html#parceria-corretores';
   assert.deepEqual(await demos.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
-    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar', listingPath, visitPath, areaPath, partnershipPath, chatPath, quotePath,
+    '/ia/ia-atendimento.html#triagem-grupo-evento', '/apps/guia-de-uso.html#temporada-a-confirmar',
+    '/cases.html#caso-checklist-hospedagem-bertioga', listingPath, visitPath, areaPath, partnershipPath, chatPath, quotePath,
   ]);
   const listing = demos.locator('a[href="' + listingPath + '"]');
   const visit = demos.getByRole('link', {name:'veja como identificar o imóvel antes de confirmar a visita', exact:true});
