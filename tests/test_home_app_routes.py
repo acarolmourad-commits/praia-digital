@@ -331,13 +331,14 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertEqual(re.findall(r'<strong>([^<]+)</strong>', block),
                          ['Hospedagem:', 'Imobiliárias:', 'Atendimento:'])
         self.assertEqual([sum(tag == 'a' for tag, _ in Tags(group).elements) for group in groups],
-                         [2, 4, 2])
+                         [3, 4, 2])
         links = [a['href'] for tag, a in Tags(block).elements if tag == 'a']
         visit_id = 'triagem-visita-sem-referencia'
         visit_href = f'/ia/ia-atendimento.html#{visit_id}'
         area_id = 'triagem-area-excecao-elevador'
         area_href = f'/ia/ia-atendimento.html#{area_id}'
         rental_rule = '/apps/guia-de-uso.html#temporada-a-confirmar'
+        editorial_case = '/cases.html#caso-checklist-hospedagem-bertioga'
         partnership = '/servicos/ia-para-imobiliarias.html#parceria-corretores'
         quote_path = '/blog/riviera-sao-lourenco-seguranca-infraestrutura-valorizacao-2026.html'
         quote_id = 'comparar-orcamentos-condominio'
@@ -350,9 +351,10 @@ class HomeAppRoutes(unittest.TestCase):
         quote_example = article.split(f'id="{quote_id}"', 1)[1].split('</div>', 1)[0]
         self.assertIn('href="/apps/relatorio-imovel/#evidencias-da-visita"', quote_example)
         self.assertEqual(links, ['/ia/ia-atendimento.html#triagem-grupo-evento',
-                                 rental_rule,
+                                 rental_rule, editorial_case,
                                  '/servicos/ia-para-imobiliarias.html#teste-um-anuncio',
                                  visit_href, area_href, partnership, href, quote_href])
+        self.assertEqual(home.count(f'href="{editorial_case}"'), 1)
         self.assertEqual(home.count(f'href="{rental_rule}"'), 1)
         self.assertIn(f'<a href="{rental_rule}">Veja o que confirmar com o condomínio antes de anunciar</a>', block)
         self.assertEqual(home.count(f'href="{visit_href}"'), 1)
