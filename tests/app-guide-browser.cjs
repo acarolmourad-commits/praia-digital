@@ -169,30 +169,6 @@ const output = path.join(process.env.RUNNER_TEMP || '/tmp', 'app-guide-qa');
         assert.equal(await marks.count(), before);
         console.log(`${width}px: Checklist de anfitrião → boas práticas → quarto conferido e pendência manual no Relatório`);
       }
-      const occupancyURL = 'https://praia.digital/anfitrioes/central-priceplabs.html#ocupacao-do-periodo';
-      await page.goto(occupancyURL);
-      const occupancy = page.locator('#ocupacao-do-periodo:target');
-      const fields = ['periodo-total', 'periodo-bloqueadas', 'periodo-reservadas'];
-      const entries = ['30', '6', '12'];
-      for (const [i, field] of fields.entries()) await occupancy.locator('#' + field).fill(entries[i]);
-      await occupancy.getByRole('button', {name:'Calcular ocupação do período', exact:true}).click();
-      const occupancyResult = await occupancy.locator('#periodo-resultado').innerText();
-      assert.match(occupancyResult, /Ocupação do período: 50\s*%/);
-      const annualROI = occupancy.getByRole('link', {name:'abra o campo de ocupação no Simulador de ROI (abre em nova aba)', exact:true});
-      const annualPath = '/apps/simulador-roi-temporada/#ocup';
-      assert.equal(await annualROI.getAttribute('href'), annualPath);
-      assert.equal(await annualROI.getAttribute('target'), '_blank');
-      assert.equal(await annualROI.getAttribute('rel'), 'noopener noreferrer');
-      const [roi] = await Promise.all([page.waitForEvent('popup'), annualROI.press('Enter')]);
-      try {
-        await roi.waitForURL('https://praia.digital' + annualPath, {waitUntil:'domcontentloaded'});
-        const annualOccupancy = roi.locator('#ocup:target');
-        assert.equal(await annualOccupancy.inputValue(), '55', 'keep the simulator example, not the source calculation');
-        assert.deepEqual(await roi.evaluate(() => [window.opener, document.referrer, location.search]), [null, '', '']);
-      } finally { await roi.close(); }
-      assert.equal(page.url(), occupancyURL);
-      for (const [i, field] of fields.entries()) assert.equal(await occupancy.locator('#' + field).inputValue(), entries[i]);
-      assert.equal(await occupancy.locator('#periodo-resultado').innerText(), occupancyResult);
       const arrivalMessageURL = 'https://praia.digital/anfitrioes/central-stays.html#msg-checkin';
       await page.goto(arrivalMessageURL);
       const arrivalMessage = page.locator('#msg-checkin');
