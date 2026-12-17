@@ -420,14 +420,16 @@ async function assertBalsaEditorialCase(page, width, activeJs) {
     const heading = page.locator('h2#' + caseId + ':target');
     const card = page.locator('section[aria-labelledby="' + caseId + '"]');
     await page.goto(origin + casePath);
-    await page.waitForFunction(id => {
-      const title = document.getElementById(id);
+    await heading.waitFor({ state: 'visible' });
+    const placement = await heading.evaluate(title => {
       const menu = document.querySelector('.pd-site-header');
-      const box = title?.getBoundingClientRect();
-      const minY = menu && ['fixed','sticky'].includes(getComputedStyle(menu).position)
+      const { top, bottom } = title.getBoundingClientRect();
+      const menuBottom = menu && ['fixed','sticky'].includes(getComputedStyle(menu).position)
         ? menu.getBoundingClientRect().bottom : 0;
-      return box && title === document.activeElement && box.top >= minY - 2 && box.bottom <= innerHeight;
-    }, caseId);
+      return { top, bottom, menuBottom, height: innerHeight };
+    });
+    assert.ok(placement.top >= Math.max(0, placement.menuBottom) - 2 && placement.bottom <= placement.height,
+      'case heading must be visible below the navigation: ' + JSON.stringify(placement));
     assert.equal(await heading.innerText(), 'Como revisamos as travessias em 25 guias de bairro');
     const copy = await card.innerText();
     assert.match(copy, /14 guias de Santos e 11 do Guarujá/);
@@ -436,14 +438,19 @@ async function assertBalsaEditorialCase(page, width, activeJs) {
     assert.deepEqual(await card.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))),
       [santo, vicente, balsa, passageiros]);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'case layout overflow');
+    const pontaLink = card.getByRole('link', { name: 'Ponta da Praia', exact: true });
+    const vicenteLink = card.getByRole('link', { name: 'Vicente de Carvalho', exact: true });
+    await pontaLink.focus();
     await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').getAttribute('href'), vicente, 'both guides are successive keyboard stops');
+    await page.keyboard.press('Shift+Tab');
     assert.equal(await page.locator(':focus').getAttribute('href'), santo);
     await Promise.all([page.waitForURL(origin + santo), page.keyboard.press('Enter')]);
     assert.ok(await page.getByRole('heading', { name: /Balsa Santos–Guarujá/ }).isVisible());
     assert.equal(await page.locator('a[href="' + balsa + '"]').count(), 1);
     await page.goBack();
     await page.waitForURL(origin + casePath);
-    await card.getByRole('link', { name: 'Vicente de Carvalho', exact: true }).press('Enter');
+    await vicenteLink.press('Enter');
     await page.waitForURL(origin + vicente);
     assert.ok(await page.getByRole('heading', { name: /Balsa Santos–Guarujá/ }).isVisible());
     assert.equal(await page.locator('a[href="' + balsa + '"]').count(), 1);
