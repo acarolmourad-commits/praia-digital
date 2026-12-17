@@ -48,6 +48,9 @@ test('catalogue remains a public sample, not a purchase or download flow', () =>
 const articlePath = '/blog/academy-e-books-amostras-gratuitas.html';
 const article = fs.readFileSync(path.join(__dirname, '..' + articlePath), 'utf8');
 const blog = fs.readFileSync(path.join(__dirname, '../blog/index.html'), 'utf8');
+const home = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const homeSheets = Object.fromEntries(['/css/home-topics.css','/css/home-editorial.css','/assets/css/pd-navigation.css']
+  .map(route => [route, fs.readFileSync(path.join(__dirname, '..' + route), 'utf8')]));
 const blogCss = fs.readFileSync(path.join(__dirname, '../assets/css/oficina-ia.css'), 'utf8');
 const articleRoutes = {
   '/anfitrioes/checklists-anfitrioes.html': ['listas-title', fs.readFileSync(path.join(__dirname, '../anfitrioes/checklists-anfitrioes.html'), 'utf8')],
@@ -72,7 +75,7 @@ test('article has one native listing, its own canonical and no transaction or da
 });
 
 if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
-  test('keyboard route Blog → article → catalogue and related tools on mobile', async () => {
+  test('keyboard route Home and Blog → article → catalogue and related tools on mobile', async () => {
     const { chromium } = require('playwright');
     const browser = await chromium.launch();
     try {
@@ -82,14 +85,35 @@ if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
         const u = new URL(route.request().url());
         if (u.origin !== paper) return route.abort();
         const pages = {
-          '/blog/': blog, [articlePath]: article, '/education/ebooks/': catalogue,
+          '/': home, '/blog/': blog, [articlePath]: article, '/education/ebooks/': catalogue,
           ...Object.fromEntries(Object.entries(articleRoutes).map(([route, [, body]]) => [route, body])),
         };
-        const sheets = {'/assets/css/oficina-ia.css': blogCss, '/education/assets/academy.css': css};
+        const sheets = {'/assets/css/oficina-ia.css': blogCss, '/education/assets/academy.css': css, ...homeSheets};
         if (pages[u.pathname]) return route.fulfill({contentType: 'text/html; charset=utf-8', body: pages[u.pathname]});
         if (sheets[u.pathname]) return route.fulfill({contentType: 'text/css; charset=utf-8', body: sheets[u.pathname]});
         return route.abort();
       });
+      const start = paper + '/#home-academy-amostras';
+      await page.goto(start);
+      const announcement = page.locator('#home-academy-amostras:target');
+      assert.equal(await announcement.count(), 1);
+      assert.equal(await announcement.getByRole('link').count(), 2);
+      const primary = announcement.getByRole('link', {name:'Ler amostras grátis de e-books', exact:true});
+      await primary.press('Enter');
+      await page.waitForURL(paper + '/education/ebooks/#catalogo');
+      assert.equal(await page.locator('#catalogo:target').count(),1);
+      await page.goto(start);
+      await primary.focus();
+      await page.keyboard.press('Tab');
+      const editorial = announcement.getByRole('link', {name:'Veja os temas da coleção',exact:true});
+      assert.equal(await editorial.getAttribute('href'), articlePath);
+      assert.ok(await editorial.evaluate(el => el === document.activeElement && el.matches(':focus-visible')));
+      const box = await editorial.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 391, 'Home editorial link must fit the mobile viewport');
+      await page.keyboard.press('Enter');
+      await page.waitForURL(paper + articlePath);
+      assert.equal(await page.getByRole('heading',{level:1,name:'Praia Digital Academy: 12 amostras gratuitas de e-books'}).count(),1);
+
       await page.goto(paper + '/blog/#academy-leituras');
       await page.getByRole('link',{name:'Conheça as 12 amostras gratuitas de e-books',exact:true}).press('Enter');
       await page.waitForURL(paper + articlePath);
