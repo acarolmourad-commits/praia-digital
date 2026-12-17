@@ -121,7 +121,10 @@ class IllustrativeCases(unittest.TestCase):
         page = (ROOT / 'cases.html').read_text(encoding='utf-8')
         navigation = page.split('<nav class="cases-jumps" aria-label="Nesta página">', 1)[1].split('</nav>', 1)[0]
         links = [a['href'] for tag, a in Tags(navigation).tags if tag == 'a']
-        self.assertEqual(links, ['#casos-tecnicos', '#experiencia-real-titulo', '#cenarios-ilustrativos'])
+        self.assertEqual(links, [
+            '#casos-tecnicos', '#caso-travessias-santos-guaruja',
+            '#experiencia-real-titulo', '#cenarios-ilustrativos',
+        ])
         tags = Tags(page).tags
         for link in links:
             targets = [(tag, a.get('tabindex')) for tag, a in tags if a.get('id') == link[1:]]
