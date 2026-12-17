@@ -96,9 +96,26 @@ const routes=['/ferramentas/index.html','/apps/simulador-roi-temporada/'];
   assert.match(await result.innerText(), /período: 0%/);
   await total.fill('0'); await calculate.click();
   assert.equal(await result.innerText(), '');
-  await calendar.locator('#ocupacao-do-periodo a[href*="simulador-roi"]').click();
-  await calendar.waitForURL('**/apps/simulador-roi-temporada/#ocup');
-  assert.ok(await calendar.locator('#ocup').isEditable());
+  await total.fill('30'); await blocked.fill('6'); await booked.fill('12');
+  await calculate.press('Enter');
+  const sourceURL = calendar.url(), sourceResult = await result.innerText();
+  assert.match(sourceResult, /venda: 24.*50\s*%/);
+  const roiPath = '/apps/simulador-roi-temporada/#ocup';
+  const roiLink = calendar.locator('#ocupacao-do-periodo').getByRole('link', {name:'abra o campo de ocupação no Simulador de ROI (abre em nova aba)', exact:true});
+  assert.equal(await roiLink.getAttribute('href'), roiPath);
+  assert.equal(await roiLink.getAttribute('target'), '_blank');
+  assert.equal(await roiLink.getAttribute('rel'), 'noopener noreferrer');
+  const [annualROI] = await Promise.all([calendar.waitForEvent('popup'), roiLink.press('Enter')]);
+  try {
+   await annualROI.waitForURL('https://praia.digital' + roiPath, {waitUntil:'domcontentloaded'});
+   const annualOccupancy = annualROI.locator('#ocup:target');
+   assert.ok(await annualOccupancy.isEditable());
+   assert.equal(await annualOccupancy.inputValue(), '55', 'keep the simulator example, not the source calculation');
+   assert.deepEqual(await annualROI.evaluate(() => [window.opener, document.referrer, location.search]), [null, '', '']);
+  } finally { await annualROI.close(); }
+  assert.equal(calendar.url(), sourceURL);
+  assert.deepEqual(await Promise.all([total.inputValue(), blocked.inputValue(), booked.inputValue()]), ['30', '6', '12']);
+  assert.equal(await result.innerText(), sourceResult);
   await calendar.close();
   assert.deepEqual(sideEffects,[]);await context.close();console.log(`PASS hub and ROI ${width}px: inputs, navigation, semantics, axe, no overflow and screenshots`);
  }
