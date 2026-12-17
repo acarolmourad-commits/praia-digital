@@ -102,9 +102,10 @@ if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
                 const [blankReport] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
                 try {
                   await blankReport.waitForURL(paper + reportLink);
-                  await blankReport.locator('fieldset#evidencias-da-visita:target:focus').waitFor({ state: 'visible' });
-                  assert.equal(await blankReport.getByLabel('Fontes e datas de confirmação').inputValue(), '');
-                  assert.equal(await blankReport.getByLabel('Pontos a confirmar').inputValue(), '');
+                  const evidence = blankReport.locator('fieldset#evidencias-da-visita:target:focus');
+                  await evidence.waitFor({ state: 'visible' });
+                  assert.equal(await evidence.getByRole('textbox', { name: 'Fontes e datas de confirmação', exact: true }).inputValue(), '');
+                  assert.equal(await evidence.getByRole('textbox', { name: 'Pontos a confirmar', exact: true }).inputValue(), '');
                   assert.equal(await blankReport.evaluate(() => document.referrer), '');
                   assert.equal(await details.evaluate(el => el.open), true, 'reading sample remains open');
                   assert.equal(page.url(), paper + '/education/ebooks/#catalogo');
