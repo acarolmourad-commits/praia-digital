@@ -419,17 +419,32 @@ async function assertBalsaEditorialCase(page, width, activeJs) {
     const passageiros = 'https://acquavias.com.br/santos-vicente-de-carvalho/';
     const heading = page.locator('h2#' + caseId + ':target');
     const card = page.locator('section[aria-labelledby="' + caseId + '"]');
+    async function checkTitlePlacement(entry) {
+      await heading.waitFor({ state: 'visible' });
+      const readPlacement = () => heading.evaluate(title => {
+        const menu = document.querySelector('.pd-site-header');
+        const { top, bottom } = title.getBoundingClientRect();
+        const menuBottom = menu && ['fixed','sticky'].includes(getComputedStyle(menu).position)
+          ? menu.getBoundingClientRect().bottom : 0;
+        return { top, bottom, menuBottom, height: innerHeight, scrollY, margin: getComputedStyle(title).scrollMarginTop };
+      });
+      const inView = box => box.top >= Math.max(0, box.menuBottom) - 2 && box.bottom <= box.height;
+      let placement = await readPlacement();
+      // The native hash scroll can land on the next frame when webfonts or the sticky header settle.
+      for (let attempt = 0; !inView(placement) && attempt < 20; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        placement = await readPlacement();
+      }
+      assert.ok(inView(placement), entry + ': case heading must be visible below the navigation: ' + JSON.stringify(placement));
+    }
     await page.goto(origin + casePath);
-    await heading.waitFor({ state: 'visible' });
-    const placement = await heading.evaluate(title => {
-      const menu = document.querySelector('.pd-site-header');
-      const { top, bottom } = title.getBoundingClientRect();
-      const menuBottom = menu && ['fixed','sticky'].includes(getComputedStyle(menu).position)
-        ? menu.getBoundingClientRect().bottom : 0;
-      return { top, bottom, menuBottom, height: innerHeight };
-    });
-    assert.ok(placement.top >= Math.max(0, placement.menuBottom) - 2 && placement.bottom <= placement.height,
-      'case heading must be visible below the navigation: ' + JSON.stringify(placement));
+    await checkTitlePlacement('Direct case URL');
+    await page.goto(origin + '/cases.html');
+    const jump = page.getByRole('navigation', { name: 'Nesta página' }).getByRole('link', { name: 'Travessias nos guias', exact: true });
+    assert.equal(await jump.getAttribute('href'), '#' + caseId);
+    await jump.press('Enter');
+    await page.waitForURL(origin + casePath);
+    await checkTitlePlacement('Cases navigation by keyboard');
     assert.equal(await heading.innerText(), 'Como revisamos as travessias em 25 guias de bairro');
     const copy = await card.innerText();
     assert.match(copy, /14 guias de Santos e 11 do Guarujá/);
