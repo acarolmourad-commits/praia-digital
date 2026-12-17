@@ -124,6 +124,7 @@ class IllustrativeCases(unittest.TestCase):
         links = [a['href'] for tag, a in Tags(navigation).tags if tag == 'a']
         self.assertEqual(links, [
             '#casos-tecnicos', '#caso-travessias-santos-guaruja',
+            '#caso-checklist-hospedagem-bertioga',
             '#experiencia-real-titulo', '#cenarios-ilustrativos',
         ])
         tags = Tags(page).tags
@@ -133,6 +134,23 @@ class IllustrativeCases(unittest.TestCase):
         self.assertLess(page.index('id="casos-tecnicos"'), page.index('id="evolucao-aplicativos"'))
         self.assertLess(page.index('id="evolucao-aplicativos"'), page.index('id="experiencia-real-anonimizada"'))
         self.assertLess(page.index('id="experiencia-real-anonimizada"'), page.index('id="cenarios-ilustrativos"'))
+
+    def test_lodging_checklist_case_credits_one_public_editorial_article(self):
+        page = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-checklist-hospedagem-bertioga'
+        self.assertEqual(page.count(f'id="{case_id}"'), 1)
+        start = page.index(f'<section aria-labelledby="{case_id}"')
+        end = page.index('</section>', start)
+        self.assertLess(page.index('id="evolucao-aplicativos"'), start)
+        self.assertLess(end, page.index('id="experiencia-real-anonimizada"'))
+        card = page[start:end]
+        tags = Tags(card).tags
+        self.assertEqual([a.get('href') for tag, a in tags if tag == 'a'],
+                         ['https://sobrebertioga.com.br/hospedagem-em-bertioga/'])
+        self.assertEqual([a.get('datetime') for tag, a in tags if tag == 'time'], ['2026-12-16'])
+        self.assertIn('A Praia Digital preparou um checklist de seis pontos', card)
+        self.assertIn('O Sobre Bertioga adaptou o material ao contexto local, fez a revisão editorial e publicou', card)
+        self.assertNotRegex(card, r'(?i)R\$|%|tráfego|conversão|depoimento|mailto:|<img\b')
 
     def test_attendance_demo_case_separates_demo_from_commercial_contact(self):
         index = (ROOT / 'cases.html').read_text(encoding='utf-8')
