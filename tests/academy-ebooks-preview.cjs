@@ -45,7 +45,74 @@ test('catalogue remains a public sample, not a purchase or download flow', () =>
   assert.match(report, /<fieldset id="evidencias-da-visita" tabindex="-1">/);
 });
 
+const articlePath = '/blog/academy-e-books-amostras-gratuitas.html';
+const article = fs.readFileSync(path.join(__dirname, '..' + articlePath), 'utf8');
+const blog = fs.readFileSync(path.join(__dirname, '../blog/index.html'), 'utf8');
+const blogCss = fs.readFileSync(path.join(__dirname, '../assets/css/oficina-ia.css'), 'utf8');
+const articleRoutes = {
+  '/anfitrioes/checklists-anfitrioes.html': ['listas-title', fs.readFileSync(path.join(__dirname, '../anfitrioes/checklists-anfitrioes.html'), 'utf8')],
+  '/apps/comparador-cidades/': ['ranking-title', fs.readFileSync(path.join(__dirname, '../apps/comparador-cidades/index.html'), 'utf8')],
+  '/apps/relatorio-imovel/': ['evidencias-da-visita', report],
+};
+
+test('article has one native listing, its own canonical and no transaction or data capture', () => {
+  assert.equal(blog.split('href="' + articlePath + '"').length - 1, 1);
+  const sitemap = fs.readFileSync(path.join(__dirname, '../sitemap.xml'), 'utf8');
+  assert.equal(sitemap.split('<loc>https://praia.digital' + articlePath + '</loc>').length - 1, 1);
+  assert.match(article, /<strong>12 amostras gratuitas<\/strong>/);
+  assert.equal((catalogue.match(/class="card ebook"/g) || []).length, 12);
+  assert.match(article, /Os PDFs completos e as vendas desta coleção ainda estão em preparação/);
+  assert.match(article, /<meta name="referrer" content="no-referrer">/);
+  assert.ok(article.includes('<link rel="canonical" href="https://praia.digital' + articlePath + '">'));
+  assert.doesNotMatch(article, /<form\b|<script\b[^>]*src=|href="[^"]*(?:checkout|stripe|mailto:|\.pdf)|\sdownload(?:\s|[=>])/i);
+  for (const [target, [id, html]] of Object.entries(articleRoutes)) {
+    assert.ok(article.includes('href="' + target + '#' + id + '"'));
+    assert.ok(html.includes('id="' + id + '"'));
+  }
+});
+
 if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
+  test('keyboard route Blog → article → catalogue and related tools on mobile', async () => {
+    const { chromium } = require('playwright');
+    const browser = await chromium.launch();
+    try {
+      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 860 }, locale: 'pt-BR' });
+      const page = await context.newPage();
+      await context.route('**/*', route => {
+        const u = new URL(route.request().url());
+        if (u.origin !== paper) return route.abort();
+        const pages = {
+          '/blog/': blog, [articlePath]: article, '/education/ebooks/': catalogue,
+          ...Object.fromEntries(Object.entries(articleRoutes).map(([route, [, body]]) => [route, body])),
+        };
+        const sheets = {'/assets/css/oficina-ia.css': blogCss, '/education/assets/academy.css': css};
+        if (pages[u.pathname]) return route.fulfill({contentType: 'text/html; charset=utf-8', body: pages[u.pathname]});
+        if (sheets[u.pathname]) return route.fulfill({contentType: 'text/css; charset=utf-8', body: sheets[u.pathname]});
+        return route.abort();
+      });
+      await page.goto(paper + '/blog/#academy-leituras');
+      await page.getByRole('link',{name:'Conheça as 12 amostras gratuitas de e-books',exact:true}).press('Enter');
+      await page.waitForURL(paper + articlePath);
+      assert.equal(await page.getByRole('heading',{level:1,name:'Praia Digital Academy: 12 amostras gratuitas de e-books'}).count(),1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),true);
+      await page.getByRole('link',{name:'Ler as amostras gratuitas',exact:true}).press('Enter');
+      await page.waitForURL(paper + '/education/ebooks/#catalogo');
+      assert.equal(await page.locator('#catalogo:target').count(),1);
+      const sample = page.locator('#primeiro-anuncio-airbnb details');
+      await sample.locator('summary').press('Enter');
+      assert.equal(await sample.getAttribute('open'),'');
+      for (const [target,[id]] of Object.entries(articleRoutes)) {
+        await page.goto(paper + articlePath);
+        await page.locator('a[href="' + target + '#' + id + '"]').press('Enter');
+        await page.waitForURL(paper + target + '#' + id);
+        assert.equal(await page.locator('#' + id + ':target').count(),1);
+      }
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+
   test('responsive catalogue, keyboard and native reading with and without JS', async () => {
     const { chromium } = require('playwright');
     const browser = await chromium.launch();
