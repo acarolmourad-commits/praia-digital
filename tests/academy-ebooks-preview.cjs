@@ -7,6 +7,9 @@ const catalogue = fs.readFileSync(path.join(__dirname, '../education/ebooks/inde
 const academy = fs.readFileSync(path.join(__dirname, '../education/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '../education/assets/academy.css'), 'utf8');
 const paper = 'https://ebooks.pd.test';
+const report = fs.readFileSync(path.join(__dirname, '../apps/relatorio-imovel/index.html'), 'utf8');
+const reportLink = '/apps/relatorio-imovel/#evidencias-da-visita';
+const reportLabel = 'registre o acesso observado e o que falta confirmar no Relatório do imóvel (abre em nova aba)';
 const ids = ['primeiro-anuncio-airbnb', 'gestao-profissional-locacao', 'crm-para-corretores'];
 const newMail = {
   "booking-primeira-reserva": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Booking.com%3A%20do%20cadastro%20%C3%A0%20primeira%20reserva",
@@ -25,7 +28,7 @@ ids.push(...Object.keys(newMail));
 test('catalogue remains a public sample, not a purchase or download flow', () => {
   assert.doesNotMatch(catalogue, /stripe|hotmart|checkout|drive\.google|R\$|\.pdf\b|\.zip\b|\.docx\b|\bdownload\b|<(?:form|input|textarea|script|iframe)\b/i);
   const links = [...catalogue.matchAll(/\b(?:href|src)="([^"]+)"/g)].map(match => match[1]);
-  const allowed = new Set(['/', '#main', '#catalogo', '/education/index.html', '/education/ebooks/', '/education/assets/academy.css', 'https://praia.digital/education/ebooks/']);
+  const allowed = new Set(['/', '#main', '#catalogo', '/education/index.html', '/education/ebooks/', '/education/assets/academy.css', 'https://praia.digital/education/ebooks/', reportLink]);
   const email = links.filter(x => x.startsWith('mailto:'));
   assert.deepEqual(email, [...Object.values(newMail), genericMail]);
   const anchors = [...catalogue.matchAll(/<article class="card ebook" id="([^"]+)"/g)].map(match => match[1]);
@@ -33,6 +36,13 @@ test('catalogue remains a public sample, not a purchase or download flow', () =>
   assert.equal(new Set(anchors).size, anchors.length);
   assert.ok(email.every(link => /^mailto:comercial@praia\.digital\?subject=[^&]+$/.test(link)));
   assert.ok(links.every(link => allowed.has(link) || email.includes(link)));
+  assert.equal(links.filter(link => link === reportLink).length, 1);
+  const choice = catalogue.split('id="casa-ou-apartamento"', 2)[1].split('</article>', 1)[0];
+  const sample = choice.split('<details>', 2)[1].split('</details>', 1)[0];
+  assert.ok(sample.includes('há degraus entre a rua e o elevador.'));
+  assert.ok(sample.includes('<a href="' + reportLink + '" target="_blank" rel="noopener noreferrer">' + reportLabel + '</a>'));
+  assert.ok(sample.includes('A amostra não transfere dados.'));
+  assert.match(report, /<fieldset id="evidencias-da-visita" tabindex="-1">/);
 });
 
 if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
@@ -50,7 +60,7 @@ if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
             await context.route('**/*', route => {
               const url = new URL(route.request().url());
               if (url.origin !== paper) return route.abort();
-              const response = { '/education/ebooks/': ['text/html', catalogue], '/education/index.html': ['text/html', academy], '/education/assets/academy.css': ['text/css', css] }[url.pathname];
+              const response = { '/education/ebooks/': ['text/html', catalogue], '/education/index.html': ['text/html', academy], '/education/assets/academy.css': ['text/css', css], '/apps/relatorio-imovel/': ['text/html', report] }[url.pathname];
               return response ? route.fulfill({ status: 200, contentType: response[0] + '; charset=utf-8', body: response[1] }) : route.fulfill({ status: 404, body: '' });
             });
             await page.goto(paper + '/education/ebooks/');
@@ -84,6 +94,26 @@ if (process.env.ACADEMY_EBOOKS_BROWSER === '1') {
               assert.equal(await details.evaluate(el => el.open), true);
               assert.match(await details.locator('p').innerText(), /^Exemplo fictício\./);
               assert.equal(await overflow(), false, `open sample overflow for ${id} at ${width}px`);
+              if (id === 'casa-ou-apartamento') {
+                const continuation = details.getByRole('link', { name: reportLabel, exact: true });
+                await summary.focus();
+                await page.keyboard.press('Tab');
+                assert.equal(await continuation.evaluate(el => el === document.activeElement), true);
+                const [blankReport] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]);
+                try {
+                  await blankReport.waitForURL(paper + reportLink);
+                  const evidence = blankReport.locator('fieldset#evidencias-da-visita:target:focus');
+                  await evidence.waitFor({ state: 'visible' });
+                  assert.equal(await evidence.getByRole('textbox', { name: 'Fontes e datas de confirmação', exact: true }).inputValue(), '');
+                  assert.equal(await evidence.getByRole('textbox', { name: 'Pontos a confirmar', exact: true }).inputValue(), '');
+                  assert.equal(await blankReport.evaluate(() => document.referrer), '');
+                  assert.equal(await details.evaluate(el => el.open), true, 'reading sample remains open');
+                  assert.equal(page.url(), paper + '/education/ebooks/#catalogo');
+                  console.log(`Amostra Casa ou Apartamento → evidências vazias, ${width}px, JS ${javaScriptEnabled}`);
+                } finally {
+                  await blankReport.close();
+                }
+              }
               await summary.press('Space');
               assert.equal(await details.evaluate(el => el.open), false);
             }
