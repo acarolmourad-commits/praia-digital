@@ -18,6 +18,32 @@ try{for(const width of [360,768,1280]){
   };
   await context.route('**/*',routeSite);
   const page=await context.newPage();
+  async function evidenceJourneyFromHome(tab, activeJs) {
+    const comparator = '/apps/comparador-cidades/#comparador';
+    const reportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+    await tab.goto(origin + '/');
+    await tab.locator('#home-paths-marketplaces').press('Enter');
+    const entry = tab.getByRole('link', { name: 'compare as cidades por perfil', exact: true });
+    assert.equal(await tab.locator('a[href="' + comparator + '"]').count(), 1);
+    assert.equal(await entry.getAttribute('target'), null);
+    assert.match(await entry.locator('..').innerText(), /dados históricos.*A pontuação não avalia o imóvel.*Relatório do imóvel/s);
+    await entry.press('Enter');
+    await tab.waitForURL(origin + comparator);
+    await tab.waitForFunction(() => document.activeElement?.id === 'comparador');
+    const link = tab.getByRole('link', { name: /^Registre a fonte, a data/ });
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+    const [report] = await Promise.all([tab.waitForEvent('popup'), link.press('Enter')]);
+    try {
+      await report.waitForURL(origin + reportPath);
+      await report.waitForFunction(() => document.activeElement?.id === 'evidencias-da-visita');
+      assert.equal(await report.evaluate(() => document.referrer), '');
+      assert.equal(await report.locator('#sources').inputValue(), '');
+      assert.ok(await report.getByText('Evidências e encaminhamento', { exact: true }).isVisible());
+      assert.equal(tab.url(), origin + comparator);
+      console.log(`Home → Comparador → Relatório: ${width}px, JS ${activeJs ? 'ativado' : 'desativado'}`);
+    } finally { await report.close(); }
+  }
+  await evidenceJourneyFromHome(page, true);
   const assertContributionExample = async (tab, activeJs) => {
     const path = '/apps/guia-de-uso.html#aporte-pontual-confirmado';
     const source = '/apps/#guia-premissas';
@@ -1143,6 +1169,7 @@ try{for(const width of [360,768,1280]){
   const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width,height:900}});
   await noJs.route('**/*',routeSite);
   const plain=await noJs.newPage();
+  await evidenceJourneyFromHome(plain, false);
   await assertHectareExercise(plain,false);
   await assertSplitGroupCase(plain);
   await plain.goto(origin + '/temas/aplicativos.html');
