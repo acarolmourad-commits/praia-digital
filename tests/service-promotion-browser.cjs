@@ -408,6 +408,35 @@ async function assertLateArrivalPair(page, width, activeJs) {
   assert.equal(await sample.getAttribute('open'), null);
   console.log(`Late arrival PT/ES pending, keyboard and read-only passed at ${width}px (JS ${activeJs})`);
 }
+async function assertHomeBertiogaEditorialCase(page, width, activeJs) {
+  try {
+    const origin = 'https://praia.digital';
+    const casePath = '/cases.html#caso-checklist-hospedagem-bertioga';
+    await page.goto(origin + '/index.html#temas');
+    const shortcuts = page.getByRole('list', { name: 'Atalhos por assunto', exact: true });
+    const lodging = shortcuts.getByRole('listitem').filter({ hasText: /^Hospedagem:/ });
+    const link = lodging.getByRole('link', { name: 'Checklist de hospedagem em Bertioga: colaboração com o Sobre Bertioga', exact: true });
+    assert.deepEqual(await lodging.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))), [
+      '/ia/ia-atendimento.html#triagem-grupo-evento',
+      '/apps/guia-de-uso.html#temporada-a-confirmar',
+      casePath,
+    ]);
+    assert.equal(await page.locator('main a[href="' + casePath + '"]').count(), 1);
+    assert.equal(await link.getAttribute('target'), null, 'uses the same tab as the existing shortcuts');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'home horizontal overflow');
+    await lodging.getByRole('link', { name: 'Veja o que confirmar com o condomínio antes de anunciar', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await link.evaluate(a => a === document.activeElement), 'new case follows the original lodging shortcuts');
+    await Promise.all([page.waitForURL(origin + casePath), page.keyboard.press('Enter')]);
+    const title = page.locator('h2#caso-checklist-hospedagem-bertioga:target:focus');
+    await title.waitFor({state:'visible'});
+    assert.equal(await title.innerText(), 'Um checklist de hospedagem com o Sobre Bertioga');
+    const card = page.getByRole('region', { name: 'Um checklist de hospedagem com o Sobre Bertioga', exact: true });
+    assert.equal(await card.getByRole('link', { name: 'abra o artigo no Sobre Bertioga', exact: true }).getAttribute('href'),
+      'https://sobrebertioga.com.br/hospedagem-em-bertioga/');
+    console.log(`Home → colaboração editorial de hospedagem por teclado (${width}px, JS ${activeJs ? 'on' : 'off'})`);
+  } finally { await page.close(); }
+}
 async function assertBalsaEditorialCase(page, width, activeJs) {
   try {
     const origin = 'https://praia.digital';
@@ -1045,6 +1074,7 @@ if (width === 390) {
     await assertRealEstatePartnership(await withoutJs.newPage(),320,false);
     await assertListingEmailContact(await withoutJs.newPage(),320,false);
     await assertBalsaEditorialCase(await withoutJs.newPage(),320,false);
+    await assertHomeBertiogaEditorialCase(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
@@ -1177,5 +1207,6 @@ await assertParkingGuidePromotion(await context.newPage(),width);
 await assertBertiogaBeforeVisit(await context.newPage(),width);
 await assertManualFirstContactCase(await context.newPage(),width);
 await assertBalsaEditorialCase(await context.newPage(),width,true);
+await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
