@@ -268,17 +268,17 @@
       "sourceLabel": "Turismo Santos — Jardim da Orla",
       "santosOrlaTraffic": {
         "title": "Trânsito na orla de Santos",
-        "operation": "Em comunicado de 8 de dezembro de 2026, a Prefeitura anunciou a suspensão da faixa reversível na Avenida Presidente Wilson a partir de 9 de dezembro.",
-        "works": "Os avisos seguintes registraram a continuidade das obras em trechos da orla.",
+        "operation": "A Prefeitura de Santos informou em 16 de dezembro de 2026 que o trânsito na Avenida Presidente Wilson, entre os canais 1 e 2, foi liberado após a conclusão antecipada das obras no trecho. Segundo o mesmo comunicado, a próxima intervenção na orla está prevista para depois do Carnaval.",
+        "works": "O aviso de 8 de dezembro havia anunciado a suspensão da faixa reversível a partir de 9 de dezembro. O comunicado de reabertura não informa se ela voltou a operar.",
         "planning": "Antes de sair, consulte o Santos Mais para conferir os avisos da data e do trecho do seu trajeto e siga a sinalização local.",
         "sources": [
           [
-            "https://www.santos.sp.gov.br/?q=noticia/reurbanizacao-da-orla-de-santos-e-acelerada-e-pista-sera-liberada-nesta-quarta",
-            "Comunicado da Prefeitura sobre a suspensão"
+            "https://www.santos.sp.gov.br/?q=node/175764",
+            "Comunicado da Prefeitura sobre a liberação em 16 de dezembro"
           ],
           [
-            "https://www.santos.sp.gov.br/?q=node/175724",
-            "Atualização das obras em 14 de dezembro"
+            "https://www.santos.sp.gov.br/?q=noticia/reurbanizacao-da-orla-de-santos-e-acelerada-e-pista-sera-liberada-nesta-quarta",
+            "Comunicado da Prefeitura sobre a suspensão"
           ],
           [
             "https://www.santos.sp.gov.br/?q=santosmais",
