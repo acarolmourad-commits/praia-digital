@@ -41,7 +41,13 @@ class HomepageContent(unittest.TestCase):
     def test_home_links_once_to_ebook_samples_without_replacing_academy(self):
         shortcut = [(t, a) for t, a in self.tags if t == 'a' and a.get('href', '').startswith('/education/ebooks/')]
         self.assertEqual(shortcut, [('a', {'href': '/education/ebooks/#catalogo'})])
-        self.assertRegex(self.html, r'<p id="home-academy-amostras">[^\n]*</a> sobre anúncios, gestão de temporada e compra de imóveis no litoral\.</p>')
+        self.assertRegex(self.html, r'<p id="home-academy-amostras"><strong>Academy:</strong> '
+                         r'<a href="/education/ebooks/#catalogo">Ler amostras grátis de e-books</a> '
+                         r'sobre anúncios, gestão de temporada e compra de imóveis no litoral\. '
+                         r'<a href="/blog/academy-e-books-amostras-gratuitas\.html">Veja os temas da coleção</a>\.</p>')
+        editorial = [(t, a) for t, a in self.tags
+                     if t == 'a' and a.get('href') == '/blog/academy-e-books-amostras-gratuitas.html']
+        self.assertEqual(editorial, [('a', {'href': '/blog/academy-e-books-amostras-gratuitas.html'})])
         self.assertTrue(any(a.get('id') == 'academy' and a.get('href') == '/temas/academy.html'
                             for t, a in self.tags if t == 'a'))
         self.assertTrue(any(a.get('href') == '/education/kits-2026.html' for t, a in self.tags if t == 'a'))
