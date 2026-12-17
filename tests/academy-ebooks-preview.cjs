@@ -14,7 +14,10 @@ const newMail = {
   "fotografia-imoveis-temporada": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Fotografia%20de%20im%C3%B3veis%20de%20temporada",
   "imoveis-para-temporada": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Im%C3%B3veis%20para%20temporada%3A%20crit%C3%A9rios%20de%20adequa%C3%A7%C3%A3o",
   "pricelabs-na-pratica": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20PriceLabs%20na%20pr%C3%A1tica%3A%20da%20di%C3%A1ria%20calculada%20ao%20valor%20recebido",
-  "rentabilidade-da-locacao": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Rentabilidade%20da%20loca%C3%A7%C3%A3o%3A%20diagn%C3%B3stico%20e%20melhorias"
+  "rentabilidade-da-locacao": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Rentabilidade%20da%20loca%C3%A7%C3%A3o%3A%20diagn%C3%B3stico%20e%20melhorias",
+  "casa-ou-apartamento": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Casa%20ou%20Apartamento%3A%20Crit%C3%A9rios%20de%20Escolha",
+  "analise-de-mercado-imobiliario-litoral": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Leitura%20do%20Mercado%20Imobili%C3%A1rio%20no%20Litoral",
+  "comprar-imovel-praia-sem-golpes": "mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%3A%20Compra%20no%20Litoral%3A%20Sinais%20de%20Alerta%20e%20Verifica%C3%A7%C3%A3o"
 };
 const genericMail = 'mailto:comercial@praia.digital?subject=Aviso%20de%20disponibilidade%20dos%20e-books%20%E2%80%94%20Praia%20Digital';
 ids.push(...Object.keys(newMail));
