@@ -343,6 +343,18 @@
       "local": "A Plataforma de Pesca Amadora está em Agenor de Campos. O portal municipal também lista o Poço das Antas e o Morro da Padroeira entre os atrativos locais.",
       "visit": "Escolha o trecho de interesse antes de percorrer os atrativos. Compare a distância do imóvel até os serviços de uso frequente e consulte as condições de visita nos canais municipais.",
       "check": "Observe a rua, a drenagem visível e as condições de acesso durante a visita. Verifique com os órgãos locais as informações do endereço antes de decidir por uma compra.",
+      "visitChecksAfterCheck": true,
+      "visitChecks": [
+        {
+          "label": "Estacionamento rotativo (Zona Azul)",
+          "before": "segundo o",
+          "source": [
+            "https://www.mongagua.sp.gov.br/noticias/gestao/novo-sistema-de-zona-azul-comeca-a-operar-nesta-segunda-feira-16-em-mongagua",
+            "comunicado da Prefeitura de Mongaguá de 17/11/2026"
+          ],
+          "after": ", a operação começou em 16 de novembro de 2026 em vagas sinalizadas de vias públicas do Centro, de Agenor de Campos e do entorno da Plataforma de Pesca. Confira as ruas no comunicado e a sinalização no local. O aviso não trata do estacionamento interno da Plataforma. Se for se hospedar, confirme com a hospedagem se há garagem privativa."
+        }
+      ],
       "source": "https://mongagua.sp.gov.br/turismo",
       "sourceLabel": "Prefeitura de Mongaguá — turismo"
     },
