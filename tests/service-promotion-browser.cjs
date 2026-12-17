@@ -408,6 +408,49 @@ async function assertLateArrivalPair(page, width, activeJs) {
   assert.equal(await sample.getAttribute('open'), null);
   console.log(`Late arrival PT/ES pending, keyboard and read-only passed at ${width}px (JS ${activeJs})`);
 }
+async function assertBalsaEditorialCase(page, width, activeJs) {
+  try {
+    const origin = 'https://praia.digital';
+    const caseId = 'caso-travessias-santos-guaruja';
+    const casePath = '/cases.html#' + caseId;
+    const santo = '/bairros/santos/ponta-da-praia.html';
+    const vicente = '/bairros/guaruja/vicente-de-carvalho.html';
+    const balsa = 'https://acquavias.com.br/santos-guaruja/';
+    const passageiros = 'https://acquavias.com.br/santos-vicente-de-carvalho/';
+    const heading = page.locator('h2#' + caseId + ':target');
+    const card = page.locator('section[aria-labelledby="' + caseId + '"]');
+    await page.goto(origin + casePath);
+    await page.waitForFunction(id => {
+      const title = document.getElementById(id);
+      const menu = document.querySelector('.pd-site-header');
+      const box = title?.getBoundingClientRect();
+      const minY = menu && ['fixed','sticky'].includes(getComputedStyle(menu).position)
+        ? menu.getBoundingClientRect().bottom : 0;
+      return box && title === document.activeElement && box.top >= minY - 2 && box.bottom <= innerHeight;
+    }, caseId);
+    assert.equal(await heading.innerText(), 'Como revisamos as travessias em 25 guias de bairro');
+    const copy = await card.innerText();
+    assert.match(copy, /14 guias de Santos e 11 do Guarujá/);
+    assert.match(copy, /balsa Santos–Guarujá atende veículos, pedestres e ciclistas.*travessia Santos–Vicente de Carvalho é outro serviço.*com terminais e regras próprios/s);
+    assert.doesNotMatch(copy, /R\$|tarifa|cobrança|preço|depoimento|cliente|%|DERSA/i);
+    assert.deepEqual(await card.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+      [santo, vicente, balsa, passageiros]);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'case layout overflow');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').getAttribute('href'), santo);
+    await Promise.all([page.waitForURL(origin + santo), page.keyboard.press('Enter')]);
+    assert.ok(await page.getByRole('heading', { name: /Balsa Santos–Guarujá/ }).isVisible());
+    assert.equal(await page.locator('a[href="' + balsa + '"]').count(), 1);
+    await page.goBack();
+    await page.waitForURL(origin + casePath);
+    await card.getByRole('link', { name: 'Vicente de Carvalho', exact: true }).press('Enter');
+    await page.waitForURL(origin + vicente);
+    assert.ok(await page.getByRole('heading', { name: /Balsa Santos–Guarujá/ }).isVisible());
+    assert.equal(await page.locator('a[href="' + balsa + '"]').count(), 1);
+    assert.equal(await page.locator('a[href="' + passageiros + '"]').count(), 1);
+    console.log(`Caso de revisão dos 25 guias: âncora, teclado e dois guias (${width}px, JS ${activeJs ? 'on' : 'off'})`);
+  } finally { await page.close(); }
+}
 (async()=>{const browser=await chromium.launch({headless:true});const root=path.resolve(__dirname,'..');const output=path.join(process.env.RUNNER_TEMP||'/tmp','service-promotion-qa');fs.mkdirSync(output,{recursive:true});
 try{for(const width of [390,1280]){const context=await browser.newContext({viewport:{width,height:900}});
 const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=['/apps/checklist-vistoria/','/apps/planejador-entrada/','/apps/revisor-anuncios/'].includes(url.pathname)?url.pathname+'index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
@@ -979,6 +1022,7 @@ if (width === 390) {
     await assertLateArrivalPair(await withoutJs.newPage(),320,false);
     await assertRealEstatePartnership(await withoutJs.newPage(),320,false);
     await assertListingEmailContact(await withoutJs.newPage(),320,false);
+    await assertBalsaEditorialCase(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
@@ -1110,5 +1154,6 @@ await assertOwnerListingReview(await context.newPage(),width);
 await assertParkingGuidePromotion(await context.newPage(),width);
 await assertBertiogaBeforeVisit(await context.newPage(),width);
 await assertManualFirstContactCase(await context.newPage(),width);
+await assertBalsaEditorialCase(await context.newPage(),width,true);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
