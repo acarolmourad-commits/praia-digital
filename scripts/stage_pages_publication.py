@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Stage Pages without historical sales backups; do not inspect backup files."""
+from __future__ import annotations
+
+import argparse
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+from urllib.parse import unquote, urljoin, urlsplit
+
+
+PUBLIC_ORIGIN = "https://praia.digital/"
+PUBLIC_HOSTS = {"praia.digital", "www.praia.digital"}
+CODE_SUFFIXES = {".html", ".htm", ".xml", ".css", ".js", ".mjs", ".json"}
+LOC_RE = re.compile(r"<loc(?:\s[^>]*)?>([^<]+)</loc>", re.I)
+# Also catch explicit references in CSS, scripts and JSON without reading CSVs.
+LITERAL_RE = re.compile(r"""["']([^"'\r\n]*backups?[^"'\r\n]*)["']""", re.I)
+
+
+def commercial_backup(relative: PurePosixPath) -> bool:
+    parts = relative.parts
+    return parts[:3] == ("docs", "sales", "backups") or (
+        len(parts) >= 4 and parts[0] == "backups" and parts[2:4] == ("docs", "sales")
+    )
+
+
+class HTMLLinks(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.hrefs: list[str] = []
+        self.base: str | None = None
+
+    def handle_starttag(self, tag, attrs) -> None:
+        for key, value in attrs:
+            if not value or key not in {"href", "src", "action", "poster", "data"}:
+                continue
+            if tag == "base" and key == "href":
+                self.base = self.base or value
+            else:
+                self.hrefs.append(value)
+
+
+def reference_excluded(source_path: str, target: str) -> bool:
+    try:
+        resolved = urlsplit(urljoin(source_path, target.strip()))
+    except ValueError:
+        return False
+    return resolved.scheme in {"http", "https"} and resolved.hostname in PUBLIC_HOSTS and (
+        commercial_backup(PurePosixPath(unquote(resolved.path).lstrip("/")))
+    )
+
+
+def public_reference_count(stage: Path) -> int:
+    """Count affected public source files, not the data or destinations they reference."""
+    count = 0
+    for file in stage.rglob("*"):
+        rel = file.relative_to(stage)
+        if not file.is_file() or file.is_symlink() or file.suffix.lower() not in CODE_SUFFIXES:
+            continue
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        code = file.read_text(encoding="utf-8", errors="replace")
+        if "backup" not in code.lower():
+            continue
+        context = urljoin(PUBLIC_ORIGIN, rel.as_posix())
+        refs = LITERAL_RE.findall(code)
+        if file.suffix.lower() in {".html", ".htm"}:
+            links = HTMLLinks()
+            links.feed(code)
+            refs.extend(links.hrefs)
+            if links.base:
+                context = urljoin(context, links.base)
+        elif file.suffix.lower() == ".xml":
+            refs.extend(LOC_RE.findall(code))
+        if any(reference_excluded(context, href) for href in refs):
+            count += 1
+    return count
+
+
+def stage_pages(source: Path, destination: Path) -> None:
+    source = source.resolve(strict=True)
+    destination = destination.resolve()
+    if destination.exists() or source.is_relative_to(destination) or destination.is_relative_to(source):
+        raise ValueError("Pages staging must be a fresh directory outside the checkout.")
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        here = Path(directory).relative_to(source)
+        return {
+            name for name in names
+            if (not here.parts and name in {".git", ".github"})
+            or commercial_backup(here / name)
+        }
+
+    shutil.copytree(source, destination, symlinks=True, ignore=ignore)
+    for path in destination.rglob("*"):
+        relative = path.relative_to(destination)
+        if commercial_backup(relative):
+            raise ValueError("A commercial backup remains in Pages staging.")
+        if not path.is_symlink():
+            continue
+        # upload-pages-artifact dereferences symlinks. Fail if an alias would
+        # expose an excluded directory or a checkout parent that contains it.
+        resolved = path.resolve()
+        if (
+            resolved == source or source.is_relative_to(resolved)
+            or any(resolved.is_relative_to(root) and commercial_backup(resolved.relative_to(root))
+                   for root in (source, destination))
+            or resolved.is_relative_to(source)
+        ):
+            raise ValueError("A Pages symlink could bypass staging exclusions.")
+    count = public_reference_count(destination)
+    if count:
+        raise ValueError(f"{count} published source file(s) still link to an excluded commercial backup.")
+    print("Pages staging verified: commercial backups are excluded; no public code references matched.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=Path("."))
+    parser.add_argument("--destination", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        stage_pages(args.source, args.destination)
+    except ValueError as error:
+        parser.exit(1, f"{error}\n")
