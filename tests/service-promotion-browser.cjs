@@ -408,6 +408,40 @@ async function assertLateArrivalPair(page, width, activeJs) {
   assert.equal(await sample.getAttribute('open'), null);
   console.log(`Late arrival PT/ES pending, keyboard and read-only passed at ${width}px (JS ${activeJs})`);
 }
+async function assertCheckoutArticlePlanner(page, width, activeJs) {
+  try {
+    const article = 'https://praia.digital/blog/gestao-temporada-checkin-checkout-sem-dor-2026.html#check-out';
+    const route = '/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas';
+    const planner = 'https://praia.digital' + route;
+    await page.goto(article);
+    const title = page.locator('h2#check-out:target');
+    assert.equal(await title.innerText(), 'Check-out');
+    assert.ok(await title.evaluate(el=>el===document.activeElement));
+    const shortcut = page.getByRole('link',{name:'Calcule o intervalo entre as reservas',exact:true});
+    assert.equal(await shortcut.count(),1);
+    assert.equal(await shortcut.getAttribute('href'),route);
+    assert.equal(await shortcut.getAttribute('target'),null);
+    assert.match(await shortcut.locator('..').innerText(), /margem para imprevistos.*não confirma o horário de entrada/);
+    await page.keyboard.press('Tab');
+    assert.ok(await shortcut.evaluate(el=>el===document.activeElement));
+    await Promise.all([page.waitForURL(planner),page.keyboard.press('Enter')]);
+    const section = page.locator('section#intervalo-entre-reservas:target');
+    assert.equal(await section.getByRole('heading',{name:'Planeje o intervalo entre reservas',exact:true}).innerText(),'Planeje o intervalo entre reservas');
+    const fields=await section.locator('form#turnover-form input').evaluateAll(inputs=>inputs.map(x=>x.value));
+    assert.deepEqual(fields,['','','','','']);
+    if(activeJs){
+      assert.ok(await section.getByRole('button',{name:'Calcular intervalo',exact:true}).isEnabled());
+    }else{
+      assert.ok(await section.getByRole('button',{name:'Calcular intervalo',exact:true}).isDisabled());
+      assert.ok(await section.getByText('Para calcular à mão',{exact:false}).isVisible());
+    }
+    assert.ok(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.goBack();
+    assert.equal(page.url(),article);
+    assert.ok(await shortcut.isVisible());
+    console.log(`${width}px: artigo de check-out → planejador vazio e retorno por teclado (JS ${activeJs})`);
+  } finally { await page.close(); }
+}
 async function assertHostArticleEmail(page, width, activeJs) {
   try {
     const url = 'https://praia.digital/blog/airbnb-boa-paginao-primeiro-mes-litoral-2026.html#apoio-ao-anfitriao';
@@ -1104,6 +1138,7 @@ if (width === 390) {
     await assertBalsaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHomeBertiogaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHostArticleEmail(await withoutJs.newPage(),320,false);
+    await assertCheckoutArticlePlanner(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
@@ -1238,5 +1273,6 @@ await assertManualFirstContactCase(await context.newPage(),width);
 await assertBalsaEditorialCase(await context.newPage(),width,true);
 await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
 await assertHostArticleEmail(await context.newPage(),width,true);
+await assertCheckoutArticlePlanner(await context.newPage(),width,true);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
