@@ -37,21 +37,29 @@ class HTMLLinks(HTMLParser):
         super().__init__()
         self.hrefs: list[str] = []
         self.url_refs: list[tuple[str, str, str]] = []
-        self.runtime_chunks: list[str] = []
+        self.runtime_chunks: list[tuple[str, str]] = []
         self.data_values: list[str] = []
         self.visible_chunks: list[str] = []
         self.comments: list[str] = []
         self.runtime_tag: str | None = None
+        self.runtime_kind: str | None = None
         self.base: str | None = None
 
     def handle_starttag(self, tag, attrs) -> None:
         if tag in {"script", "style"}:
             self.runtime_tag = tag
+            media = (dict(attrs).get("type") or "").strip().lower()
+            self.runtime_kind = (
+                "style" if tag == "style" else
+                "schema-json" if media == "application/ld+json" else
+                "inline-json" if media in {"application/json", "text/json"} else
+                "inline-code"
+            )
         for key, value in attrs:
             if value and key.startswith("data-"):
                 self.data_values.append(value)
             if value and (key.startswith("on") or key == "style"):
-                self.runtime_chunks.append(value)
+                self.runtime_chunks.append(("inline-event" if key.startswith("on") else "style-attribute", value))
             if not value or key not in {"href", "src", "action", "poster", "data"}:
                 continue
             if tag == "base" and key == "href":
@@ -63,10 +71,11 @@ class HTMLLinks(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag == self.runtime_tag:
             self.runtime_tag = None
+            self.runtime_kind = None
 
     def handle_data(self, data: str) -> None:
-        if self.runtime_tag:
-            self.runtime_chunks.append(data)
+        if self.runtime_kind:
+            self.runtime_chunks.append((self.runtime_kind, data))
         else:
             self.visible_chunks.append(data)
 
@@ -291,7 +300,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
                 if local is not None:
                     all_html_links.add(local / "index.html" if (stage / local).is_dir() else local)
             embedded_kinds = {
-                "html-runtime-literal": {ref for chunk in links.runtime_chunks for ref in LITERAL_RE.findall(chunk)},
+                "html-runtime-literal": {ref for _, chunk in links.runtime_chunks for ref in LITERAL_RE.findall(chunk)},
                 "html-data-attribute": set(links.data_values) | {ref for chunk in links.data_values for ref in LITERAL_RE.findall(chunk)},
                 "html-visible-literal": {ref for chunk in links.visible_chunks for ref in LITERAL_RE.findall(chunk)},
                 "html-comment-literal": {ref for chunk in links.comments for ref in LITERAL_RE.findall(chunk)},
@@ -306,9 +315,22 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
         hits = [kind for kind, refs in groups.items() if any(reference_excluded(context, ref) for ref in refs)]
         if hits:
             total += 1
-            affected.append((rel, suffix, hits, source_marker(suffix, code)))
+            markers = {}
+            if "html-runtime-literal" in hits:
+                kinds = set()
+                for kind, chunk in links.runtime_chunks:
+                    if not any(reference_excluded(context, ref) for ref in LITERAL_RE.findall(chunk)):
+                        continue
+                    kinds.add(kind)
+                    if kind in {"inline-code", "inline-event"}:
+                        if re.search(r"\b(?:fetch|axios\.(?:get|post)|XMLHttpRequest)\b", chunk):
+                            kinds.add("request-api-markers")
+                        if re.search(r"\b(?:download|createObjectURL|window\.open)\b", chunk):
+                            kinds.add("download-ui-markers")
+                markers["html-runtime-literal"] = "+".join(sorted(kinds))
+            affected.append((rel, suffix, hits, source_marker(suffix, code), markers))
     broad_transitive = static_runtime_dependencies(stage, all_html_links)
-    for rel, suffix, hits, marker in affected:
+    for rel, suffix, hits, marker, markers in affected:
         if rel in known:
             scope = "sitemap-or-home"
         elif rel in linked:
@@ -322,7 +344,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
         else:
             scope = "not-in-public-static-graph"
         for kind in hits:
-            counts[(reference_family(rel), suffix.lstrip("."), kind, scope, marker)] += 1
+            counts[(reference_family(rel), suffix.lstrip("."), kind, scope, markers.get(kind, marker))] += 1
     return total, counts
 
 
