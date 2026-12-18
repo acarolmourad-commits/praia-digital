@@ -463,7 +463,7 @@ async function assertCheckoutTechnicalCase(page, width, activeJs) {
     assert.match(copy,/não um resultado comercial ou de cliente/);
     assert.doesNotMatch(copy,/[\d%$]/);
     assert.deepEqual(await card.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[
-      guidePath,plannerPath,'https://github.com/acarolmourad-commits/praia-digital/pull/1325',
+      guidePath,plannerPath,
     ]);
     const guide=card.getByRole('link',{name:'guia de check-out',exact:true});
     await page.keyboard.press('Tab');
