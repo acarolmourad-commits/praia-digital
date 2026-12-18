@@ -408,6 +408,34 @@ async function assertLateArrivalPair(page, width, activeJs) {
   assert.equal(await sample.getAttribute('open'), null);
   console.log(`Late arrival PT/ES pending, keyboard and read-only passed at ${width}px (JS ${activeJs})`);
 }
+async function assertHostArticleEmail(page, width, activeJs) {
+  try {
+    const url = 'https://praia.digital/blog/airbnb-boa-paginao-primeiro-mes-litoral-2026.html#apoio-ao-anfitriao';
+    await page.goto(url);
+    const title = page.locator('#apoio-ao-anfitriao:target');
+    await title.waitFor({state:'visible'});
+    assert.equal(await title.innerText(), 'Precisa de apoio com o anúncio?');
+    assert.ok(await title.evaluate(el=>el===document.activeElement));
+    const area = page.getByRole('region',{name:'Precisa de apoio com o anúncio?',exact:true});
+    const mail = area.getByRole('link',{name:'Pedir apoio por e-mail',exact:true});
+    const tools = area.getByRole('link',{name:'Central Airbnb — ferramentas e diagnósticos',exact:true});
+    assert.equal(await page.locator('main a[href*="wa.me"]').count(),0);
+    assert.equal(await mail.getAttribute('href'),'mailto:comercial@praia.digital?subject=Apoio%20com%20an%C3%BAncio%20de%20temporada');
+    assert.equal(await mail.getAttribute('aria-describedby'),'apoio-email-ajuda');
+    assert.match(await area.locator('#apoio-email-ajuda').innerText(), /rascunho.*revisar.*comercial@praia\.digital/);
+    await page.keyboard.press('Tab');
+    assert.ok(await mail.evaluate(el=>el===document.activeElement));
+    const style=await mail.evaluate(el=>({background:getComputedStyle(el).backgroundColor,foreground:getComputedStyle(el).color,height:el.getBoundingClientRect().height}));
+    assert.equal(style.background,'rgb(7, 95, 100)');
+    assert.equal(style.foreground,'rgb(255, 255, 255)');
+    assert.ok(style.height>=44);
+    await page.keyboard.press('Tab');
+    assert.ok(await tools.evaluate(el=>el===document.activeElement));
+    assert.equal(await tools.getAttribute('href'),'https://praia.digital/anfitrioes/central-airbnb.html');
+    assert.ok(await area.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    console.log(`${width}px: guia de anfitrião → e-mail acessível por teclado, sem abrir rascunho (JS ${activeJs})`);
+  } finally { await page.close(); }
+}
 async function assertHomeBertiogaEditorialCase(page, width, activeJs) {
   try {
     const origin = 'https://praia.digital';
@@ -1075,6 +1103,7 @@ if (width === 390) {
     await assertListingEmailContact(await withoutJs.newPage(),320,false);
     await assertBalsaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHomeBertiogaEditorialCase(await withoutJs.newPage(),320,false);
+    await assertHostArticleEmail(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
@@ -1208,5 +1237,6 @@ await assertBertiogaBeforeVisit(await context.newPage(),width);
 await assertManualFirstContactCase(await context.newPage(),width);
 await assertBalsaEditorialCase(await context.newPage(),width,true);
 await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
+await assertHostArticleEmail(await context.newPage(),width,true);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
