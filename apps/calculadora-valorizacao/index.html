@@ -49,6 +49,7 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 
 <main class="wrap" id="tool-main" tabindex="-1" style="scroll-margin-top:7rem"><div class="card">
 <p>Os números são exemplos editáveis, não médias de cidades, taxas vigentes ou recomendação de investimento. A comparação aplica duas taxas ao mesmo valor inicial, sem aportes ou retiradas.</p>
+<p><strong>Exemplo hipotético:</strong> R$ 300.000 a 10% ao ano por dois anos passam a R$ 363.000. São R$ 63.000 de aumento, ou 21% acumulados, porque no segundo ano os 10% incidem sobre R$ 330.000. Essa taxa é só uma hipótese, não uma média de mercado. Os valores não descontam inflação nem despesas.</p>
 <label for="valor">Valor inicial do imóvel (R$)</label><input id="valor" type="number" min="0.01" max="1000000000" step="0.01" value="500000">
 <label for="cenario">Exemplo de variação anual do imóvel</label><select id="cenario"><option value="-5">Hipótese de queda: −5% ao ano</option><option value="0" selected>Hipótese sem variação: 0% ao ano</option><option value="5">Hipótese de aumento: 5% ao ano</option><option value="custom">Personalizada</option></select>
 <label for="taxa">Variação efetiva anual do imóvel (% a.a.)</label><input id="taxa" type="number" min="-100" max="100" step="0.01" value="0">
@@ -61,7 +62,6 @@ p{line-height:1.6;margin-top:8px} #erro{color:#991b1b;margin-top:12px} [aria-inv
 <p>Valor projetado = valor inicial × (1 + taxa anual/100)^anos. Variação acumulada = valor projetado − valor inicial. A taxa é efetiva anual e permanece constante em todos os anos. Com taxa zero, o valor não muda; com −100%, fica zero. Taxas abaixo de −100% são rejeitadas.</p>
 <h3 id="quanto-um-imovel-valoriza-por-ano">Quanto um imóvel valoriza por ano?</h3>
 <p>Não existe uma taxa anual que valha para todos os imóveis. Para medir a variação passada, compare valores do mesmo imóvel, com critérios comparáveis e datas conhecidas. A taxa anualizada é a taxa constante equivalente à variação no período; não significa que o preço mudou desse modo a cada ano. Na calculadora, a taxa para os próximos anos é uma hipótese escolhida por você, não uma previsão.</p>
-<p><strong>Exemplo hipotético:</strong> de R$ 300.000 a R$ 363.000 em dois anos, a alta seria de 21% no período, equivalente a 10% ao ano: (363.000 ÷ 300.000)<sup>1/2</sup> − 1 = 0,10. É uma variação nominal, sem descontar inflação nem despesas.</p>
 <p>Os exemplos de queda, estabilidade e aumento servem apenas para explorar a fórmula. Editar a taxa seleciona o cenário personalizado. Um valor projetado maior não significa que uma alternativa seja melhor: a ferramenta não compara riscos, liquidez nem condições contratuais.</p>
 </div><div class="card"><h2>O que esta projeção não inclui</h2>
 <p>Não calculamos inflação, renda de aluguel, financiamento, manutenção, tributos, taxas ou despesas de compra e venda. O resultado não é ganho real, lucro líquido, avaliação de mercado ou retorno total do investimento. A coluna comparativa não representa CDI vigente nem produto financeiro específico.</p>
