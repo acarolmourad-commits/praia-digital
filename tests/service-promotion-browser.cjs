@@ -433,7 +433,9 @@ async function assertCheckoutArticlePlanner(page, width, activeJs) {
       assert.ok(await section.getByRole('button',{name:'Calcular intervalo',exact:true}).isEnabled());
     }else{
       assert.ok(await section.getByRole('button',{name:'Calcular intervalo',exact:true}).isDisabled());
-      assert.ok(await section.getByText('Para calcular à mão',{exact:false}).isVisible());
+      const manual = section.locator('noscript > p');
+      assert.ok(await manual.isVisible());
+      assert.match(await manual.innerText(), /Para calcular à mão.*minutos de limpeza, vistoria e margem/);
     }
     assert.ok(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await page.goBack();
