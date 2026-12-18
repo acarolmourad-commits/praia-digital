@@ -4866,6 +4866,41 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   assert(await page.getByLabel('Área privativa (m²)', {exact:true}).isVisible());
   assert(await page.getByLabel('Referência de preço (R$/m²)', {exact:true}).isVisible());
   assert(await page.getByLabel('Fonte dos seus comparáveis (opcional)', {exact:true}).isVisible());
+  const evidenceEntry = page.getByRole('link', {name:'Registre os comparáveis no Relatório do imóvel (abre em nova aba)',exact:true});
+  assert(await evidenceEntry.isHidden(), 'the evidence route belongs to the calculated scenario');
+  if (activeJs) {
+    const source = 'Exemplo fictício: anúncios, 10/12';
+    await page.locator('#area').fill('100');
+    await page.locator('#referencia').fill('5000');
+    await page.locator('#ajuste').fill('0');
+    await page.locator('#origem').fill(source);
+    await page.getByRole('button', {name:'Calcular cenário de preço',exact:true}).press('Enter');
+    await evidenceEntry.waitFor({state:'visible'});
+    const central = await page.locator('#central').innerText();
+    assert.match(central, /500\.000,00/);
+    assert.match(await page.locator('#basis').innerText(), /Exemplo fictício/);
+    assert.equal(await evidenceEntry.getAttribute('href'), '/apps/relatorio-imovel/#evidencias-da-visita');
+    assert.equal(await evidenceEntry.getAttribute('target'), '_blank');
+    assert.equal(await evidenceEntry.getAttribute('rel'), 'noopener noreferrer');
+    assert(await page.locator('#result-title').evaluate(el => el === document.activeElement));
+    await page.keyboard.press('Tab');
+    assert(await evidenceEntry.evaluate(el => el === document.activeElement));
+    const [report] = await Promise.all([page.context().waitForEvent('page'), page.keyboard.press('Enter')]);
+    try {
+      await report.waitForURL(origin + '/apps/relatorio-imovel/#evidencias-da-visita', {waitUntil:'domcontentloaded'});
+      const target = report.locator('fieldset#evidencias-da-visita:target');
+      await target.waitFor({state:'visible'});
+      assert(await target.evaluate(el => el === document.activeElement));
+      const notes = await target.locator('textarea').evaluateAll(fields => fields.map(field => field.value));
+      assert.deepEqual(notes, ['', '']);
+      assert(await report.evaluate(() => window.opener === null && document.referrer === ''));
+      assert.equal(await page.locator('#origem').inputValue(), source);
+      assert.equal(await page.locator('#central').innerText(), central);
+      console.log(`${width}px: cenário de preço → Relatório vazio por teclado com cenário preservado`);
+    } finally {
+      await report.close();
+    }
+  }
   console.log(`${width}px: home → formulário de preço com comparáveis por teclado (JS ${activeJs})`);
   await page.goto(origin + '/');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
