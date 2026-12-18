@@ -1474,6 +1474,31 @@ async function buyingAppsFromHome(page, width) {
   await noOverflow(visit, `Checklist após Estimador ${width}px`);
   await visit.close();
   console.log(`${width}px: Estimador → Checklist em nova aba sem alterar a simulação`);
+  const sourcesPath = '/apps/relatorio-imovel/#evidencias-da-visita';
+  const sourcesLink = result.getByRole('link', {name:'Registre as fontes e dúvidas no Relatório do imóvel (abre em nova aba)',exact:true});
+  const forecastLink = result.getByRole('link', {name:'Compare taxas hipotéticas na Calculadora de Valorização (abre em nova aba)',exact:true});
+  assert.equal(await sourcesLink.getAttribute('href'), sourcesPath);
+  assert.equal(await sourcesLink.getAttribute('target'), '_blank');
+  assert.equal(await sourcesLink.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(await sourcesLink.locator('xpath=..').innerText(), /link do anúncio, a data da consulta e o tipo de área.*preço pedido.*preço de venda comprovado/s);
+  await forecastLink.focus();
+  await page.keyboard.press('Tab');
+  assert(await sourcesLink.evaluate(el => el === document.activeElement), 'the new link follows the existing Calculator shortcut');
+  const [sourcesPage] = await Promise.all([page.waitForEvent('popup'),sourcesLink.press('Enter')]);
+  try {
+    await sourcesPage.waitForURL(origin + sourcesPath);
+    const evidence = sourcesPage.locator('#evidencias-da-visita:target');
+    assert.equal(await evidence.getByLabel('Fontes e datas de confirmação',{exact:true}).inputValue(), '');
+    assert.equal(await evidence.getByLabel('Pontos a confirmar',{exact:true}).inputValue(), '');
+    assert.equal(await sourcesPage.evaluate(() => document.referrer), '');
+    assert.equal(await sourcesPage.evaluate(() => window.opener), null);
+    await noOverflow(sourcesPage, `Relatório após Estimador ${width}px`);
+  } finally { await sourcesPage.close(); }
+  assert.equal(page.url(),sourceUrl);
+  assert.equal(await area.inputValue(),'83.5');
+  assert.equal(await result.locator('#valor').innerText(),estimateBeforeChecklist);
+  assert.equal(await result.locator('#range').innerText(),rangeBeforeChecklist);
+  console.log(`${width}px: Estimador → evidências no Relatório sem perder o cenário nem transferir dados`);
   const areaHelp = form.locator('#area-ajuda').getByRole('link',{name:'Veja qual medida usar antes de estimar',exact:true});
   await area.focus();
   await page.keyboard.press('Tab');
