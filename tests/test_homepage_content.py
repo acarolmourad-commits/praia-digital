@@ -158,6 +158,23 @@ class IllustrativeCases(unittest.TestCase):
         self.assertIn('O Sobre Bertioga adaptou o material ao contexto local, fez a revisão editorial e publicou', card)
         self.assertNotRegex(card, r'(?i)R\$|%|tráfego|conversão|depoimento|mailto:|<img\b')
 
+    def test_mongagua_case_links_to_editorial_article_and_local_references(self):
+        page = (ROOT / 'cases.html').read_text(encoding='utf-8')
+        case_id = 'caso-diario-mongagua-hospedagem'
+        self.assertEqual(page.count(f'id="{case_id}"'), 1)
+        card = page.split(f'<section aria-labelledby="{case_id}"', 1)[1].split('</section>', 1)[0]
+        tags = Tags(card).tags
+        self.assertEqual([a['tabindex'] for tag, a in tags if tag == 'h2' and a.get('id') == case_id], ['-1'])
+        self.assertEqual([a['href'] for tag, a in tags if tag == 'a'], [
+            'https://diariomongagua.com.br/2026/12/18/onde-ficar-em-mongagua-como-comparar-o-centro-e-agenor-de-campos/',
+            '/cidades/mongagua.html#visita',
+        ])
+        self.assertIn('datetime="2026-12-18"', card)
+        self.assertIn('não necessariamente a posição do jornal', card)
+        self.assertNotRegex(card, r'(?i)R\$|%|tráfego|convers[ãa]o|depoimento|mailto:|<img\b')
+        guide = (ROOT / 'cidades/mongagua.html').read_text(encoding='utf-8')
+        self.assertTrue(any(a.get('id') == 'visita' for _, a in Tags(guide).tags))
+
     def test_attendance_demo_case_separates_demo_from_commercial_contact(self):
         index = (ROOT / 'cases.html').read_text(encoding='utf-8')
         case_id = 'caso-atendimento-demonstracao'
