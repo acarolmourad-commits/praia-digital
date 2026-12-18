@@ -542,6 +542,8 @@ async function assertHomeManagementMode(page, width, activeJs) {
     assert.equal(await page.locator('#form-title').innerText(),'Dados para a estimativa');
     await page.goBack();
     await page.waitForURL(home);
+    // A fresh history entry may restore a closed disclosure; reopen it by keyboard when needed.
+    if (await disclosure.getAttribute('open') === null) await open.press('Enter');
     await gestao.waitFor({state:'visible'});
     console.log(`${width}px: página inicial → comparação de gestão no mês por teclado, sem confundir os outros simuladores (JS ${activeJs})`);
   } finally { await page.close(); }
