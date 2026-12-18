@@ -81,7 +81,7 @@ class NeutralizeSalesAnchors(HTMLParser):
         self.begin: int | None = None
         self.edits: list[tuple[int, int]] = []
 
-    def offset(self) -> int:
+    def source_offset(self) -> int:
         row, col = self.getpos()
         return self.line_offsets[row - 1] + col
 
@@ -92,7 +92,7 @@ class NeutralizeSalesAnchors(HTMLParser):
             raise ValueError("Nested anchors prevent safe public link neutralization.")
         targets = [value for key, value in attrs if key == "href" and value]
         if any(reference_excluded(self.context, target) for target in targets):
-            self.begin = self.offset()
+            self.begin = self.source_offset()
 
     def handle_startendtag(self, tag, attrs) -> None:
         # An invalid self-closing anchor with a restricted href is rejected by the guard.
@@ -101,7 +101,7 @@ class NeutralizeSalesAnchors(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag != "a" or self.begin is None:
             return
-        end = self.code.find(">", self.offset())
+        end = self.code.find(">", self.source_offset())
         if end < 0:
             raise ValueError("Missing closing anchor prevents safe public link neutralization.")
         self.edits.append((self.begin, end + 1))
