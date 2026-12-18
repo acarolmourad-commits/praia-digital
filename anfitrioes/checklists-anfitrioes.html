@@ -35,7 +35,7 @@
     "url": "https://praia.digital/anfitrioes/checklists-anfitrioes.html",
     "inLanguage": "pt-BR",
     "isPartOf": {"@type": "WebSite", "name": "Praia Digital", "url": "https://praia.digital/"},
-    "dateModified": "2026-10-29"
+    "dateModified": "2026-12-18"
   }
   </script>
   <style>
@@ -81,7 +81,10 @@
     .section { margin-top:2.5rem; }
     .section h2 { font-size:clamp(1.5rem,3vw,2rem); line-height:1.25; }
     #intervalo-entre-reservas, #checkout-title, #pre-arrival-title { scroll-margin-top:5.5rem; }
-    #boas-praticas { scroll-margin-top:5.5rem; }
+    #boas-praticas, #orientar-hospedes-no-verao, #chegada-pela-travessia { scroll-margin-top:5.5rem; }
+    .arrival-ferry { margin-top:1rem; padding-inline-start:.9rem; border-inline-start:3px solid var(--accent); }
+    .arrival-ferry h4 { margin:0 0 .35rem; font-size:1rem; }
+    .arrival-ferry p:last-child { margin-bottom:0; }
     .turnover-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.8rem; margin:.9rem 0; }
     .turnover-fields label { display:block; font-weight:650; }
     .turnover-fields input { display:block; width:100%; min-width:0; min-height:44px; padding:.45rem; border:1px solid #708593; border-radius:.5rem; font:inherit; color:var(--ink); background:#fff; }
@@ -206,9 +209,14 @@
             <li><label class="task"><input type="checkbox"><span>Guardar medicamentos, ferramentas, produtos químicos e objetos cortantes fora do alcance de crianças.</span></label></li>
             <li><label class="task"><input type="checkbox"><span>Registrar e resolver falhas antes do check-in; não improvisar reparos de risco.</span></label></li>
           </ul>
-          <h3>Como orientar os hóspedes no verão</h3>
+          <h3 id="orientar-hospedes-no-verao" tabindex="-1">Como orientar os hóspedes no verão</h3>
           <p>Inclua o endereço, o CEP e uma referência de chegada na <a href="/blog/alertas-defesa-civil-cep-imovel-temporada-litoral.html#check-in">mensagem de check-in sobre os alertas da Defesa Civil</a>. Para acompanhar os avisos da região, o hóspede pode enviar o CEP do imóvel por SMS ao 40199.</p>
           <p>No manual da casa, indique a praia e a rua de acesso. Ao adaptar o <a href="/blog/balneabilidade-litoral-paulista-como-consultar-cetesb.html#hospedes">exemplo de mensagem com o boletim da CETESB</a>, confira a classificação mais recente e informe o ponto de coleta e a data do boletim.</p>
+          <div class="arrival-ferry" aria-labelledby="chegada-pela-travessia">
+            <h4 id="chegada-pela-travessia" tabindex="-1">Se o trajeto até o imóvel inclui uma balsa</h4>
+            <p>A AcquaVias anunciou <a href="https://acquavias.com.br/operacao-verao-2026-2027-mais-embarcacoes-mais-viagens-e-menos-espera-nas-travessias/">operação reforçada de 15/12/2026 a 14/02/2027</a>. O reforço não garante um tempo de espera. Na mensagem de chegada, informe o trecho e a margem de embarque, oriente o hóspede a verificar o <a href="https://acquavias.com.br/">painel da AcquaVias antes de sair</a> e diga como avisar caso a fila atrase o check-in.</p>
+            <p><strong>Modelo para adaptar:</strong> “Se você vier de carro por São Sebastião, confira a travessia para Ilhabela no painel da AcquaVias antes de sair. Se a fila mudar sua previsão de chegada, avise pelo canal da reserva para combinarmos a entrada.”</p>
+          </div>
         </section>
 
         <section class="checklist" aria-labelledby="checkout-title">
