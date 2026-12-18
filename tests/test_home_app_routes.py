@@ -281,7 +281,17 @@ class HomeAppRoutes(unittest.TestCase):
             '/cases.html#caso-estimador-vistoria',
             repair_href,
             estimate_href,
+            '/ferramentas/avaliacao-preco.html#main',
         ])
+        comparable_path = 'ferramentas/avaliacao-preco.html'
+        comparable_href = f'/{comparable_path}#main'
+        self.assertEqual(home.count(f'href="{comparable_href}"'), 1)
+        self.assertIn(f'<a href="{comparable_href}">Simule o preço com sua referência por m²</a>', purchase)
+        self.assertIn('Separe preços de anúncio de valores de venda documentados.', purchase)
+        self.assertIn('Nenhuma simulação é laudo ou previsão.', purchase)
+        comparable = (ROOT / comparable_path).read_text(encoding='utf-8')
+        self.assertEqual([(tag, attrs.get('tabindex')) for tag, attrs in Tags(comparable).elements
+                          if attrs.get('id') == 'main'], [('main', '-1')])
         riviera = (ROOT / riviera_path.lstrip('/')).read_text(encoding='utf-8')
         self.assertEqual([(tag, attrs.get('tabindex')) for tag, attrs in Tags(riviera).elements
                           if attrs.get('id') == repair_id], [('h3', '-1')])
