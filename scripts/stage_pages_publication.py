@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from posixpath import normpath
@@ -61,33 +62,54 @@ def reference_excluded(source_path: str, target: str) -> bool:
     return excluded_sales_path(PurePosixPath(path.lstrip("/")))
 
 
-def public_reference_count(stage: Path) -> int:
-    """Count affected public source files, not the data or destinations they reference."""
-    count = 0
+def reference_family(path: PurePosixPath) -> str:
+    parts = path.parts
+    if parts == ("index.html",):
+        return "home"
+    if parts[:2] == ("docs", "sales"):
+        return "docs-sales"
+    first = parts[0]
+    if first in {"apps", "blog", "servicos", "docs", "backups", "engine", "scripts", "tests"}:
+        return first
+    return "root-other" if len(parts) == 1 else "other-section"
+
+
+def public_reference_summary(stage: Path) -> tuple[int, Counter]:
+    """Classify only fixed categories/counts, never log paths, targets or content."""
+    total = 0
+    counts = Counter()
     for file in stage.rglob("*"):
         rel = file.relative_to(stage)
-        if not file.is_file() or file.is_symlink() or file.suffix.lower() not in CODE_SUFFIXES:
+        suffix = file.suffix.lower()
+        if not file.is_file() or file.is_symlink() or suffix not in CODE_SUFFIXES:
             continue
         if any(part.startswith(".") for part in rel.parts):
             continue
         code = file.read_text(encoding="utf-8", errors="replace")
         text = code.lower()
-        structured = file.suffix.lower() in {".html", ".htm", ".xml"}
+        structured = suffix in {".html", ".htm", ".xml"}
         if not structured and "backup" not in text and ".csv" not in text:
             continue
         context = urljoin(PUBLIC_ORIGIN, rel.as_posix())
-        refs = LITERAL_RE.findall(code)
-        if file.suffix.lower() in {".html", ".htm"}:
+        literals = set(LITERAL_RE.findall(code))
+        groups = {}
+        if suffix in {".html", ".htm"}:
             links = HTMLLinks()
             links.feed(code)
-            refs.extend(links.hrefs)
+            groups["html-url-attribute"] = set(links.hrefs)
             if links.base:
                 context = urljoin(context, links.base)
-        elif file.suffix.lower() == ".xml":
-            refs.extend(LOC_RE.findall(code))
-        if any(reference_excluded(context, href) for href in refs):
-            count += 1
-    return count
+        elif suffix == ".xml":
+            groups["xml-loc"] = set(LOC_RE.findall(code))
+        for parsed_refs in groups.values():
+            literals.difference_update(parsed_refs)
+        groups["literal"] = literals
+        hits = [kind for kind, refs in groups.items() if any(reference_excluded(context, ref) for ref in refs)]
+        if hits:
+            total += 1
+        for kind in hits:
+            counts[(reference_family(rel), suffix.lstrip("."), kind)] += 1
+    return total, counts
 
 
 def stage_pages(source: Path, destination: Path) -> None:
@@ -115,8 +137,11 @@ def stage_pages(source: Path, destination: Path) -> None:
         resolved = path.resolve()
         if not resolved.is_relative_to(destination) or excluded_sales_path(resolved.relative_to(destination)):
             raise ValueError("A Pages symlink could bypass staging exclusions.")
-    count = public_reference_count(destination)
+    count, groups = public_reference_summary(destination)
     if count:
+        print("Restricted reference summary (family/type/category/count; groups may overlap):")
+        for (family, suffix, kind), total in sorted(groups.items()):
+            print(f"  {family}/{suffix}/{kind}: {total}")
         raise ValueError(f"{count} published source file(s) still link to an excluded sales path.")
     print("Pages staging verified: restricted sales paths are excluded; no public code references matched.")
 
