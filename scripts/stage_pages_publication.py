@@ -175,6 +175,29 @@ def publication_entrypoints(stage: Path) -> tuple[set[PurePosixPath], set[PurePo
     return known, linked
 
 
+RUNTIME_SUFFIXES = {".css", ".js", ".mjs", ".json"}
+RUNTIME_REF_RE = re.compile(r"""["']([./\w:/@-]+\.(?:css|m?js|json)(?:[?#][^"'\s]*)?)["']""", re.I)
+
+
+def static_runtime_dependencies(stage: Path, direct: set[PurePosixPath]) -> set[PurePosixPath]:
+    """Conservative positive evidence from static code, not proof of no runtime consumer."""
+    pending = [path for path in direct if path.suffix.lower() in RUNTIME_SUFFIXES]
+    found = set(pending)
+    while pending:
+        relative = pending.pop()
+        code_file = stage / relative
+        if code_file.is_symlink() or not code_file.is_file() or not code_file.resolve().is_relative_to(stage):
+            continue
+        context = urljoin(PUBLIC_ORIGIN, relative.as_posix())
+        for ref in RUNTIME_REF_RE.findall(code_file.read_text(encoding="utf-8", errors="replace")):
+            for base in (context, PUBLIC_ORIGIN):
+                target = same_origin_path(base, ref)
+                if target is not None and target.suffix.lower() in RUNTIME_SUFFIXES and target not in found:
+                    found.add(target)
+                    pending.append(target)
+    return found - direct
+
+
 def reference_family(path: PurePosixPath) -> str:
     parts = path.parts
     if parts == ("index.html",):
@@ -192,6 +215,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
     total = 0
     counts = Counter()
     known, linked = publication_entrypoints(stage)
+    transitive = static_runtime_dependencies(stage, linked)
     for file in stage.rglob("*"):
         rel = file.relative_to(stage)
         suffix = file.suffix.lower()
@@ -223,7 +247,14 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
         hits = [kind for kind, refs in groups.items() if any(reference_excluded(context, ref) for ref in refs)]
         if hits:
             total += 1
-        scope = "sitemap-or-home" if rel in known else "linked-by-known-page" if rel in linked else "not-in-sitemap-or-directly-linked"
+        if rel in known:
+            scope = "sitemap-or-home"
+        elif rel in linked:
+            scope = "linked-by-known-page"
+        elif rel in transitive:
+            scope = "static-runtime-dependency"
+        else:
+            scope = "not-in-public-static-graph"
         for kind in hits:
             counts[(reference_family(rel), suffix.lstrip("."), kind, scope)] += 1
     return total, counts
