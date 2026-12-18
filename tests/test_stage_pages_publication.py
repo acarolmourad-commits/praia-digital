@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from scripts.stage_pages_publication import (
-    git_blob_fingerprint, public_reference_summary, route_fingerprint, stage_pages,
+    git_blob_fingerprint, prepare_stage, public_reference_summary,
+    route_fingerprint, stage_pages, verify_stage,
 )
 
 
@@ -162,6 +163,37 @@ class StagePagesPublication(unittest.TestCase):
         holds = {route_fingerprint(route): git_blob_fingerprint(page.read_bytes())}
         with self.assertRaisesRegex(ValueError, "missing from the sitemap; publication blocked"):
             stage_pages(self.source, self.stage, reviewed_holds=holds)
+
+    def test_public_generators_only_see_neutral_notice(self):
+        route = "docs/sales/fixture.html"
+        source_page = self.write(route, '<title>Mock seed</title><script>const seed=["fixture"]</script>')
+        self.write("sitemap.xml", f"<urlset><url><loc>https://praia.digital/{route}</loc></url></urlset>")
+        holds = {route_fingerprint(route): git_blob_fingerprint(source_page.read_bytes())}
+
+        prepare_stage(self.source, self.stage, reviewed_holds=holds)
+        staged_page = self.stage / route
+        neutral = staged_page.read_text(encoding="utf-8")
+        self.assertIn("<title>Conteúdo indisponível | Praia Digital</title>", neutral)
+        self.assertIn("Mock seed", source_page.read_text(encoding="utf-8"))
+        transformed = neutral.replace("</head>", '<script src="/shared.js"></script></head>')
+        staged_page.write_text(transformed, encoding="utf-8")
+        verify_stage(self.stage, reviewed_holds=holds)
+        self.assertEqual(staged_page.read_text(encoding="utf-8"), neutral)
+        self.assertFalse((self.stage / ".pd-pages-stage-v1").exists())
+
+    def test_verify_rejects_checkout_as_destination(self):
+        with self.assertRaisesRegex(ValueError, "requires a prepared stage, not the checkout"):
+            verify_stage(self.source)
+
+    def test_verify_blocks_if_a_generator_replaces_the_reviewed_notice(self):
+        route = "docs/sales/fixture.html"
+        source_page = self.write(route, "<title>Mock seed</title>")
+        self.write("sitemap.xml", f"<urlset><url><loc>https://praia.digital/{route}</loc></url></urlset>")
+        holds = {route_fingerprint(route): git_blob_fingerprint(source_page.read_bytes())}
+        prepare_stage(self.source, self.stage, reviewed_holds=holds)
+        (self.stage / route).write_text("<title>Unexpected output</title>", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "hold was lost during the build"):
+            verify_stage(self.stage, reviewed_holds=holds)
 
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "outside the checkout"):

@@ -376,6 +376,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
 # Only two reviewed source versions, identified by exact site-relative location
 # and Git blob bytes. Avoid listing their original labels in diagnostics.
 # A changed/moved/missing source must receive editorial and privacy review.
+STAGE_SENTINEL = ".pd-pages-stage-v1"
 REVIEWED_PUBLIC_HOLDS: dict[str, str] = {
     "0c7b7ff54a90cbf7": "ca46873f5a5c5fdcb2f0d7c4a63bc524953a34e4",
     "77702d86f5e56681": "7a22bdaa9ada68f65829106d72cce7d0a54beed7",
@@ -403,6 +404,7 @@ def temporary_public_page(relative: PurePosixPath) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conteúdo indisponível | Praia Digital</title>
+<meta name="pd-reviewed-public-hold" content="1">
 <link rel="canonical" href="{canonical}">
 <style>
 body {{ margin: 0; color: #13283a; background: #f5f9fb; font: 1rem/1.6 system-ui, sans-serif; }}
@@ -428,7 +430,7 @@ a:focus-visible, main:focus-visible {{ outline: 2px solid #075a72; outline-offse
 """
 
 
-def apply_reviewed_public_holds(stage: Path, reviewed: dict[str, str]) -> int:
+def apply_reviewed_public_holds(stage: Path, reviewed: dict[str, str], *, rebuild: bool = False) -> int:
     if not reviewed:
         return 0
     expected_routes = {}
@@ -439,7 +441,10 @@ def apply_reviewed_public_holds(stage: Path, reviewed: dict[str, str]) -> int:
             continue
         if identifier in expected_routes or page.is_symlink() or not page.is_file():
             raise ValueError("A reviewed Pages hold has an unexpected route.")
-        if git_blob_fingerprint(page.read_bytes()) != reviewed[identifier]:
+        if rebuild:
+            if '<meta name="pd-reviewed-public-hold" content="1">' not in page.read_text(encoding="utf-8"):
+                raise ValueError("The reviewed Pages hold was lost during the build; publication blocked.")
+        elif git_blob_fingerprint(page.read_bytes()) != reviewed[identifier]:
             raise ValueError("A reviewed Pages hold changed since privacy review; publication blocked.")
         expected_routes[identifier] = (relative, page)
     if set(expected_routes) != set(reviewed):
@@ -459,7 +464,7 @@ def apply_reviewed_public_holds(stage: Path, reviewed: dict[str, str]) -> int:
     return len(expected_routes)
 
 
-def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
+def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.exists() or source.is_relative_to(destination) or destination.is_relative_to(source):
@@ -473,6 +478,15 @@ def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, st
         }
 
     shutil.copytree(source, destination, symlinks=True, ignore=ignore)
+    validate_stage_paths(destination)
+    held = apply_reviewed_public_holds(destination, reviewed_holds or {})
+    (destination / STAGE_SENTINEL).write_text("prepared\n", encoding="ascii")
+    print(f"Pages staging substituted {held} reviewed route(s) with a neutral public page.")
+
+
+def validate_stage_paths(destination: Path) -> None:
+    if not destination.is_dir():
+        raise ValueError("The prepared Pages stage is missing.")
     for path in destination.rglob("*"):
         relative = path.relative_to(destination)
         if excluded_sales_path(relative):
@@ -484,8 +498,18 @@ def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, st
         resolved = path.resolve()
         if not resolved.is_relative_to(destination) or excluded_sales_path(resolved.relative_to(destination)):
             raise ValueError("A Pages symlink could bypass staging exclusions.")
-    held = apply_reviewed_public_holds(destination, reviewed_holds or {})
-    print(f"Pages staging substituted {held} reviewed route(s) with a neutral public page.")
+
+
+def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
+    destination = destination.resolve()
+    marker = destination / STAGE_SENTINEL
+    if (destination / ".git").exists() or marker.is_symlink() or not marker.is_file() or marker.read_text(encoding="ascii") != "prepared\n":
+        raise ValueError("A verified Pages run requires a prepared stage, not the checkout.")
+    validate_stage_paths(destination)
+    # Generator output is never trusted for held routes. Check the known
+    # neutral marker survived, then re-render the standalone public notice.
+    held = apply_reviewed_public_holds(destination, reviewed_holds or {}, rebuild=True)
+    print(f"Pages staging rechecked {held} reviewed route(s) after public generators.")
     neutralized = neutralize_sales_anchors(destination)
     print(f"Pages staging neutralized {neutralized} link(s) to restricted sales paths.")
     count, groups = public_reference_summary(destination)
@@ -494,15 +518,27 @@ def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, st
         for (family, suffix, kind, scope, marker), total in sorted(groups.items()):
             print(f"  {family}/{suffix}/{kind}/{scope}/{marker}: {total}")
         raise ValueError(f"{count} published source file(s) still link to an excluded sales path.")
+    marker.unlink()
     print("Pages staging verified: restricted sales paths are excluded; no public code references matched.")
+
+
+def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
+    prepare_stage(source, destination, reviewed_holds=reviewed_holds)
+    verify_stage(destination, reviewed_holds=reviewed_holds)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path("."))
     parser.add_argument("--destination", type=Path, required=True)
+    parser.add_argument("--phase", choices=("all", "prepare", "verify"), default="all")
     args = parser.parse_args()
     try:
-        stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
+        if args.phase == "prepare":
+            prepare_stage(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
+        elif args.phase == "verify":
+            verify_stage(args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
+        else:
+            stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
     except ValueError as error:
         parser.exit(1, f"{error}\n")
