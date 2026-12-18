@@ -447,6 +447,41 @@ async function assertHostArticlesIllustrativeCases(page, width, activeJs) {
     console.log(`${width}px: exemplos fictícios nos dois artigos, anúncios e canonicals preservados (JS ${activeJs})`);
   } finally { await page.close(); }
 }
+async function assertCheckoutTechnicalCase(page, width, activeJs) {
+  try {
+    const origin='https://praia.digital';
+    const casePath='/cases.html#caso-checkout-proxima-chegada';
+    const guidePath='/blog/gestao-temporada-checkin-checkout-sem-dor-2026.html#check-out';
+    const plannerPath='/anfitrioes/checklists-anfitrioes.html#intervalo-entre-reservas';
+    await page.goto(origin+casePath);
+    const title=page.locator('h2#caso-checkout-proxima-chegada:target');
+    assert.equal(await title.innerText(),'Do check-out ao planejamento da próxima chegada');
+    assert.ok(await title.evaluate(el=>el===document.activeElement));
+    const card=page.getByRole('region',{name:'Do check-out ao planejamento da próxima chegada',exact:true});
+    const copy=await card.innerText();
+    assert.match(copy,/Caso técnico da própria Praia Digital.*exemplo fictício.*não confirma o horário de entrada/s);
+    assert.match(copy,/não um resultado comercial ou de cliente/);
+    assert.doesNotMatch(copy,/[\d%$]/);
+    assert.deepEqual(await card.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[
+      guidePath,plannerPath,'https://github.com/acarolmourad-commits/praia-digital/pull/1325',
+    ]);
+    const guide=card.getByRole('link',{name:'guia de check-out',exact:true});
+    await page.keyboard.press('Tab');
+    assert.ok(await guide.evaluate(el=>el===document.activeElement));
+    await Promise.all([page.waitForURL(origin+guidePath),page.keyboard.press('Enter')]);
+    const walk=page.getByRole('link',{name:'Calcule o intervalo entre as reservas',exact:true});
+    assert.equal(await walk.getAttribute('href'),plannerPath);
+    await walk.press('Enter');
+    await page.waitForURL(origin+plannerPath);
+    assert.equal(await page.locator('#intervalo-entre-reservas:target h2').innerText(),'Planeje o intervalo entre reservas');
+    await page.goBack();
+    assert.equal(page.url(),origin+guidePath);
+    await page.goBack();
+    assert.equal(page.url(),origin+casePath);
+    assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    console.log(`${width}px: caso técnico → guia de check-out → planejador e retorno (JS ${activeJs})`);
+  } finally { await page.close(); }
+}
 async function assertCheckoutArticlePlanner(page, width, activeJs) {
   try {
     const article = 'https://praia.digital/blog/gestao-temporada-checkin-checkout-sem-dor-2026.html#check-out';
@@ -1180,6 +1215,7 @@ if (width === 390) {
     await assertHomeBertiogaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHostArticleEmail(await withoutJs.newPage(),320,false);
     await assertCheckoutArticlePlanner(await withoutJs.newPage(),320,false);
+    await assertCheckoutTechnicalCase(await withoutJs.newPage(),320,false);
     await assertHostArticlesIllustrativeCases(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
@@ -1316,6 +1352,7 @@ await assertBalsaEditorialCase(await context.newPage(),width,true);
 await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
 await assertHostArticleEmail(await context.newPage(),width,true);
 await assertCheckoutArticlePlanner(await context.newPage(),width,true);
+await assertCheckoutTechnicalCase(await context.newPage(),width,true);
 await assertHostArticlesIllustrativeCases(await context.newPage(),width,true);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
