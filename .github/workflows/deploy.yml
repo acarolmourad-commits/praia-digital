@@ -58,6 +58,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_stage_pages_publication.py'
           python3 scripts/stage_pages_publication.py --destination "$RUNNER_TEMP/praia-digital-pages-site"
+          (cd "$RUNNER_TEMP/praia-digital-pages-site" && python3 scripts/validate_sitemap_targets.py)
 
       - name: Setup Pages
         if: github.event_name != 'pull_request'
