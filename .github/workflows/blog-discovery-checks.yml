@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'blog/**'
+      - 'apps/revisor-anuncios/index.html'
       - 'anfitrioes/index.html'
       - 'anfitrioes/central-stays.html'
       - 'js/blog-search.js'
@@ -23,6 +24,7 @@ on:
     branches: [main]
     paths:
       - 'blog/**'
+      - 'apps/revisor-anuncios/index.html'
       - 'anfitrioes/index.html'
       - 'anfitrioes/central-stays.html'
       - 'js/blog-search.js'
