@@ -4810,6 +4810,7 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
     '/cases.html#caso-estimador-vistoria',
     rivieraRepairPath,
     '/apps/valor-imovel/',
+    '/ferramentas/avaliacao-preco.html#main',
   ]);
   const firstLink = more.getByRole('link', {name:'Veja como calcular o preço e estimar a margem',exact:true});
   await more.locator('summary').focus();
@@ -4853,6 +4854,21 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   const valuationEntry = purchaseGroup.getByRole('link', {name:'Abra o Estimador de Valor',exact:true});
+  const comparableEntry = purchaseGroup.getByRole('link', {name:'Simule o preço com sua referência por m²',exact:true});
+  const comparablePath = '/ferramentas/avaliacao-preco.html#main';
+  assert.match(await page.locator('#home-preco-comparaveis').innerText(), /Separe preços de anúncio de valores de venda documentados/);
+  await valuationEntry.focus();
+  await page.keyboard.press('Tab');
+  assert(await comparableEntry.evaluate(el => el === document.activeElement), 'Tab reaches the own-price scenario from the illustrative estimate');
+  await followTopicWithKeyboard(page, comparableEntry, comparablePath, 'home → cenário de preço com referência própria');
+  assert.equal(await page.locator('main#main:target h1').innerText(), 'Avaliação de imóveis online');
+  assert(await page.locator('main#main:target').evaluate(el => el === document.activeElement), 'focus lands in the simulator content');
+  assert(await page.getByLabel('Área privativa (m²)', {exact:true}).isVisible());
+  assert(await page.getByLabel('Referência de preço (R$/m²)', {exact:true}).isVisible());
+  assert(await page.getByLabel('Fonte dos seus comparáveis (opcional)', {exact:true}).isVisible());
+  console.log(`${width}px: home → formulário de preço com comparáveis por teclado (JS ${activeJs})`);
+  await page.goto(origin + '/');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').press('Enter');
   await followTopicWithKeyboard(page, valuationEntry, '/apps/valor-imovel/', 'home → estimador de valor');
   assert.match(await page.locator('h1#pd-app-title').innerText(), /Quanto Vale Meu Imóvel/);
   if (activeJs) {
