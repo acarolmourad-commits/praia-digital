@@ -408,6 +408,45 @@ async function assertLateArrivalPair(page, width, activeJs) {
   assert.equal(await sample.getAttribute('open'), null);
   console.log(`Late arrival PT/ES pending, keyboard and read-only passed at ${width}px (JS ${activeJs})`);
 }
+async function assertHostArticlesIllustrativeCases(page, width, activeJs) {
+  try {
+    const origin = 'https://praia.digital';
+    for (const [path, detail] of [
+      ['/blog/gestao-temporada-checkin-checkout-sem-dor-2026.html','a limpeza terminou'],
+      ['/blog/checklist-gestao-temporada-imoveis-litoral-paulista-2026.html','a vistoria terminou'],
+    ]) {
+      await page.goto(origin + path + '#caso-ilustrativo');
+      const target = page.locator('h2#caso-ilustrativo:target');
+      assert.equal(await target.innerText(),'Cases');
+      assert.ok(await target.evaluate(el=>el===document.activeElement));
+      const result = await target.evaluate(el=>{
+        const ad = document.getElementById('pd-ads-inarticle');
+        const block = ad.closest('.adsense-block');
+        const metadata = [...document.querySelectorAll('meta[name="description"],meta[property="og:description"]')].map(m=>m.content);
+        const structured = [...document.querySelectorAll('script[type="application/ld+json"]')].map(x=>JSON.parse(x.textContent)).filter(x=>typeof x.description==='string').map(x=>x.description);
+        return {scenario:el.nextElementSibling.textContent, caveat:el.nextElementSibling.nextElementSibling.textContent,
+          headlineCount:document.querySelectorAll('h1').length, adIds:[...document.querySelectorAll('div[id^="pd-ads-"]')].map(x=>x.id),
+          adType:ad.getAttribute('data-ad-id'), previous:block.previousElementSibling.textContent,
+          stray:block.nextSibling.nodeType===3 ? block.nextSibling.textContent.trim() : '',
+          metadata, structured, canonical:document.querySelector('link[rel="canonical"]').href};
+      });
+      assert.equal(result.canonical,origin+path);
+      assert.equal(result.headlineCount,1);
+      assert.match(result.scenario,/^Exemplo fictício:/);
+      assert.ok(result.scenario.includes(detail));
+      assert.match(result.caveat,/não descreve um cliente nem um resultado comercial/);
+      assert.doesNotMatch(result.scenario+result.caveat,/[%$]|Guarujá|Santos|Bertioga/);
+      assert.deepEqual(result.adIds,['pd-ads-top','pd-ads-inarticle']);
+      assert.equal(result.adType,'ads-inarticle');
+      assert.match(result.previous,/um exemplo fictício/);
+      assert.notEqual(result.stray,'>');
+      assert.ok(result.metadata.filter(copy=>copy.includes('um exemplo fictício')).length>=2);
+      assert.ok(result.structured.some(copy=>copy.includes('um exemplo fictício')));
+      assert.ok([...result.metadata,...result.structured].every(copy=>!copy.includes('cases')));
+    }
+    console.log(`${width}px: exemplos fictícios nos dois artigos, anúncios e canonicals preservados (JS ${activeJs})`);
+  } finally { await page.close(); }
+}
 async function assertCheckoutArticlePlanner(page, width, activeJs) {
   try {
     const article = 'https://praia.digital/blog/gestao-temporada-checkin-checkout-sem-dor-2026.html#check-out';
@@ -1141,6 +1180,7 @@ if (width === 390) {
     await assertHomeBertiogaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHostArticleEmail(await withoutJs.newPage(),320,false);
     await assertCheckoutArticlePlanner(await withoutJs.newPage(),320,false);
+    await assertHostArticlesIllustrativeCases(await withoutJs.newPage(),320,false);
   } finally { await withoutJs.close(); }
 }
 const monthlyPath = '/anfitrioes/central-stays.html#calculadora';
@@ -1276,5 +1316,6 @@ await assertBalsaEditorialCase(await context.newPage(),width,true);
 await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
 await assertHostArticleEmail(await context.newPage(),width,true);
 await assertCheckoutArticlePlanner(await context.newPage(),width,true);
+await assertHostArticlesIllustrativeCases(await context.newPage(),width,true);
 await context.close();}
 console.log('Service safety:3 pages at390/1280, no unverified mapped checkout links, legacy pause/success-query, preview/back, screenshots passed');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
