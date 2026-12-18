@@ -54,6 +54,19 @@ class StagePagesPublication(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^A Pages symlink"):
             stage_pages(self.source, self.stage)
 
+    def test_symlink_outside_staging_is_rejected(self):
+        external = self.workspace / "outside.txt"
+        external.write_text("fixture only", encoding="utf-8")
+        (self.source / "alias.txt").symlink_to(external)
+        with self.assertRaisesRegex(ValueError, "^A Pages symlink"):
+            stage_pages(self.source, self.stage)
+
+    def test_relative_symlink_to_public_file_is_preserved(self):
+        self.write("docs/help.html", "<h1>Public help</h1>")
+        (self.source / "help.html").symlink_to("docs/help.html")
+        stage_pages(self.source, self.stage)
+        self.assertEqual((self.stage / "help.html").read_text(), "<h1>Public help</h1>")
+
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "outside the checkout"):
             stage_pages(self.source, self.source / "stage")
