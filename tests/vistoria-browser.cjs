@@ -17,6 +17,21 @@ assert.equal(await handoff.getByRole('heading', {name:'O que registrar na entreg
 assert.equal(await handoff.locator('.pd-key-handoff li').count(), 4);
 assert.equal(await handoff.locator('a[href="/apps/relatorio-imovel/#evidencias-da-visita"]').count(), 1);
 assert.equal(await handoff.locator('.pd-key-handoff :is(input, textarea, button)').count(), 0);
+// Screen navigation preserves public fragments and focuses the intended section.
+const jumps = page.getByRole('navigation', {name:'Nesta página'}).getByRole('link');
+assert.deepEqual(await jumps.evaluateAll(links => links.map(link => link.getAttribute('href'))),
+  ['#groups','#pendencias-da-vistoria','#entrega-das-chaves','#perguntas-da-visita']);
+for (const jump of await jumps.all()) {
+  const fragment = await jump.getAttribute('href');
+  await jump.press('Enter');
+  await page.waitForURL(url => url.hash === fragment);
+  assert.ok(await page.locator(fragment + ':target').evaluate(el => el === document.activeElement), fragment);
+}
+assert.ok(await page.locator('main #perguntas-da-visita:target').getByRole('heading', {
+  name:'Perguntas frequentes', exact:true
+}).isVisible());
+assert.equal(await page.locator('body > main + footer').count(), 1);
+assert.equal(await page.locator('main #pd-network-title').count(), 1);
 // Every toggle has a unique accessible name that includes its observation.
 const items=page.locator('#groups .item');
 assert.equal(await items.count(),26);
@@ -192,6 +207,8 @@ assert.equal(await parkingLink.count(), 1);
 await page.emulateMedia({media:'print'});
 const printed=page.locator('#groups .item:visible');
 assert.equal(await printed.count(),26);
+assert.equal(await page.locator('.visit-page-nav').isVisible(), false);
+assert.equal(await page.locator('.visit-support').isVisible(), false);
 assert.equal(await problems.isVisible(), false);
 assert.equal(await resume.isVisible(), false);
 assert.equal(await page.locator('#visit-toggle-hint').isVisible(), false);
