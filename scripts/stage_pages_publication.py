@@ -400,6 +400,140 @@ REVIEWED_INTERNAL_MARKDOWN: dict[str, tuple[str, str]] = {
 REVIEWED_OPERATIONAL_FILES = REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN
 
 
+
+# Exact Markdown revisions and reviewed list-token spans; no route or labels here.
+# A tuple holds one-based line, complete token identity, and Markdown shape.
+REVIEWED_MARKDOWN_MASKS: dict[str, tuple[str, tuple[tuple[int, str, str], ...]]] = {
+    "876491d7cee29362": ("dd3dced8cc3d1c7d47590417897339da773aa4ef", ((18, "a86aaa7f1f3d547e", "list-text"),)),
+    "922486ea2d15ac8e": ("ccad5524204502d41283c1209a398923c05e7988", ((64, "25890ef1b1289082", "list-inline"), (120, "25890ef1b1289082", "list-inline"),)),
+    "609763f3f3e640de": ("089981947fe1946567e042ef68f645822925222a", ((10, "a86aaa7f1f3d547e", "list-text"),)),
+    "fa4cd64502efd891": ("1144bc3f985e17c21b47e331db6ad2d264f457ef", ((31, "a86aaa7f1f3d547e", "checklist-text"),)),
+}
+MASK_SENTINEL = ".pd-reviewed-markdown-masks-v1"
+MARKDOWN_MASK_NOTICE = "índice interno não publicado".encode("utf-8")
+MARKDOWN_TECH_TOKEN_RE = re.compile(rb"[A-Za-z0-9_./%:-]+\.json\b", re.I)
+MARKDOWN_DIRECTIVE_RE = re.compile(
+    rb"\b(?:fetch|require|import|curl|wget|download|execute|rode|acesse|baixe|configure|instale|carregue)\b", re.I
+)
+
+
+def markdown_list_token_shape(line: bytes, start: int, end: int) -> str | None:
+    """Return a conservative shape, never infer runtime or Markdown link safety."""
+    if not re.match(rb"^[-*+]\s+\S", line):
+        return None
+    checkbox = re.match(rb"^[-*+]\s+\[[ xX]\]\s+", line)
+    text_only = line[checkbox.end():] if checkbox else line
+    if re.search(rb"[<>\[\]()]|://", text_only):
+        return None
+    before, after = line[:start], line[end:]
+    if MARKDOWN_DIRECTIVE_RE.search(before + after):
+        return None
+    if (
+        not checkbox and before.endswith(b"`") and after.startswith(b"`")
+        and not before.endswith(b"``") and not after.startswith(b"``")
+        and before.count(b"`") % 2 == 1
+    ):
+        return "list-inline"
+    if b"`" in text_only:
+        return None
+    return "checklist-text" if checkbox else "list-text"
+
+
+def mask_reviewed_markdown_bytes(
+    original: bytes, spans: tuple[tuple[int, str, str], ...], protected_names: frozenset[str]
+) -> bytes:
+    actual = []
+    offsets = []
+    pos = 0
+    fence = None
+    for number, line in enumerate(original.splitlines(keepends=True), 1):
+        marker = re.match(rb"^\s{0,3}(`{3,}|~{3,})", line)
+        if marker:
+            rule = marker[1]
+            if fence is None:
+                fence = rule
+            elif rule[:1] == fence[:1] and len(rule) >= len(fence):
+                fence = None
+        for token in MARKDOWN_TECH_TOKEN_RE.finditer(line):
+            raw = token[0]
+            basename = raw.rsplit(b"/", 1)[-1].decode("ascii")
+            if route_fingerprint(basename) not in protected_names:
+                continue
+            if fence is not None or b":" in raw or b"%" in raw:
+                raise ValueError("A reviewed Markdown token has a new format; publication blocked.")
+            shape = markdown_list_token_shape(line, token.start(), token.end())
+            if shape is None:
+                raise ValueError("A reviewed Markdown token is not standalone list text; publication blocked.")
+            actual.append((number, route_fingerprint(raw.decode("ascii")), shape))
+            offsets.append((pos + token.start(), pos + token.end()))
+        pos += len(line)
+    if tuple(actual) != spans or not offsets:
+        raise ValueError("Reviewed Markdown token identity or count changed; publication blocked.")
+    # Build the result from original byte slices. Line endings, Unicode,
+    # checklist markers, backticks, and prose outside the spans stay untouched.
+    result = []
+    cursor = 0
+    for start, end in offsets:
+        result.extend((original[cursor:start], MARKDOWN_MASK_NOTICE))
+        cursor = end
+    result.append(original[cursor:])
+    return b"".join(result)
+
+
+def reviewed_markdown_targets(stage: Path, reviewed: dict) -> dict[str, Path]:
+    matches: dict[str, Path] = {}
+    if not reviewed:
+        return matches
+    for file in (stage / "docs").rglob("*.md"):
+        field = route_fingerprint(file.relative_to(stage).as_posix())
+        if field not in reviewed:
+            continue
+        if field in matches or file.is_symlink() or not file.is_file() or not file.resolve().is_relative_to(stage):
+            raise ValueError("A reviewed Markdown path is not an ordinary staged file; publication blocked.")
+        matches[field] = file
+    if set(matches) != set(reviewed):
+        raise ValueError("A reviewed Markdown path is missing; publication blocked.")
+    return matches
+
+
+def mask_reviewed_markdown(stage: Path, reviewed: dict, protected_names: frozenset[str]) -> None:
+    if not reviewed:
+        return
+    targets = reviewed_markdown_targets(stage, reviewed)
+    prepared = {}
+    count = 0
+    for field, file in targets.items():
+        expected_blob, spans = reviewed[field]
+        contents = file.read_bytes()
+        if git_blob_fingerprint(contents) != expected_blob:
+            raise ValueError("A reviewed Markdown source changed since review; publication blocked.")
+        prepared[field] = mask_reviewed_markdown_bytes(contents, spans, protected_names)
+        count += len(spans)
+    for field, payload in prepared.items():
+        targets[field].write_bytes(payload)
+    stamp = stage / MASK_SENTINEL
+    if stamp.exists() or stamp.is_symlink():
+        raise ValueError("An unexpected Markdown staging marker is present; publication blocked.")
+    stamp.write_text(json.dumps({k: git_blob_fingerprint(v) for k, v in prepared.items()}), encoding="ascii")
+    print(f"Pages staging masked {count} reviewed token span(s) in {len(prepared)} Markdown source(s).")
+
+
+def verify_markdown_masks(stage: Path, reviewed: dict) -> None:
+    if not reviewed:
+        return
+    stamp = stage / MASK_SENTINEL
+    if stamp.is_symlink() or not stamp.is_file():
+        raise ValueError("The Markdown staging marker is missing; publication blocked.")
+    expected = json.loads(stamp.read_text(encoding="ascii"))
+    if not isinstance(expected, dict) or set(expected) != set(reviewed):
+        raise ValueError("The Markdown staging marker is invalid; publication blocked.")
+    for field, file in reviewed_markdown_targets(stage, reviewed).items():
+        if git_blob_fingerprint(file.read_bytes()) != expected[field]:
+            raise ValueError("A masked Markdown changed during the build; publication blocked.")
+    stamp.unlink()
+    print(f"Pages staging rechecked {len(expected)} masked Markdown source(s) byte for byte.")
+
+
 def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) -> set[PurePosixPath]:
     matched: dict[str, PurePosixPath] = {}
     if not reviewed:
@@ -591,7 +725,7 @@ def apply_reviewed_public_holds(stage: Path, reviewed: dict[str, str], *, rebuil
     return len(expected_routes)
 
 
-def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None) -> None:
+def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None, reviewed_masks: dict | None = None) -> None:
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.exists() or source.is_relative_to(destination) or destination.is_relative_to(source):
@@ -608,6 +742,8 @@ def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, 
     shutil.copytree(source, destination, symlinks=True, ignore=ignore)
     validate_stage_paths(destination)
     held = apply_reviewed_public_holds(destination, reviewed_holds or {})
+    protected_names = frozenset(v[0] for v in (reviewed_indexes or {}).values())
+    mask_reviewed_markdown(destination, reviewed_masks or {}, protected_names)
     (destination / STAGE_SENTINEL).write_text("prepared\n", encoding="ascii")
     print(f"Pages staging substituted {held} reviewed route(s) with a neutral public page.")
     print(f"Pages staging excluded {sum(p.suffix.lower() == '.json' for p in indexes)} reviewed operational index(es).")
@@ -630,7 +766,7 @@ def validate_stage_paths(destination: Path) -> None:
             raise ValueError("A Pages symlink could bypass staging exclusions.")
 
 
-def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None) -> None:
+def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None, reviewed_masks: dict | None = None) -> None:
     destination = destination.resolve()
     marker = destination / STAGE_SENTINEL
     if (destination / ".git").exists() or marker.is_symlink() or not marker.is_file() or marker.read_text(encoding="ascii") != "prepared\n":
@@ -642,6 +778,7 @@ def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = N
     print(f"Pages staging rechecked {held} reviewed route(s) after public generators.")
     neutralized = neutralize_sales_anchors(destination)
     print(f"Pages staging neutralized {neutralized} link(s) to restricted sales paths.")
+    verify_markdown_masks(destination, reviewed_masks or {})
     verify_reviewed_indexes(destination, reviewed_indexes or {})
     count, groups = public_reference_summary(destination)
     if count:
@@ -653,9 +790,9 @@ def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = N
     print("Pages staging verified: restricted sales paths are excluded; no public code references matched.")
 
 
-def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None) -> None:
-    prepare_stage(source, destination, reviewed_holds=reviewed_holds, reviewed_indexes=reviewed_indexes)
-    verify_stage(destination, reviewed_holds=reviewed_holds, reviewed_indexes=reviewed_indexes)
+def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None, reviewed_masks: dict | None = None) -> None:
+    prepare_stage(source, destination, reviewed_holds=reviewed_holds, reviewed_indexes=reviewed_indexes, reviewed_masks=reviewed_masks)
+    verify_stage(destination, reviewed_holds=reviewed_holds, reviewed_indexes=reviewed_indexes, reviewed_masks=reviewed_masks)
 
 
 if __name__ == "__main__":
@@ -666,10 +803,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         if args.phase == "prepare":
-            prepare_stage(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES)
+            prepare_stage(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES, reviewed_masks=REVIEWED_MARKDOWN_MASKS)
         elif args.phase == "verify":
-            verify_stage(args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES)
+            verify_stage(args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES, reviewed_masks=REVIEWED_MARKDOWN_MASKS)
         else:
-            stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES)
+            stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES, reviewed_masks=REVIEWED_MARKDOWN_MASKS)
     except ValueError as error:
         parser.exit(1, f"{error}\n")

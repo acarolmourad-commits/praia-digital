@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.stage_pages_publication import (
-    git_blob_fingerprint, prepare_stage, public_reference_summary,
+    git_blob_fingerprint, mask_reviewed_markdown_bytes, prepare_stage, public_reference_summary,
     route_fingerprint, stage_pages, verify_stage,
 )
 
@@ -268,6 +268,77 @@ class StagePagesPublication(unittest.TestCase):
         (self.stage / "index.html").write_text(f'<a href="/{route}">Synthetic audit</a>', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
             verify_stage(self.stage, reviewed_indexes=reviewed)
+
+    def test_markdown_mask_preserves_every_unselected_byte(self):
+        name = "mock-operations.json"
+        token = "docs/policy/" + name
+        original = (
+            "# Informação pública\r\n".encode()
+            + b"- Ficha: `" + token.encode() + b"` mantem seu contexto.\n"
+            + b"- [ ] Registrar " + name.encode() + b"; passo inalterado.\r\n"
+            + b"- Recurso: " + name.encode() + b"\n"
+            + "Rodapé: ação pública intacta.\r\n".encode()
+        )
+        expected = original.replace(token.encode(), "índice interno não publicado".encode()).replace(
+            name.encode(), "índice interno não publicado".encode()
+        )
+        spans = (
+            (2, route_fingerprint(token), "list-inline"),
+            (3, route_fingerprint(name), "checklist-text"),
+            (4, route_fingerprint(name), "list-text"),
+        )
+        output = mask_reviewed_markdown_bytes(original, spans, frozenset({route_fingerprint(name)}))
+        self.assertEqual(output, expected)
+
+    def test_markdown_mask_rejects_links_code_actions_and_unapproved_spans(self):
+        name = b"mock-operations.json"
+        protected = frozenset({route_fingerprint(name.decode())})
+        samples = [
+            b"- [file](" + name + b")\n",
+            b"[example]: " + name + b"\n",
+            b"```text\n- " + name + b"\n```\n",
+            b"- require `" + name + b"`\n",
+            b"- safe " + name + b"\n- new " + name + b"\n",
+            b"- name removed\n",
+        ]
+        for sample in samples:
+            with self.subTest(sample=sample):
+                with self.assertRaisesRegex(ValueError, "publication blocked"):
+                    mask_reviewed_markdown_bytes(
+                        sample, ((1, route_fingerprint(name.decode()), "list-text"),), protected
+                    )
+
+    def test_reviewed_markdown_mask_stage_retains_original_and_validates_new_bytes(self):
+        source_index, indexes = self.reviewed_index("docs/placeholder-internal.json")
+        doc_name = "docs/example-list.md"
+        source = self.write(doc_name, "- Ficha: " + source_index.name + "\n")
+        contents = source.read_bytes()
+        spans = ((1, route_fingerprint(source_index.name), "list-text"),)
+        masks = {route_fingerprint(doc_name): (git_blob_fingerprint(contents), spans)}
+        prepare_stage(self.source, self.stage, reviewed_indexes=indexes, reviewed_masks=masks)
+        self.assertEqual(source.read_bytes(), contents)
+        self.assertEqual((self.stage / doc_name).read_bytes(), "- Ficha: índice interno não publicado\n".encode())
+        verify_stage(self.stage, reviewed_indexes=indexes, reviewed_masks=masks)
+        self.assertFalse((self.stage / ".pd-reviewed-markdown-masks-v1").exists())
+
+    def test_markdown_mask_blocks_source_or_generator_drift_without_rewriting_original(self):
+        source_index, indexes = self.reviewed_index("docs/placeholder-internal.json")
+        doc_name = "docs/example-list.md"
+        source = self.write(doc_name, "- Ficha: " + source_index.name + "\n")
+        original = source.read_bytes()
+        spans = ((1, route_fingerprint(source_index.name), "list-text"),)
+        masks = {route_fingerprint(doc_name): (git_blob_fingerprint(original), spans)}
+        source.write_bytes(original + b"unexpected")
+        with self.assertRaisesRegex(ValueError, "Markdown source changed since review"):
+            prepare_stage(self.source, self.stage, reviewed_indexes=indexes, reviewed_masks=masks)
+        source.write_bytes(original)
+        stage_two = self.workspace / "unmodified-source"
+        prepare_stage(self.source, stage_two, reviewed_indexes=indexes, reviewed_masks=masks)
+        masked_file = stage_two / doc_name
+        masked_file.write_bytes(masked_file.read_bytes() + b"generator drift")
+        with self.assertRaisesRegex(ValueError, "masked Markdown changed during the build"):
+            verify_stage(stage_two, reviewed_indexes=indexes, reviewed_masks=masks)
+        self.assertEqual(source.read_bytes(), original)
 
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "outside the checkout"):
