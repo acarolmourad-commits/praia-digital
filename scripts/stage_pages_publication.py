@@ -417,11 +417,47 @@ STATIC_JOIN_RE = re.compile(r"""(['"\x60])\s*\+\s*(['"\x60])""")
 INDEX_REF_SUFFIXES = CODE_SUFFIXES | {".py", ".yml", ".yaml", ".toml", ".txt", ".webmanifest", ".md"}
 
 
+def summarize_index_referrer(rel: PurePosixPath, code: str, protected: set[str]) -> set[str]:
+    """Mechanical reference shapes only; no conclusion about reachability."""
+    def token_matches(value: str) -> bool:
+        return any(route_fingerprint(name) in protected for name in INDEX_TOKEN_RE.findall(value))
+
+    labels = set()
+    if rel.suffix.lower() in {".html", ".htm"}:
+        parser = HTMLLinks()
+        parser.feed(code)
+        for tag, attr, value in parser.url_refs:
+            if token_matches(value):
+                labels.add("html-anchor" if tag == "a" and attr == "href" else "html-endpoint" if attr == "action" else "html-resource")
+        if any(token_matches(chunk) for _, chunk in parser.runtime_chunks):
+            labels.add("html-runtime-literal")
+        if any(token_matches(chunk) for chunk in parser.comments + parser.visible_chunks):
+            labels.add("html-comment-or-text")
+    elif rel.suffix.lower() == ".xml" and any(token_matches(loc) for loc in LOC_RE.findall(code)):
+        labels.add("xml-loc")
+
+    for token in INDEX_TOKEN_RE.finditer(code):
+        if route_fingerprint(token[0]) not in protected:
+            continue
+        before = code[max(0, token.start() - 180):token.start()]
+        if re.search(r"""\b(?:require|import|fetch|open|load|readFile|readFileSync|url)\s*\(\s*['"][^'"\n]*$""", before):
+            labels.add("explicit-call-literal")
+        elif re.search(r"""\b(?:import|from)\s+['"][^'"\n]*$""", before):
+            labels.add("import-literal")
+    if token_matches(code):
+        if not labels:
+            labels.add("structured-literal" if rel.suffix.lower() in {".json", ".yaml", ".yml", ".toml"} else "text-or-code-literal")
+    elif token_matches(STATIC_JOIN_RE.sub("", code)):
+        labels.add("concatenated-literal")
+    return labels or {"unclassified-literal"}
+
+
 def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -> None:
     if not reviewed:
         return
     protected_basename = {fields[0] for fields in reviewed.values()}
     total = 0
+    referrers = []
     for file in stage.rglob("*"):
         rel = file.relative_to(stage)
         if route_fingerprint(rel.as_posix()) in reviewed or route_fingerprint(rel.name) in protected_basename:
@@ -442,7 +478,23 @@ def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -
             for name in INDEX_TOKEN_RE.findall(variant)
         ):
             total += 1
+            referrers.append((rel, summarize_index_referrer(rel, decoded, protected_basename)))
     if total:
+        known, linked = publication_entrypoints(stage)
+        transitive = static_runtime_dependencies(stage, known | linked)
+        counts = Counter()
+        for rel, labels in referrers:
+            scope = (
+                "sitemap-or-home" if rel in known else
+                "linked-by-known-entrypoint" if rel in linked else
+                "static-asset-dependency" if rel in transitive else
+                "no-static-link-from-known-entrypoints"
+            )
+            for label in labels:
+                counts[(reference_family(rel), rel.suffix.lower().lstrip("."), label, scope)] += 1
+        print("Reviewed operational index reference shapes (family/type/shape/static-scope/count; groups may overlap):")
+        for (family, suffix, label, scope), count in sorted(counts.items()):
+            print(f"  {family}/{suffix}/{label}/{scope}: {count}")
         raise ValueError(f"{total} staged source file(s) reference a reviewed operational index; publication blocked.")
     print("Pages staging verified no remaining direct code references to reviewed operational indexes.")
 
