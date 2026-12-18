@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from html.parser import HTMLParser
@@ -10,7 +11,7 @@ from pathlib import Path, PurePosixPath
 from posixpath import normpath
 import re
 import shutil
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 
 PUBLIC_ORIGIN = "https://praia.digital/"
@@ -372,7 +373,93 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
     return total, counts
 
 
-def stage_pages(source: Path, destination: Path) -> None:
+# Only two reviewed source versions, identified by exact site-relative location
+# and Git blob bytes. Avoid listing their original labels in diagnostics.
+# A changed/moved/missing source must receive editorial and privacy review.
+REVIEWED_PUBLIC_HOLDS: dict[str, str] = {
+    "0c7b7ff54a90cbf7": "ca46873f5a5c5fdcb2f0d7c4a63bc524953a34e4",
+    "77702d86f5e56681": "7a22bdaa9ada68f65829106d72cce7d0a54beed7",
+}
+
+
+def route_fingerprint(route: str) -> str:
+    """Stable location identifier; the separate blob identity enforces source drift."""
+    value = 14695981039346656037
+    for byte in route.encode("utf-8"):
+        value = ((value ^ byte) * 1099511628211) & ((1 << 64) - 1)
+    return f"{value:016x}"
+
+
+def git_blob_fingerprint(data: bytes) -> str:
+    # GitHub's current repository object IDs use the Git SHA-1 blob format.
+    return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data, usedforsecurity=False).hexdigest()
+
+
+def temporary_public_page(relative: PurePosixPath) -> str:
+    canonical = PUBLIC_ORIGIN + quote(relative.as_posix(), safe="/")
+    return f"""<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conteúdo indisponível | Praia Digital</title>
+<link rel="canonical" href="{canonical}">
+<style>
+body {{ margin: 0; color: #13283a; background: #f5f9fb; font: 1rem/1.6 system-ui, sans-serif; }}
+header, main {{ max-width: 48rem; margin: auto; padding: 1rem 1.25rem; }}
+nav {{ display:flex; flex-wrap:wrap; gap: .4rem 1.25rem; }}
+a {{ color: #075a72; padding: .25rem 0; }}
+a:focus-visible, main:focus-visible {{ outline: 2px solid #075a72; outline-offset: 3px; }}
+.skip {{ position: absolute; top: 0; left: .5rem; transform: translateY(-150%); }}
+.skip:focus {{ transform: none; background: #fff; }}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><nav aria-label="Navegação institucional">
+<a href="/">Praia Digital</a> <a href="/apps/">Aplicativos</a>
+</nav></header>
+<main id="conteudo" tabindex="-1">
+<h1>Conteúdo indisponível</h1>
+<p>Este conteúdo não está disponível no site. Você pode continuar navegando pela Praia Digital ou abrir o guia de aplicativos.</p>
+</main>
+</body>
+</html>
+"""
+
+
+def apply_reviewed_public_holds(stage: Path, reviewed: dict[str, str]) -> int:
+    if not reviewed:
+        return 0
+    expected_routes = {}
+    for page in (stage / "docs" / "sales").glob("*.html"):
+        relative = page.relative_to(stage)
+        identifier = route_fingerprint(relative.as_posix())
+        if identifier not in reviewed:
+            continue
+        if identifier in expected_routes or page.is_symlink() or not page.is_file():
+            raise ValueError("A reviewed Pages hold has an unexpected route.")
+        if git_blob_fingerprint(page.read_bytes()) != reviewed[identifier]:
+            raise ValueError("A reviewed Pages hold changed since privacy review; publication blocked.")
+        expected_routes[identifier] = (relative, page)
+    if set(expected_routes) != set(reviewed):
+        raise ValueError("A reviewed Pages hold route is missing; publication blocked.")
+
+    # Preserve the published route and sitemap membership; never change the XML.
+    sitemap_paths = {
+        same_origin_path(PUBLIC_ORIGIN, loc)
+        for sitemap in stage.glob("sitemap*.xml")
+        if sitemap.is_file() and not sitemap.is_symlink()
+        for loc in LOC_RE.findall(sitemap.read_text(encoding="utf-8", errors="replace"))
+    }
+    if any(relative not in sitemap_paths for relative, _ in expected_routes.values()):
+        raise ValueError("A reviewed Pages hold is missing from the sitemap; publication blocked.")
+    for relative, page in expected_routes.values():
+        page.write_text(temporary_public_page(relative), encoding="utf-8")
+    return len(expected_routes)
+
+
+def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.exists() or source.is_relative_to(destination) or destination.is_relative_to(source):
@@ -397,6 +484,8 @@ def stage_pages(source: Path, destination: Path) -> None:
         resolved = path.resolve()
         if not resolved.is_relative_to(destination) or excluded_sales_path(resolved.relative_to(destination)):
             raise ValueError("A Pages symlink could bypass staging exclusions.")
+    held = apply_reviewed_public_holds(destination, reviewed_holds or {})
+    print(f"Pages staging substituted {held} reviewed route(s) with a neutral public page.")
     neutralized = neutralize_sales_anchors(destination)
     print(f"Pages staging neutralized {neutralized} link(s) to restricted sales paths.")
     count, groups = public_reference_summary(destination)
@@ -414,6 +503,6 @@ if __name__ == "__main__":
     parser.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args()
     try:
-        stage_pages(args.source, args.destination)
+        stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
     except ValueError as error:
         parser.exit(1, f"{error}\n")
