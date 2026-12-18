@@ -69,6 +69,80 @@ def reference_excluded(source_path: str, target: str) -> bool:
     return path is not None and excluded_sales_path(path)
 
 
+class NeutralizeSalesAnchors(HTMLParser):
+    """Replace only links to excluded files; retain surrounding HTML byte for byte."""
+    NOTICE = '<span lang="pt-BR">Arquivo indisponível para download.</span>'
+
+    def __init__(self, code: str, context: str) -> None:
+        super().__init__()
+        self.code = code
+        self.context = context
+        self.line_offsets = [0, *(m.end() for m in re.finditer("\\n", code))]
+        self.begin: int | None = None
+        self.edits: list[tuple[int, int]] = []
+
+    def offset(self) -> int:
+        row, col = self.getpos()
+        return self.line_offsets[row - 1] + col
+
+    def handle_starttag(self, tag, attrs) -> None:
+        if tag != "a":
+            return
+        if self.begin is not None:
+            raise ValueError("Nested anchors prevent safe public link neutralization.")
+        targets = [value for key, value in attrs if key == "href" and value]
+        if any(reference_excluded(self.context, target) for target in targets):
+            self.begin = self.offset()
+
+    def handle_startendtag(self, tag, attrs) -> None:
+        # An invalid self-closing anchor with a restricted href is rejected by the guard.
+        return
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag != "a" or self.begin is None:
+            return
+        end = self.code.find(">", self.offset())
+        if end < 0:
+            raise ValueError("Missing closing anchor prevents safe public link neutralization.")
+        self.edits.append((self.begin, end + 1))
+        self.begin = None
+
+    def result(self) -> str:
+        self.feed(self.code)
+        self.close()
+        if self.begin is not None:
+            raise ValueError("Unclosed anchor prevents safe public link neutralization.")
+        code = self.code
+        for start, end in reversed(self.edits):
+            code = code[:start] + self.NOTICE + code[end:]
+        return code
+
+
+def neutralize_sales_anchors(stage: Path) -> int:
+    total = 0
+    for file in stage.rglob("*"):
+        relative = file.relative_to(stage)
+        if file.suffix.lower() not in {".html", ".htm"} or file.is_symlink() or not file.is_file():
+            continue
+        if any(part.startswith(".") for part in relative.parts):
+            continue
+        original = file.read_bytes()
+        code = original.decode("utf-8", errors="surrogateescape")
+        if "backup" not in code.lower() and ".csv" not in code.lower() and "%" not in code:
+            continue
+        context = urljoin(PUBLIC_ORIGIN, relative.as_posix())
+        links = HTMLLinks()
+        links.feed(code)
+        if links.base:
+            context = urljoin(context, links.base)
+        rewriter = NeutralizeSalesAnchors(code, context)
+        updated = rewriter.result()
+        if rewriter.edits:
+            file.write_bytes(updated.encode("utf-8", errors="surrogateescape"))
+            total += len(rewriter.edits)
+    return total
+
+
 def publication_entrypoints(stage: Path) -> tuple[set[PurePosixPath], set[PurePosixPath]]:
     """Confirm direct public navigation and asset references, not absence of all inbound links."""
     def as_file(path: PurePosixPath) -> PurePosixPath:
@@ -180,6 +254,8 @@ def stage_pages(source: Path, destination: Path) -> None:
         resolved = path.resolve()
         if not resolved.is_relative_to(destination) or excluded_sales_path(resolved.relative_to(destination)):
             raise ValueError("A Pages symlink could bypass staging exclusions.")
+    neutralized = neutralize_sales_anchors(destination)
+    print(f"Pages staging neutralized {neutralized} link(s) to restricted sales paths.")
     count, groups = public_reference_summary(destination)
     if count:
         print("Restricted reference summary (family/type/category/scope/count; groups may overlap):")
