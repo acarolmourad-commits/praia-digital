@@ -4891,8 +4891,9 @@ async function seasonalComparisonFromHome(page, width, activeJs = true) {
       const target = report.locator('fieldset#evidencias-da-visita:target');
       await target.waitFor({state:'visible'});
       assert(await target.evaluate(el => el === document.activeElement));
-      const notes = await target.locator('textarea').evaluateAll(fields => fields.map(field => field.value));
-      assert.deepEqual(notes, ['', '']);
+      for (const id of ['sources', 'pending', 'nextSteps', 'contact']) {
+        assert.equal(await target.locator('textarea#' + id).inputValue(), '', id + ' was not prefilled');
+      }
       assert(await report.evaluate(() => window.opener === null && document.referrer === ''));
       assert.equal(await page.locator('#origem').inputValue(), source);
       assert.equal(await page.locator('#central').innerText(), central);
