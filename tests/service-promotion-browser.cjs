@@ -543,6 +543,29 @@ async function assertHostArticleEmail(page, width, activeJs) {
     assert.ok(await tools.evaluate(el=>el===document.activeElement));
     assert.equal(await tools.getAttribute('href'),'https://praia.digital/anfitrioes/central-airbnb.html');
     assert.ok(await area.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    const related = page.locator('body > p').filter({hasText: /^Leia também:/});
+    assert.equal(await related.count(), 1);
+    assert.deepEqual(await related.getByRole('link').evaluateAll(links => links.map(a => [a.textContent, a.getAttribute('href')])), [
+      ['Estratégia de preço dinâmico para temporada no litoral', 'estrategia-preco-dinamico-temporada-litoral-2026.html'],
+      ['Gestão de temporada sem dor de cabeça', 'gestao-temporada-checkin-checkout-sem-dor-2026.html'],
+      ['Documentação para aluguel de temporada no litoral', 'documentacao-aluguel-temporada-litoral-2026.html'],
+    ]);
+    const middleAd = page.locator('main .adsense-block').filter({has:page.locator('#pd-ads-inarticle')});
+    assert.deepEqual(await page.locator('main [data-ad-id]').evaluateAll(ads => ads.map(ad => ad.id)), [
+      'pd-ads-top', 'pd-ads-inarticle', 'pd-ads-footer',
+    ]);
+    assert.deepEqual(await middleAd.evaluate(ad => ({
+      previous: ad.previousElementSibling?.tagName,
+      next: ad.nextElementSibling?.textContent,
+      intervening: ad.nextSibling?.textContent.trim(),
+    })), {previous:'P', next:'Regras e experiência do hóspede', intervening:''});
+    const firstRelated = related.getByRole('link').first();
+    await firstRelated.focus();
+    assert.ok(await firstRelated.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Tab');
+    assert.ok(await related.getByRole('link').nth(1).evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Tab');
+    assert.ok(await related.getByRole('link').nth(2).evaluate(el=>el===document.activeElement));
     console.log(`${width}px: guia de anfitrião → e-mail acessível por teclado, sem abrir rascunho (JS ${activeJs})`);
   } finally { await page.close(); }
 }
