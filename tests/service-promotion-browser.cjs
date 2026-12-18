@@ -428,7 +428,7 @@ async function assertHomeBertiogaEditorialCase(page, width, activeJs) {
     await page.keyboard.press('Tab');
     assert.ok(await link.evaluate(a => a === document.activeElement), 'new case follows the original lodging shortcuts');
     await Promise.all([page.waitForURL(origin + casePath), page.keyboard.press('Enter')]);
-    const title = page.locator('h2#caso-checklist-hospedagem-bertioga:target:focus');
+    const title = page.locator('h3#caso-checklist-hospedagem-bertioga:target:focus');
     await title.waitFor({state:'visible'});
     assert.equal(await title.innerText(), 'Um checklist de hospedagem com o Sobre Bertioga');
     const card = page.getByRole('region', { name: 'Um checklist de hospedagem com o Sobre Bertioga', exact: true });
