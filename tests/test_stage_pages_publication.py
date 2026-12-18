@@ -25,6 +25,7 @@ class StagePagesPublication(unittest.TestCase):
         samples = [
             self.write("backups/fake-snapshot/docs/sales/nested/mock.csv", "kind\nfixture\n"),
             self.write("docs/sales/backups/archive/mock.csv", "kind\nfixture\n"),
+            self.write("docs/sales/nested/mock.CSV", "kind\nfixture\n"),
         ]
         public = [
             self.write("index.html", '<a href="/guia.html#start">Public guide</a>'),
@@ -43,9 +44,10 @@ class StagePagesPublication(unittest.TestCase):
             self.assertEqual((self.stage / item.relative_to(self.source)).read_text(), item.read_text())
 
     def test_refs_in_html_and_sitemap_fail_without_exposing_target_names(self):
-        self.write("guide/index.html", '<a href="../docs/sales/backups/fixture/mock.csv">No</a>')
+        self.write("guide/index.html", '<a href="../docs/sales/nested/mock.csv">No</a>')
         self.write("sitemap.xml", "<urlset><url><loc>https://praia.digital/backups/fake/docs/sales/mock.csv</loc></url></urlset>")
-        with self.assertRaisesRegex(ValueError, "^2 published source file"):
+        self.write("legacy.html", '<a href="https://acarolmourad-commits.github.io/praia-digital/docs/sales/mock.csv">No</a>')
+        with self.assertRaisesRegex(ValueError, "^3 published source file"):
             stage_pages(self.source, self.stage)
 
     def test_synthetic_symlink_cannot_republish_backup(self):
