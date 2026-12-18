@@ -213,7 +213,7 @@ class StagePagesPublication(unittest.TestCase):
     def test_operational_index_drift_prevents_staging(self):
         original, reviewed = self.reviewed_index()
         original.write_text('{"version":2}', encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "operational index changed since privacy review"):
+        with self.assertRaisesRegex(ValueError, "operational file changed since privacy review"):
             prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
         self.assertFalse(self.stage.exists())
 
@@ -231,14 +231,42 @@ class StagePagesPublication(unittest.TestCase):
                 temp = self.workspace / f"stage-index-{i}"
                 prepare_stage(self.source, temp, reviewed_indexes=reviewed)
                 (temp / name).write_text(payload, encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "reference a reviewed operational index"):
+                with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
                     verify_stage(temp, reviewed_indexes=reviewed)
 
     def test_post_generator_reintroduction_is_blocked_even_under_another_directory(self):
         _, reviewed = self.reviewed_index()
         prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
         (self.stage / "fixture-operational.json").write_text('{"fictional":true}', encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "operational index was reintroduced"):
+        with self.assertRaisesRegex(ValueError, "operational file was reintroduced"):
+            verify_stage(self.stage, reviewed_indexes=reviewed)
+
+    def test_reviewed_markdown_is_excluded_without_removing_ordinary_docs(self):
+        original = self.write("docs/policy/mock-checklist.md", "# Synthetic internal checklist")
+        unrelated = self.write("docs/public-handbook.md", "# Synthetic visitor handbook")
+        route = original.relative_to(self.source).as_posix()
+        reviewed = {route_fingerprint(route): (route_fingerprint(original.name), git_blob_fingerprint(original.read_bytes()))}
+        stage_pages(self.source, self.stage, reviewed_indexes=reviewed)
+        self.assertTrue(original.exists())
+        self.assertFalse((self.stage / route).exists())
+        self.assertEqual((self.stage / unrelated.relative_to(self.source)).read_bytes(), unrelated.read_bytes())
+
+    def test_reviewed_markdown_drift_blocks_initial_stage(self):
+        original = self.write("docs/policy/mock-runbook.md", "# Fictional internal runbook")
+        route = original.relative_to(self.source).as_posix()
+        reviewed = {route_fingerprint(route): (route_fingerprint(original.name), git_blob_fingerprint(original.read_bytes()))}
+        original.write_text("# Synthetic changed scope", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "operational file changed since privacy review"):
+            prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
+        self.assertFalse(self.stage.exists())
+
+    def test_generator_link_to_reviewed_markdown_keeps_publication_blocked(self):
+        original = self.write("docs/policy/mock-audit.md", "# Fictional internal audit")
+        route = original.relative_to(self.source).as_posix()
+        reviewed = {route_fingerprint(route): (route_fingerprint(original.name), git_blob_fingerprint(original.read_bytes()))}
+        prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
+        (self.stage / "index.html").write_text(f'<a href="/{route}">Synthetic audit</a>', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
             verify_stage(self.stage, reviewed_indexes=reviewed)
 
     def test_destination_inside_checkout_is_rejected(self):

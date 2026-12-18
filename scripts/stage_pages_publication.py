@@ -392,27 +392,37 @@ REVIEWED_OPERATIONAL_INDEXES: dict[str, tuple[str, str]] = {
 }
 
 
+# Individually reviewed technical audit/checklist documents, not a suffix-wide filter.
+REVIEWED_INTERNAL_MARKDOWN: dict[str, tuple[str, str]] = {
+    "5fdee410eea87fa0": ("89d1373bf875b1b4", "d4d0b4a87b7e703f517e2e5e28373c5dd8b6858f"),
+    "6912e37619582090": ("df614a6e126d81fc", "cda2b40eee3f79bc4aa83098dc0a87f21d70c492"),
+}
+REVIEWED_OPERATIONAL_FILES = REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN
+
+
 def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) -> set[PurePosixPath]:
     matched: dict[str, PurePosixPath] = {}
     if not reviewed:
         return set()
-    for file in (source / "docs").rglob("*.json"):
+    for file in (source / "docs").rglob("*"):
+        if file.suffix.lower() not in {".json", ".md"}:
+            continue
         rel = file.relative_to(source)
         key = route_fingerprint(rel.as_posix())
         if key not in reviewed:
             continue
         basename, blob = reviewed[key]
         if key in matched or file.is_symlink() or not file.is_file() or not file.resolve().is_relative_to(source):
-            raise ValueError("A reviewed operational index has an unexpected source.")
+            raise ValueError("A reviewed operational file has an unexpected source.")
         if route_fingerprint(rel.name) != basename or git_blob_fingerprint(file.read_bytes()) != blob:
-            raise ValueError("A reviewed operational index changed since privacy review; publication blocked.")
+            raise ValueError("A reviewed operational file changed since privacy review; publication blocked.")
         matched[key] = rel
     if set(matched) != set(reviewed):
-        raise ValueError("A reviewed operational index is missing; publication blocked.")
+        raise ValueError("A reviewed operational file is missing; publication blocked.")
     return set(matched.values())
 
 
-INDEX_TOKEN_RE = re.compile(r"[\w%.-]+\.json\b", re.I)
+INDEX_TOKEN_RE = re.compile(r"[\w%.-]+\.(?:json|md)\b", re.I)
 STATIC_JOIN_RE = re.compile(r"""(['"\x60])\s*\+\s*(['"\x60])""")
 INDEX_REF_SUFFIXES = CODE_SUFFIXES | {".py", ".yml", ".yaml", ".toml", ".txt", ".webmanifest", ".md"}
 
@@ -461,13 +471,14 @@ def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -
     for file in stage.rglob("*"):
         rel = file.relative_to(stage)
         if route_fingerprint(rel.as_posix()) in reviewed or route_fingerprint(rel.name) in protected_basename:
-            raise ValueError("A reviewed operational index was reintroduced in Pages staging.")
+            raise ValueError("A reviewed operational file was reintroduced in Pages staging.")
         if not file.is_file() or file.is_symlink() or file.suffix.lower() not in INDEX_REF_SUFFIXES:
             continue
         if any(part.startswith(".") for part in rel.parts):
             continue
         code = file.read_text(encoding="utf-8", errors="replace")
-        if ".json" not in code.lower() and "%" not in code:
+        lower = code.lower()
+        if ".json" not in lower and ".md" not in lower and "%" not in code and "+" not in code:
             continue
         # Check bare names as well as paths; concatenated string literals and
         # percent-encoded links are included without logging source or targets.
@@ -492,11 +503,11 @@ def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -
             )
             for label in labels:
                 counts[(reference_family(rel), rel.suffix.lower().lstrip("."), label, scope)] += 1
-        print("Reviewed operational index reference shapes (family/type/shape/static-scope/count; groups may overlap):")
+        print("Reviewed operational file reference shapes (family/type/shape/static-scope/count; groups may overlap):")
         for (family, suffix, label, scope), count in sorted(counts.items()):
             print(f"  {family}/{suffix}/{label}/{scope}: {count}")
-        raise ValueError(f"{total} staged source file(s) reference a reviewed operational index; publication blocked.")
-    print("Pages staging verified no remaining direct code references to reviewed operational indexes.")
+        raise ValueError(f"{total} staged source file(s) reference a reviewed operational file; publication blocked.")
+    print("Pages staging verified no remaining direct code references to reviewed operational files.")
 
 
 def route_fingerprint(route: str) -> str:
@@ -599,7 +610,8 @@ def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, 
     held = apply_reviewed_public_holds(destination, reviewed_holds or {})
     (destination / STAGE_SENTINEL).write_text("prepared\n", encoding="ascii")
     print(f"Pages staging substituted {held} reviewed route(s) with a neutral public page.")
-    print(f"Pages staging excluded {len(indexes)} reviewed operational index(es).")
+    print(f"Pages staging excluded {sum(p.suffix.lower() == '.json' for p in indexes)} reviewed operational index(es).")
+    print(f"Pages staging excluded {sum(p.suffix.lower() == '.md' for p in indexes)} reviewed internal Markdown source(s).")
 
 
 def validate_stage_paths(destination: Path) -> None:
@@ -654,10 +666,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         if args.phase == "prepare":
-            prepare_stage(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_INDEXES)
+            prepare_stage(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES)
         elif args.phase == "verify":
-            verify_stage(args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_INDEXES)
+            verify_stage(args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES)
         else:
-            stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_INDEXES)
+            stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_FILES)
     except ValueError as error:
         parser.exit(1, f"{error}\n")
