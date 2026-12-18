@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -36,10 +37,16 @@ class HTMLLinks(HTMLParser):
         super().__init__()
         self.hrefs: list[str] = []
         self.url_refs: list[tuple[str, str, str]] = []
+        self.runtime_chunks: list[str] = []
+        self.runtime_tag: str | None = None
         self.base: str | None = None
 
     def handle_starttag(self, tag, attrs) -> None:
+        if tag in {"script", "style"}:
+            self.runtime_tag = tag
         for key, value in attrs:
+            if value and (key.startswith("on") or key == "style"):
+                self.runtime_chunks.append(value)
             if not value or key not in {"href", "src", "action", "poster", "data"}:
                 continue
             if tag == "base" and key == "href":
@@ -47,6 +54,14 @@ class HTMLLinks(HTMLParser):
             else:
                 self.hrefs.append(value)
                 self.url_refs.append((tag, key, value))
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == self.runtime_tag:
+            self.runtime_tag = None
+
+    def handle_data(self, data: str) -> None:
+        if self.runtime_tag:
+            self.runtime_chunks.append(data)
 
 
 def same_origin_path(source_path: str, target: str) -> PurePosixPath | None:
@@ -210,12 +225,33 @@ def reference_family(path: PurePosixPath) -> str:
     return "root-other" if len(parts) == 1 else "other-section"
 
 
+NODE_FS = re.compile(r"""(?:from|require\s*\()\s*["'](?:node:)?(?:fs(?:/promises)?|child_process)["']""")
+NODE_CLI = re.compile(r"\b(?:process\.argv|require\.main|node:process)\b")
+ADMIN_INDEX_KEYS = {"internal", "private", "audit", "manifests", "batch", "batches", "generated_at", "run_id", "checklist", "pipeline"}
+
+
+def source_marker(suffix: str, code: str) -> str:
+    if suffix in {".js", ".mjs"} and NODE_FS.search(code) and NODE_CLI.search(code):
+        return "node-cli-markers"
+    if suffix == ".json":
+        try:
+            metadata = json.loads(code)
+        except ValueError:
+            return "json-format-unclassified"
+        if isinstance(metadata, dict) and ADMIN_INDEX_KEYS.intersection(metadata):
+            return "json-index-markers"
+        return "json-markers-inconclusive"
+    return "none"
+
+
 def public_reference_summary(stage: Path) -> tuple[int, Counter]:
     """Classify only fixed categories/counts, never log paths, targets or content."""
     total = 0
     counts = Counter()
     known, linked = publication_entrypoints(stage)
     transitive = static_runtime_dependencies(stage, linked)
+    all_html_links = set()
+    affected = []
     for file in stage.rglob("*"):
         rel = file.relative_to(stage)
         suffix = file.suffix.lower()
@@ -231,6 +267,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
         context = urljoin(PUBLIC_ORIGIN, rel.as_posix())
         literals = set(LITERAL_RE.findall(code))
         groups = {}
+        embedded_runtime = set()
         if suffix in {".html", ".htm"}:
             links = HTMLLinks()
             links.feed(code)
@@ -239,24 +276,38 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
                 groups.setdefault(bucket, set()).add(value)
             if links.base:
                 context = urljoin(context, links.base)
+            for _, _, value in links.url_refs:
+                local = same_origin_path(context, value)
+                if local is not None:
+                    all_html_links.add(local / "index.html" if (stage / local).is_dir() else local)
+            embedded_runtime = {ref for chunk in links.runtime_chunks for ref in LITERAL_RE.findall(chunk)}
         elif suffix == ".xml":
             groups["xml-loc"] = set(LOC_RE.findall(code))
         for parsed_refs in groups.values():
             literals.difference_update(parsed_refs)
-        groups["literal"] = literals
+        if embedded_runtime:
+            groups["html-runtime-literal"] = literals.intersection(embedded_runtime)
+        groups["literal"] = literals.difference(embedded_runtime)
         hits = [kind for kind, refs in groups.items() if any(reference_excluded(context, ref) for ref in refs)]
         if hits:
             total += 1
+            affected.append((rel, suffix, hits, source_marker(suffix, code)))
+    broad_transitive = static_runtime_dependencies(stage, all_html_links)
+    for rel, suffix, hits, marker in affected:
         if rel in known:
             scope = "sitemap-or-home"
         elif rel in linked:
             scope = "linked-by-known-page"
         elif rel in transitive:
             scope = "static-runtime-dependency"
+        elif rel in all_html_links:
+            scope = "linked-by-unlisted-html"
+        elif rel in broad_transitive:
+            scope = "runtime-from-unlisted-html"
         else:
             scope = "not-in-public-static-graph"
         for kind in hits:
-            counts[(reference_family(rel), suffix.lstrip("."), kind, scope)] += 1
+            counts[(reference_family(rel), suffix.lstrip("."), kind, scope, marker)] += 1
     return total, counts
 
 
@@ -289,9 +340,9 @@ def stage_pages(source: Path, destination: Path) -> None:
     print(f"Pages staging neutralized {neutralized} link(s) to restricted sales paths.")
     count, groups = public_reference_summary(destination)
     if count:
-        print("Restricted reference summary (family/type/category/scope/count; groups may overlap):")
-        for (family, suffix, kind, scope), total in sorted(groups.items()):
-            print(f"  {family}/{suffix}/{kind}/{scope}: {total}")
+        print("Restricted reference summary (family/type/category/scope/marker/count; groups may overlap):")
+        for (family, suffix, kind, scope, marker), total in sorted(groups.items()):
+            print(f"  {family}/{suffix}/{kind}/{scope}/{marker}: {total}")
         raise ValueError(f"{count} published source file(s) still link to an excluded sales path.")
     print("Pages staging verified: restricted sales paths are excluded; no public code references matched.")
 
