@@ -130,13 +130,22 @@ class IllustrativeCases(unittest.TestCase):
         links = [a['href'] for tag, a in Tags(navigation).tags if tag == 'a']
         self.assertEqual(links, [
             '#casos-tecnicos', '#caso-travessias-santos-guaruja',
-            '#caso-checklist-hospedagem-bertioga',
+            '#colaboracoes-editoriais',
             '#experiencia-real-titulo', '#cenarios-ilustrativos',
         ])
         tags = Tags(page).tags
         for link in links:
             targets = [(tag, a.get('tabindex')) for tag, a in tags if a.get('id') == link[1:]]
             self.assertEqual(targets, [('h2', '-1')])
+        editorial_start = page.index('<section aria-labelledby="colaboracoes-editoriais">')
+        editorial_end = page.index('<section id="experiencia-real-anonimizada"', editorial_start)
+        editorial_tags = Tags(page[editorial_start:editorial_end]).tags
+        anchors = [(tag, a['id'], a.get('tabindex')) for tag, a in editorial_tags if a.get('id')]
+        self.assertEqual(anchors, [
+            ('h2', 'colaboracoes-editoriais', '-1'),
+            ('h3', 'caso-checklist-hospedagem-bertioga', '-1'),
+            ('h3', 'caso-diario-mongagua-hospedagem', '-1'),
+        ])
         self.assertLess(page.index('id="casos-tecnicos"'), page.index('id="evolucao-aplicativos"'))
         self.assertLess(page.index('id="evolucao-aplicativos"'), page.index('id="experiencia-real-anonimizada"'))
         self.assertLess(page.index('id="experiencia-real-anonimizada"'), page.index('id="cenarios-ilustrativos"'))
@@ -164,7 +173,7 @@ class IllustrativeCases(unittest.TestCase):
         self.assertEqual(page.count(f'id="{case_id}"'), 1)
         card = page.split(f'<section aria-labelledby="{case_id}"', 1)[1].split('</section>', 1)[0]
         tags = Tags(card).tags
-        self.assertEqual([a['tabindex'] for tag, a in tags if tag == 'h2' and a.get('id') == case_id], ['-1'])
+        self.assertEqual([a['tabindex'] for tag, a in tags if tag == 'h3' and a.get('id') == case_id], ['-1'])
         self.assertEqual([a['href'] for tag, a in tags if tag == 'a'], [
             'https://diariomongagua.com.br/2026/12/18/onde-ficar-em-mongagua-como-comparar-o-centro-e-agenor-de-campos/',
             '/cidades/mongagua.html#visita',
