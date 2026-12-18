@@ -518,6 +518,28 @@ async function assertCheckoutArticlePlanner(page, width, activeJs) {
     console.log(`${width}px: artigo de check-out → planejador vazio e retorno por teclado (JS ${activeJs})`);
   } finally { await page.close(); }
 }
+async function assertHostHubCommercialEmail(page, width, activeJs) {
+  try {
+    await page.goto('https://praia.digital/anfitrioes/index.html#cta-title');
+    const section = page.getByRole('region',{name:'Quer entender qual caminho faz sentido para seu imóvel?',exact:true});
+    const resources = section.getByRole('link',{name:'Explorar recursos gratuitos',exact:true});
+    const mail = section.getByRole('link',{name:'comercial@praia.digital',exact:true});
+    assert.equal(await section.getByRole('link').count(),2);
+    assert.equal(await resources.getAttribute('href'),'central-airbnb.html');
+    assert.equal(await mail.getAttribute('href'),'mailto:comercial@praia.digital?subject=Apoio%20para%20anfitri%C3%B5es');
+    assert.match(await section.locator('p').innerText(),/rascunho para você revisar antes de enviar.*copie o endereço/);
+    assert.equal(await section.locator('a[href*="wa.me"]').count(),0);
+    assert.ok(await mail.evaluate(el=>el.getBoundingClientRect().height>=44));
+    assert.ok(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await resources.focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await mail.evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')));
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await resources.evaluate(el=>el===document.activeElement));
+    await Promise.all([page.waitForURL('https://praia.digital/anfitrioes/central-airbnb.html'),page.keyboard.press('Enter')]);
+    console.log(`${width}px: CTA comercial da Área do Anfitrião, foco e Central preservados (JS ${activeJs}; e-mail não aberto)`);
+  } finally { await page.close(); }
+}
 async function assertHostArticleEmail(page, width, activeJs) {
   try {
     const url = 'https://praia.digital/blog/airbnb-boa-paginao-primeiro-mes-litoral-2026.html#apoio-ao-anfitriao';
@@ -1237,6 +1259,7 @@ if (width === 390) {
     await assertBalsaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHomeBertiogaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHostArticleEmail(await withoutJs.newPage(),320,false);
+    await assertHostHubCommercialEmail(await withoutJs.newPage(),320,false);
     await assertCheckoutArticlePlanner(await withoutJs.newPage(),320,false);
     await assertCheckoutTechnicalCase(await withoutJs.newPage(),320,false);
     await assertHostArticlesIllustrativeCases(await withoutJs.newPage(),320,false);
@@ -1374,6 +1397,7 @@ await assertManualFirstContactCase(await context.newPage(),width);
 await assertBalsaEditorialCase(await context.newPage(),width,true);
 await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
 await assertHostArticleEmail(await context.newPage(),width,true);
+await assertHostHubCommercialEmail(await context.newPage(),width,true);
 await assertCheckoutArticlePlanner(await context.newPage(),width,true);
 await assertCheckoutTechnicalCase(await context.newPage(),width,true);
 await assertHostArticlesIllustrativeCases(await context.newPage(),width,true);
