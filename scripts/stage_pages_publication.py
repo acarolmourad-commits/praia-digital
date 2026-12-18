@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Stage Pages without historical sales backups; do not inspect backup files."""
+"""Stage Pages without sales CSVs or sales backup trees; never read excluded files."""
 from __future__ import annotations
 
 import argparse
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
+from posixpath import normpath
 import re
 import shutil
 from urllib.parse import unquote, urljoin, urlsplit
@@ -12,15 +13,19 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 PUBLIC_ORIGIN = "https://praia.digital/"
 PUBLIC_HOSTS = {"praia.digital", "www.praia.digital"}
+LEGACY_PAGES_HOST = "acarolmourad-commits.github.io"
+LEGACY_PROJECT_PREFIX = "/praia-digital/"
 CODE_SUFFIXES = {".html", ".htm", ".xml", ".css", ".js", ".mjs", ".json"}
 LOC_RE = re.compile(r"<loc(?:\s[^>]*)?>([^<]+)</loc>", re.I)
 # Also catch explicit references in CSS, scripts and JSON without reading CSVs.
-LITERAL_RE = re.compile(r"""["']([^"'\r\n]*backups?[^"'\r\n]*)["']""", re.I)
+LITERAL_RE = re.compile(r"""["']([^"'\r\n]*(?:backups?|\.csv)[^"'\r\n]*)["']""", re.I)
 
 
-def commercial_backup(relative: PurePosixPath) -> bool:
+def excluded_sales_path(relative: PurePosixPath) -> bool:
     parts = relative.parts
     return parts[:3] == ("docs", "sales", "backups") or (
+        parts[:2] == ("docs", "sales") and relative.suffix.lower() == ".csv"
+    ) or (
         len(parts) >= 4 and parts[0] == "backups" and parts[2:4] == ("docs", "sales")
     )
 
@@ -46,9 +51,14 @@ def reference_excluded(source_path: str, target: str) -> bool:
         resolved = urlsplit(urljoin(source_path, target.strip()))
     except ValueError:
         return False
-    return resolved.scheme in {"http", "https"} and resolved.hostname in PUBLIC_HOSTS and (
-        commercial_backup(PurePosixPath(unquote(resolved.path).lstrip("/")))
-    )
+    if resolved.scheme not in {"http", "https"}:
+        return False
+    path = normpath(unquote(resolved.path))
+    if resolved.hostname == LEGACY_PAGES_HOST and path.startswith(LEGACY_PROJECT_PREFIX):
+        path = path[len(LEGACY_PROJECT_PREFIX):]
+    elif resolved.hostname not in PUBLIC_HOSTS:
+        return False
+    return excluded_sales_path(PurePosixPath(path.lstrip("/")))
 
 
 def public_reference_count(stage: Path) -> int:
@@ -61,7 +71,9 @@ def public_reference_count(stage: Path) -> int:
         if any(part.startswith(".") for part in rel.parts):
             continue
         code = file.read_text(encoding="utf-8", errors="replace")
-        if "backup" not in code.lower():
+        text = code.lower()
+        structured = file.suffix.lower() in {".html", ".htm", ".xml"}
+        if not structured and "backup" not in text and ".csv" not in text:
             continue
         context = urljoin(PUBLIC_ORIGIN, rel.as_posix())
         refs = LITERAL_RE.findall(code)
@@ -88,25 +100,25 @@ def stage_pages(source: Path, destination: Path) -> None:
         return {
             name for name in names
             if (not here.parts and name in {".git", ".github"})
-            or commercial_backup(here / name)
+            or excluded_sales_path(here / name)
         }
 
     shutil.copytree(source, destination, symlinks=True, ignore=ignore)
     for path in destination.rglob("*"):
         relative = path.relative_to(destination)
-        if commercial_backup(relative):
-            raise ValueError("A commercial backup remains in Pages staging.")
+        if excluded_sales_path(relative):
+            raise ValueError("A restricted sales path remains in Pages staging.")
         if not path.is_symlink():
             continue
         # upload-pages-artifact dereferences symlinks. Fail if an alias would
         # expose an excluded directory or a checkout parent that contains it.
         resolved = path.resolve()
-        if not resolved.is_relative_to(destination) or commercial_backup(resolved.relative_to(destination)):
+        if not resolved.is_relative_to(destination) or excluded_sales_path(resolved.relative_to(destination)):
             raise ValueError("A Pages symlink could bypass staging exclusions.")
     count = public_reference_count(destination)
     if count:
-        raise ValueError(f"{count} published source file(s) still link to an excluded commercial backup.")
-    print("Pages staging verified: commercial backups are excluded; no public code references matched.")
+        raise ValueError(f"{count} published source file(s) still link to an excluded sales path.")
+    print("Pages staging verified: restricted sales paths are excluded; no public code references matched.")
 
 
 if __name__ == "__main__":
