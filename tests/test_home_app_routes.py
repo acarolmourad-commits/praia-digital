@@ -214,7 +214,13 @@ class HomeAppRoutes(unittest.TestCase):
         case = (ROOT / 'cases/rede-aplicativos-praia-digital.html').read_text(encoding='utf-8')
         self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(case).elements
                           if a.get('id') == 'ocupacao-e-cenario-mensal'], [('h3', '-1')])
-        self.assertNotIn('/anfitrioes/central-priceplabs.html#checklist', card)
+        weekly = '/anfitrioes/central-priceplabs.html#checklist'
+        self.assertEqual(home.count(f'href="{weekly}"'), 1)
+        self.assertIn(f'<a href="{weekly}">Revise tarifas e calendário no checklist semanal</a>', card)
+        self.assertLess(card.index(destination), card.index(weekly))
+        central = (ROOT / 'anfitrioes/central-priceplabs.html').read_text(encoding='utf-8')
+        self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(central).elements
+                          if a.get('id') == 'checklist'], [('section', '-1')])
         stays = (ROOT / 'anfitrioes/central-stays.html').read_text(encoding='utf-8')
         self.assertEqual([(tag, a.get('tabindex')) for tag, a in Tags(stays).elements
                           if a.get('id') == 'diagnostico'], [('section', '-1')])
