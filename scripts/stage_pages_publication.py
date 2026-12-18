@@ -263,6 +263,29 @@ def source_marker(suffix: str, code: str) -> str:
     return "none"
 
 
+INLINE_PATTERNS = (
+    ("direct-window-open", r"\bwindow\.open\s*\(\s*$"),
+    ("direct-request", r"\b(?:fetch|axios\.(?:get|post))\s*\(\s*$"),
+    ("location-assignment", r"\b(?:window\.)?location(?:\.href)?\s*=\s*$"),
+    ("href-assignment", r"\.href\s*=\s*$"),
+    ("href-attribute", r"""\.setAttribute\s*\(\s*["']href["']\s*,\s*$"""),
+    ("url-record", r"""\b(?:url|href|src|file|path|csv|download|csvUrl|downloadUrl)["']?\s*:\s*$"""),
+    ("variable-assignment", r"\b(?:const|let|var)\s+[$\w]+\s*=\s*$"),
+)
+
+
+def inline_usage(context: str, chunk: str) -> set[str]:
+    """Return fixed syntactic context labels; never return tokens or snippets."""
+    labels = set()
+    for literal in LITERAL_RE.finditer(chunk):
+        if not reference_excluded(context, literal.group(1)):
+            continue
+        prefix = chunk[max(0, literal.start() - 100):literal.start()]
+        category = next((label for label, pattern in INLINE_PATTERNS if re.search(pattern, prefix)), None)
+        labels.add(category or "shape-uncertain")
+    return labels
+
+
 def public_reference_summary(stage: Path) -> tuple[int, Counter]:
     """Classify only fixed categories/counts, never log paths, targets or content."""
     total = 0
@@ -323,6 +346,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
                         continue
                     kinds.add(kind)
                     if kind in {"inline-code", "inline-event"}:
+                        kinds.update(inline_usage(context, chunk))
                         if re.search(r"\b(?:fetch|axios\.(?:get|post)|XMLHttpRequest)\b", chunk):
                             kinds.add("request-api-markers")
                         if re.search(r"\b(?:download|createObjectURL|window\.open)\b", chunk):
