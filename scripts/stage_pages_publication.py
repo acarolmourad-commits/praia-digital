@@ -163,7 +163,7 @@ def neutralize_sales_anchors(stage: Path) -> int:
             continue
         original = file.read_bytes()
         code = original.decode("utf-8", errors="surrogateescape")
-        if "backup" not in code.lower() and ".csv" not in code.lower() and "%" not in code:
+        if "backup" not in code.lower() and ".csv" not in code.lower() and "%" not in code and "+" not in code:
             continue
         context = urljoin(PUBLIC_ORIGIN, relative.as_posix())
         links = HTMLLinks()
@@ -383,6 +383,70 @@ REVIEWED_PUBLIC_HOLDS: dict[str, str] = {
 }
 
 
+
+# Two confirmed operational indexes only: (location, basename, source blob).
+# Neither a changed source nor a surviving direct dependency is releasable.
+REVIEWED_OPERATIONAL_INDEXES: dict[str, tuple[str, str]] = {
+    "3551bc9ce6c68df6": ("ade026ac2faff233", "c417078990fa0595c6cd30b63d8a1aaf72e809ba"),
+    "25890ef1b1289082": ("a86aaa7f1f3d547e", "70ce5a421b8890f26ab15f884daaa881ea1fb452"),
+}
+
+
+def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) -> set[PurePosixPath]:
+    matched: dict[str, PurePosixPath] = {}
+    if not reviewed:
+        return set()
+    for file in (source / "docs").rglob("*.json"):
+        rel = file.relative_to(source)
+        key = route_fingerprint(rel.as_posix())
+        if key not in reviewed:
+            continue
+        basename, blob = reviewed[key]
+        if key in matched or file.is_symlink() or not file.is_file() or not file.resolve().is_relative_to(source):
+            raise ValueError("A reviewed operational index has an unexpected source.")
+        if route_fingerprint(rel.name) != basename or git_blob_fingerprint(file.read_bytes()) != blob:
+            raise ValueError("A reviewed operational index changed since privacy review; publication blocked.")
+        matched[key] = rel
+    if set(matched) != set(reviewed):
+        raise ValueError("A reviewed operational index is missing; publication blocked.")
+    return set(matched.values())
+
+
+INDEX_TOKEN_RE = re.compile(r"[\w%.-]+\.json\b", re.I)
+STATIC_JOIN_RE = re.compile(r"""(['"\x60])\s*\+\s*(['"\x60])""")
+INDEX_REF_SUFFIXES = CODE_SUFFIXES | {".py", ".yml", ".yaml", ".toml", ".txt", ".webmanifest", ".md"}
+
+
+def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -> None:
+    if not reviewed:
+        return
+    protected_basename = {fields[0] for fields in reviewed.values()}
+    total = 0
+    for file in stage.rglob("*"):
+        rel = file.relative_to(stage)
+        if route_fingerprint(rel.as_posix()) in reviewed or route_fingerprint(rel.name) in protected_basename:
+            raise ValueError("A reviewed operational index was reintroduced in Pages staging.")
+        if not file.is_file() or file.is_symlink() or file.suffix.lower() not in INDEX_REF_SUFFIXES:
+            continue
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        code = file.read_text(encoding="utf-8", errors="replace")
+        if ".json" not in code.lower() and "%" not in code:
+            continue
+        # Check bare names as well as paths; concatenated string literals and
+        # percent-encoded links are included without logging source or targets.
+        decoded = unquote(code)
+        if any(
+            route_fingerprint(name) in protected_basename
+            for variant in (decoded, STATIC_JOIN_RE.sub("", decoded))
+            for name in INDEX_TOKEN_RE.findall(variant)
+        ):
+            total += 1
+    if total:
+        raise ValueError(f"{total} staged source file(s) reference a reviewed operational index; publication blocked.")
+    print("Pages staging verified no remaining direct code references to reviewed operational indexes.")
+
+
 def route_fingerprint(route: str) -> str:
     """Stable location identifier; the separate blob identity enforces source drift."""
     value = 14695981039346656037
@@ -464,17 +528,18 @@ def apply_reviewed_public_holds(stage: Path, reviewed: dict[str, str], *, rebuil
     return len(expected_routes)
 
 
-def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
+def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None) -> None:
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.exists() or source.is_relative_to(destination) or destination.is_relative_to(source):
         raise ValueError("Pages staging must be a fresh directory outside the checkout.")
+    indexes = locate_reviewed_indexes(source, reviewed_indexes or {})
     def ignore(directory: str, names: list[str]) -> set[str]:
         here = Path(directory).relative_to(source)
         return {
             name for name in names
             if (not here.parts and name in {".git", ".github"})
-            or excluded_sales_path(here / name)
+            or excluded_sales_path(here / name) or (here / name) in indexes
         }
 
     shutil.copytree(source, destination, symlinks=True, ignore=ignore)
@@ -482,6 +547,7 @@ def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, 
     held = apply_reviewed_public_holds(destination, reviewed_holds or {})
     (destination / STAGE_SENTINEL).write_text("prepared\n", encoding="ascii")
     print(f"Pages staging substituted {held} reviewed route(s) with a neutral public page.")
+    print(f"Pages staging excluded {len(indexes)} reviewed operational index(es).")
 
 
 def validate_stage_paths(destination: Path) -> None:
@@ -500,7 +566,7 @@ def validate_stage_paths(destination: Path) -> None:
             raise ValueError("A Pages symlink could bypass staging exclusions.")
 
 
-def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
+def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None) -> None:
     destination = destination.resolve()
     marker = destination / STAGE_SENTINEL
     if (destination / ".git").exists() or marker.is_symlink() or not marker.is_file() or marker.read_text(encoding="ascii") != "prepared\n":
@@ -512,6 +578,7 @@ def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = N
     print(f"Pages staging rechecked {held} reviewed route(s) after public generators.")
     neutralized = neutralize_sales_anchors(destination)
     print(f"Pages staging neutralized {neutralized} link(s) to restricted sales paths.")
+    verify_reviewed_indexes(destination, reviewed_indexes or {})
     count, groups = public_reference_summary(destination)
     if count:
         print("Restricted reference summary (family/type/category/scope/marker/count; groups may overlap):")
@@ -522,9 +589,9 @@ def verify_stage(destination: Path, *, reviewed_holds: dict[str, str] | None = N
     print("Pages staging verified: restricted sales paths are excluded; no public code references matched.")
 
 
-def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None) -> None:
-    prepare_stage(source, destination, reviewed_holds=reviewed_holds)
-    verify_stage(destination, reviewed_holds=reviewed_holds)
+def stage_pages(source: Path, destination: Path, *, reviewed_holds: dict[str, str] | None = None, reviewed_indexes: dict[str, tuple[str, str]] | None = None) -> None:
+    prepare_stage(source, destination, reviewed_holds=reviewed_holds, reviewed_indexes=reviewed_indexes)
+    verify_stage(destination, reviewed_holds=reviewed_holds, reviewed_indexes=reviewed_indexes)
 
 
 if __name__ == "__main__":
@@ -535,10 +602,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         if args.phase == "prepare":
-            prepare_stage(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
+            prepare_stage(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_INDEXES)
         elif args.phase == "verify":
-            verify_stage(args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
+            verify_stage(args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_INDEXES)
         else:
-            stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS)
+            stage_pages(args.source, args.destination, reviewed_holds=REVIEWED_PUBLIC_HOLDS, reviewed_indexes=REVIEWED_OPERATIONAL_INDEXES)
     except ValueError as error:
         parser.exit(1, f"{error}\n")

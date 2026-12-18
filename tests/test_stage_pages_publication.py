@@ -195,6 +195,52 @@ class StagePagesPublication(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "hold was lost during the build"):
             verify_stage(self.stage, reviewed_holds=holds)
 
+    def reviewed_index(self, route="docs/fixture-operational.json"):
+        file = self.write(route, '{"version":1,"fixture":[]}')
+        basename = file.name
+        return file, {route_fingerprint(route): (route_fingerprint(basename), git_blob_fingerprint(file.read_bytes()))}
+
+    def test_reviewed_indexes_excluded_but_public_json_is_unchanged(self):
+        one, hold_one = self.reviewed_index()
+        two, hold_two = self.reviewed_index("docs/sales/second-operation.json")
+        good = self.write("apps/public-example.json", '{"public":true}')
+        stage_pages(self.source, self.stage, reviewed_indexes={**hold_one, **hold_two})
+        for original in (one, two):
+            self.assertTrue(original.is_file())
+            self.assertFalse((self.stage / original.relative_to(self.source)).exists())
+        self.assertEqual((self.stage / good.relative_to(self.source)).read_bytes(), good.read_bytes())
+
+    def test_operational_index_drift_prevents_staging(self):
+        original, reviewed = self.reviewed_index()
+        original.write_text('{"version":2}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "operational index changed since privacy review"):
+            prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
+        self.assertFalse(self.stage.exists())
+
+    def test_after_generators_block_public_links_imports_and_dynamic_literals(self):
+        _, reviewed = self.reviewed_index()
+        variants = [
+            ("index.html", '<a href="/docs/fixture-operational.json">Example</a>'),
+            ("sitemap.xml", '<loc>https://praia.digital/docs/fixture-operational.json</loc>'),
+            ("bundle.js", "import config from '/docs/fixture-operational.json';"),
+            ("runtime.js", "fetch('/docs/' + 'fixture-' + 'operational.json');"),
+            ("attribute.html", '<button data-src="/docs/fixture%2Doperational.json">Load</button>'),
+        ]
+        for i, (name, payload) in enumerate(variants):
+            with self.subTest(kind=name):
+                temp = self.workspace / f"stage-index-{i}"
+                prepare_stage(self.source, temp, reviewed_indexes=reviewed)
+                (temp / name).write_text(payload, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "reference a reviewed operational index"):
+                    verify_stage(temp, reviewed_indexes=reviewed)
+
+    def test_post_generator_reintroduction_is_blocked_even_under_another_directory(self):
+        _, reviewed = self.reviewed_index()
+        prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
+        (self.stage / "fixture-operational.json").write_text('{"fictional":true}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "operational index was reintroduced"):
+            verify_stage(self.stage, reviewed_indexes=reviewed)
+
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "outside the checkout"):
             stage_pages(self.source, self.source / "stage")
