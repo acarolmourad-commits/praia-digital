@@ -22,6 +22,38 @@ class Links(HTMLParser):
             self.hrefs.append(dict(attrs).get('href'))
 
 
+class ServiceLeadForm(HTMLParser):
+    """Read the form as delivered without executing any browser or network action."""
+
+    def __init__(self, source):
+        super().__init__()
+        self.forms = []
+        self.inputs = []
+        self.buttons = []
+        self.statuses = []
+        self.helpers = []
+        self.in_form = False
+        self.feed(source)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'form' and attrs.get('id') == 'leadForm':
+            self.forms.append(attrs)
+            self.in_form = True
+        if self.in_form and tag == 'input':
+            self.inputs.append(attrs)
+        if self.in_form and tag == 'button':
+            self.buttons.append(attrs)
+        if tag == 'p' and attrs.get('id') == 'formStatus':
+            self.statuses.append(attrs)
+        if tag == 'script' and attrs.get('src') == '/js/contact-email-form.js':
+            self.helpers.append(attrs)
+
+    def handle_endtag(self, tag):
+        if tag == 'form':
+            self.in_form = False
+
+
 class EmailContactTest(unittest.TestCase):
     def check_output(self, source):
         page = Path('imoveis/exemplo.html')
@@ -57,6 +89,38 @@ class EmailContactTest(unittest.TestCase):
     def test_json_ld_keeps_other_identities(self):
         src = '<script type="application/ld+json">{"sameAs":["https://wa.me/5511954346288","https://example.org/id"]}</script>'
         self.assertIn('"sameAs": ["https://example.org/id"]', self.check_output(src))
+
+    def test_public_service_forms_keep_explicit_email_and_no_legacy_post(self):
+        root = Path(__file__).resolve().parents[1]
+        for page in ('gestao-imoveis', 'propaganda-imobiliaria'):
+            with self.subTest(page=page):
+                relative = Path('servicos') / (page + '.html')
+                source = (root / relative).read_text(encoding='utf-8')
+                public = transform(source, relative)
+                compiled = ServiceLeadForm(public)
+                self.assertEqual(len(compiled.forms), 1)
+                form = compiled.forms[0]
+                dest = urlsplit(form['action'])
+                self.assertEqual((dest.scheme, dest.path), ('mailto', 'comercial@praia.digital'))
+                self.assertEqual(set(parse_qs(dest.query)), {'subject'}, 'No payload in the static action')
+                self.assertIn('data-pd-email-form', form)
+                self.assertEqual((form.get('method'), form.get('enctype')), ('post', 'text/plain'))
+                self.assertNotIn('target', form)
+                self.assertEqual(compiled.inputs, ServiceLeadForm(source).inputs)
+                self.assertEqual([tag.get('id') for tag in compiled.inputs],
+                                 ['name', 'email', 'phone', 'city', 'source', 'magnet'])
+                self.assertEqual(len(compiled.buttons), 1)
+                self.assertEqual(compiled.buttons[0].get('type'), 'submit')
+                self.assertNotIn('formaction', compiled.buttons[0])
+                self.assertEqual(len(compiled.helpers), 1)
+                self.assertIn('defer', compiled.helpers[0])
+                self.assertEqual(compiled.statuses, [
+                    {'id': 'formStatus', 'role': 'status', 'aria-live': 'polite'},
+                ])
+                for legacy in ('academy.praia.digital/leads', 'lead_pre_qualificado',
+                               'pd_leads', 'window.open(', 'Abrindo seu WhatsApp'):
+                    self.assertNotIn(legacy, public)
+                self.assertFalse(any(href and 'wa.me/' in href for href in Links(public).hrefs))
 
     def test_riviera_uses_native_email_for_both_contact_purposes(self):
         relative = Path('bairros/bertioga/riviera.html')
