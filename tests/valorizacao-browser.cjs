@@ -58,7 +58,7 @@ assert(await annualized.isVisible());
 assert.equal(await annualized.getAttribute('id'),'quanto-um-imovel-valoriza-por-ano');
 const formulaCard=annualized.locator('..');
 assert.match(await formulaCard.innerText(),/hipótese escolhida por você, não uma previsão\./);
-const openingExample=page.locator('#tool-main .card').first().getByText('Exemplo hipotético:',{exact:false});
+const openingExample=page.locator('#tool-main .card').first().locator('p').filter({hasText:'Exemplo hipotético:'});
 assert.equal(await openingExample.count(),1);
 assert(await openingExample.isVisible());
 assert.match(await openingExample.innerText(),/R\$ 300\.000 a 10% ao ano por dois anos passam a R\$ 363\.000/);
