@@ -518,6 +518,34 @@ async function assertCheckoutArticlePlanner(page, width, activeJs) {
     console.log(`${width}px: artigo de check-out → planejador vazio e retorno por teclado (JS ${activeJs})`);
   } finally { await page.close(); }
 }
+async function assertHomeManagementMode(page, width, activeJs) {
+  const origin = 'https://praia.digital';
+  const home = origin + '/index.html#destaques-titulo';
+  const monthly = '/assets/simulador-roi-proprietario.html#form-title';
+  try {
+    await page.goto(home);
+    const disclosure = page.locator('details.home-app-more');
+    const open = disclosure.locator('summary');
+    assert.equal(await open.innerText(), 'Mais caminhos pelos aplicativos');
+    if (await disclosure.getAttribute('open') === null) await open.press('Enter');
+    const gestao = disclosure.getByRole('link',{name:'Compare autogestão e gestão completa no mesmo mês',exact:true});
+    await gestao.waitFor({state:'visible'});
+    assert.equal(await page.locator('main a[href="'+monthly+'"]').count(), 1);
+    assert.equal(await gestao.getAttribute('href'), monthly);
+    const paths = disclosure.getByRole('list',{name:'Temporada e aluguel anual',exact:true});
+    assert.equal(await paths.getByRole('link',{name:'compare temporada e aluguel anual',exact:true}).getAttribute('href'),'/apps/temporada-ou-anual/#pd-app-title');
+    assert.equal(await paths.getByRole('link',{name:'simule o retorno com suas próprias premissas',exact:true}).getAttribute('href'),'/apps/simulador-roi-temporada/#roi-form-title');
+    assert.equal(await gestao.getAttribute('target'),null);
+    assert.ok(await disclosure.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await Promise.all([page.waitForURL(origin+monthly),gestao.press('Enter')]);
+    await page.locator('#form-title:target').waitFor({state:'visible'});
+    assert.equal(await page.locator('#form-title').innerText(),'Dados para a estimativa');
+    await page.goBack();
+    await page.waitForURL(home);
+    await gestao.waitFor({state:'visible'});
+    console.log(`${width}px: página inicial → comparação de gestão no mês por teclado, sem confundir os outros simuladores (JS ${activeJs})`);
+  } finally { await page.close(); }
+}
 async function assertManagementComparisonCase(page, width, activeJs) {
   const origin='https://praia.digital';
   const caseUrl=origin+'/cases.html#caso-comparacao-gestao-retorno-anual';
@@ -1328,6 +1356,7 @@ if (width === 390) {
     await assertHostHubCommercialEmail(await withoutJs.newPage(),320,false);
     await assertMonthlySimulatorAnnualLink(await withoutJs.newPage(),320,false);
     await assertManagementComparisonCase(await withoutJs.newPage(),320,false);
+    await assertHomeManagementMode(await withoutJs.newPage(),320,false);
     await assertCheckoutArticlePlanner(await withoutJs.newPage(),320,false);
     await assertCheckoutTechnicalCase(await withoutJs.newPage(),320,false);
     await assertHostArticlesIllustrativeCases(await withoutJs.newPage(),320,false);
@@ -1468,6 +1497,7 @@ await assertHostArticleEmail(await context.newPage(),width,true);
 await assertHostHubCommercialEmail(await context.newPage(),width,true);
 await assertMonthlySimulatorAnnualLink(await context.newPage(),width,true);
 await assertManagementComparisonCase(await context.newPage(),width,true);
+await assertHomeManagementMode(await context.newPage(),width,true);
 await assertCheckoutArticlePlanner(await context.newPage(),width,true);
 await assertCheckoutTechnicalCase(await context.newPage(),width,true);
 await assertHostArticlesIllustrativeCases(await context.newPage(),width,true);
