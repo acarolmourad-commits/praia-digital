@@ -6189,6 +6189,33 @@ async function visitTriageFromHome(page, width) {
   await page.keyboard.press('Tab');
   assert(await chat.evaluate(el => el === document.activeElement));
   await noOverflow(page, `exemplos de atendimento na home ${width}px`);
+  const bertiogaPath = '/cases.html#caso-checklist-hospedagem-bertioga';
+  const editorialPath = '/cases.html#colaboracoes-editoriais';
+  const mongaguaPath = '/cases.html#caso-diario-mongagua-hospedagem';
+  await followTopicWithKeyboard(page, demos.locator('a[href="' + bertiogaPath + '"]'), bertiogaPath, 'home → colaboração Bertioga');
+  const bertioga = page.locator('#caso-checklist-hospedagem-bertioga:target');
+  assert.equal(await bertioga.innerText(), 'Um checklist de hospedagem com o Sobre Bertioga');
+  const editorialJump = page.getByRole('navigation', {name:'Nesta página',exact:true}).getByRole('link', {name:'Colaborações editoriais',exact:true});
+  await followTopicWithKeyboard(page, editorialJump, editorialPath, 'Cases → seção editorial');
+  const editorialHeading = page.locator('h2#colaboracoes-editoriais:target');
+  assert.equal(await editorialHeading.innerText(), 'Colaborações editoriais');
+  assert(await editorialHeading.evaluate(el => el === document.activeElement), 'focus lands on section heading');
+  const editorialCases = page.getByRole('region', {name:'Colaborações editoriais',exact:true});
+  assert.deepEqual(await editorialCases.getByRole('heading', {level:3}).allTextContents(), [
+    'Um checklist de hospedagem com o Sobre Bertioga',
+    'Onde ficar em Mongaguá: Centro ou Agenor de Campos?',
+  ]);
+  await page.keyboard.press('Tab');
+  const firstArticle = editorialCases.getByRole('link', {name:'abra o artigo no Sobre Bertioga',exact:true});
+  assert(await firstArticle.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  const secondArticle = editorialCases.getByRole('link', {name:'Leia o artigo no Diário Mongaguá',exact:true});
+  assert(await secondArticle.evaluate(el => el === document.activeElement));
+  await noOverflow(page, `seção editorial em Cases ${width}px`);
+  await page.goto(origin + mongaguaPath);
+  assert.equal(await page.locator('#caso-diario-mongagua-hospedagem:target').innerText(), 'Onde ficar em Mongaguá: Centro ou Agenor de Campos?');
+  console.log(`${width}px: Cases → seção editorial por teclado, com os dois atalhos diretos preservados`);
+  await page.goto(origin + '/');
   await followTopicWithKeyboard(page, visit, visitPath, `home → triagem de visita ${width}px`);
   const example = page.locator('#triagem-visita-sem-referencia:target');
   await example.getByRole('heading', {name:'Pedido de visita sem identificar o imóvel', exact:true}).waitFor({state:'visible'});
