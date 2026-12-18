@@ -101,12 +101,7 @@ def stage_pages(source: Path, destination: Path) -> None:
         # upload-pages-artifact dereferences symlinks. Fail if an alias would
         # expose an excluded directory or a checkout parent that contains it.
         resolved = path.resolve()
-        if (
-            resolved == source or source.is_relative_to(resolved)
-            or any(resolved.is_relative_to(root) and commercial_backup(resolved.relative_to(root))
-                   for root in (source, destination))
-            or resolved.is_relative_to(source)
-        ):
+        if not resolved.is_relative_to(destination) or commercial_backup(resolved.relative_to(destination)):
             raise ValueError("A Pages symlink could bypass staging exclusions.")
     count = public_reference_count(destination)
     if count:
