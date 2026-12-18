@@ -87,7 +87,7 @@ class StagePagesPublication(unittest.TestCase):
         _, groups = public_reference_summary(self.stage)
         for kind in ("html-data-attribute", "html-visible-literal", "html-comment-literal"):
             self.assertEqual(groups[("home", "html", kind, "sitemap-or-home", "none")], 1)
-        self.assertEqual(groups[("home", "html", "html-runtime-literal", "sitemap-or-home", "inline-code+request-api-markers")], 1)
+        self.assertEqual(groups[("home", "html", "html-runtime-literal", "sitemap-or-home", "direct-request+inline-code+request-api-markers")], 1)
 
     def test_synthetic_symlink_cannot_republish_backup(self):
         target = self.write("docs/sales/backups/archive/mock.csv", "kind\nfixture\n")
