@@ -74,7 +74,19 @@ class StagePagesPublication(unittest.TestCase):
             stage_pages(self.source, self.stage)
         total, groups = public_reference_summary(self.stage)
         self.assertEqual(total, 1)
-        self.assertEqual(groups[("other-section", "json", "literal", "static-runtime-dependency")], 1)
+        self.assertEqual(groups[("other-section", "json", "literal", "static-runtime-dependency", "json-markers-inconclusive")], 1)
+
+    def test_html_data_text_comment_and_script_are_classified_without_excluding_any(self):
+        self.write("index.html", (
+            """<p data-reference="/docs/sales/mock1.csv">"/docs/sales/mock2.csv"</p>"""
+            """<!-- "/docs/sales/mock3.csv" -->"""
+            """<script>fetch("/docs/sales/mock4.csv")</script>"""
+        ))
+        with self.assertRaisesRegex(ValueError, "^1 published source file"):
+            stage_pages(self.source, self.stage)
+        _, groups = public_reference_summary(self.stage)
+        for kind in ("html-data-attribute", "html-visible-literal", "html-comment-literal", "html-runtime-literal"):
+            self.assertEqual(groups[("home", "html", kind, "sitemap-or-home", "none")], 1)
 
     def test_synthetic_symlink_cannot_republish_backup(self):
         target = self.write("docs/sales/backups/archive/mock.csv", "kind\nfixture\n")
