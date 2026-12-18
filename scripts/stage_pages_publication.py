@@ -35,6 +35,7 @@ class HTMLLinks(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.hrefs: list[str] = []
+        self.url_refs: list[tuple[str, str, str]] = []
         self.base: str | None = None
 
     def handle_starttag(self, tag, attrs) -> None:
@@ -45,21 +46,59 @@ class HTMLLinks(HTMLParser):
                 self.base = self.base or value
             else:
                 self.hrefs.append(value)
+                self.url_refs.append((tag, key, value))
 
 
-def reference_excluded(source_path: str, target: str) -> bool:
+def same_origin_path(source_path: str, target: str) -> PurePosixPath | None:
     try:
         resolved = urlsplit(urljoin(source_path, target.strip()))
     except ValueError:
-        return False
+        return None
     if resolved.scheme not in {"http", "https"}:
-        return False
+        return None
     path = normpath(unquote(resolved.path))
     if resolved.hostname == LEGACY_PAGES_HOST and path.startswith(LEGACY_PROJECT_PREFIX):
         path = path[len(LEGACY_PROJECT_PREFIX):]
     elif resolved.hostname not in PUBLIC_HOSTS:
-        return False
-    return excluded_sales_path(PurePosixPath(path.lstrip("/")))
+        return None
+    return PurePosixPath(path.lstrip("/"))
+
+
+def reference_excluded(source_path: str, target: str) -> bool:
+    path = same_origin_path(source_path, target)
+    return path is not None and excluded_sales_path(path)
+
+
+def publication_entrypoints(stage: Path) -> tuple[set[PurePosixPath], set[PurePosixPath]]:
+    """Confirm direct public navigation and asset references, not absence of all inbound links."""
+    def as_file(path: PurePosixPath) -> PurePosixPath:
+        return path / "index.html" if (stage / path).is_dir() else path
+
+    known = {PurePosixPath("index.html")}
+    for file in stage.glob("sitemap*.xml"):
+        if file.is_symlink() or not file.is_file():
+            continue
+        for loc in LOC_RE.findall(file.read_text(encoding="utf-8", errors="replace")):
+            candidate = same_origin_path(PUBLIC_ORIGIN, loc)
+            if candidate is not None:
+                path = as_file(candidate)
+                if path.suffix.lower() in {".html", ".htm"}:
+                    known.add(path)
+    linked = set()
+    for relative in known:
+        local = stage / relative
+        if local.is_symlink() or not local.is_file() or not local.resolve().is_relative_to(stage):
+            continue
+        parser = HTMLLinks()
+        parser.feed(local.read_text(encoding="utf-8", errors="replace"))
+        context = urljoin(PUBLIC_ORIGIN, relative.as_posix())
+        if parser.base:
+            context = urljoin(context, parser.base)
+        for target in parser.hrefs:
+            path = same_origin_path(context, target)
+            if path is not None:
+                linked.add(as_file(path))
+    return known, linked
 
 
 def reference_family(path: PurePosixPath) -> str:
@@ -78,6 +117,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
     """Classify only fixed categories/counts, never log paths, targets or content."""
     total = 0
     counts = Counter()
+    known, linked = publication_entrypoints(stage)
     for file in stage.rglob("*"):
         rel = file.relative_to(stage)
         suffix = file.suffix.lower()
@@ -96,7 +136,9 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
         if suffix in {".html", ".htm"}:
             links = HTMLLinks()
             links.feed(code)
-            groups["html-url-attribute"] = set(links.hrefs)
+            for tag, key, value in links.url_refs:
+                bucket = "anchor" if tag == "a" and key == "href" else "form-endpoint" if key == "action" else "resource-or-metadata"
+                groups.setdefault(bucket, set()).add(value)
             if links.base:
                 context = urljoin(context, links.base)
         elif suffix == ".xml":
@@ -107,8 +149,9 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
         hits = [kind for kind, refs in groups.items() if any(reference_excluded(context, ref) for ref in refs)]
         if hits:
             total += 1
+        scope = "sitemap-or-home" if rel in known else "linked-by-known-page" if rel in linked else "not-in-sitemap-or-directly-linked"
         for kind in hits:
-            counts[(reference_family(rel), suffix.lstrip("."), kind)] += 1
+            counts[(reference_family(rel), suffix.lstrip("."), kind, scope)] += 1
     return total, counts
 
 
@@ -139,9 +182,9 @@ def stage_pages(source: Path, destination: Path) -> None:
             raise ValueError("A Pages symlink could bypass staging exclusions.")
     count, groups = public_reference_summary(destination)
     if count:
-        print("Restricted reference summary (family/type/category/count; groups may overlap):")
-        for (family, suffix, kind), total in sorted(groups.items()):
-            print(f"  {family}/{suffix}/{kind}: {total}")
+        print("Restricted reference summary (family/type/category/scope/count; groups may overlap):")
+        for (family, suffix, kind, scope), total in sorted(groups.items()):
+            print(f"  {family}/{suffix}/{kind}/{scope}: {total}")
         raise ValueError(f"{count} published source file(s) still link to an excluded sales path.")
     print("Pages staging verified: restricted sales paths are excluded; no public code references matched.")
 
