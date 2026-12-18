@@ -82,7 +82,7 @@
     @media print { #pendencias-da-vistoria, #visit-toggle-hint { display: none; } }
   #storage-status{padding:12px;border:1px solid #CBD5E1;border-radius:8px;margin:12px 0;line-height:1.5} .item>span{min-width:0;overflow-wrap:anywhere}
 .pd-tabela{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
-.pd-tabela th{background:#0EA5E9;color:#fff;padding:10px 12px;text-align:left}
+.pd-tabela th{background:var(--pd-app-link,#005955);color:#fff;padding:10px 12px;text-align:left}
 .pd-tabela td{padding:10px 12px;border-bottom:1px solid #E5E7EB}
 .pd-tabela tr:nth-child(even){background:#F8FAFC}
 .pd-faq details{background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;margin:10px 0}
@@ -93,9 +93,9 @@
     .visit-page-nav { margin: 0 0 1rem; }
     .visit-page-nav ul { display:flex; flex-wrap:wrap; gap:.35rem .75rem; padding:0; list-style:none; }
     .visit-page-nav a { display:inline-flex; align-items:center; min-height:44px; color:#075b5c; font-weight:650; }
-    .visit-page-nav a:focus-visible, .visit-support [tabindex="-1"]:focus-visible { outline:3px solid #0369a1; outline-offset:2px; }
+    .visit-page-nav a:focus-visible, :is(#groups,#pendencias-da-vistoria,#entrega-das-chaves,#perguntas-da-visita):focus-visible, .visit-support [tabindex="-1"]:focus-visible { outline:3px solid #0369a1; outline-offset:2px; }
     #perguntas-da-visita { scroll-margin-top:7rem; }
-    .visit-support > .card { margin-top:1.25rem; }
+    .visit-support > .card { margin-top:1.25rem; border-color:var(--pd-app-line,#dce5eb); color:var(--pd-app-ink,#102b38); }
     .visit-support .pd-guide, .visit-support .pd-network { margin-inline:0; width:100%; }
     .pd-tabela caption { text-align:left; margin: 0 0 .6rem; color:#475569; }
     @media print { .visit-page-nav, .visit-support { display:none !important; } }
