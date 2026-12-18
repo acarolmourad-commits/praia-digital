@@ -38,6 +38,9 @@ class HTMLLinks(HTMLParser):
         self.hrefs: list[str] = []
         self.url_refs: list[tuple[str, str, str]] = []
         self.runtime_chunks: list[str] = []
+        self.data_values: list[str] = []
+        self.visible_chunks: list[str] = []
+        self.comments: list[str] = []
         self.runtime_tag: str | None = None
         self.base: str | None = None
 
@@ -45,6 +48,8 @@ class HTMLLinks(HTMLParser):
         if tag in {"script", "style"}:
             self.runtime_tag = tag
         for key, value in attrs:
+            if value and key.startswith("data-"):
+                self.data_values.append(value)
             if value and (key.startswith("on") or key == "style"):
                 self.runtime_chunks.append(value)
             if not value or key not in {"href", "src", "action", "poster", "data"}:
@@ -62,6 +67,11 @@ class HTMLLinks(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self.runtime_tag:
             self.runtime_chunks.append(data)
+        else:
+            self.visible_chunks.append(data)
+
+    def handle_comment(self, data: str) -> None:
+        self.comments.append(data)
 
 
 def same_origin_path(source_path: str, target: str) -> PurePosixPath | None:
@@ -267,7 +277,7 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
         context = urljoin(PUBLIC_ORIGIN, rel.as_posix())
         literals = set(LITERAL_RE.findall(code))
         groups = {}
-        embedded_runtime = set()
+        embedded_kinds = {}
         if suffix in {".html", ".htm"}:
             links = HTMLLinks()
             links.feed(code)
@@ -280,14 +290,19 @@ def public_reference_summary(stage: Path) -> tuple[int, Counter]:
                 local = same_origin_path(context, value)
                 if local is not None:
                     all_html_links.add(local / "index.html" if (stage / local).is_dir() else local)
-            embedded_runtime = {ref for chunk in links.runtime_chunks for ref in LITERAL_RE.findall(chunk)}
+            embedded_kinds = {
+                "html-runtime-literal": {ref for chunk in links.runtime_chunks for ref in LITERAL_RE.findall(chunk)},
+                "html-data-attribute": set(links.data_values) | {ref for chunk in links.data_values for ref in LITERAL_RE.findall(chunk)},
+                "html-visible-literal": {ref for chunk in links.visible_chunks for ref in LITERAL_RE.findall(chunk)},
+                "html-comment-literal": {ref for chunk in links.comments for ref in LITERAL_RE.findall(chunk)},
+            }
         elif suffix == ".xml":
             groups["xml-loc"] = set(LOC_RE.findall(code))
         for parsed_refs in groups.values():
             literals.difference_update(parsed_refs)
-        if embedded_runtime:
-            groups["html-runtime-literal"] = literals.intersection(embedded_runtime)
-        groups["literal"] = literals.difference(embedded_runtime)
+        for name, literals_in_kind in embedded_kinds.items():
+            groups[name] = literals.intersection(literals_in_kind)
+        groups["literal"] = literals.difference(*(embedded_kinds.values()))
         hits = [kind for kind, refs in groups.items() if any(reference_excluded(context, ref) for ref in refs)]
         if hits:
             total += 1
