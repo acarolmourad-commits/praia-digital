@@ -518,6 +518,31 @@ async function assertCheckoutArticlePlanner(page, width, activeJs) {
     console.log(`${width}px: artigo de check-out → planejador vazio e retorno por teclado (JS ${activeJs})`);
   } finally { await page.close(); }
 }
+async function assertManagementComparisonCase(page, width, activeJs) {
+  const origin='https://praia.digital';
+  const caseUrl=origin+'/cases.html#caso-comparacao-gestao-retorno-anual';
+  try{
+    await page.goto(caseUrl);
+    const title=page.locator('#caso-comparacao-gestao-retorno-anual:target');
+    await title.and(page.locator(':focus')).waitFor({state:'visible'});
+    const card=page.getByRole('region',{name:'Da comparação de gestão ao retorno anual da temporada',exact:true});
+    const links=card.getByRole('link');
+    assert.deepEqual(await links.evaluateAll(items=>items.map(a=>a.getAttribute('href'))),[
+      '/assets/simulador-roi-proprietario.html','/anfitrioes/index.html#simuladores-temporada',
+    ]);
+    const copy=await card.innerText();
+    assert.match(copy,/autogestão e gestão completa no mesmo mês.*premissas anuais próprias/s);
+    assert.match(copy,/sem receber os números fictícios.*não um resultado financeiro ou de cliente/s);
+    assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.keyboard.press('Tab');
+    assert.ok(await links.first().evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Tab');
+    assert.ok(await links.nth(1).evaluate(el=>el===document.activeElement));
+    await Promise.all([page.waitForURL(origin+'/anfitrioes/index.html#simuladores-temporada'),page.keyboard.press('Enter')]);
+    await page.getByRole('link',{name:'Comparar autogestão e gestão completa no mês',exact:true}).waitFor({state:'visible'});
+    console.log(`${width}px: caso técnico da comparação de gestão → Área do Anfitrião por teclado (JS ${activeJs})`);
+  }finally{await page.close();}
+}
 async function assertMonthlySimulatorAnnualLink(page, width, activeJs) {
   const origin='https://praia.digital';
   const monthlyUrl=origin+'/assets/simulador-roi-proprietario.html';
@@ -1302,6 +1327,7 @@ if (width === 390) {
     await assertHostArticleEmail(await withoutJs.newPage(),320,false);
     await assertHostHubCommercialEmail(await withoutJs.newPage(),320,false);
     await assertMonthlySimulatorAnnualLink(await withoutJs.newPage(),320,false);
+    await assertManagementComparisonCase(await withoutJs.newPage(),320,false);
     await assertCheckoutArticlePlanner(await withoutJs.newPage(),320,false);
     await assertCheckoutTechnicalCase(await withoutJs.newPage(),320,false);
     await assertHostArticlesIllustrativeCases(await withoutJs.newPage(),320,false);
@@ -1441,6 +1467,7 @@ await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
 await assertHostArticleEmail(await context.newPage(),width,true);
 await assertHostHubCommercialEmail(await context.newPage(),width,true);
 await assertMonthlySimulatorAnnualLink(await context.newPage(),width,true);
+await assertManagementComparisonCase(await context.newPage(),width,true);
 await assertCheckoutArticlePlanner(await context.newPage(),width,true);
 await assertCheckoutTechnicalCase(await context.newPage(),width,true);
 await assertHostArticlesIllustrativeCases(await context.newPage(),width,true);
