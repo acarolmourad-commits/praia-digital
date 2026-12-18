@@ -518,6 +518,47 @@ async function assertCheckoutArticlePlanner(page, width, activeJs) {
     console.log(`${width}px: artigo de check-out → planejador vazio e retorno por teclado (JS ${activeJs})`);
   } finally { await page.close(); }
 }
+async function assertMonthlySimulatorAnnualLink(page, width, activeJs) {
+  const origin='https://praia.digital';
+  const monthlyUrl=origin+'/assets/simulador-roi-proprietario.html';
+  const annualPath='/apps/simulador-roi-temporada/#roi-form-title';
+  try {
+    await page.goto(origin+'/anfitrioes/index.html#simuladores-temporada');
+    const entry=page.getByRole('link',{name:'Comparar autogestão e gestão completa no mês',exact:true});
+    await Promise.all([page.waitForURL(monthlyUrl),entry.press('Enter')]);
+    const form=page.locator('#calc-form');
+    const output=page.locator('#results');
+    const inspectInputs=()=>form.locator('input').evaluateAll(inputs=>inputs.map(input=>input.value));
+    if(activeJs){
+      await form.locator('#diaria-a').fill('127');
+      await form.locator('#noites-a').fill('8');
+      await form.getByRole('button',{name:'Calcular e comparar',exact:true}).press('Enter');
+      assert.ok(await output.isVisible());
+    }
+    const previousInputs=await inspectInputs();
+    const previousResult=await output.textContent();
+    const annual=page.getByRole('link',{name:'simule o retorno anual da temporada (abre em nova aba)',exact:true});
+    assert.equal(await annual.getAttribute('href'),annualPath);
+    assert.equal(await annual.getAttribute('target'),'_blank');
+    assert.equal(await annual.getAttribute('rel'),'noopener noreferrer');
+    assert.match(await annual.locator('xpath=..').innerText(),/O cenário mensal fica nesta aba e nenhum dado é transferido/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const [popup]=await Promise.all([page.waitForEvent('popup'),annual.press('Enter')]);
+    try {
+      await popup.waitForURL(origin+annualPath);
+      const heading=popup.locator('#roi-form-title:target');
+      await heading.waitFor({state:'visible'});
+      assert.equal(await heading.innerText(),'Monte seu cenário');
+      assert.equal(await popup.locator('#adr').inputValue(),'750');
+      assert.deepEqual(await popup.evaluate(()=>({opener:window.opener,referrer:document.referrer,query:location.search})),{opener:null,referrer:'',query:''});
+      assert.equal(page.url(),monthlyUrl);
+      assert.deepEqual(await inspectInputs(),previousInputs);
+      assert.equal(await output.textContent(),previousResult);
+      if(activeJs)assert.ok(await output.isVisible());
+    } finally { await popup.close(); }
+    console.log(`${width}px: Área do Anfitrião → simulador mensal → retorno anual, hipóteses preservadas (JS ${activeJs})`);
+  } finally { await page.close(); }
+}
 async function assertHostHubCommercialEmail(page, width, activeJs) {
   try {
     await page.goto('https://praia.digital/anfitrioes/index.html#cta-title');
@@ -687,7 +728,7 @@ async function assertBalsaEditorialCase(page, width, activeJs) {
 }
 (async()=>{const browser=await chromium.launch({headless:true});const root=path.resolve(__dirname,'..');const output=path.join(process.env.RUNNER_TEMP||'/tmp','service-promotion-qa');fs.mkdirSync(output,{recursive:true});
 try{for(const width of [390,1280]){const context=await browser.newContext({viewport:{width,height:900}});
-const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=['/apps/checklist-vistoria/','/apps/planejador-entrada/','/apps/revisor-anuncios/'].includes(url.pathname)?url.pathname+'index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
+const routeSite=async route=>{const url=new URL(route.request().url());if(route.request().method()!=='GET')throw Error('Unexpected mutation');if(url.hostname!=='praia.digital')return route.abort();const pathname=['/apps/checklist-vistoria/','/apps/planejador-entrada/','/apps/revisor-anuncios/','/apps/simulador-roi-temporada/'].includes(url.pathname)?url.pathname+'index.html':url.pathname;const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html'});};
 await context.route('**/*',routeSite);
 const journey=await context.newPage();
 await journey.goto('https://praia.digital/index.html');
@@ -1260,6 +1301,7 @@ if (width === 390) {
     await assertHomeBertiogaEditorialCase(await withoutJs.newPage(),320,false);
     await assertHostArticleEmail(await withoutJs.newPage(),320,false);
     await assertHostHubCommercialEmail(await withoutJs.newPage(),320,false);
+    await assertMonthlySimulatorAnnualLink(await withoutJs.newPage(),320,false);
     await assertCheckoutArticlePlanner(await withoutJs.newPage(),320,false);
     await assertCheckoutTechnicalCase(await withoutJs.newPage(),320,false);
     await assertHostArticlesIllustrativeCases(await withoutJs.newPage(),320,false);
@@ -1398,6 +1440,7 @@ await assertBalsaEditorialCase(await context.newPage(),width,true);
 await assertHomeBertiogaEditorialCase(await context.newPage(),width,true);
 await assertHostArticleEmail(await context.newPage(),width,true);
 await assertHostHubCommercialEmail(await context.newPage(),width,true);
+await assertMonthlySimulatorAnnualLink(await context.newPage(),width,true);
 await assertCheckoutArticlePlanner(await context.newPage(),width,true);
 await assertCheckoutTechnicalCase(await context.newPage(),width,true);
 await assertHostArticlesIllustrativeCases(await context.newPage(),width,true);
