@@ -397,7 +397,10 @@ REVIEWED_INTERNAL_MARKDOWN: dict[str, tuple[str, str]] = {
     "5fdee410eea87fa0": ("89d1373bf875b1b4", "d4d0b4a87b7e703f517e2e5e28373c5dd8b6858f"),
     "6912e37619582090": ("df614a6e126d81fc", "cda2b40eee3f79bc4aa83098dc0a87f21d70c492"),
 }
-REVIEWED_OPERATIONAL_FILES = REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN
+# One confirmed offline audit report located with its scripts. The producer
+# and consumers remain in source and are not automatically filtered.
+REVIEWED_ADMIN_REPORT = {"97afe4df42cf08cf": ("a92bd208ee35dfe1", "e081d47349e9f855ed93c17939b6db1037163a75")}
+REVIEWED_OPERATIONAL_FILES = REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN | REVIEWED_ADMIN_REPORT
 
 
 
@@ -538,7 +541,8 @@ def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) 
     matched: dict[str, PurePosixPath] = {}
     if not reviewed:
         return set()
-    for file in (source / "docs").rglob("*"):
+    files = ((source / "docs").rglob("*"), (source / "scripts").rglob("*.json"))
+    for file in (item for group in files for item in group):
         if file.suffix.lower() not in {".json", ".md"}:
             continue
         rel = file.relative_to(source)

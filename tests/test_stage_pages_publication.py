@@ -340,6 +340,22 @@ class StagePagesPublication(unittest.TestCase):
             verify_stage(stage_two, reviewed_indexes=indexes, reviewed_masks=masks)
         self.assertEqual(source.read_bytes(), original)
 
+    def test_exact_administrative_json_in_scripts_is_excluded(self):
+        source_index, reviewed = self.reviewed_index("scripts/ops/offline-report.json")
+        public = self.write("scripts/ops/public-examples.json", '{"fictional":true}')
+        stage_pages(self.source, self.stage, reviewed_indexes=reviewed)
+        self.assertTrue(source_index.is_file())
+        self.assertFalse((self.stage / source_index.relative_to(self.source)).exists())
+        self.assertEqual((self.stage / public.relative_to(self.source)).read_bytes(), public.read_bytes())
+
+    def test_reviewed_script_report_does_not_suppress_tool_dependency(self):
+        source_index, reviewed = self.reviewed_index("scripts/ops/offline-report.json")
+        tool = self.write("scripts/ops/audit.py", f'output = Path("{source_index.name}")\n')
+        prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
+        self.assertTrue((self.stage / tool.relative_to(self.source)).is_file())
+        with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
+            verify_stage(self.stage, reviewed_indexes=reviewed)
+
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "outside the checkout"):
             stage_pages(self.source, self.source / "stage")
