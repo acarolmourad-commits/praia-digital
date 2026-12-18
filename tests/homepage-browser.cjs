@@ -6196,7 +6196,12 @@ async function visitTriageFromHome(page, width) {
   const bertioga = page.locator('#caso-checklist-hospedagem-bertioga:target');
   assert.equal(await bertioga.innerText(), 'Um checklist de hospedagem com o Sobre Bertioga');
   const editorialJump = page.getByRole('navigation', {name:'Nesta página',exact:true}).getByRole('link', {name:'Colaborações editoriais',exact:true});
-  await followTopicWithKeyboard(page, editorialJump, editorialPath, 'Cases → seção editorial');
+  assert.equal(await editorialJump.getAttribute('href'), '#colaboracoes-editoriais');
+  await editorialJump.focus();
+  await Promise.all([
+    page.waitForURL(origin + editorialPath, {waitUntil:'domcontentloaded'}),
+    page.keyboard.press('Enter'),
+  ]);
   const editorialHeading = page.locator('h2#colaboracoes-editoriais:target');
   assert.equal(await editorialHeading.innerText(), 'Colaborações editoriais');
   assert(await editorialHeading.evaluate(el => el === document.activeElement), 'focus lands on section heading');
