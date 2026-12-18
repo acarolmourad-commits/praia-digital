@@ -3,7 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.stage_pages_publication import public_reference_summary, stage_pages
+from scripts.stage_pages_publication import (
+    git_blob_fingerprint, public_reference_summary, route_fingerprint, stage_pages,
+)
 
 
 class StagePagesPublication(unittest.TestCase):
@@ -107,6 +109,59 @@ class StagePagesPublication(unittest.TestCase):
         (self.source / "help.html").symlink_to("docs/help.html")
         stage_pages(self.source, self.stage)
         self.assertEqual((self.stage / "help.html").read_text(), "<h1>Public help</h1>")
+
+    def test_two_reviewed_routes_keep_urls_without_embedded_material_or_download(self):
+        assets = {
+            "docs/sales/fiction-one.html": '<script>const seed="fixture-one"; a.download="mock.csv"</script>',
+            "docs/sales/fiction-two.html": '<button onclick="download()">Fixture two</button><script>const data=["sample"]</script>',
+        }
+        inbound = self.write("index.html", '<a href="/docs/sales/fiction-one.html">Public navigation</a>')
+        apps = self.write("apps/index.html", "<h1>Apps</h1>")
+        neighboring = self.write("docs/sales/other.html", "<h1>Unrelated public guide</h1>")
+        same_bytes_elsewhere = self.write("docs/public-copy.html", assets["docs/sales/fiction-two.html"])
+        sitemap_source = "<urlset>" + "".join(
+            f"<url><loc>https://praia.digital/{path}</loc></url>" for path in assets
+        ) + "</urlset>"
+        sitemap = self.write("sitemap.xml", sitemap_source)
+        originals = {name: self.write(name, code) for name, code in assets.items()}
+        holds = {route_fingerprint(name): git_blob_fingerprint(item.read_bytes()) for name, item in originals.items()}
+
+        stage_pages(self.source, self.stage, reviewed_holds=holds)
+
+        for name, item in originals.items():
+            public = (self.stage / name).read_text(encoding="utf-8")
+            self.assertIn(f'<link rel="canonical" href="https://praia.digital/{name}">', public)
+            self.assertIn('<main id="conteudo" tabindex="-1">', public)
+            self.assertIn('href="#conteudo"', public)
+            self.assertIn('<h1>Conteúdo indisponível</h1>', public)
+            self.assertIn('href="/"', public)
+            self.assertIn('href="/apps/"', public)
+            for forbidden in ("<script", "onclick", "download", "mock.csv", "fixture-one", "Fixture two"):
+                self.assertNotIn(forbidden, public)
+            self.assertEqual(item.read_text(encoding="utf-8"), assets[name])
+        for untouched in (inbound, apps, neighboring, same_bytes_elsewhere, sitemap):
+            self.assertEqual((self.stage / untouched.relative_to(self.source)).read_bytes(), untouched.read_bytes())
+
+    def test_reviewed_route_source_drift_blocks_publication(self):
+        route = "docs/sales/fixture.html"
+        page = self.write(route, "<h1>Previously reviewed</h1>")
+        holds = {route_fingerprint(route): git_blob_fingerprint(page.read_bytes())}
+        page.write_text("<h1>New, unreviewed revision</h1>", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "changed since privacy review; publication blocked"):
+            stage_pages(self.source, self.stage, reviewed_holds=holds)
+        self.assertEqual(page.read_text(encoding="utf-8"), "<h1>New, unreviewed revision</h1>")
+
+    def test_missing_reviewed_route_blocks_publication(self):
+        holds = {route_fingerprint("docs/sales/missing.html"): git_blob_fingerprint(b"reviewed")}
+        with self.assertRaisesRegex(ValueError, "route is missing; publication blocked"):
+            stage_pages(self.source, self.stage, reviewed_holds=holds)
+
+    def test_missing_reviewed_sitemap_membership_blocks_publication(self):
+        route = "docs/sales/unlisted.html"
+        page = self.write(route, "<h1>Reviewed but unlisted</h1>")
+        holds = {route_fingerprint(route): git_blob_fingerprint(page.read_bytes())}
+        with self.assertRaisesRegex(ValueError, "missing from the sitemap; publication blocked"):
+            stage_pages(self.source, self.stage, reviewed_holds=holds)
 
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "outside the checkout"):
