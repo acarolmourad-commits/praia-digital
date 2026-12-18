@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.stage_pages_publication import stage_pages
+from scripts.stage_pages_publication import public_reference_summary, stage_pages
 
 
 class StagePagesPublication(unittest.TestCase):
@@ -43,12 +43,38 @@ class StagePagesPublication(unittest.TestCase):
         for item in public:
             self.assertEqual((self.stage / item.relative_to(self.source)).read_text(), item.read_text())
 
-    def test_refs_in_html_and_sitemap_fail_without_exposing_target_names(self):
-        self.write("guide/index.html", '<a href="../docs/sales/nested/mock.csv">No</a>')
+    def test_only_restricted_anchor_is_replaced_and_source_is_unchanged(self):
+        allowed = '<a id="kept" href="../guia.html#mapa" download>Public guide</a>'
+        restricted = ('<a href="../docs/sales/nested/mock.csv" data-href="../docs/sales/nested/mock.csv"\n'
+                      ' download target="_blank" onclick="bad()">Mock <strong>label.csv</strong></a>')
+        original = f'<main id="rota">\n{allowed}\n{restricted}\n</main>\n'
+        source = self.write("guide/index.html", original)
+        legacy = self.write("legacy.html", '<a href="https://acarolmourad-commits.github.io/praia-digital/docs/sales/mock.csv">Mock label</a>')
+        stage_pages(self.source, self.stage)
+        expected = '<span lang="pt-BR">Arquivo indisponível para download.</span>'
+        self.assertEqual((self.stage / "guide/index.html").read_text(), original.replace(restricted, expected))
+        self.assertEqual((self.stage / "legacy.html").read_text(), expected)
+        self.assertEqual(source.read_text(), original)
+        self.assertIn("Mock label", legacy.read_text())
+
+    def test_sitemap_non_anchor_and_runtime_references_remain_blocking(self):
+        self.write("guide/index.html", '<img src="../docs/sales/mock.csv"><form action="/docs/sales/mock.csv"></form>')
         self.write("sitemap.xml", "<urlset><url><loc>https://praia.digital/backups/fake/docs/sales/mock.csv</loc></url></urlset>")
-        self.write("legacy.html", '<a href="https://acarolmourad-commits.github.io/praia-digital/docs/sales/mock.csv">No</a>')
-        with self.assertRaisesRegex(ValueError, "^3 published source file"):
+        self.write("app.js", "fetch('/docs/sales/mock.csv');")
+        self.write("inline.html", "<script>fetch('/docs/sales/mock.csv');</script>")
+        with self.assertRaisesRegex(ValueError, "^4 published source file"):
             stage_pages(self.source, self.stage)
+
+    def test_transitive_module_and_json_refs_are_classified_as_runtime(self):
+        self.write("index.html", '<script src="/app.js"></script>')
+        self.write("app.js", "import './assets/module.js';")
+        self.write("assets/module.js", "fetch('./static.json');")
+        self.write("assets/static.json", '{"destination": "/docs/sales/mock.csv"}')
+        with self.assertRaisesRegex(ValueError, "^1 published source file"):
+            stage_pages(self.source, self.stage)
+        total, groups = public_reference_summary(self.stage)
+        self.assertEqual(total, 1)
+        self.assertEqual(groups[("other-section", "json", "literal", "static-runtime-dependency")], 1)
 
     def test_synthetic_symlink_cannot_republish_backup(self):
         target = self.write("docs/sales/backups/archive/mock.csv", "kind\nfixture\n")
