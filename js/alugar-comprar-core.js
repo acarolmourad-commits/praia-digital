@@ -13,6 +13,7 @@
     annualInterest: { id: 'taxa', label: 'Juros do financiamento', min: 0, max: 100, value: 11.19 },
     loanYears: { id: 'anos', label: 'Prazo do financiamento', min: 1, max: 50, integer: true, value: 20 },
     horizonYears: { id: 'horizonte', label: 'Horizonte da comparação', min: 1, max: 50, integer: true, value: 10 },
+    inflation: { id: 'inflacao', label: 'Inflação anual', min: -50, max: 100, optional: true, value: '' },
     appreciation: { id: 'valoriz', label: 'Valorização do imóvel', min: -50, max: 100, value: 4 },
     rentGrowth: { id: 'reajAluguel', label: 'Reajuste do aluguel', min: -50, max: 100, value: 4 },
     investmentReturn: { id: 'rendimento', label: 'Retorno líquido dos investimentos', min: -50, max: 100, value: 6 },
@@ -37,6 +38,10 @@
     const errors = {};
     for (const [key, field] of Object.entries(fields)) {
       const value = raw && raw[key];
+      if (field.optional && (value == null || (typeof value === 'string' && value.trim() === ''))) {
+        values[key] = null;
+        continue;
+      }
       const number = typeof value === 'number' ? value :
         typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
       if (!Number.isFinite(number)) errors[key] = 'Informe um número válido.';
@@ -136,11 +141,18 @@
       if (month % 12 === 0) yearly.push(snapshot(month));
     }
     const final = snapshot(months);
+    // A common deflator changes purchasing-power units, never nominal cash flows.
+    const deflator = p.inflation === null ? null : Math.pow(1 + p.inflation / 100, p.horizonYears);
+    const purchasingPower = deflator === null ? null : {
+      ownerWealth: final.ownerWealth / deflator,
+      renterWealth: final.renterWealth / deflator,
+      difference: final.difference / deflator
+    };
     const result = { valid: true, params: p, months, loanMonths, financed, purchaseCosts, initialCash,
       interestRate, firstPayment, lastPayment, firstOwnerCost, firstRenterCost,
       totalRent, totalOwnerHousing, totalRenterHousing, totalLoanPayments, totalInterest, totalIndexation,
       ownerContributions, renterContributions, ownerOutlay: initialCash + totalOwnerHousing,
-      renterOutlay: totalRenterHousing, ...final, yearly,
+      renterOutlay: totalRenterHousing, ...final, yearly, purchasingPower,
       outcome: Math.abs(final.difference) <= 1 ? 'close' : final.difference > 0 ? 'buy' : 'rent' };
     if (!Object.values(result).filter(value => typeof value === 'number').every(Number.isFinite) ||
         !yearly.every(row => Object.values(row).every(Number.isFinite))) {
@@ -166,3 +178,4 @@
   }
   return Object.freeze({ fields, defaults, validate, monthlyEffective, payment, calculate, sensitivity });
 });
+

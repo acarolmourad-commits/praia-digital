@@ -439,7 +439,7 @@ test('validation accepts numeric strings without silently defaulting valid zero 
 
 for (const [key, field] of Object.entries(core.fields)) {
   test(`validation rejects missing, blank, nonnumeric, nonfinite and out-of-domain ${key}`, () => {
-    for (const value of [undefined, null, '', '   ', 'abc', NaN, Infinity, -Infinity, true, [], {},
+    for (const value of [...(field.optional ? [] : [undefined, null, '', '   ']), 'abc', NaN, Infinity, -Infinity, true, [], {},
       field.min - 1, field.max + 1]) {
       const p = input({ [key]: value });
       const validation = core.validate(p);
@@ -508,4 +508,40 @@ test('near-zero difference uses the declared R$1 comparison tolerance', () => {
   assert.equal(calculate({ ...tied, saleTax: 1 }).outcome, 'close');
   assert.equal(calculate({ ...tied, saleTax: 1.01 }).outcome, 'rent');
   assert.equal(calculate({ ...tied, rent: 1 }).outcome, 'buy');
+});
+
+
+
+test('optional inflation distinguishes omitted values from a zero-inflation scenario', () => {
+  for (const inflation of [undefined, null, '', '  ']) {
+    assert.equal(calculate(input({ inflation })).purchasingPower, null);
+  }
+  const zero = calculate(input({ inflation: 0 }));
+  close(zero.purchasingPower.ownerWealth, zero.ownerWealth);
+  close(zero.purchasingPower.renterWealth, zero.renterWealth);
+});
+
+test('inflation uses one cumulative deflator without changing either nominal path', () => {
+  for (const amortization of ['SAC', 'PRICE']) {
+    const nominal = calculate(input({ amortization }));
+    for (const inflation of [-2, 0, 5, 10]) {
+      const real = calculate(input({ amortization, inflation }));
+      for (const key of Object.keys(nominal)) {
+        if (!['params', 'purchasingPower'].includes(key)) assert.deepEqual(real[key], nominal[key], key);
+      }
+      const factor = (1 + inflation / 100) ** nominal.params.horizonYears;
+      close(real.purchasingPower.ownerWealth, nominal.ownerWealth / factor);
+      close(real.purchasingPower.renterWealth, nominal.renterWealth / factor);
+      close(real.purchasingPower.difference, nominal.difference / factor);
+    }
+  }
+});
+
+test('known purchasing-power example halves both balances and preserves negative equity', () => {
+  const p = neutral({ price: 100000, downPayment: 100000, rent: 0, horizonYears: 1, inflation: 100 });
+  const r = calculate(p);
+  close(r.purchasingPower.ownerWealth, 50000);
+  close(r.purchasingPower.renterWealth, 50000);
+  const negative = calculate({ ...p, saleTax: 200000 });
+  close(negative.purchasingPower.ownerWealth, -50000);
 });
