@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 from collections import Counter
@@ -398,9 +399,24 @@ REVIEWED_INTERNAL_MARKDOWN: dict[str, tuple[str, str]] = {
     "6912e37619582090": ("df614a6e126d81fc", "cda2b40eee3f79bc4aa83098dc0a87f21d70c492"),
 }
 # One confirmed offline audit report located with its scripts. The producer
-# and consumers remain in source and are not automatically filtered.
+# and consumers remain in source; only separately reviewed files are staged out.
 REVIEWED_ADMIN_REPORT = {"97afe4df42cf08cf": ("a92bd208ee35dfe1", "e081d47349e9f855ed93c17939b6db1037163a75")}
-REVIEWED_OPERATIONAL_FILES = REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN | REVIEWED_ADMIN_REPORT
+# The three offline maintenance scripts and four companion checklists reviewed
+# as one batch. Keys identify exact source/basename pairs and immutable blobs.
+# The working tree remains intact and no extension-wide exclusion is applied.
+REVIEWED_INTERNAL_MAINTENANCE: dict[str, tuple[str, str]] = {
+    "7a2c39b680d6db7f": ("c0fc5f052fe8e71d", "820799e11876bded605d7a79aec78170320f1d91"),
+    "1a09163d6d06d52a": ("b2257b0167210634", "28f1d541afe756a63dc273029f029dd90a676be7"),
+    "cd573986e608eaed": ("cfdb857fcf461daf", "a2e867e0ce2fbdd81c2e44a705746f1fb6d74a98"),
+    "e3395850e7ab5e31": ("4f96f90f19882463", "f348aadd2b175b130edff7ae058036849305ed4f"),
+    "1037e4b1d6144e19": ("56ff6804d5278487", "1e1cb03263a15117ad1cef77a6bc9cb5d6f877af"),
+    "1eb3642d1ca9df18": ("df00ba936268df0e", "254164cb7131fe98c5ec282ab2f2660002972c5f"),
+    "7a714c3d79610bfa": ("6369600113758150", "faf25b6aa865594ebaf2554b4bbf9065519b3dd0"),
+}
+REVIEWED_OPERATIONAL_FILES = (
+    REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN | REVIEWED_ADMIN_REPORT
+    | REVIEWED_INTERNAL_MAINTENANCE
+)
 
 
 
@@ -541,9 +557,12 @@ def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) 
     matched: dict[str, PurePosixPath] = {}
     if not reviewed:
         return set()
-    files = ((source / "docs").rglob("*"), (source / "scripts").rglob("*.json"))
+    files = (
+        (source / "docs").rglob("*"), (source / "scripts").rglob("*.json"),
+        (source / "scripts").rglob("*.py"),
+    )
     for file in (item for group in files for item in group):
-        if file.suffix.lower() not in {".json", ".md"}:
+        if file.suffix.lower() not in {".json", ".md", ".py"}:
             continue
         rel = file.relative_to(source)
         key = route_fingerprint(rel.as_posix())
@@ -560,7 +579,7 @@ def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) 
     return set(matched.values())
 
 
-INDEX_TOKEN_RE = re.compile(r"[\w%.-]+\.(?:json|md)\b", re.I)
+INDEX_TOKEN_RE = re.compile(r"[\w%.-]+\.(?:json|md|py)\b", re.I)
 STATIC_JOIN_RE = re.compile(r"""(['"\x60])\s*\+\s*(['"\x60])""")
 INDEX_REF_SUFFIXES = CODE_SUFFIXES | {".py", ".yml", ".yaml", ".toml", ".txt", ".webmanifest", ".md"}
 
@@ -600,6 +619,29 @@ def summarize_index_referrer(rel: PurePosixPath, code: str, protected: set[str])
     return labels or {"unclassified-literal"}
 
 
+def references_reviewed_python_import(code: str, protected_basenames: set[str]) -> bool:
+    """Recognize ordinary static Python imports without loading any module."""
+    if not re.search(r"\b(?:from|import)\b", code):
+        return False
+    try:
+        parsed = ast.parse(code)
+    except (SyntaxError, ValueError):
+        # Malformed or non-Python legacy source still gets its literal scan.
+        return False
+    for node in ast.walk(parsed):
+        names = []
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [item.name for item in node.names if item.name != "*"]
+        if isinstance(node, ast.ImportFrom) and node.module:
+            names.append(node.module)
+        if any(
+            route_fingerprint(name.rsplit(".", 1)[-1] + ".py") in protected_basenames
+            for name in names
+        ):
+            return True
+    return False
+
+
 def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -> None:
     if not reviewed:
         return
@@ -616,18 +658,26 @@ def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -
             continue
         code = file.read_text(encoding="utf-8", errors="replace")
         lower = code.lower()
-        if ".json" not in lower and ".md" not in lower and "%" not in code and "+" not in code:
+        python_import = rel.suffix.lower() == ".py" and references_reviewed_python_import(
+            code, protected_basename,
+        )
+        if not python_import and all(ext not in lower for ext in (".json", ".md", ".py")) \
+                and "%" not in code and "+" not in code:
             continue
         # Check bare names as well as paths; concatenated string literals and
         # percent-encoded links are included without logging source or targets.
         decoded = unquote(code)
-        if any(
+        literal = any(
             route_fingerprint(name) in protected_basename
             for variant in (decoded, STATIC_JOIN_RE.sub("", decoded))
             for name in INDEX_TOKEN_RE.findall(variant)
-        ):
+        )
+        if literal or python_import:
             total += 1
-            referrers.append((rel, summarize_index_referrer(rel, decoded, protected_basename)))
+            labels = summarize_index_referrer(rel, decoded, protected_basename) if literal else set()
+            if python_import:
+                labels.add("python-import")
+            referrers.append((rel, labels))
     if total:
         known, linked = publication_entrypoints(stage)
         transitive = static_runtime_dependencies(stage, known | linked)
@@ -752,6 +802,7 @@ def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, 
     print(f"Pages staging substituted {held} reviewed route(s) with a neutral public page.")
     print(f"Pages staging excluded {sum(p.suffix.lower() == '.json' for p in indexes)} reviewed operational index(es).")
     print(f"Pages staging excluded {sum(p.suffix.lower() == '.md' for p in indexes)} reviewed internal Markdown source(s).")
+    print(f"Pages staging excluded {sum(p.suffix.lower() == '.py' for p in indexes)} reviewed internal Python source(s).")
 
 
 def validate_stage_paths(destination: Path) -> None:

@@ -210,6 +210,86 @@ class StagePagesPublication(unittest.TestCase):
             self.assertFalse((self.stage / original.relative_to(self.source)).exists())
         self.assertEqual((self.stage / good.relative_to(self.source)).read_bytes(), good.read_bytes())
 
+    def maintenance_batch_fixture(self):
+        originals = [
+            self.write(f"scripts/internal/fixture_internal_tool_{i}.py", f"NUMBER = {i}\n")
+            for i in range(3)
+        ] + [
+            self.write(f"docs/fixture-internal-checklist-{i}.md", f"# Synthetic checklist {i}\n")
+            for i in range(4)
+        ]
+        pins = {
+            route_fingerprint(item.relative_to(self.source).as_posix()):
+                (route_fingerprint(item.name), git_blob_fingerprint(item.read_bytes()))
+            for item in originals
+        }
+        return originals, pins
+
+    def test_mixed_maintenance_batch_excludes_exactly_seven_and_keeps_checkout(self):
+        originals, reviewed = self.maintenance_batch_fixture()
+        ordinary = [
+            self.write("scripts/fixture_public_tool.py", "PUBLIC = True\n"),
+            self.write("docs/fixture-public-instructions.md", "# Public synthetic instructions\n"),
+        ]
+        initial_bytes = {item: item.read_bytes() for item in originals + ordinary}
+
+        stage_pages(self.source, self.stage, reviewed_indexes=reviewed)
+
+        self.assertEqual(len(reviewed), 7)
+        for original in originals:
+            self.assertEqual(original.read_bytes(), initial_bytes[original])
+            self.assertFalse((self.stage / original.relative_to(self.source)).exists())
+        for public in ordinary:
+            self.assertEqual((self.stage / public.relative_to(self.source)).read_bytes(),
+                             initial_bytes[public])
+
+    def test_mixed_maintenance_batch_fails_on_either_suffix_drift(self):
+        originals, reviewed = self.maintenance_batch_fixture()
+        for i, original in enumerate([originals[0], originals[-1]]):
+            with self.subTest(suffix=original.suffix):
+                previous = original.read_bytes()
+                revised = b"synthetic unreviewed change\n"
+                original.write_bytes(revised)
+                destination = self.workspace / f"staged-drift-{i}"
+                try:
+                    with self.assertRaisesRegex(ValueError, "operational file changed since privacy review"):
+                        prepare_stage(self.source, destination, reviewed_indexes=reviewed)
+                    self.assertFalse(destination.exists())
+                    self.assertEqual(original.read_bytes(), revised)
+                finally:
+                    original.write_bytes(previous)
+
+    def test_mixed_maintenance_batch_blocks_post_build_reintroduction(self):
+        originals, reviewed = self.maintenance_batch_fixture()
+        for i, original in enumerate(originals):
+            with self.subTest(suffix=original.suffix):
+                destination = self.workspace / f"staged-duplicate-{i}"
+                prepare_stage(self.source, destination, reviewed_indexes=reviewed)
+                relocated = destination / "generated" / original.name
+                relocated.parent.mkdir()
+                relocated.write_bytes(original.read_bytes())
+                with self.assertRaisesRegex(ValueError, "operational file was reintroduced"):
+                    verify_stage(destination, reviewed_indexes=reviewed)
+
+    def test_mixed_maintenance_batch_blocks_literal_links_and_module_imports(self):
+        originals, reviewed = self.maintenance_batch_fixture()
+        script, document = originals[0], originals[-1]
+        cases = [
+            ("index.html", f'<a href="/scripts/internal/{script.name}">Fixture</a>'),
+            ("docs/fixture-ordinary.md", f"- See {document.name}\n"),
+            ("module.py", f"import scripts.internal.{script.stem}\n"),
+            ("relative.py", f"from . import {script.stem}\n"),
+        ]
+        for i, (path, body) in enumerate(cases):
+            with self.subTest(case=i):
+                destination = self.workspace / f"staged-mention-{i}"
+                prepare_stage(self.source, destination, reviewed_indexes=reviewed)
+                output = destination / path
+                output.parent.mkdir(exist_ok=True)
+                output.write_text(body, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
+                    verify_stage(destination, reviewed_indexes=reviewed)
+
     def test_operational_index_drift_prevents_staging(self):
         original, reviewed = self.reviewed_index()
         original.write_text('{"version":2}', encoding="utf-8")
