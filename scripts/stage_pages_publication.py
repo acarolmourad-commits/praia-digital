@@ -401,8 +401,8 @@ REVIEWED_INTERNAL_MARKDOWN: dict[str, tuple[str, str]] = {
 # One confirmed offline audit report located with its scripts. The producer
 # and consumers remain in source; only separately reviewed files are staged out.
 REVIEWED_ADMIN_REPORT = {"97afe4df42cf08cf": ("a92bd208ee35dfe1", "e081d47349e9f855ed93c17939b6db1037163a75")}
-# The three offline maintenance scripts and four companion checklists reviewed
-# as one batch. Keys identify exact source/basename pairs and immutable blobs.
+# Offline maintenance scripts, checklists, and the separately reviewed runbook.
+# Keys identify exact source/basename pairs and immutable blobs.
 # The working tree remains intact and no extension-wide exclusion is applied.
 REVIEWED_INTERNAL_MAINTENANCE: dict[str, tuple[str, str]] = {
     "7a2c39b680d6db7f": ("c0fc5f052fe8e71d", "820799e11876bded605d7a79aec78170320f1d91"),
@@ -412,6 +412,8 @@ REVIEWED_INTERNAL_MAINTENANCE: dict[str, tuple[str, str]] = {
     "1037e4b1d6144e19": ("56ff6804d5278487", "1e1cb03263a15117ad1cef77a6bc9cb5d6f877af"),
     "1eb3642d1ca9df18": ("df00ba936268df0e", "254164cb7131fe98c5ec282ab2f2660002972c5f"),
     "7a714c3d79610bfa": ("6369600113758150", "faf25b6aa865594ebaf2554b4bbf9065519b3dd0"),
+    # Operational runbook; only the staged copy is excluded.
+    "b3d455293fb5aa7c": ("a232750864723de2", "005b141c2d86be48513336972dd0f07f53b7da20"),
 }
 REVIEWED_OPERATIONAL_FILES = (
     REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN | REVIEWED_ADMIN_REPORT

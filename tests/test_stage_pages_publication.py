@@ -243,6 +243,45 @@ class StagePagesPublication(unittest.TestCase):
             self.assertEqual((self.stage / public.relative_to(self.source)).read_bytes(),
                              initial_bytes[public])
 
+    def test_exact_runbook_pin_preserves_original_and_neighboring_public_docs(self):
+        runbook = self.write("docs/fixture-operation-runbook.md",
+                             "# Internal procedure\n\n```sh\npython3 fixture_tool.py\n```\n")
+        neighbors = [
+            self.write("docs/fixture-operation-runbook-intro.md", "# Public synthetic landing"),
+            self.write("docs/fixture-operation-runbooks.md", "# Public synthetic index"),
+        ]
+        route = runbook.relative_to(self.source).as_posix()
+        original = runbook.read_bytes()
+        reviewed = {
+            route_fingerprint(route): (route_fingerprint(runbook.name), git_blob_fingerprint(original))
+        }
+
+        stage_pages(self.source, self.stage, reviewed_indexes=reviewed)
+
+        self.assertEqual(runbook.read_bytes(), original)
+        self.assertFalse((self.stage / route).exists())
+        for public in neighbors:
+            self.assertEqual((self.stage / public.relative_to(self.source)).read_bytes(),
+                             public.read_bytes())
+
+    def test_exact_runbook_guard_refuses_drift_or_generated_link(self):
+        route = "docs/fixture-operations-runbook.md"
+        runbook = self.write(route, "# Reviewed operational synthetic Markdown")
+        original = runbook.read_bytes()
+        reviewed = {
+            route_fingerprint(route): (route_fingerprint(runbook.name), git_blob_fingerprint(original))
+        }
+        runbook.write_text("# Changed synthetic source", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "operational file changed since privacy review"):
+            prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
+        self.assertFalse(self.stage.exists())
+
+        runbook.write_bytes(original)
+        prepare_stage(self.source, self.stage, reviewed_indexes=reviewed)
+        (self.stage / "index.html").write_text(f'<a href="/{route}">Synthetic link</a>', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
+            verify_stage(self.stage, reviewed_indexes=reviewed)
+
     def test_mixed_maintenance_batch_fails_on_either_suffix_drift(self):
         originals, reviewed = self.maintenance_batch_fixture()
         for i, original in enumerate([originals[0], originals[-1]]):
