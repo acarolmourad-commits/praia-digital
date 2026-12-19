@@ -20,7 +20,7 @@ from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
 
-VERSION = 2
+VERSION = 3
 SITE_PREFIX = "https://praia.digital"
 MAPS = (
     "sitemap.xml", "sitemap-apps.xml", "sitemap-boletim.xml",
@@ -44,9 +44,22 @@ FINANCE_APP_SOURCES = frozenset({
     "apps/renda-para-financiar/index.html",
 })
 
+# Remaining first-party entries in apps/index.html, reviewed at f443772.
+# Each has one same-origin self-canonical and no robots exclusion. These exact
+# files are the scope, not the surrounding directory or cross-navigation links.
+OTHER_CATALOG_APP_SOURCES = frozenset({
+    "apps/calculadora-precificacao-shopee/index.html",
+    "apps/calculadora-valorizacao/index.html",
+    "apps/checklist-vistoria/index.html",
+    "apps/comparador-cidades/index.html",
+    "apps/oficina-ia-imobiliaria/index.html",
+    "apps/revisor-anuncios/index.html",
+    "apps/temporada-ou-anual/index.html",
+})
+
 # Namespace/family matches classify only; they never allow a source by type.
 ALLOW_BY_TYPE = {
-    "page": FINANCE_APP_SOURCES | frozenset({
+    "page": FINANCE_APP_SOURCES | OTHER_CATALOG_APP_SOURCES | frozenset({
         "index.html", "404.html", "cases.html",
         "apps/valor-imovel/index.html", "apps/relatorio-imovel/index.html",
         "apps/simulador-roi-temporada/index.html",
@@ -78,6 +91,7 @@ EXPECT = {
     "custom_404_source": ("404.html",),
     "redirect_config_source": ("_redirects",),
     "finance_app_catalog_and_entry_sources": FINANCE_APP_SOURCES,
+    "other_reviewed_catalog_entry_sources": OTHER_CATALOG_APP_SOURCES,
     "reviewed_app_entry_sources": (
         "apps/valor-imovel/index.html", "apps/relatorio-imovel/index.html",
         "apps/simulador-roi-temporada/index.html",

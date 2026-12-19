@@ -95,6 +95,25 @@ class PagesShadowInventoryTest(unittest.TestCase):
         self.assertEqual(report["expectation_source_counts"]["finance_app_catalog_and_entry_sources"],
                          {"retained": 7, "missing": 0})
 
+    def test_other_catalog_entries_are_exact_and_aliases_do_not_widen_scope(self):
+        paths = shadow.OTHER_CATALOG_APP_SOURCES
+        self.assertEqual(len(paths), 7)
+        self.assertFalse(paths & shadow.FINANCE_APP_SOURCES)
+        self.assertTrue(all(p.startswith("apps/") and p.endswith("/index.html") for p in paths))
+        example = "apps/revisor-anuncios/"
+        self.tree.update(dict.fromkeys(paths, "100644"))
+        self.tree[example + "synthetic-data.json"] = "100644"
+        body = xml("https://praia.digital/" + example,
+                   "https://praia.digital/" + example + "index.html",
+                   "https://praia.digital/" + example + "synthetic-data.json")
+        result = shadow.report(self.tree, lambda path: body if path == shadow.MAPS[0] else xml())
+        self.assertEqual(result["expectation_source_counts"]["other_reviewed_catalog_entry_sources"],
+                         {"retained": 7, "missing": 0})
+        self.assertEqual(result["by_family"]["apps"]["sitemap"],
+                         {"retained": 2, "missing": 0, "held": 0, "unclassified": 1})
+        self.assertEqual(result["distinct_mapped_sources"], 2)
+        self.assertNotIn("synthetic-data", json.dumps(result))
+
     def test_rejection_reasons_are_fixed_even_for_sensitive_literals(self):
         base = "https://praia.digital"
         body = xml(*(base + path for path in (
