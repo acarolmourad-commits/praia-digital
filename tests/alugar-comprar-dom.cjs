@@ -123,7 +123,7 @@ uiTest('numeric fields, limits, labels, hints and error associations match the m
     if (referenceCore.fields[key]) {
       const specification = referenceCore.fields[key];
       assert.equal(field.type, 'number', id);
-      assert.equal(field.required, true, id);
+      assert.equal(field.required, !specification.optional, id);
       assert.equal(Number(field.min), specification.min, id);
       assert.equal(Number(field.max), specification.max, id);
       if (specification.integer) assert.equal(field.step, '1', id);
@@ -217,8 +217,8 @@ uiTest('native form reset cannot leave the previous scenario visible against res
   assert.equal(app.get('error-summary').hidden, true);
 });
 
-uiTest('blank numeric values never silently reuse defaults, including zero-valued advanced fields', app => {
-  for (const field of Object.values(referenceCore.fields)) {
+uiTest('blank required numeric values never silently reuse defaults, including zero-valued advanced fields', app => {
+  for (const field of Object.values(referenceCore.fields).filter(field => !field.optional)) {
     app.restore();
     app.set(field.id, '');
     app.submit();
@@ -484,4 +484,30 @@ uiTest('legacy yield recommendations, fabricated current rates and city rankings
   assert.match(sources, /não substituem uma proposta individual/);
   assert.match(sources, /não uma regra automática de decisão/);
   assert.match(app.get('rVerdict').parentElement.textContent, /Não é recomendação/);
+});
+
+
+
+uiTest('optional inflation renders purchasing power and restores the blank default', app => {
+  assert.equal(app.get('real-wealth').hidden, true);
+  const nominal = app.get('owner-wealth').textContent;
+  app.set('inflacao', 5);
+  app.submit();
+  assertValid(app);
+  assert.equal(app.get('real-wealth').hidden, false);
+  assert.equal(app.get('owner-wealth').textContent, nominal);
+  const expected = referenceCore.calculate(app.read()).purchasingPower;
+  assert.equal(app.get('owner-real-wealth').textContent, money(expected.ownerWealth));
+  assert.equal(app.get('renter-real-wealth').textContent, money(expected.renterWealth));
+  assert.match(app.get('inflation-description').textContent, /5% a.a./);
+  app.set('inflacao', 0);
+  app.submit();
+  assert.equal(app.get('owner-real-wealth').textContent, nominal);
+  app.set('inflacao', '');
+  app.submit();
+  assertValid(app);
+  assert.equal(app.get('real-wealth').hidden, true);
+  app.restore();
+  assert.equal(app.get('inflacao').value, '');
+  assert.equal(app.get('real-wealth').hidden, true);
 });

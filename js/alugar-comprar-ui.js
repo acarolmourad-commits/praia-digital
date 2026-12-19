@@ -9,7 +9,8 @@
   const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
   const money = value => currency.format(Math.abs(value) < 0.005 ? 0 : value);
   const text = (id, value) => { byId(id).textContent = value; };
-  const read = () => Object.fromEntries(Object.entries(ids).map(([key, id]) => [key, byId(id).value]));
+  const read = () => Object.fromEntries(Object.entries(ids).map(([key, id]) =>
+    [key, byId(id).validity.badInput ? NaN : byId(id).value]));
   function clearErrors() {
     byId('error-summary').hidden = true;
     byId('error-list').replaceChildren();
@@ -60,6 +61,12 @@
     text('rVerdict', verdict);
     text('owner-wealth', money(result.ownerWealth));
     text('renter-wealth', money(result.renterWealth));
+    byId('real-wealth').hidden = result.purchasingPower === null;
+    if (result.purchasingPower !== null) {
+      text('owner-real-wealth', money(result.purchasingPower.ownerWealth));
+      text('renter-real-wealth', money(result.purchasingPower.renterWealth));
+      text('inflation-description', `Valores em poder de compra de hoje, com hipótese constante de inflação de ${percent.format(p.inflation)}% a.a. durante ${p.horizonYears} anos. O mesmo fator é aplicado aos dois patrimônios; a conclusão nominal acima não muda.`);
+    }
     text('owner-components', `Imóvel líquido ${money(result.netEquity)} + investimentos ${money(result.ownerInvestments)}.`);
     text('renter-components', `Capital inicial investido ${money(result.initialCash)} + aportes e rendimentos.`);
     const metrics = {
@@ -117,3 +124,4 @@
   form.querySelector('[type="submit"]').disabled = false;
   restoreExample.disabled = false;
 })();
+
