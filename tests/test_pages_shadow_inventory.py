@@ -170,6 +170,82 @@ class PagesShadowInventoryTest(unittest.TestCase):
         self.assertEqual(calls[2:], [("cat-file", "blob", sha + ":" + path)
                                     for path in shadow.MAPS])
 
+    def test_editorial_is_opt_in_and_blob_drift_is_not_retained(self):
+        names = ["bairros/demo/guia-revisado.html", "bairros/demo/guia-alterado.html",
+                 "bairros/demo/guia-ausente.html"]
+        expected_blob = "a" * 40
+        entries = [{"source": name, "route": "/" + name,
+                    "canonical": "https://praia.digital/" + name, "blob": expected_blob}
+                   for name in names]
+        self.tree.update({names[0]: "100644", names[1]: "100644"})
+        blobs = {names[0]: expected_blob, names[1]: "b" * 40}
+        active, counts = shadow.reviewed_editorial_sources(
+            json.dumps({**shadow.EDITORIAL_REVIEW, "entries": entries}), self.tree, blobs,
+        )
+        self.assertEqual(active, {names[0]})
+        self.assertEqual(counts, {"reviewed": 3, "retained": 1, "missing": 1, "drifted": 1})
+        body = xml(*(row["canonical"] for row in entries))
+        args = (self.tree, lambda map_name: body if map_name == shadow.MAPS[0] else xml())
+        without = shadow.report(*args)
+        with_review = shadow.report(*args, active, counts)
+        a = without["by_family"]["directory"]["sitemap"]
+        b = with_review["by_family"]["directory"]["sitemap"]
+        self.assertEqual(a, {"retained": 0, "missing": 1, "held": 0, "unclassified": 2})
+        self.assertEqual(b, {"retained": 1, "missing": 1, "held": 0, "unclassified": 1})
+        self.assertEqual(with_review["reviewed_editorial"], counts)
+        self.assertNotIn("reviewed_editorial", without)
+        self.assertNotIn("guia-revisado", json.dumps(with_review))
+
+    def test_editorial_refuses_duplicates_unscoped_aliases_and_invalid_provenance(self):
+        row = {"source": "bairros/demo/guia.html", "route": "/bairros/demo/guia.html",
+               "canonical": "https://praia.digital/bairros/demo/guia.html", "blob": "c" * 40}
+        bogus_source = "docs/sales/demo.html"
+        alias = {**row, "route": "/bairros/demo/guia%2ehtml"}
+        rejects = [
+            {**shadow.EDITORIAL_REVIEW, "entries": [row, row]},
+            {**shadow.EDITORIAL_REVIEW,
+             "entries": [{**row, "source": bogus_source, "route": "/" + bogus_source,
+                          "canonical": "https://praia.digital/" + bogus_source}]},
+            {**shadow.EDITORIAL_REVIEW, "entries": [alias]},
+            {**shadow.EDITORIAL_REVIEW,
+             "entries": [{**row, "canonical": "https://public.invalid/bairros/demo/guia.html"}]},
+            {**shadow.EDITORIAL_REVIEW, "scope": "publish", "entries": [row]},
+            {**shadow.EDITORIAL_REVIEW, "entries": [row] * 26},
+        ]
+        for invalid in rejects:
+            with self.assertRaises(shadow.InventoryError):
+                shadow.reviewed_editorial_sources(json.dumps(invalid), {}, {})
+
+    def test_editorial_cli_only_reads_reviewed_manifest_and_sitemaps(self):
+        sha = "1" * 40
+        blob = "a" * 40
+        public_guide = "bairros/demo/guia.html"
+        self.tree.update({shadow.EDITORIAL_MANIFEST: "100644", public_guide: "100644"})
+        approved = {**shadow.EDITORIAL_REVIEW, "entries": [
+            {"source": public_guide, "route": "/" + public_guide,
+             "canonical": "https://praia.digital/" + public_guide, "blob": blob}
+        ]}
+        reads = []
+
+        def git(*args):
+            if args[0] == "rev-parse":
+                return sha.encode()
+            if args[0] == "ls-tree":
+                return b"".join(b"100644 blob " + blob.encode() + b"\t" + path.encode() + b"\0"
+                                for path in self.tree)
+            path = args[2].split(":", 1)[1]
+            reads.append(path)
+            if path == shadow.EDITORIAL_MANIFEST:
+                return json.dumps(approved).encode()
+            if path in shadow.MAPS:
+                return xml("https://praia.digital/" + public_guide)
+            self.fail("unexpected blob read")
+
+        with patch.object(shadow, "git", git), contextlib.redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(shadow.main(["--editorial", sha]), 0)
+        self.assertEqual(reads, [shadow.EDITORIAL_MANIFEST, *shadow.MAPS])
+        self.assertEqual(json.loads(log.getvalue())["reviewed_editorial"]["retained"], 1)
+
     def test_cli_git_error_suppresses_inputs(self):
         err = subprocess.CalledProcessError(1, ["git", "do-not-print-this"])
         with patch.object(shadow, "git", side_effect=err):

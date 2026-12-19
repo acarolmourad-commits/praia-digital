@@ -2,7 +2,9 @@
 """Observe a pilot allowlist, not a deploy manifest.
 
 Run from a local Git checkout: python3 scripts/pages_shadow_inventory.py HEAD
-Only Git tree metadata and the five tracked sitemap blobs are read. Existing
+Only Git tree metadata and the five tracked sitemap blobs are read by default.
+Use --editorial to also read the tracked, reviewed neighborhood-route manifest.
+Existing
 deployment, routing, asset dependencies, redirects and navigation are neither
 exercised nor changed. "Retained" means the exact declared source is a regular
 Git blob, not that the page is public or safe to publish. An undeclared source
@@ -20,7 +22,18 @@ from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
 
-VERSION = 3
+VERSION = 4
+EDITORIAL_MANIFEST = "scripts/pages_shadow_editorial_reviewed.json"
+EDITORIAL_REVIEW = {
+    "schema_version": 1,
+    "release_id": "bairros-travessias-pr1286",
+    "review_date_brt": "2026-12-18",
+    "reviewed_commit": "d2d9a95f2b5799037567c62f0b15eea671ec90cc",
+    "source_pr": 1286,
+    "source_merge": "fd2408eddc6e04812d3de8c56cd0a7d124de9f44",
+    "record_pr": 1299,
+    "scope": "shadow_only",
+}
 SITE_PREFIX = "https://praia.digital"
 MAPS = (
     "sitemap.xml", "sitemap-apps.xml", "sitemap-boletim.xml",
@@ -160,33 +173,76 @@ def locations(data):
         yield elements[0].text if len(elements) == 1 and not len(elements[0]) else None
 
 
-def parse_tree(data):
+def parse_tree(data, blob_ids=None):
     tree = {}
     for entry in data.split(b"\0"):
         if not entry:
             continue
         metadata, path = entry.split(b"\t", 1)
-        mode, _, _ = metadata.split()
-        tree[path.decode("utf-8", errors="surrogateescape")] = mode.decode("ascii")
+        mode, kind, oid = metadata.split()
+        source = path.decode("utf-8", errors="surrogateescape")
+        tree[source] = mode.decode("ascii")
+        if blob_ids is not None and kind == b"blob":
+            blob_ids[source] = oid.decode("ascii")
     return tree
 
 
-def outcome(tree, path):
+def outcome(tree, path, reviewed_sources=frozenset()):
     name, hold = family(path)
     if hold:
         return name, "held"
     if tree.get(path) not in REGULAR:
         return name, "missing"
-    return name, "retained" if path in ALLOW else "unclassified"
+    return name, "retained" if path in ALLOW or path in reviewed_sources else "unclassified"
 
 
-def report(tree, read_map):
+def reviewed_editorial_sources(data, tree, blob_ids):
+    """Verify reviewed rows against the current tree without opening guide blobs."""
+    manifest = json.loads(data)
+    if not isinstance(manifest, dict) or set(manifest) != {*EDITORIAL_REVIEW, "entries"}:
+        raise InventoryError("invalid editorial manifest")
+    if any(manifest[key] != expected for key, expected in EDITORIAL_REVIEW.items()):
+        raise InventoryError("invalid editorial provenance")
+    entries = manifest["entries"]
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 25:
+        raise InventoryError("invalid editorial batch size")
+    checked = set()
+    retained = set()
+    counts = Counter(reviewed=len(entries), retained=0, missing=0, drifted=0)
+    for row in entries:
+        if not isinstance(row, dict) or set(row) != {"source", "route", "canonical", "blob"}:
+            raise InventoryError("invalid editorial row")
+        path, route, canonical, blob = (row[k] for k in ("source", "route", "canonical", "blob"))
+        if not all(isinstance(v, str) for v in (path, route, canonical, blob)):
+            raise InventoryError("invalid editorial row")
+        if (
+            not re.fullmatch(r"bairros/(?:[a-z0-9-]+/)*[a-z0-9-]+\.html", path)
+            or path.endswith("/index.html")
+            or path in ALLOW
+            or path in checked
+            or route != "/" + path
+            or canonical != SITE_PREFIX + route
+            or not re.fullmatch(r"[0-9a-f]{40}", blob)
+        ):
+            raise InventoryError("invalid or duplicate editorial route")
+        checked.add(path)
+        if tree.get(path) not in REGULAR:
+            counts["missing"] += 1
+        elif blob_ids.get(path) != blob:
+            counts["drifted"] += 1
+        else:
+            counts["retained"] += 1
+            retained.add(path)
+    return frozenset(retained), dict(counts)
+
+
+def report(tree, read_map, reviewed_sources=frozenset(), editorial_counts=None):
     per_family = {
         name: {scope: dict.fromkeys(OUTCOMES, 0) for scope in ("tracked", "sitemap")}
         for name in ("root", "other", "invalid", *(item[0] for item in FAMILIES))
     }
     for path in tree:
-        name, status = outcome(tree, path)
+        name, status = outcome(tree, path, reviewed_sources)
         # A non-regular object cannot satisfy a declared source.
         if status == "missing" and path not in ALLOW:
             status = "unclassified"
@@ -218,11 +274,12 @@ def report(tree, read_map):
                 seen[raw] = source
         map_counts.append(dict(counts))
     for source in seen.values():
-        name, status = outcome(tree, source)
+        name, status = outcome(tree, source, reviewed_sources)
         per_family[name]["sitemap"][status] += 1
 
     return {
         "version": VERSION,
+        **({"reviewed_editorial": editorial_counts} if editorial_counts is not None else {}),
         "sitemaps_in_contract_order": map_counts,
         "invalid_location_occurrences_by_reason": dict(invalid_reasons),
         "distinct_same_origin_literal_paths": len(literal_paths),
@@ -254,16 +311,30 @@ def git(*args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", nargs="?", default="HEAD")
+    parser.add_argument("--editorial", action="store_true",
+                        help="include only blob-matched rows from the reviewed editorial batch")
     args = parser.parse_args(argv)
     try:
         sha = git("rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}").strip()
         if not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}", sha):
             raise InventoryError("invalid commit")
         revision = sha.decode("ascii")
-        tree = parse_tree(git("ls-tree", "--full-tree", "-rz", revision))
-        result = report(tree, lambda path: git("cat-file", "blob", revision + ":" + path))
+        blob_ids = {} if args.editorial else None
+        tree = parse_tree(git("ls-tree", "--full-tree", "-rz", revision), blob_ids)
+
+        def read_blob(path):
+            return git("cat-file", "blob", revision + ":" + path)
+
+        reviewed_sources, counts = frozenset(), None
+        if args.editorial:
+            if tree.get(EDITORIAL_MANIFEST) not in REGULAR:
+                raise InventoryError("reviewed editorial manifest unavailable")
+            reviewed_sources, counts = reviewed_editorial_sources(
+                read_blob(EDITORIAL_MANIFEST), tree, blob_ids,
+            )
+        result = report(tree, read_blob, reviewed_sources, counts)
     except (OSError, subprocess.CalledProcessError, ValueError):
-        print("Inventory unavailable: expected Git tree and five valid tracked sitemap blobs.",
+        print("Inventory unavailable: invalid Git tree, sitemap input or reviewed editorial manifest.",
               file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2, sort_keys=True))
