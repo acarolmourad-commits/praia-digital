@@ -77,6 +77,37 @@ class PagesShadowInventoryTest(unittest.TestCase):
         self.assertEqual(result["expectation_source_counts"]["custom_404_source"],
                          {"retained": 0, "missing": 1})
         self.assertNotIn("synthetic", json.dumps(result))
+        self.assertEqual(result["invalid_location_occurrences_by_reason"], {"query_or_fragment": 1})
+
+    def test_finance_family_only_adds_exact_entry_sources(self):
+        paths = set(shadow.FINANCE_APP_SOURCES)
+        self.assertEqual(len(paths), 7)
+        self.assertIn("apps/index.html", paths)
+        self.assertIn("apps/calculadora-financiamento/index.html", paths)
+        self.tree.update(dict.fromkeys(paths, "100644"))
+        self.tree["apps/calculadora-financiamento/fixtures.json"] = "100644"
+        self.tree["apps/guia-de-uso.html"] = "100644"
+        for path in paths:
+            self.assertEqual(shadow.outcome(self.tree, path), ("apps", "retained"))
+        for path in ("apps/calculadora-financiamento/fixtures.json", "apps/guia-de-uso.html"):
+            self.assertEqual(shadow.outcome(self.tree, path), ("apps", "unclassified"))
+        report = shadow.report(self.tree, lambda _: xml("https://praia.digital/apps/"))
+        self.assertEqual(report["expectation_source_counts"]["finance_app_catalog_and_entry_sources"],
+                         {"retained": 7, "missing": 0})
+
+    def test_rejection_reasons_are_fixed_even_for_sensitive_literals(self):
+        base = "https://praia.digital"
+        body = xml(*(base + path for path in (
+            "/synthetic-hidden?a=1", "/synthetic-hidden/%2F", "/synthetic-hidden/%FF",
+            "/synthetic-hidden/%00", "/synthetic-hidden//a", "/synthetic-hidden/..",
+            "/synthetic-hidden file",
+        )), "https://external.invalid/synthetic-hidden", "")
+        result = shadow.report(self.tree, lambda path: body if path == shadow.MAPS[0] else xml())
+        expected = ("query_or_fragment", "ambiguous_percent_encoding", "invalid_utf8",
+                    "unsafe_decoded_character", "empty_path_segment", "dot_path_segment",
+                    "literal_whitespace", "noncanonical_origin_or_url_form", "missing_location")
+        self.assertEqual(result["invalid_location_occurrences_by_reason"], dict.fromkeys(expected, 1))
+        self.assertNotIn("synthetic-hidden", json.dumps(result))
 
     def test_parses_nul_delimited_tree_with_non_regular_entries(self):
         data = (b"100644 blob a\tindex.html\0" b"120000 blob b\t404.html\0"

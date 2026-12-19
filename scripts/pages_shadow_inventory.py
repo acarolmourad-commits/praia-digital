@@ -16,11 +16,12 @@ import os
 import re
 import subprocess
 import sys
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 
 
-VERSION = 1
+VERSION = 2
+SITE_PREFIX = "https://praia.digital"
 MAPS = (
     "sitemap.xml", "sitemap-apps.xml", "sitemap-boletim.xml",
     "sitemap-marketplaces.xml", "sitemap-profissionais.xml",
@@ -29,10 +30,23 @@ NAMESPACE = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 REGULAR = {"100644", "100755"}
 OUTCOMES = ("retained", "missing", "held", "unclassified")
 
-# V1 is intentionally a small pilot of known entry points plus site controls.
+# Explicit financed-purchase family, reviewed at 20ec614. CNAME identifies the
+# host; the public apps/index.html routes link to the six tools, each tool has a
+# same-origin self-canonical, and sitemap-apps.xml corroborates the URLs.
+# Source presence is asserted here, not the HTML or dependency graph.
+FINANCE_APP_SOURCES = frozenset({
+    "apps/index.html",
+    "apps/alugar-ou-comprar/index.html",
+    "apps/calculadora-consorcio/index.html",
+    "apps/calculadora-financiamento/index.html",
+    "apps/custo-de-compra/index.html",
+    "apps/planejador-entrada/index.html",
+    "apps/renda-para-financiar/index.html",
+})
+
 # Namespace/family matches classify only; they never allow a source by type.
 ALLOW_BY_TYPE = {
-    "page": frozenset({
+    "page": FINANCE_APP_SOURCES | frozenset({
         "index.html", "404.html", "cases.html",
         "apps/valor-imovel/index.html", "apps/relatorio-imovel/index.html",
         "apps/simulador-roi-temporada/index.html",
@@ -63,6 +77,7 @@ EXPECT = {
     "home_and_index_alias_source": ("index.html",),
     "custom_404_source": ("404.html",),
     "redirect_config_source": ("_redirects",),
+    "finance_app_catalog_and_entry_sources": FINANCE_APP_SOURCES,
     "reviewed_app_entry_sources": (
         "apps/valor-imovel/index.html", "apps/relatorio-imovel/index.html",
         "apps/simulador-roi-temporada/index.html",
@@ -83,27 +98,37 @@ def family(path):
     return ("root" if "/" not in path else "other"), False
 
 
-def path_from_location(value):
-    """Keep the literal path identity; decode only when mapping to a source."""
-    if not value or not re.fullmatch(r"https://praia\.digital/[^?#\s]*", value):
-        return None
-    raw = urlsplit(value).path
+def normalize_location(value):
+    """Return (route, reason); route holds the literal path and exact source."""
+    if not value:
+        return None, "missing_location"
+    if not value.startswith(SITE_PREFIX + "/"):
+        return None, "noncanonical_origin_or_url_form"
+    raw = value[len(SITE_PREFIX):]
+    if "?" in raw or "#" in raw:
+        return None, "query_or_fragment"
+    if re.search(r"\s", raw):
+        return None, "literal_whitespace"
     if re.search(r"%((?![a-f0-9]{2})|2f|5c|25)", raw, flags=re.I):
-        return None
+        return None, "ambiguous_percent_encoding"
     try:
         decoded = unquote(raw, encoding="utf-8", errors="strict")
     except UnicodeError:
-        return None
-    if any(
-        ord(char) <= 32 or 127 <= ord(char) <= 159 or char in "\\?#%"
-        for char in decoded
-    ) or "//" in decoded:
-        return None
+        return None, "invalid_utf8"
+    if any(ord(char) <= 32 or 127 <= ord(char) <= 159 or char in "\\?#%"
+           for char in decoded):
+        return None, "unsafe_decoded_character"
+    if "//" in decoded:
+        return None, "empty_path_segment"
     if any(part in {".", ".."} for part in decoded.split("/")):
-        return None
+        return None, "dot_path_segment"
     source = decoded[1:] + ("index.html" if decoded.endswith("/") else "")
-    return raw, source
+    return (raw, source), None
 
+
+def path_from_location(value):
+    """Compatibility helper for callers interested only in the valid route."""
+    return normalize_location(value)[0]
 
 def locations(data):
     if not data or len(data) > 52_428_800 or b"\0" in data or re.search(
@@ -158,6 +183,7 @@ def report(tree, read_map):
 
     seen = {}
     literal_paths = set()
+    invalid_reasons = Counter()
     map_counts = []
     for path in MAPS:
         if tree.get(path) not in REGULAR:
@@ -166,11 +192,12 @@ def report(tree, read_map):
         for value in locations(read_map(path)):
             counts["entries"] += 1
             # Record literal same-origin path strings separately from eligibility.
-            if value and value.startswith("https://praia.digital/"):
-                literal_paths.add(re.split(r"[?#]", value[len("https://praia.digital"):], 1)[0])
-            pair = path_from_location(value)
+            if value and value.startswith(SITE_PREFIX + "/"):
+                literal_paths.add(re.split(r"[?#]", value[len(SITE_PREFIX):], 1)[0])
+            pair, reason = normalize_location(value)
             if pair is None:
                 counts["invalid"] += 1
+                invalid_reasons[reason] += 1
                 per_family["invalid"]["sitemap"]["unclassified"] += 1
             else:
                 raw, source = pair
@@ -183,6 +210,7 @@ def report(tree, read_map):
     return {
         "version": VERSION,
         "sitemaps_in_contract_order": map_counts,
+        "invalid_location_occurrences_by_reason": dict(invalid_reasons),
         "distinct_same_origin_literal_paths": len(literal_paths),
         "distinct_valid_literal_paths": len(seen),
         "distinct_mapped_sources": len(set(seen.values())),
