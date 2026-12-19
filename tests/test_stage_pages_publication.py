@@ -329,6 +329,84 @@ class StagePagesPublication(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
                     verify_stage(destination, reviewed_indexes=reviewed)
 
+    def reviewed_handler_copies_fixture(self):
+        body = "module.exports = function fixtureHandler() { return 200; };\n"
+        originals = [
+            self.write("api/fixture_bundle_handler.js", body),
+            self.write("alternate/functions/fixture_bundle_handler.js", body),
+        ]
+        pins = {
+            route_fingerprint(f.relative_to(self.source).as_posix()):
+                (route_fingerprint(f.name), git_blob_fingerprint(f.read_bytes()))
+            for f in originals
+        }
+        return originals, pins
+
+    def test_same_blob_handler_copies_are_excluded_by_distinct_paths_only(self):
+        originals, pins = self.reviewed_handler_copies_fixture()
+        neighbor = self.write("api/fixture_other_handler.js", "module.exports = () => 204;\n")
+        public = self.write("index.html", '<a href="https://fixture.invalid/api/fixture_bundle_handler">Public link</a>')
+        checkout_bytes = {file: file.read_bytes() for file in originals + [neighbor, public]}
+        self.assertEqual(len(pins), 2)
+        self.assertEqual(len(set(pins.values())), 1)
+
+        stage_pages(self.source, self.stage, reviewed_indexes=pins)
+
+        for item in originals:
+            self.assertEqual(item.read_bytes(), checkout_bytes[item])
+            self.assertFalse((self.stage / item.relative_to(self.source)).exists())
+        self.assertEqual((self.stage / neighbor.relative_to(self.source)).read_bytes(),
+                         checkout_bytes[neighbor])
+        self.assertEqual((self.stage / public.relative_to(self.source)).read_bytes(),
+                         checkout_bytes[public])
+
+    def test_handler_path_cannot_be_substituted_by_copy_or_old_blob(self):
+        originals, pins = self.reviewed_handler_copies_fixture()
+        a, b = originals
+        reviewed_body = b.read_bytes()
+        b.unlink()
+        alias = self.write("unexpected/location/fixture_bundle_handler.js",
+                           reviewed_body.decode("utf-8"))
+        with self.assertRaisesRegex(ValueError, "reviewed operational file is missing"):
+            prepare_stage(self.source, self.stage, reviewed_indexes=pins)
+        self.assertFalse(self.stage.exists())
+        self.assertEqual(a.read_bytes(), alias.read_bytes())
+
+        for i, item in enumerate(originals):
+            b.write_bytes(reviewed_body)
+            item.write_bytes(b"module.exports = function stale() { return 500; };\n")
+            other = originals[1 - i]
+            self.assertEqual(other.read_bytes(), reviewed_body)
+            try:
+                with self.subTest(copy=i), self.assertRaisesRegex(
+                    ValueError, "operational file changed since privacy review"
+                ):
+                    prepare_stage(self.source, self.stage, reviewed_indexes=pins)
+                self.assertFalse(self.stage.exists())
+            finally:
+                item.write_bytes(reviewed_body)
+
+    def test_post_build_cannot_reintroduce_or_reference_a_handler_copy(self):
+        originals, pins = self.reviewed_handler_copies_fixture()
+        first = originals[0]
+        rel = first.relative_to(self.source).as_posix()
+        fixtures = [
+            ("generated/" + first.name, first.read_text(encoding="utf-8"), "file was reintroduced"),
+            ("index.html", f'<a href="/{rel}">Fixture</a>', "reference a reviewed"),
+            ("asset.js", f'import handler from "./{rel}";', "reference a reviewed"),
+            ("runtime.js", f'const handler = require("./api/{first.stem}");', "reference a reviewed"),
+            ("docs/fixture.md", f"- Fixture path: {rel}", "reference a reviewed"),
+        ]
+        for i, (path, body, error) in enumerate(fixtures):
+            with self.subTest(case=i):
+                destination = self.workspace / f"staged-handler-{i}"
+                prepare_stage(self.source, destination, reviewed_indexes=pins)
+                output = destination / path
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text(body, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, error):
+                    verify_stage(destination, reviewed_indexes=pins)
+
     def test_operational_index_drift_prevents_staging(self):
         original, reviewed = self.reviewed_index()
         original.write_text('{"version":2}', encoding="utf-8")

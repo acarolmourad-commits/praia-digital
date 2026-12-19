@@ -415,9 +415,15 @@ REVIEWED_INTERNAL_MAINTENANCE: dict[str, tuple[str, str]] = {
     # Operational runbook; only the staged copy is excluded.
     "b3d455293fb5aa7c": ("a232750864723de2", "005b141c2d86be48513336972dd0f07f53b7da20"),
 }
+# External hosts still build from the repository. Exclude these two exact
+# static copies only from Pages; a shared basename/blob never proves both paths.
+REVIEWED_EXTERNAL_HANDLER_COPIES: dict[str, tuple[str, str]] = {
+    "8916cb5e6684883f": ("12b6d592384c377a", "3791b242a34292cc4097367db37dc7d0d586daf9"),
+    "af508d1f807799ee": ("12b6d592384c377a", "3791b242a34292cc4097367db37dc7d0d586daf9"),
+}
 REVIEWED_OPERATIONAL_FILES = (
     REVIEWED_OPERATIONAL_INDEXES | REVIEWED_INTERNAL_MARKDOWN | REVIEWED_ADMIN_REPORT
-    | REVIEWED_INTERNAL_MAINTENANCE
+    | REVIEWED_INTERNAL_MAINTENANCE | REVIEWED_EXTERNAL_HANDLER_COPIES
 )
 
 
@@ -560,11 +566,12 @@ def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) 
     if not reviewed:
         return set()
     files = (
-        (source / "docs").rglob("*"), (source / "scripts").rglob("*.json"),
-        (source / "scripts").rglob("*.py"),
+        (file for file in (source / "docs").rglob("*") if file.suffix.lower() != ".js"),
+        (source / "scripts").rglob("*.json"), (source / "scripts").rglob("*.py"),
+        source.rglob("*.js"),
     )
     for file in (item for group in files for item in group):
-        if file.suffix.lower() not in {".json", ".md", ".py"}:
+        if file.suffix.lower() not in {".json", ".md", ".py", ".js"}:
             continue
         rel = file.relative_to(source)
         key = route_fingerprint(rel.as_posix())
@@ -581,7 +588,7 @@ def locate_reviewed_indexes(source: Path, reviewed: dict[str, tuple[str, str]]) 
     return set(matched.values())
 
 
-INDEX_TOKEN_RE = re.compile(r"[\w%.-]+\.(?:json|md|py)\b", re.I)
+INDEX_TOKEN_RE = re.compile(r"[\w%.-]+\.(?:json|md|py|js)\b", re.I)
 STATIC_JOIN_RE = re.compile(r"""(['"\x60])\s*\+\s*(['"\x60])""")
 INDEX_REF_SUFFIXES = CODE_SUFFIXES | {".py", ".yml", ".yaml", ".toml", ".txt", ".webmanifest", ".md"}
 
@@ -644,6 +651,23 @@ def references_reviewed_python_import(code: str, protected_basenames: set[str]) 
     return False
 
 
+# Node also resolves extensionless relative module specifiers. Do not treat
+# extensionless external HTTP endpoint URLs as filenames.
+JS_RELATIVE_IMPORT_RE = re.compile(
+    r"""\b(?:require\s*\(\s*|import\s*(?:\(\s*)?|from\s+)"""
+    r"""(["'])(\.\.?/[A-Za-z0-9_./-]+)\1"""
+)
+
+
+def references_reviewed_js_import(code: str, protected_basenames: set[str]) -> bool:
+    for match in JS_RELATIVE_IMPORT_RE.finditer(code):
+        basename = PurePosixPath(match[2]).name
+        if basename and "." not in basename:
+            if route_fingerprint(basename + ".js") in protected_basenames:
+                return True
+    return False
+
+
 def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -> None:
     if not reviewed:
         return
@@ -663,8 +687,12 @@ def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -
         python_import = rel.suffix.lower() == ".py" and references_reviewed_python_import(
             code, protected_basename,
         )
-        if not python_import and all(ext not in lower for ext in (".json", ".md", ".py")) \
-                and "%" not in code and "+" not in code:
+        js_import = rel.suffix.lower() in {".js", ".mjs"} and references_reviewed_js_import(
+            code, protected_basename,
+        )
+        if not (python_import or js_import) and all(
+            ext not in lower for ext in (".json", ".md", ".py", ".js")
+        ) and "%" not in code and "+" not in code:
             continue
         # Check bare names as well as paths; concatenated string literals and
         # percent-encoded links are included without logging source or targets.
@@ -674,11 +702,13 @@ def verify_reviewed_indexes(stage: Path, reviewed: dict[str, tuple[str, str]]) -
             for variant in (decoded, STATIC_JOIN_RE.sub("", decoded))
             for name in INDEX_TOKEN_RE.findall(variant)
         )
-        if literal or python_import:
+        if literal or python_import or js_import:
             total += 1
             labels = summarize_index_referrer(rel, decoded, protected_basename) if literal else set()
             if python_import:
                 labels.add("python-import")
+            if js_import:
+                labels.add("js-module-import")
             referrers.append((rel, labels))
     if total:
         known, linked = publication_entrypoints(stage)
@@ -805,6 +835,7 @@ def prepare_stage(source: Path, destination: Path, *, reviewed_holds: dict[str, 
     print(f"Pages staging excluded {sum(p.suffix.lower() == '.json' for p in indexes)} reviewed operational index(es).")
     print(f"Pages staging excluded {sum(p.suffix.lower() == '.md' for p in indexes)} reviewed internal Markdown source(s).")
     print(f"Pages staging excluded {sum(p.suffix.lower() == '.py' for p in indexes)} reviewed internal Python source(s).")
+    print(f"Pages staging excluded {sum(p.suffix.lower() == '.js' for p in indexes)} reviewed static JavaScript copy/copies.")
 
 
 def validate_stage_paths(destination: Path) -> None:
