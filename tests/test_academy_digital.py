@@ -18,6 +18,31 @@ class Page(HTMLParser):
  def handle_endtag(self,tag):
   if tag=='script' and self.in_json:self.scripts.append(json.loads(self.buf));self.in_json=False
   if tag=='title':self.in_title=False
+
+def assert_academy_delivery_boundary(test, workflow):
+ """Require private-file preparation in publishing jobs or no Pages authority."""
+ code='\n'.join(line for line in workflow.splitlines() if not line.lstrip().startswith('#'))
+ publish=re.compile(r'actions/upload-pages-artifact@',re.I)
+ uploads=list(publish.finditer(code))
+ if not uploads:
+  test.assertNotRegex(code,r'(?i)actions/deploy-pages@')
+  test.assertNotRegex(code,r"""(?im)(?:^|[,{])[ \t]*["']?(?:pages|id-token)["']?[ \t]*:[ \t]*["']?write\b""")
+  test.assertNotRegex(code,r"""(?im)\bpermissions["']?[ \t]*:[ \t]*["']?write-all\b""")
+  return
+ jobs=re.split(r'(?m)^jobs:[ \t]*(?:#.*)?$',code,maxsplit=1)
+ test.assertEqual(len(jobs),2,'Pages upload must be in a recognized workflow job')
+ starts=[match.start() for match in re.finditer(r'(?m)^ {2}[A-Za-z0-9_-]+:[ \t]*(?:#.*)?$',jobs[1])]
+ test.assertTrue(starts,'Pages upload must be in a recognized workflow job')
+ prepared=re.compile(r'(?m)^[ \t]*(?:-[ \t]+)?(?:run:[ \t]*)?python(?:3)?[ \t]+(?:\./)?scripts/prepare_academy_publication\.py(?=[ \t\r\n]|$)')
+ matched=0
+ for start,end in zip(starts,starts[1:]+[len(jobs[1])]):
+  job=jobs[1][start:end]
+  for action in publish.finditer(job):
+   matched+=1
+   test.assertIsNotNone(prepared.search(job[:action.start()]),
+     'Academy privacy preparation must run before Pages upload in the same job')
+ test.assertEqual(matched,len(uploads),'Every Pages upload must be checked in its job')
+
 class AcademyTest(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
@@ -105,9 +130,28 @@ class AcademyTest(unittest.TestCase):
  def test_delivery_not_publicly_uploaded(self):
   deploy=(ROOT/'.github/workflows/deploy.yml').read_text()
   self.assertIn('scripts/prepare_academy_publication.py',deploy)
-  self.assertLess(deploy.index('scripts/prepare_academy_publication.py'),deploy.index('actions/upload-pages-artifact'))
+  assert_academy_delivery_boundary(self,deploy)
   script=(ROOT/'scripts/prepare_academy_publication.py').read_text()
   self.assertIn("ROOT/'docs/academy/delivery'",script)
   self.assertIn("course-application-*.json",script)
   self.assertIn("COLLATERAL=('marketing','email-sequence','instagram','seo-articles')",script)
+ def test_delivery_workflow_modes_reject_unsafe_publication(self):
+  prepare='      - run: python3 scripts/prepare_academy_publication.py\n'
+  upload='      - uses: actions/upload-pages-artifact@fixture\n'
+  start='jobs:\n  build:\n    steps:\n'
+  assert_academy_delivery_boundary(self,start+prepare)
+  assert_academy_delivery_boundary(self,start+prepare+upload)
+  unsafe=(
+   start+upload,
+   start+upload+prepare,
+   start+'      # run: python3 scripts/prepare_academy_publication.py\n'+upload,
+   start+prepare+'  different:\n    steps:\n'+upload,
+   start+prepare+'      - uses: actions/deploy-pages@fixture\n',
+   'permissions: {pages: write}\n'+start+prepare,
+   'permissions: {"id-token": "write"}\n'+start+prepare,
+   'permissions: write-all\n'+start+prepare,
+  )
+  for i,workflow in enumerate(unsafe):
+   with self.subTest(case=i),self.assertRaises(AssertionError):
+    assert_academy_delivery_boundary(self,workflow)
 if __name__=='__main__':unittest.main()
