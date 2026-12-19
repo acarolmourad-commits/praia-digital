@@ -19,7 +19,7 @@ PUBLIC_ORIGIN = "https://praia.digital/"
 PUBLIC_HOSTS = {"praia.digital", "www.praia.digital"}
 LEGACY_PAGES_HOST = "acarolmourad-commits.github.io"
 LEGACY_PROJECT_PREFIX = "/praia-digital/"
-CODE_SUFFIXES = {".html", ".htm", ".xml", ".css", ".js", ".mjs", ".json"}
+CODE_SUFFIXES = {".html", ".htm", ".xml", ".css", ".js", ".mjs", ".cjs", ".json"}
 LOC_RE = re.compile(r"<loc(?:\s[^>]*)?>([^<]+)</loc>", re.I)
 # Also catch explicit references in CSS, scripts and JSON without reading CSVs.
 LITERAL_RE = re.compile(r"""["']([^"'\r\n]*(?:backups?|\.csv)[^"'\r\n]*)["']""", re.I)

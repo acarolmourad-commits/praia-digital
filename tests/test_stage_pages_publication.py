@@ -407,6 +407,34 @@ class StagePagesPublication(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     verify_stage(destination, reviewed_indexes=pins)
 
+    def test_commonjs_reference_to_excluded_sales_csv_blocks_publication(self):
+        self.write("docs/sales/fixture-only.csv", "name\nfictional\n")
+        commonjs = self.write(
+            "fixtures/download.cjs", 'module.exports = "/docs/sales/fixture-only.csv";\n',
+        )
+        with self.assertRaisesRegex(ValueError, "still link to an excluded sales path"):
+            stage_pages(self.source, self.stage)
+        self.assertTrue(commonjs.is_file())
+
+    def test_commonjs_reference_to_reviewed_operational_json_blocks_publication(self):
+        original, reviewed = self.reviewed_index()
+        route = original.relative_to(self.source).as_posix()
+        self.write("fixtures/data.cjs", f'module.exports = require("../{route}");\n')
+        with self.assertRaisesRegex(ValueError, "reference a reviewed operational file"):
+            stage_pages(self.source, self.stage, reviewed_indexes=reviewed)
+
+    def test_commonjs_without_restricted_references_is_preserved(self):
+        self.write("fixtures/public-example.json", '{"public": true}')
+        commonjs = self.write(
+            "fixtures/public-example.cjs", 'module.exports = require("./public-example.json");\n',
+        )
+        original = commonjs.read_bytes()
+        stage_pages(self.source, self.stage)
+        self.assertEqual(commonjs.read_bytes(), original)
+        self.assertEqual(
+            (self.stage / commonjs.relative_to(self.source)).read_bytes(), original,
+        )
+
     def test_operational_index_drift_prevents_staging(self):
         original, reviewed = self.reviewed_index()
         original.write_text('{"version":2}', encoding="utf-8")
