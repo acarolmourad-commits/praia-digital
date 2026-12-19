@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Observe a pilot allowlist, not a deploy manifest.
+
+Run from a local Git checkout: python3 scripts/pages_shadow_inventory.py HEAD
+Only Git tree metadata and the five tracked sitemap blobs are read. Existing
+deployment, routing, asset dependencies, redirects and navigation are neither
+exercised nor changed. "Retained" means the exact declared source is a regular
+Git blob, not that the page is public or safe to publish. An undeclared source
+needs review even if listed in XML. Results are counts, never source paths.
+"""
+
+import argparse
+from collections import Counter
+import json
+import os
+import re
+import subprocess
+import sys
+from urllib.parse import unquote, urlsplit
+import xml.etree.ElementTree as ET
+
+
+VERSION = 1
+MAPS = (
+    "sitemap.xml", "sitemap-apps.xml", "sitemap-boletim.xml",
+    "sitemap-marketplaces.xml", "sitemap-profissionais.xml",
+)
+NAMESPACE = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+REGULAR = {"100644", "100755"}
+OUTCOMES = ("retained", "missing", "held", "unclassified")
+
+# V1 is intentionally a small pilot of known entry points plus site controls.
+# Namespace/family matches classify only; they never allow a source by type.
+ALLOW_BY_TYPE = {
+    "page": frozenset({
+        "index.html", "404.html", "cases.html",
+        "apps/valor-imovel/index.html", "apps/relatorio-imovel/index.html",
+        "apps/simulador-roi-temporada/index.html",
+        "anfitrioes/index.html", "anfitrioes/checklists-anfitrioes.html",
+        "anfitrioes/central-priceplabs.html",
+        "ferramentas/avaliacao-preco.html",
+        "assets/simulador-roi-proprietario.html",
+        "servicos/gestao-imoveis.html", "servicos/propaganda-imobiliaria.html",
+    }),
+    "crawler": frozenset(("robots.txt", *MAPS)),
+    "hosting": frozenset(("CNAME", "_redirects")),
+}
+ALLOW = frozenset().union(*ALLOW_BY_TYPE.values())
+FAMILIES = (
+    ("commercial_hold", ("docs/sales/", "outreach/", "csv-lotes-email/"), True),
+    ("historical_hold", ("backup/",), True),
+    ("apps", ("apps/", "ferramentas/", "ferramentas-gratuitas/"), False),
+    ("hosts", ("anfitrioes/",), False),
+    ("editorial", ("blog/", "guias/", "eventos-litoral-paulista-2026-2027/"), False),
+    ("directory", ("cidades/", "bairros/", "imoveis/", "litoral-prime-imoveis/"), False),
+    ("education", ("education/", "academy/"), False),
+    ("services", ("servicos/",), False),
+    ("assets", ("assets/", "img/", "uploads/"), False),
+    ("docs", ("docs/",), False),
+)
+# These are source-presence checks only, not HTTP/HTML assertions.
+EXPECT = {
+    "home_and_index_alias_source": ("index.html",),
+    "custom_404_source": ("404.html",),
+    "redirect_config_source": ("_redirects",),
+    "reviewed_app_entry_sources": (
+        "apps/valor-imovel/index.html", "apps/relatorio-imovel/index.html",
+        "apps/simulador-roi-temporada/index.html",
+    ),
+}
+
+
+class InventoryError(ValueError):
+    """A safe, context-free input error."""
+
+
+def family(path):
+    if path.lower().endswith(".csv"):
+        return "commercial_hold", True
+    for name, prefixes, hold in FAMILIES:
+        if path.startswith(prefixes):
+            return name, hold
+    return ("root" if "/" not in path else "other"), False
+
+
+def path_from_location(value):
+    """Keep the literal path identity; decode only when mapping to a source."""
+    if not value or not re.fullmatch(r"https://praia\.digital/[^?#\s]*", value):
+        return None
+    raw = urlsplit(value).path
+    if re.search(r"%((?![a-f0-9]{2})|2f|5c|25)", raw, flags=re.I):
+        return None
+    try:
+        decoded = unquote(raw, encoding="utf-8", errors="strict")
+    except UnicodeError:
+        return None
+    if any(
+        ord(char) <= 32 or 127 <= ord(char) <= 159 or char in "\\?#%"
+        for char in decoded
+    ) or "//" in decoded:
+        return None
+    if any(part in {".", ".."} for part in decoded.split("/")):
+        return None
+    source = decoded[1:] + ("index.html" if decoded.endswith("/") else "")
+    return raw, source
+
+
+def locations(data):
+    if not data or len(data) > 52_428_800 or b"\0" in data or re.search(
+        br"<!\s*(?:DOCTYPE|ENTITY)", data, re.I
+    ):
+        raise InventoryError("invalid sitemap XML")
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError:
+        raise InventoryError("invalid sitemap XML") from None
+    if root.tag != NAMESPACE + "urlset":
+        raise InventoryError("expected sitemap URL set")
+    for url in root.findall(NAMESPACE + "url"):
+        elements = url.findall(NAMESPACE + "loc")
+        yield elements[0].text if len(elements) == 1 and not len(elements[0]) else None
+
+
+def parse_tree(data):
+    tree = {}
+    for entry in data.split(b"\0"):
+        if not entry:
+            continue
+        metadata, path = entry.split(b"\t", 1)
+        mode, _, _ = metadata.split()
+        tree[path.decode("utf-8", errors="surrogateescape")] = mode.decode("ascii")
+    return tree
+
+
+def outcome(tree, path):
+    name, hold = family(path)
+    if hold:
+        return name, "held"
+    if tree.get(path) not in REGULAR:
+        return name, "missing"
+    return name, "retained" if path in ALLOW else "unclassified"
+
+
+def report(tree, read_map):
+    per_family = {
+        name: {scope: dict.fromkeys(OUTCOMES, 0) for scope in ("tracked", "sitemap")}
+        for name in ("root", "other", "invalid", *(item[0] for item in FAMILIES))
+    }
+    for path in tree:
+        name, status = outcome(tree, path)
+        # A non-regular object cannot satisfy a declared source.
+        if status == "missing" and path not in ALLOW:
+            status = "unclassified"
+        per_family[name]["tracked"][status] += 1
+    for path in ALLOW - tree.keys():
+        name, status = outcome(tree, path)
+        per_family[name]["tracked"][status] += 1
+
+    seen = {}
+    literal_paths = set()
+    map_counts = []
+    for path in MAPS:
+        if tree.get(path) not in REGULAR:
+            raise InventoryError("tracked sitemap unavailable")
+        counts = Counter(entries=0, invalid=0)
+        for value in locations(read_map(path)):
+            counts["entries"] += 1
+            # Record literal same-origin path strings separately from eligibility.
+            if value and value.startswith("https://praia.digital/"):
+                literal_paths.add(re.split(r"[?#]", value[len("https://praia.digital"):], 1)[0])
+            pair = path_from_location(value)
+            if pair is None:
+                counts["invalid"] += 1
+                per_family["invalid"]["sitemap"]["unclassified"] += 1
+            else:
+                raw, source = pair
+                seen[raw] = source
+        map_counts.append(dict(counts))
+    for source in seen.values():
+        name, status = outcome(tree, source)
+        per_family[name]["sitemap"][status] += 1
+
+    return {
+        "version": VERSION,
+        "sitemaps_in_contract_order": map_counts,
+        "distinct_same_origin_literal_paths": len(literal_paths),
+        "distinct_valid_literal_paths": len(seen),
+        "distinct_mapped_sources": len(set(seen.values())),
+        "by_family": per_family,
+        "expectation_source_counts": {
+            name: {
+                "retained": sum(outcome(tree, p)[1] == "retained" for p in paths),
+                "missing": sum(outcome(tree, p)[1] != "retained" for p in paths),
+            }
+            for name, paths in EXPECT.items()
+        },
+        "allowlist_by_type": {
+            name: {status: sum(outcome(tree, p)[1] == status for p in paths)
+                   for status in OUTCOMES}
+            for name, paths in ALLOW_BY_TYPE.items()
+        },
+    }
+
+
+def git(*args):
+    return subprocess.run(
+        ["git", *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"},
+    ).stdout
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision", nargs="?", default="HEAD")
+    args = parser.parse_args(argv)
+    try:
+        sha = git("rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}").strip()
+        if not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}", sha):
+            raise InventoryError("invalid commit")
+        revision = sha.decode("ascii")
+        tree = parse_tree(git("ls-tree", "--full-tree", "-rz", revision))
+        result = report(tree, lambda path: git("cat-file", "blob", revision + ":" + path))
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        print("Inventory unavailable: expected Git tree and five valid tracked sitemap blobs.",
+              file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
