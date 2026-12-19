@@ -135,6 +135,18 @@ async function checkProjectionShortcut(page, jsEnabled) {
       for (const details of await page.locator('#main details').all()) {
         if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
       }
+      const nominalWealth = await page.locator('#owner-wealth').innerText();
+      const nominalVerdict = await page.locator('#rVerdict').innerText();
+      for (const inflation of ['0', '5', '-2']) {
+        await page.locator('#inflacao').fill(inflation);
+        await page.getByRole('button', { name: 'Comparar patrimônios' }).click();
+        assert.equal(await page.locator('#real-wealth').isVisible(), true);
+        assert.equal(await page.locator('#owner-wealth').innerText(), nominalWealth);
+        assert.equal(await page.locator('#rVerdict').innerText(), nominalVerdict);
+        if (inflation === '0') assert.equal(await page.locator('#owner-real-wealth').innerText(), nominalWealth);
+        assert.equal(await overflow(), false, `purchasing power overflow at ${width}px`);
+      }
+      await page.locator('#real-wealth').screenshot({ path: path.join(artifacts, `purchasing-power-${width}.png`) });
       const accessibility = await new AxeBuilder({ page }).include('#main').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
       fs.writeFileSync(path.join(artifacts, `accessibility-${width}.json`), JSON.stringify(accessibility, null, 2));
       assert.deepEqual(accessibility.violations.map(issue => ({ id: issue.id, nodes: issue.nodes.map(node => node.target) })), [], `WCAG A/AA checks at ${width}px`);
@@ -174,3 +186,4 @@ async function checkProjectionShortcut(page, jsEnabled) {
     await nojs.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
+
