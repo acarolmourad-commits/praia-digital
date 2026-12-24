@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=process.env.HOMEPAGE_PREVIEW_ROOT||path.resolve(__dirname,'..');
 const origin='https://praia.digital';
 const problems=[];
+const { verifyMascotJourneys }=require('./mascot-journeys.cjs');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
 try{for(const width of [360,768,1280]){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
@@ -13,11 +14,17 @@ try{for(const width of [360,768,1280]){
     let file=path.join(root,decodeURIComponent(url.pathname));
     if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
     if(!fs.existsSync(file))return route.fulfill({status:404,body:''});
-    const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
+    const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp'};
     return route.fulfill({body:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream'});
   };
   await context.route('**/*',routeSite);
   const page=await context.newPage();
+  await verifyMascotJourneys(page, origin, width);
+  if(width===360){
+    await page.setViewportSize({width:320,height:900});
+    await verifyMascotJourneys(page, origin, 320);
+    await page.setViewportSize({width,height:900});
+  }
   async function evidenceJourneyFromHome(tab, activeJs) {
     const comparator = '/apps/comparador-cidades/#comparador';
     const reportPath = '/apps/relatorio-imovel/#evidencias-da-visita';
