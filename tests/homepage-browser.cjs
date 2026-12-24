@@ -622,7 +622,7 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   await page.goto(origin + '/');
   const card = page.locator('article.highlight').filter({has:page.getByRole('heading', {name:'Da simulação à próxima decisão', exact:true})});
   const topics = card.getByRole('list', {name:'Exemplos por assunto', exact:true});
-  const names = ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"];
+  const names = ["Visita e vistoria","Preparação do anúncio","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"];
   assert.deepEqual(await topics.getByRole('heading', {level:4}).allTextContents(), names);
   const ax = await topics.ariaSnapshot();
   for (const name of names) assert(ax.includes('heading "' + name + '" [level=4]'), name + ': exposed as a heading');
@@ -658,7 +658,7 @@ async function appExamplesLayoutFromHome(page, width, activeJs = true) {
   await page.keyboard.press('Tab');
   assert(await collapsed.locator('summary').evaluate(summary => summary === document.activeElement));
   await noOverflow(page, 'home app examples ' + width + 'px, JS ' + activeJs);
-  console.log(`${width}px: seis tópicos da home separados na árvore de acessibilidade, ordem de Tab preservada (JS ${activeJs})`);
+  console.log(`${width}px: cinco tópicos da home separados na árvore de acessibilidade, ordem de Tab preservada (JS ${activeJs})`);
   const furniture = rows.filter({has:page.getByRole('heading',{name:'Móveis nas fotos',exact:true})});
   const photoPath = '/servico-fotografia-edicao.html';
   const photos = furniture.getByRole('link',{name:'O que avaliar nas imagens',exact:true});
@@ -6616,7 +6616,7 @@ async function homepage(page, width) {
     [reviewPath, '/apps/relatorio-imovel/#pauta-de-retorno', '/ia/ia-atendimento.html#triagem-camas-e-berco', '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar']);
   await reviewGuidance.getByRole('link', { name: 'Veja um exemplo fictício sobre camas e berço', exact: true }).waitFor({ state: 'visible' });
   const existingGuide = appHighlight.getByRole('link', { name: 'Abrir guia de uso dos apps', exact: true });
-  const networkCase = appHighlight.getByRole('link', { name: 'Veja como corrigimos sete links da rede ASF', exact: true });
+  assert.equal(await appHighlight.locator('a[href="/cases.html#rede-asf-links"]').count(), 0);
   await existingGuide.focus();
   const visitNotes = appHighlight.getByRole('link', { name: 'registre as dúvidas no Relatório do imóvel', exact: true });
   const listingGuide = appHighlight.getByRole('link', { name: 'Prepare e revise um anúncio de imóvel', exact: true });
@@ -6636,7 +6636,7 @@ async function homepage(page, width) {
   const homeAgendaRoute = '/apps/relatorio-imovel/#pauta-de-retorno';
   const homeAgenda = appHighlight.getByRole('link', { name: 'abra a pauta de retorno no Relatório', exact: true });
   assert.equal(await homeAgenda.getAttribute('href'), homeAgendaRoute);
-  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, homeAgenda, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), networkCase, reviewLink]) {
+  for (const next of [prepareVisit, visitLink, visitNotes, previewExample, parkingQuestion, visitProblems, visitExample, homePartialReturn, homeAgenda, listingGuide, hectareExample, areaExample, listingExercise, oficinaRevisionExercise, districtExercise, modeStatusExercise, roomsExercise, appHighlight.getByRole('link', {name:'Confira o serviço de praia antes de anunciar', exact:true}), appHighlight.getByRole('link', {name:'consulte o checklist do Guia de briefing', exact:true}), appHighlight.getByRole('link', {name:'Veja como registrar a aprovação por canal', exact:true}), reviewLink]) {
     await page.keyboard.press('Tab');
     assert.equal(await next.evaluate(el => el === document.activeElement), true);
   }
@@ -7421,7 +7421,7 @@ async function houseListing(page,width){
         const listingPath = '/cases/rede-aplicativos-praia-digital.html#aplicacao';
         const listing = page.getByRole('link',{name:'Prepare e revise um anúncio de imóvel',exact:true});
         assert.equal(await listing.getAttribute('href'), listingPath);
-        assert.equal(await page.locator('a[href="/cases.html#rede-asf-links"]').count(),1);
+        assert.equal(await page.locator('a[href="/cases.html#rede-asf-links"]').count(),0);
         await listing.press('Enter');
         await page.waitForURL(origin + listingPath);
         const steps = page.locator('section[aria-labelledby="aplicacao"] ol');

@@ -48,8 +48,9 @@ class HomeAppRoutes(unittest.TestCase):
         self.assertIn('>Abrir guia de uso dos apps</a>', block[0])
         examples, rest = block[1].split('</ul>', 1)
         headings = re.findall(r'<li><h4>([^<]+)</h4><p>', examples)
-        self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Rede ASF","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
-        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [9, 11, 1, 4, 2, 3])
+        self.assertEqual(headings, ["Visita e vistoria","Preparação do anúncio","Capacidade na hospedagem","Renda para financiar","Móveis nas fotos"])
+        self.assertEqual([len(re.findall(r'href="([^"]+)"', item)) for item in examples.split('</li>')[:-1]], [9, 11, 4, 2, 3])
+        self.assertNotIn('href="/cases.html#rede-asf-links"', home)
         lodging = examples.split('<h4>Capacidade na hospedagem</h4>', 1)[1].split('</li>', 1)[0]
         family_href = '/apps/guia-de-uso.html#capacidade-da-familia-a-confirmar'
         report_path = '/apps/relatorio-imovel/'
