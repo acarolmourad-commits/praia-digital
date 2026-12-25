@@ -24,9 +24,14 @@ jobs:
     permissions:
       contents: read
       pages: read
+    outputs:
+      artifact_name: ${{ steps.package.outputs.name }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
 
       - name: Test Pages staging with synthetic fixtures
         run: python3 -m unittest discover -s tests -p 'test_stage_pages_publication.py'
@@ -71,14 +76,79 @@ jobs:
           python3 scripts/stage_pages_publication.py --phase verify --destination "$PWD"
           python3 scripts/validate_sitemap_targets.py
 
+      # One approved release only. A later push, rerun or manual dispatch cannot publish.
+      - name: Check release boundaries and remove non-web sales records from the stage
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path.cwd()
+          sales = root / "docs/sales"
+          allowed = {".html", ".htm", ".css", ".js", ".svg", ".webp", ".png", ".jpg", ".jpeg", ".gif", ".woff", ".woff2"}
+          for item in root.rglob("*"):
+              if item.is_symlink():
+                  raise SystemExit("No symlinks allowed in this release")
+              if item.is_file() and item.is_relative_to(sales) and item.suffix.lower() not in allowed:
+                  item.unlink()
+          for page in ["ia/marketplaces/tiktok-shop-brasil.html", "en/tiktok-shop-brazil-implementation.html"]:
+              html = Path(page).read_text()
+              url = "https://praia.digital/" + page
+              if url not in Path("sitemap.xml").read_text() or ('rel="canonical" href="' + url + '"') not in html:
+                  raise SystemExit("Missing release page metadata")
+          PY
+          python3 scripts/validate_sitemap_targets.py
 
-      # Publication is intentionally paused. The source checks above still run.
+      - name: Authorize only the reviewed two-commit release
+        id: release
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+        run: |
+          set -eu
+          # The two squash merges can arrive in either order. Any different ancestor keeps Pages paused.
+          test "$(git rev-parse HEAD~2)" = "6e80722c29d1e5449be664b8b325d7f8edabee35" || exit 0
+          git diff --quiet HEAD~2 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)index.html' ':(exclude)tests/homepage-browser.cjs' ':(exclude)tests/test_home_app_routes.py'
+          test "$(git rev-parse HEAD:index.html)" = "e32148b216d5cf37770e3c09fb0c0e035794394a"
+          test "$(git rev-parse HEAD:tests/homepage-browser.cjs)" = "85af6f30d36283a512f8c60aecc7c0b81c61b93c"
+          test "$(git rev-parse HEAD:tests/test_home_app_routes.py)" = "ee31ae0069edc72dd94f6595b289256d9018511d"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          home = (Path(os.environ['RUNNER_TEMP']) / 'praia-digital-pages-site/index.html').read_text()
+          if '/cases.html#rede-asf-links' in home or 'assets/mascotes/' not in home:
+              raise SystemExit('Unexpected staged homepage')
+          PY
+          echo 'allowed=yes' >> "$GITHUB_OUTPUT"
+
+      - name: Setup Pages for the approved release
+        if: ${{ steps.release.outputs.allowed == 'yes' }}
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Name verified artifact
+        id: package
+        if: ${{ steps.release.outputs.allowed == 'yes' }}
+        run: echo "name=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload only the isolated Pages directory
+        if: ${{ steps.release.outputs.allowed == 'yes' }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ runner.temp }}/praia-digital-pages-site
+          retention-days: 1
 
   deploy:
-    if: ${{ false }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.artifact_name != '' }}
     needs: build
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publication paused
-        run: echo "GitHub Pages publication is paused."
+      - name: Deploy the verified release
+        id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
