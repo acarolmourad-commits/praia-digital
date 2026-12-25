@@ -31,7 +31,11 @@ def repair_heading(path, text):
 
 def header_for_page(path, header):
     """Use the contact action configured for this page."""
+    if path == 'en/tiktok-shop-brazil-implementation.html':
+        header = header.replace('<header ', '<header lang="pt-BR" ', 1)
     targets = {
+        'ia/marketplaces/tiktok-shop-brasil.html': ('#contato', 'Falar sobre TikTok Shop'),
+        'en/tiktok-shop-brazil-implementation.html': ('#contato', 'Falar sobre TikTok Shop'),
         'servicos-ia.html': ('/solicitar-servico.html?servico=Projeto%20personalizado', 'Solicitar proposta'),
         'solicitar-servico.html': ('#brief-form', 'Preencher solicitação'),
         'imoveis/apartamento-vicente-carvalho-ii-saoc-45m2.html': (
