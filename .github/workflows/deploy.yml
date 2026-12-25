@@ -110,6 +110,13 @@ jobs:
           test "$(git rev-parse HEAD:blog/fgts-financiamento-sbpe-mcmv-imovel-litoral-2026.html)" = "4096148e42283a874bf57dfe3a16a2d554d3538c"
           test "$(git rev-parse HEAD:apps/renda-para-financiar/index.html)" = "a09313f515a0c71e27903756f643d73ab73b13fa"
           test "$(git rev-parse HEAD:apps/alugar-ou-comprar/index.html)" = "c431d3798cc703f141e2c87ec74634e3788dd580"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          home = (Path(os.environ['RUNNER_TEMP']) / 'praia-digital-pages-site/index.html').read_text()
+          if '/cases.html#rede-asf-links' in home or 'assets/mascotes/' not in home:
+              raise SystemExit('Unexpected staged homepage')
+          PY
           echo 'allowed=yes' >> "$GITHUB_OUTPUT"
 
       - name: Setup Pages for the approved release
