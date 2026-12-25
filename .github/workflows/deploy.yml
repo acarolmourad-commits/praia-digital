@@ -4,9 +4,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/deploy.yml'
+      - 'scripts/stage_pages_publication.py'
+      - 'tests/test_stage_pages_publication.py'
 
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -14,6 +19,8 @@ permissions: {}
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     permissions:
       contents: read
       pages: read
@@ -21,7 +28,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Test Pages staging with synthetic fixtures
+        run: python3 -m unittest discover -s tests -p 'test_stage_pages_publication.py'
+
+      - name: Prepare isolated Pages stage before public generators
+        run: python3 scripts/stage_pages_publication.py --phase prepare --destination "$RUNNER_TEMP/praia-digital-pages-site"
+
       - name: Prepare shared navigation
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
         run: |
           python3 scripts/build_editorial_rss.py
           python3 scripts/build-content-discovery.py
@@ -30,22 +44,32 @@ jobs:
           python3 scripts/fix_empty_h1.py
 
       - name: Exclude assisted-delivery workbooks from public Pages
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
         run: python3 scripts/prepare_academy_publication.py
 
       - name: Enforce owner-approved listing retirements
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
         run: |
           python3 scripts/enforce_listing_retirements.py --apply
           python3 -m unittest discover -s tests -p 'test_listing_retirements.py'
           python3 scripts/enforce_listing_retirements.py
 
       - name: Prepare customer email links
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
         run: |
           python3 -m unittest discover -s tests -p 'test_contact_email.py'
           node --test tests/contact-email-form.test.cjs
           python3 scripts/build_contact_email.py --report "$RUNNER_TEMP/contact-email-pages.json"
 
       - name: Validate sitemap before publication
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
         run: python3 scripts/validate_sitemap_targets.py
+
+      - name: Verify the generated public Pages tree
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
+        run: |
+          python3 scripts/stage_pages_publication.py --phase verify --destination "$PWD"
+          python3 scripts/validate_sitemap_targets.py
 
 
       # Publication is intentionally paused. The source checks above still run.

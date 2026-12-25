@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "release_id": "bairros-travessias-pr1286",
+  "review_date_brt": "2026-12-18",
+  "reviewed_commit": "d2d9a95f2b5799037567c62f0b15eea671ec90cc",
+  "source_pr": 1286,
+  "source_merge": "fd2408eddc6e04812d3de8c56cd0a7d124de9f44",
+  "record_pr": 1299,
+  "scope": "shadow_only",
+  "entries": [
+    {
+      "source": "bairros/guaruja/asturias.html",
+      "route": "/bairros/guaruja/asturias.html",
+      "canonical": "https://praia.digital/bairros/guaruja/asturias.html",
+      "blob": "72de26f4655f52cd7bfe39bd351c9edcd401b60b"
+    },
+    {
+      "source": "bairros/guaruja/enseada.html",
+      "route": "/bairros/guaruja/enseada.html",
+      "canonical": "https://praia.digital/bairros/guaruja/enseada.html",
+      "blob": "8be4e82191056bc7eed1ec58df0a4c46c33718eb"
+    },
+    {
+      "source": "bairros/guaruja/guaiuba.html",
+      "route": "/bairros/guaruja/guaiuba.html",
+      "canonical": "https://praia.digital/bairros/guaruja/guaiuba.html",
+      "blob": "a4b54c67f06f572ba74cdbea73fe78c4d7618be2"
+    },
+    {
+      "source": "bairros/guaruja/jardim-progresso.html",
+      "route": "/bairros/guaruja/jardim-progresso.html",
+      "canonical": "https://praia.digital/bairros/guaruja/jardim-progresso.html",
+      "blob": "eff8557a394da73eba0a79e14a5347de0f9e7d8c"
+    },
+    {
+      "source": "bairros/guaruja/jardim-sao-paulo.html",
+      "route": "/bairros/guaruja/jardim-sao-paulo.html",
+      "canonical": "https://praia.digital/bairros/guaruja/jardim-sao-paulo.html",
+      "blob": "45bba23bdda7a18e71d8414a4a9a53ac4af7d0b0"
+    },
+    {
+      "source": "bairros/guaruja/jardim-veneza.html",
+      "route": "/bairros/guaruja/jardim-veneza.html",
+      "canonical": "https://praia.digital/bairros/guaruja/jardim-veneza.html",
+      "blob": "d7b759d56f04c09f6c12b09e81be6023f3c58693"
+    },
+    {
+      "source": "bairros/guaruja/nova-guarau.html",
+      "route": "/bairros/guaruja/nova-guarau.html",
+      "canonical": "https://praia.digital/bairros/guaruja/nova-guarau.html",
+      "blob": "0f84cec09bc500c52913557bc1287e63cd8a6e9f"
+    },
+    {
+      "source": "bairros/guaruja/pitangueiras.html",
+      "route": "/bairros/guaruja/pitangueiras.html",
+      "canonical": "https://praia.digital/bairros/guaruja/pitangueiras.html",
+      "blob": "3a3293e5a86ff8995365f71600a1c9c69c5ad5cb"
+    },
+    {
+      "source": "bairros/guaruja/santa-maria.html",
+      "route": "/bairros/guaruja/santa-maria.html",
+      "canonical": "https://praia.digital/bairros/guaruja/santa-maria.html",
+      "blob": "7a1630dff183cc6f5152f00be76b2611c12b9845"
+    },
+    {
+      "source": "bairros/guaruja/vicente-de-carvalho.html",
+      "route": "/bairros/guaruja/vicente-de-carvalho.html",
+      "canonical": "https://praia.digital/bairros/guaruja/vicente-de-carvalho.html",
+      "blob": "323ffc6f6d702931c43826e85feff4f247447ed8"
+    },
+    {
+      "source": "bairros/guaruja/vila-sao-paulo.html",
+      "route": "/bairros/guaruja/vila-sao-paulo.html",
+      "canonical": "https://praia.digital/bairros/guaruja/vila-sao-paulo.html",
+      "blob": "159dcbca79138b080571aa6f62d9c3e36be10f2b"
+    },
+    {
+      "source": "bairros/santos/aparecida.html",
+      "route": "/bairros/santos/aparecida.html",
+      "canonical": "https://praia.digital/bairros/santos/aparecida.html",
+      "blob": "b4d9cb3e4b2ad32bf947fb69352fda20c6ce77af"
+    },
+    {
+      "source": "bairros/santos/boqueirao.html",
+      "route": "/bairros/santos/boqueirao.html",
+      "canonical": "https://praia.digital/bairros/santos/boqueirao.html",
+      "blob": "e96c2a02c323107e4656b46b3e65e69b21ab5263"
+    },
+    {
+      "source": "bairros/santos/centro-historico.html",
+      "route": "/bairros/santos/centro-historico.html",
+      "canonical": "https://praia.digital/bairros/santos/centro-historico.html",
+      "blob": "f2b5052e17f539422e5dcd4175248daa6be51cd7"
+    },
+    {
+      "source": "bairros/santos/embare.html",
+      "route": "/bairros/santos/embare.html",
+      "canonical": "https://praia.digital/bairros/santos/embare.html",
+      "blob": "4dc47da49c934dd88ff1addcdb55181b0c31e9bb"
+    },
+    {
+      "source": "bairros/santos/encruzilhada.html",
+      "route": "/bairros/santos/encruzilhada.html",
+      "canonical": "https://praia.digital/bairros/santos/encruzilhada.html",
+      "blob": "09719aafab1c957d0e335a14216ebe52d6b33616"
+    },
+    {
+      "source": "bairros/santos/jose-menino.html",
+      "route": "/bairros/santos/jose-menino.html",
+      "canonical": "https://praia.digital/bairros/santos/jose-menino.html",
+      "blob": "453e65e3deafe14263c04898d8be263750e7b8f4"
+    },
+    {
+      "source": "bairros/santos/macuco.html",
+      "route": "/bairros/santos/macuco.html",
+      "canonical": "https://praia.digital/bairros/santos/macuco.html",
+      "blob": "b67be6abc7ae570151204567a07d7b492ad1e52d"
+    },
+    {
+      "source": "bairros/santos/paqueta.html",
+      "route": "/bairros/santos/paqueta.html",
+      "canonical": "https://praia.digital/bairros/santos/paqueta.html",
+      "blob": "ca5a0e0fea1da0101d18b92a2f6b6293054b8046"
+    },
+    {
+      "source": "bairros/santos/pompeia.html",
+      "route": "/bairros/santos/pompeia.html",
+      "canonical": "https://praia.digital/bairros/santos/pompeia.html",
+      "blob": "c454a3f1356ee9ca2bce96cfb76dd1bbc1825fed"
+    },
+    {
+      "source": "bairros/santos/ponta-da-praia.html",
+      "route": "/bairros/santos/ponta-da-praia.html",
+      "canonical": "https://praia.digital/bairros/santos/ponta-da-praia.html",
+      "blob": "4921c9987422a446b1766394d8a1bd84d0272968"
+    },
+    {
+      "source": "bairros/santos/santa-maria.html",
+      "route": "/bairros/santos/santa-maria.html",
+      "canonical": "https://praia.digital/bairros/santos/santa-maria.html",
+      "blob": "5fb68b9b9ec8e8a6239c4e988e47742f545dcdfe"
+    },
+    {
+      "source": "bairros/santos/sao-manuel.html",
+      "route": "/bairros/santos/sao-manuel.html",
+      "canonical": "https://praia.digital/bairros/santos/sao-manuel.html",
+      "blob": "68866812f78142f83c4df8cf349afba8e63220fb"
+    },
+    {
+      "source": "bairros/santos/valongo.html",
+      "route": "/bairros/santos/valongo.html",
+      "canonical": "https://praia.digital/bairros/santos/valongo.html",
+      "blob": "e067ee1919c4bd40c4d00f785f20c227f2f5aa04"
+    },
+    {
+      "source": "bairros/santos/vila-mathias.html",
+      "route": "/bairros/santos/vila-mathias.html",
+      "canonical": "https://praia.digital/bairros/santos/vila-mathias.html",
+      "blob": "c4a304711eadafb346802f95b17a7723d63b70f6"
+    }
+  ]
+}
