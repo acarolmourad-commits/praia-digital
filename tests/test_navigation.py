@@ -20,6 +20,29 @@ class NavigationTests(unittest.TestCase):
         for page in ['index.html', 'servicos.html', 'imoveis.html', 'ia/marketplaces/index.html']:
             self.assertEqual(nav.header_for_page(page, HEADER), HEADER)
 
+    def test_tiktok_local_navigation_survives_shared_header(self):
+        pt = 'ia/marketplaces/tiktok-shop-brasil.html'
+        en = 'en/tiktok-shop-brazil-implementation.html'
+        for path, alternate, language in [(pt, en, 'en'), (en, pt, 'pt-BR')]:
+            with self.subTest(path=path):
+                source = (ROOT / path).read_text(encoding='utf-8')
+                header = nav.header_for_page(path, HEADER)
+                result, included = nav.transform(source, header)
+                self.assertTrue(included)
+                self.assertLess(result.index('href="#main"'), result.index('<header'))
+                self.assertIn('href="#contato"', header)
+                self.assertIn('id="contato"', result)
+                self.assertNotIn('href="/interesse.html"', header)
+                if path == en:
+                    self.assertIn('<header lang="pt-BR"', header)
+                self.assertIn('href="#etapas"', result)
+                self.assertIn('href="#ferramentas"', result)
+                rel = '../../' if path == pt else '../'
+                self.assertIn(f'href="{rel}{alternate}" lang="{language}"', result)
+                self.assertIn(f'href="https://praia.digital/{alternate}"', result)
+                self.assertEqual(result.count('mailto:comercial@praia.digital?subject='), 2)
+                self.assertEqual(nav.transform(result, header)[0], result)
+
     def test_saoc_header_uses_the_listing_email(self):
         path = 'imoveis/apartamento-vicente-carvalho-ii-saoc-45m2.html'
         listing = (ROOT / path).read_text(encoding='utf-8')
