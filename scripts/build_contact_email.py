@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
+from financing_contact import add_financing_contact
 
 EMAIL = 'comercial@praia.digital'
 OWN_URL = r'(?:https?:)?//wa\.me/(?:55)?11954346288(?![0-9A-Za-z_/])'
@@ -180,7 +181,7 @@ def build(root):
         if any(p.startswith('.') or p in TECHNICAL for p in rel.parts[:-1]):
             continue
         src = path.read_bytes().decode('utf-8', 'surrogateescape')
-        out = transform(src, rel)
+        out = add_financing_contact(transform(src, rel), rel)
         if out != src:
             path.write_bytes(out.encode('utf-8', 'surrogateescape'))
             changed.append(rel.as_posix())

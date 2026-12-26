@@ -9,6 +9,11 @@ on:
       - '.github/workflows/deploy.yml'
       - 'scripts/stage_pages_publication.py'
       - 'tests/test_stage_pages_publication.py'
+      - 'scripts/financing_contact.py'
+      - 'scripts/build_contact_email.py'
+      - 'css/financing-contact.css'
+      - 'tests/test_financing_contact.py'
+      - 'politica-de-privacidade.html'
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
@@ -64,7 +69,18 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_contact_email.py'
           node --test tests/contact-email-form.test.cjs
+          python3 -m unittest discover -s tests -p 'test_financing_contact.py'
           python3 scripts/build_contact_email.py --report "$RUNNER_TEMP/contact-email-pages.json"
+          python3 - <<'PYFORM'
+          from pathlib import Path
+          pages = ["blog/fgts-financiamento-sbpe-mcmv-imovel-litoral-2026.html", "blog/sao-vicente-financiamento-minha-casa-minha-vida-2026.html", "apps/renda-para-financiar/index.html", "apps/alugar-ou-comprar/index.html", "financiamento-imobiliario-litoral-sp-2026.html"]
+          for page in pages:
+              text = Path(page).read_text()
+              if text.count('id="duvidas-financiamento"') != 1 or '/js/contact-email-form.js' not in text or '/css/financing-contact.css' not in text:
+                  raise SystemExit("Financing inquiry missing from a release page")
+          if 'id="contato-financiamento"' not in Path("politica-de-privacidade.html").read_text():
+              raise SystemExit("Financing contact privacy notice missing")
+          PYFORM
 
       - name: Validate sitemap before publication
         working-directory: ${{ runner.temp }}/praia-digital-pages-site
@@ -99,17 +115,19 @@ jobs:
           PY
           python3 scripts/validate_sitemap_targets.py
 
-      - name: Authorize only the reviewed financing update
+      - name: Authorize only the reviewed financing contact form
         id: release
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
         run: |
           set -eu
-          # Exactly one squash merge from the last published revision. Later pushes remain paused.
-          test "$(git rev-parse HEAD~1)" = "6d5b71a1f396e380e712ebd06e88e76663e49b5b" || exit 0
-          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)blog/fgts-financiamento-sbpe-mcmv-imovel-litoral-2026.html' ':(exclude)apps/renda-para-financiar/index.html' ':(exclude)apps/alugar-ou-comprar/index.html'
-          test "$(git rev-parse HEAD:blog/fgts-financiamento-sbpe-mcmv-imovel-litoral-2026.html)" = "4096148e42283a874bf57dfe3a16a2d554d3538c"
-          test "$(git rev-parse HEAD:apps/renda-para-financiar/index.html)" = "a09313f515a0c71e27903756f643d73ab73b13fa"
-          test "$(git rev-parse HEAD:apps/alugar-ou-comprar/index.html)" = "c431d3798cc703f141e2c87ec74634e3788dd580"
+          # One approved squash merge; subsequent pushes and retries remain paused.
+          test "$(git rev-parse HEAD~1)" = "fdaea97828f80560fb11aab0789bd4aef0fe893c" || exit 0
+          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)scripts/financing_contact.py' ':(exclude)scripts/build_contact_email.py' ':(exclude)css/financing-contact.css' ':(exclude)tests/test_financing_contact.py' ':(exclude)politica-de-privacidade.html'
+          test "$(git rev-parse HEAD:scripts/financing_contact.py)" = "94ca8aa3c729dd8086ccb5d1cafc8cbe25e37e93"
+          test "$(git rev-parse HEAD:scripts/build_contact_email.py)" = "bf00279afda8dcdc0a21f4407eaf16c590772c13"
+          test "$(git rev-parse HEAD:css/financing-contact.css)" = "246ef8c209494044572f03b6b3a68f7d834eca67"
+          test "$(git rev-parse HEAD:tests/test_financing_contact.py)" = "79c1674c3894c2753471e205a5b64dcc8755f332"
+          test "$(git rev-parse HEAD:politica-de-privacidade.html)" = "54aa465bf3539d442c1d3f2d1e5e64acd1d632e1"
           python3 - <<'PY'
           from pathlib import Path
           import os
