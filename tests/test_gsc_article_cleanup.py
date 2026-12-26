@@ -46,10 +46,10 @@ class ArticleCleanupTests(unittest.TestCase):
                 schemas = [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', text, re.S)]
                 articles = [x for x in schemas if x.get('@type') in ('Article', 'BlogPosting')]
                 self.assertEqual(1, len(articles))
-                expected_modified = {FILES[2]: '2026-11-30', FILES[3]: '2026-11-29'}.get(name, '2026-11-02')
+                expected_modified = {FILES[2]: '2026-11-30', FILES[3]: '2026-12-26'}.get(name, '2026-11-02')
                 self.assertEqual(expected_modified, articles[0]['dateModified'])
                 if name == FILES[3]:
-                    self.assertIn('<time datetime="2026-11-29">29/11/2026</time>', text)
+                    self.assertIn('<time datetime="2026-12-26">26/12/2026</time>', text)
                 description = next(a['content'] for t, a in tags if t == 'meta' and a.get('name') == 'description')
                 self.assertEqual(description, articles[0]['description'])
                 self.assertNotRegex(text, r'</p\s*\n')

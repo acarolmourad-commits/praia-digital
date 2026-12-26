@@ -30,8 +30,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 3
+          fetch-depth: 5
           persist-credentials: false
+
+      - name: Keep the last published monitoring snapshots for the summer release
+        run: |
+          set -eu
+          if [ "$(git rev-parse HEAD~1)" = "fdaea97828f80560fb11aab0789bd4aef0fe893c" ]; then
+            test "$(git rev-parse HEAD~4)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
+            git diff --quiet HEAD~4 HEAD~1 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
+            git restore --source=HEAD~4 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
+          fi
 
       - name: Test Pages staging with synthetic fixtures
         run: python3 -m unittest discover -s tests -p 'test_stage_pages_publication.py'
@@ -99,17 +108,21 @@ jobs:
           PY
           python3 scripts/validate_sitemap_targets.py
 
-      - name: Authorize only the reviewed financing update
+      - name: Authorize only the reviewed five summer guides
         id: release
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
         run: |
           set -eu
-          # Exactly one squash merge from the last published revision. Later pushes remain paused.
-          test "$(git rev-parse HEAD~1)" = "6d5b71a1f396e380e712ebd06e88e76663e49b5b" || exit 0
-          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)blog/fgts-financiamento-sbpe-mcmv-imovel-litoral-2026.html' ':(exclude)apps/renda-para-financiar/index.html' ':(exclude)apps/alugar-ou-comprar/index.html'
-          test "$(git rev-parse HEAD:blog/fgts-financiamento-sbpe-mcmv-imovel-litoral-2026.html)" = "4096148e42283a874bf57dfe3a16a2d554d3538c"
-          test "$(git rev-parse HEAD:apps/renda-para-financiar/index.html)" = "a09313f515a0c71e27903756f643d73ab73b13fa"
-          test "$(git rev-parse HEAD:apps/alugar-ou-comprar/index.html)" = "c431d3798cc703f141e2c87ec74634e3788dd580"
+          # One squash merge on the reviewed base. Later pushes remain paused.
+          test "$(git rev-parse HEAD~1)" = "fdaea97828f80560fb11aab0789bd4aef0fe893c" || exit 0
+          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)blog/melhor-epoca-para-visitar-riviera-de-sao-lourenco-2026.html' ':(exclude)blog/onde-fazer-compras-feirinhas-artesanato-bertioga-2026.html' ':(exclude)eventos-litoral-paulista-2026-2027/agenda-eventos-bertioga.html' ':(exclude)eventos-litoral-paulista-2026-2027/festivais-verao-mongagua.html' ':(exclude)eventos-litoral-paulista-2026-2027/reveillon-bertioga.html' ':(exclude)tests/test_gsc_article_cleanup.py' ':(exclude)sitemap.xml'
+          test "$(git rev-parse HEAD:blog/melhor-epoca-para-visitar-riviera-de-sao-lourenco-2026.html)" = "bc262c15d168f82a75e6b35f9f5dcaf861a78d90"
+          test "$(git rev-parse HEAD:blog/onde-fazer-compras-feirinhas-artesanato-bertioga-2026.html)" = "3ec7d9c19b085e0ca1f52ff3dd44b12cb56e4ff9"
+          test "$(git rev-parse HEAD:eventos-litoral-paulista-2026-2027/agenda-eventos-bertioga.html)" = "6e0e85f8441788f049d0a55d4587153f80ca6cc6"
+          test "$(git rev-parse HEAD:eventos-litoral-paulista-2026-2027/festivais-verao-mongagua.html)" = "0800b68d6509aa515fa7d24df59e2406c1e7c6f6"
+          test "$(git rev-parse HEAD:eventos-litoral-paulista-2026-2027/reveillon-bertioga.html)" = "e98e57041fc93157afa45c0488b9abda8c8ea5b4"
+          test "$(git rev-parse HEAD:tests/test_gsc_article_cleanup.py)" = "381e0a32c441e4dde1413b218537def0c580e7ec"
+          test "$(git rev-parse HEAD:sitemap.xml)" = "fd1fc80f9542fd734a7282776a9fdc185b1035f9"
           python3 - <<'PY'
           from pathlib import Path
           import os
