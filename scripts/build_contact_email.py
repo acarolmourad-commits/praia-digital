@@ -5,7 +5,10 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
-from financing_contact import add_financing_contact
+if __package__:
+    from .financing_contact import add_financing_contact
+else:
+    from financing_contact import add_financing_contact
 
 EMAIL = 'comercial@praia.digital'
 OWN_URL = r'(?:https?:)?//wa\.me/(?:55)?11954346288(?![0-9A-Za-z_/])'

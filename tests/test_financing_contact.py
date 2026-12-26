@@ -1,6 +1,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 
@@ -84,6 +85,12 @@ class FinancingContactTest(unittest.TestCase):
         out = add_financing_contact(source, Path('financiamento.html'))
         self.assertIn('id="duvidas-financiamento"', out)
         self.assertEqual(out.count('src="/js/contact-email-form.js"'), 1)
+
+    def test_existing_package_import_remains_usable(self):
+        result = subprocess.run(
+            [sys.executable, '-c', 'from scripts.build_contact_email import build, transform'],
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_build_integration_preserves_unrelated_pages_and_is_repeatable(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -124,9 +124,9 @@ jobs:
           test "$(git rev-parse HEAD~1)" = "fdaea97828f80560fb11aab0789bd4aef0fe893c" || exit 0
           git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)scripts/financing_contact.py' ':(exclude)scripts/build_contact_email.py' ':(exclude)css/financing-contact.css' ':(exclude)tests/test_financing_contact.py' ':(exclude)politica-de-privacidade.html'
           test "$(git rev-parse HEAD:scripts/financing_contact.py)" = "94ca8aa3c729dd8086ccb5d1cafc8cbe25e37e93"
-          test "$(git rev-parse HEAD:scripts/build_contact_email.py)" = "bf00279afda8dcdc0a21f4407eaf16c590772c13"
+          test "$(git rev-parse HEAD:scripts/build_contact_email.py)" = "d1c5c197412f3e08aa796cafca95a1b2f0d54b5c"
           test "$(git rev-parse HEAD:css/financing-contact.css)" = "246ef8c209494044572f03b6b3a68f7d834eca67"
-          test "$(git rev-parse HEAD:tests/test_financing_contact.py)" = "79c1674c3894c2753471e205a5b64dcc8755f332"
+          test "$(git rev-parse HEAD:tests/test_financing_contact.py)" = "8f594a8a0058bf940f2f976c9e7354ed30b88e85"
           test "$(git rev-parse HEAD:politica-de-privacidade.html)" = "54aa465bf3539d442c1d3f2d1e5e64acd1d632e1"
           python3 - <<'PY'
           from pathlib import Path
