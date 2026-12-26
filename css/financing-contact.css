@@ -1,0 +1,12 @@
+.pd-finance-contact { box-sizing: border-box; max-width: 68rem; margin: 2.5rem auto; padding: clamp(1rem, 3vw, 2rem); border: 1px solid #bddbd5; border-radius: 1rem; background: #f3faf8; color: #163e38; font: 1rem/1.6 system-ui, sans-serif; text-align: left; }
+.pd-finance-contact *, .pd-finance-contact *::before, .pd-finance-contact *::after { box-sizing: border-box; }
+.pd-finance-contact h2 { margin: 0 0 1rem; color: #163e38; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.3; }
+.pd-finance-contact p { margin: .8rem 0; }
+.pd-finance-contact a { color: #075b51; text-decoration: underline; overflow-wrap: anywhere; }
+.pd-finance-contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.pd-finance-contact label { display: block; margin: .75rem 0 .3rem; font-weight: 600; }
+.pd-finance-contact input:not([type="hidden"]), .pd-finance-contact select, .pd-finance-contact textarea { display: block; width: 100%; min-width: 0; padding: .7rem; border: 1px solid #688e87; border-radius: .45rem; color: #163e38; background: #fff; font: inherit; }
+.pd-finance-contact textarea { resize: vertical; }
+.pd-finance-contact button { min-height: 44px; max-width: 100%; padding: .8rem 1.2rem; border: 0; border-radius: .5rem; background: #075b51; color: #fff; font: inherit; font-weight: 700; cursor: pointer; white-space: normal; }
+.pd-finance-contact :is(a, input, select, textarea, button):focus-visible { outline: 3px solid #b35d00; outline-offset: 3px; }
+.pd-finance-contact [role="status"]:empty { display: none; }
