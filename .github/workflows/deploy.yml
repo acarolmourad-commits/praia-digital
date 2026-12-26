@@ -35,8 +35,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 3
+          fetch-depth: 6
           persist-credentials: false
+
+      - name: Keep the last published monitoring snapshots for the contact release
+        run: |
+          set -eu
+          if [ "$(git rev-parse HEAD~1)" = "41e6caf0eb1fef7ab7e9da231fc51f2230a1b498" ]; then
+            test "$(git rev-parse HEAD~5)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
+            git diff --quiet HEAD~5 HEAD~2 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
+            git restore --source=HEAD~5 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
+          fi
 
       - name: Test Pages staging with synthetic fixtures
         run: python3 -m unittest discover -s tests -p 'test_stage_pages_publication.py'
@@ -121,7 +130,7 @@ jobs:
         run: |
           set -eu
           # One approved squash merge; subsequent pushes and retries remain paused.
-          test "$(git rev-parse HEAD~1)" = "fdaea97828f80560fb11aab0789bd4aef0fe893c" || exit 0
+          test "$(git rev-parse HEAD~1)" = "41e6caf0eb1fef7ab7e9da231fc51f2230a1b498" || exit 0
           git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)scripts/financing_contact.py' ':(exclude)scripts/build_contact_email.py' ':(exclude)css/financing-contact.css' ':(exclude)tests/test_financing_contact.py' ':(exclude)politica-de-privacidade.html'
           test "$(git rev-parse HEAD:scripts/financing_contact.py)" = "94ca8aa3c729dd8086ccb5d1cafc8cbe25e37e93"
           test "$(git rev-parse HEAD:scripts/build_contact_email.py)" = "d1c5c197412f3e08aa796cafca95a1b2f0d54b5c"
