@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -138,7 +139,33 @@ def transform(text, header):
         text, count=1, flags=re.I | re.S)
     return text, True
 
+MEASUREMENT = '<script defer src="/js/pd-analytics.js?v=1" data-ga="G-5LTCBJJ6Z8"></script>'
+
+def public_paths(root):
+    paths = set()
+    for name in ('sitemap.xml', 'sitemap-apps.xml'):
+        if (root / name).is_file():
+            for el in ET.parse(root / name).iterfind('./{*}url/{*}loc'):
+                url = (el.text or '').strip()
+                if url.startswith('https://praia.digital/'):
+                    path = url[len('https://praia.digital/'):]
+                    paths.add(path + 'index.html' if not path or path.endswith('/') else path)
+    return paths
+
+def add_measurement(text):
+    # Only replace our own tag and the known, nonfunctional legacy snippet.
+    text = text.replace(MEASUREMENT + '\n', '')
+    text = re.sub(r'<script\s+async\s+src=["\x27]https://www\.googletagmanager\.com/gtag/js\?id=(?:GA4_MEASUREMENT_ID|G-X{8,})["\x27]>\s*</script>\s*'
+                  r'<script>\s*window\.dataLayer\s*=\s*window\.dataLayer\s*\|\|\s*\[\];\s*'
+                  r'function\s+gtag\(\)\s*\{\s*dataLayer\.push\(arguments\);?\s*\}\s*'
+                  r'gtag\(\s*["\x27]js["\x27],\s*new Date\(\)\s*\);\s*'
+                  r'gtag\(\s*["\x27]config["\x27],\s*["\x27](?:GA4_MEASUREMENT_ID|G-X{8,})["\x27][^;]*\);\s*</script>', '', text)
+    if re.search(r'googletagmanager\.com/|google-analytics\.com/analytics\.js|<meta\b[^>]*\bnoindex\b', text, re.I):
+        return text
+    return re.sub(r'</head\s*>', lambda m: MEASUREMENT + '\n' + m.group(), text, count=1, flags=re.I)
+
 def build(root):
+    eligible = public_paths(root)
     header = (root / 'partials/header.html').read_text(encoding='utf-8')
     report = {'included': [], 'skipped': []}
     for path in sorted(root.rglob('*.html')):
@@ -150,6 +177,8 @@ def build(root):
         prepared = repair_heading(rel.as_posix(), text)
         updated, included = transform(prepared, header_for_page(rel.as_posix(), header))
         if included:
+            if rel.as_posix() in eligible:
+                updated = add_measurement(updated)
             from collections import Counter
             headings = lambda html: Counter(re.findall(r'<h1\b[^>]*>.*?</h1\s*>', html, re.I | re.S))
             if headings(prepared) != headings(updated):

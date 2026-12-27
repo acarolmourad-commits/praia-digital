@@ -35,17 +35,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 15
+          fetch-depth: 16
           persist-credentials: false
 
-      - name: Keep the last published monitoring snapshots for the Ubatuba release
+      - name: Keep the last published monitoring snapshots for the analytics release
         run: |
           set -eu
-          if [ "$(git rev-parse HEAD~1)" = "4344ea66f7d7ed1d3fd0898cb9e5e4e725e027e4" ]; then
-            test "$(git rev-parse HEAD~13)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
-            git diff --quiet HEAD~8 HEAD~5 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
-            git restore --source=HEAD~13 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
+          if [ "$(git rev-parse HEAD~1)" = "638954837c284320c58256a3c5b4abaa3b2ff864" ]; then
+            test "$(git rev-parse HEAD~14)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
+            git diff --quiet HEAD~9 HEAD~6 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
+            git restore --source=HEAD~14 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
           fi
+
+      - name: Verify consent with simulated page loads
+        run: node --test tests/pd-analytics.test.cjs
 
       - name: Test Pages staging with synthetic fixtures
         run: python3 -m unittest discover -s tests -p 'test_stage_pages_publication.py'
@@ -137,6 +140,20 @@ jobs:
           assert 'Zona Azul da EMDURB' in visit and 'autorização prévia da Comtur' in visit
           PY
 
+      - name: Verify analytics entry points in the generated site
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          assert Path("js/pd-analytics.js").is_file()
+          for path in ["index.html","politica-de-privacidade.html","imoveis.html",
+                       "eventos-litoral-paulista-2026-2027/festivais-verao-peruibe.html",
+                       "eventos-litoral-paulista-2026-2027/festivais-verao-mongagua.html"]:
+              page = Path(path).read_text()
+              assert page.count('src="/js/pd-analytics.js?v=1" data-ga="G-5LTCBJJ6Z8"') == 1, path
+              assert "googletagmanager.com/gtag/js" not in page, path
+          PY
+
       - name: Validate sitemap before publication
         working-directory: ${{ runner.temp }}/praia-digital-pages-site
         run: python3 scripts/validate_sitemap_targets.py
@@ -170,21 +187,19 @@ jobs:
           PY
           python3 scripts/validate_sitemap_targets.py
 
-      - name: Authorize only the Ubatuba dates and IndexNow correction
+      - name: Authorize only the consent-based analytics release
         id: release
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
         run: |
           set -eu
           # One approved squash merge; subsequent pushes and retries remain paused.
-          test "$(git rev-parse HEAD~1)" = "4344ea66f7d7ed1d3fd0898cb9e5e4e725e027e4" || exit 0
-          git diff --quiet HEAD~1 HEAD -- . ':(exclude)cidades/ubatuba.html' ':(exclude)data/city-guides.json' ':(exclude)tests/test_city_guides.cjs' ':(exclude)sitemap.xml' ':(exclude)scripts/indexnow.py' ':(exclude)tests/test_indexnow.py' ':(exclude).github/workflows/deploy-indexnow.yml' ':(exclude).github/workflows/deploy.yml'
-          test "$(git rev-parse HEAD:cidades/ubatuba.html)" = "95a53d161e38801c25a9bc95b0b9f993f1efb99f"
-          test "$(git rev-parse HEAD:data/city-guides.json)" = "6f853b20b22e28fbbc99d329826aa0d5d8b30296"
-          test "$(git rev-parse HEAD:tests/test_city_guides.cjs)" = "ae425fd4cb39d4ee11aa1eac9b4fde6c75b5cc61"
-          test "$(git rev-parse HEAD:sitemap.xml)" = "fe7c5692434f3e483f8e13ef12461585335c4e1b"
-          test "$(git rev-parse HEAD:scripts/indexnow.py)" = "87efa6d752118babb88580011fbbc1f884aebb3f"
-          test "$(git rev-parse HEAD:tests/test_indexnow.py)" = "e774ec7c8a9a60e6b802890bbe76ec0e949e1d2f"
-          test "$(git rev-parse HEAD:.github/workflows/deploy-indexnow.yml)" = "abd445da29f4e484dee323463ac988697677dc43"
+          test "$(git rev-parse HEAD~1)" = "638954837c284320c58256a3c5b4abaa3b2ff864" || exit 0
+          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)js/pd-analytics.js' ':(exclude)scripts/build-navigation.py' ':(exclude)politica-de-privacidade.html' ':(exclude)sitemap.xml' ':(exclude)tests/pd-analytics.test.cjs'
+          test "$(git rev-parse HEAD:js/pd-analytics.js)" = "760d09b8495fd345db34cc5fc878fd5425cb634b"
+          test "$(git rev-parse HEAD:scripts/build-navigation.py)" = "41f52855a16a41d2a5b362564121258062a5c80e"
+          test "$(git rev-parse HEAD:politica-de-privacidade.html)" = "07b4401d0a972834606aadd78c5127743490de61"
+          test "$(git rev-parse HEAD:sitemap.xml)" = "3fb7062258f9d7d649ff7ea178b8537551351e60"
+          test "$(git rev-parse HEAD:tests/pd-analytics.test.cjs)" = "25f393101e20088782083d837777c4a05962682f"
           python3 - <<'PY'
           from pathlib import Path
           import os
@@ -230,7 +245,7 @@ jobs:
 
   check-ubatuba:
     needs: deploy
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '4344ea66f7d7ed1d3fd0898cb9e5e4e725e027e4' && github.run_attempt == 1 }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '638954837c284320c58256a3c5b4abaa3b2ff864' && github.run_attempt == 1 }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
