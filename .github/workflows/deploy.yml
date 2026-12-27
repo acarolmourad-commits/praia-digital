@@ -35,16 +35,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 11
+          fetch-depth: 13
           persist-credentials: false
 
-      - name: Keep the last published monitoring snapshots for the summer guides
+      - name: Keep the last published monitoring snapshots for the Ubatuba release
         run: |
           set -eu
-          if [ "$(git rev-parse HEAD~1)" = "326bc0ecd9b8aa988010509174dbb741b1b23f7a" ]; then
-            test "$(git rev-parse HEAD~9)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
-            git diff --quiet HEAD~4 HEAD~1 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
-            git restore --source=HEAD~9 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
+          if [ "$(git rev-parse HEAD~1)" = "8452a88e2517b540f91ff3b1c213b7025857ebb6" ]; then
+            test "$(git rev-parse HEAD~11)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
+            git diff --quiet HEAD~6 HEAD~3 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
+            git restore --source=HEAD~11 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
           fi
 
       - name: Test Pages staging with synthetic fixtures
@@ -119,6 +119,20 @@ jobs:
                   assert 'programacao-cultural-2026-1' in main and 'Circula Arte' in main
           PY
 
+      - name: Verify the Ubatuba rate and visitor guidance after generation
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('cidades/ubatuba.html').read_text(encoding='utf-8')
+          visit = page.split('<h3>Na visita</h3>', 1)[1].split('</div>', 1)[0]
+          assert page.count('R$ 14,58') == 1
+          assert 'a partir de 01/01/2027, a diária é de R$ 14,58 para veículos de pequeno porte sujeitos à cobrança' in visit
+          assert '01a251eb-923c-7336-8eeb-7018f36de548/download#page=4' in visit
+          assert 'A TPA não cobre estacionamento.' in visit
+          assert 'Zona Azul da EMDURB' in visit and 'autorização prévia da Comtur' in visit
+          PY
+
       - name: Validate sitemap before publication
         working-directory: ${{ runner.temp }}/praia-digital-pages-site
         run: python3 scripts/validate_sitemap_targets.py
@@ -152,17 +166,19 @@ jobs:
           PY
           python3 scripts/validate_sitemap_targets.py
 
-      - name: Authorize only the reviewed summer guides and sitemap
+      - name: Authorize only the reviewed Ubatuba TPA release
         id: release
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
         run: |
           set -eu
           # One approved squash merge; subsequent pushes and retries remain paused.
-          test "$(git rev-parse HEAD~1)" = "326bc0ecd9b8aa988010509174dbb741b1b23f7a" || exit 0
-          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)eventos-litoral-paulista-2026-2027/festivais-verao-peruibe.html' ':(exclude)eventos-litoral-paulista-2026-2027/festivais-verao-mongagua.html' ':(exclude)sitemap.xml'
-          test "$(git rev-parse HEAD:eventos-litoral-paulista-2026-2027/festivais-verao-peruibe.html)" = "c2fb84991273d023120e3a1c0689d17966054e71"
-          test "$(git rev-parse HEAD:eventos-litoral-paulista-2026-2027/festivais-verao-mongagua.html)" = "6312dfb616b5fd57a702cc9eb36cdaec67db0647"
-          test "$(git rev-parse HEAD:sitemap.xml)" = "d8e6f2862f150979656be8aa263d86db65e25061"
+          test "$(git rev-parse HEAD~1)" = "8452a88e2517b540f91ff3b1c213b7025857ebb6" || exit 0
+          test "$(git rev-parse HEAD~2)" = "60fbbd44c292a27aec5ad89c73c83b9dfe78f997"
+          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml'
+          git diff --quiet HEAD~2 HEAD~1 -- . ':(exclude)cidades/ubatuba.html' ':(exclude)data/city-guides.json' ':(exclude)tests/test_city_guides.cjs'
+          test "$(git rev-parse HEAD:cidades/ubatuba.html)" = "10d15de6233d24607eecdcecf35d033e06d641fa"
+          test "$(git rev-parse HEAD:data/city-guides.json)" = "e6f68c0397985de6af3125246ed48168945873cd"
+          test "$(git rev-parse HEAD:tests/test_city_guides.cjs)" = "52e8145258aff0e628d345fad79a2df78c34ce5d"
           python3 - <<'PY'
           from pathlib import Path
           import os
