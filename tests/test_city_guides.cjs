@@ -211,3 +211,27 @@ for(const {slug} of data.cities) {
 }
 assert(!read('cidades/index.html').includes(works));
 console.log('Permanent SP-055 link scoped to the Itanhaém and Mongaguá visitor sections.');
+
+
+const u = data.cities.find(c => c.slug === 'ubatuba');
+const pageU = read('cidades/ubatuba.html');
+const visitU = pageU.match(/<h3>Na visita<\/h3>(.*?)<\/div>/s)?.[1];
+assert.equal(u.visitChecksAfterCheck, true);
+assert(visitU?.startsWith('<p>' + u.check + '</p>'));
+assert.deepEqual([...visitU.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [
+  'https://ubatuba.sp.gov.br/tpa',
+  'https://www.ubatuba.sp.gov.br/diario-oficial/01a251eb-923c-7336-8eeb-7018f36de548/download#page=4',
+  'https://www.transparencia.emdurb.ubatuba.sp.gov.br/zonaAzul/guia.php',
+  'https://comturubatuba.com.br/fretamento-turistico/'
+]);
+const rateU = 'a partir de 01/01/2027, a diária é de R$ 14,58 para veículos de pequeno porte sujeitos à cobrança';
+assert(u.visitChecks.some(x => x.before.startsWith(rateU)));
+assert(visitU.includes(rateU));
+assert.equal(pageU.split('R$ 14,58').length - 1, 1);
+for (const term of ['Decreto nº 9.247/2026 (Anexo II, item II)', 'isenção',
+  'A TPA não cobre estacionamento.', 'estacionamento rotativo público',
+  'garagem ou vaga privativa', 'autorização prévia da Comtur', 'não para a viagem em carro particular'])
+  assert(visitU.includes(term), term);
+for (const slug of ['index', ...data.cities.map(c => c.slug).filter(s => s !== 'ubatuba')])
+  assert(!read('cidades/' + slug + '.html').includes('01a251eb-923c-7336-8eeb-7018f36de548/download#page=4'));
+console.log('Ubatuba TPA rate, effective date, vehicle scope and visitor guidance checked.');
