@@ -35,16 +35,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 10
+          fetch-depth: 11
           persist-credentials: false
 
       - name: Keep the last published monitoring snapshots for the summer guides
         run: |
           set -eu
           if [ "$(git rev-parse HEAD~1)" = "326bc0ecd9b8aa988010509174dbb741b1b23f7a" ]; then
-            test "$(git rev-parse HEAD~8)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
+            test "$(git rev-parse HEAD~9)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
             git diff --quiet HEAD~4 HEAD~1 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
-            git restore --source=HEAD~8 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
+            git restore --source=HEAD~9 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
           fi
 
       - name: Test Pages staging with synthetic fixtures
@@ -90,6 +90,34 @@ jobs:
           if 'id="contato-financiamento"' not in Path("politica-de-privacidade.html").read_text():
               raise SystemExit("Financing contact privacy notice missing")
           PYFORM
+
+      - name: Verify both summer guides after contact and navigation generation
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.parse import unquote
+          import html, json, re
+          for city in ('peruibe', 'mongagua'):
+              path = f'eventos-litoral-paulista-2026-2027/festivais-verao-{city}.html'
+              page = Path(path).read_text()
+              url = 'https://praia.digital/' + path
+              assert 'GA4_MEASUREMENT_ID' not in page
+              assert f'rel="canonical" href="{url}"' in page
+              assert f'<loc>{url}</loc><lastmod>2026-12-27</lastmod>' in Path('sitemap.xml').read_text()
+              assert len(re.findall(r'<h1\b', page)) == 1
+              for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
+                  json.loads(block)
+              main = page.split('<main', 1)[1].split('</main>', 1)[0]
+              if city == 'peruibe':
+                  assert 'santos' not in unquote(main).lower()
+                  contacts = re.findall(r'href="(mailto:comercial@praia.digital[^"]*)"', main)
+                  assert len(contacts) == 2 and all('Peruíbe' in unquote(html.unescape(c)).split('&body=')[-1] for c in contacts)
+                  for target in re.findall(r'href="/([^"]+)"', main):
+                      assert Path(target).is_file(), target
+              else:
+                  assert 'programacao-cultural-2026-1' in main and 'Circula Arte' in main
+          PY
 
       - name: Validate sitemap before publication
         working-directory: ${{ runner.temp }}/praia-digital-pages-site
