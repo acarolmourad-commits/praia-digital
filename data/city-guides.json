@@ -50,6 +50,15 @@
           "after": " para o veículo da viagem. A TPA não cobre estacionamento."
         },
         {
+          "label": "Valor da TPA",
+          "before": "a partir de 01/01/2027, a diária é de R$ 14,58 para veículos de pequeno porte sujeitos à cobrança, conforme o",
+          "source": [
+            "https://www.ubatuba.sp.gov.br/diario-oficial/01a251eb-923c-7336-8eeb-7018f36de548/download#page=4",
+            "Decreto nº 9.247/2026 (Anexo II, item II)"
+          ],
+          "after": ". Confira se o veículo tem direito à isenção."
+        },
+        {
           "label": "Estacionamento na rua",
           "before": "a",
           "source": [
