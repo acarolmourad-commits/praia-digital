@@ -1,22 +1,62 @@
-name: Deploy and IndexNow
-
+name: IndexNow
 on:
+  pull_request:
+    paths: ['scripts/indexnow.py', 'tests/test_indexnow.py', '.github/workflows/deploy-indexnow.yml']
   push:
-    branches:
-      - main
+    branches: [main]
+    paths: ['scripts/indexnow.py', 'tests/test_indexnow.py', '.github/workflows/deploy-indexnow.yml']
   workflow_dispatch:
-
+    inputs:
+      changed_urls_json:
+        description: "Reviewed changed URLs (JSON array); only published canonical sitemap URLs"
+        required: true
+        type: string
+      submit:
+        description: "Send notification (false = dry run)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
 jobs:
-  deploy-and-index:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: '3.11'
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_indexnow.py
+      - name: Check both sitemap formats without sending notifications
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from scripts.indexnow import approved_urls, select
+          maps = [Path('sitemap.xml'), Path('sitemap-apps.xml')]
+          urls = approved_urls(maps)
+          assert select(maps, ['https://praia.digital/cidades/ubatuba.html']) == ['https://praia.digital/cidades/ubatuba.html']
+          print(f'{len(urls)} unique canonical URLs read. Nothing sent.')
+          PY
+  notify:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read only the published sitemaps
+        run: |
+          set -eu
+          curl --fail --silent --show-error --proto '=https' --max-time 45 https://praia.digital/sitemap.xml -o "$RUNNER_TEMP/public-sitemap.xml"
+          curl --fail --silent --show-error --proto '=https' --max-time 45 https://praia.digital/sitemap-apps.xml -o "$RUNNER_TEMP/public-sitemap-apps.xml"
+      - name: Validate reviewed list (and send only if selected)
+        env:
+          REVIEWED: ${{ inputs.changed_urls_json }}
+          SUBMIT: ${{ inputs.submit }}
+          INDEXNOW_API_KEY: ${{ inputs.submit && secrets.INDEXNOW_API_KEY || '' }}
+        run: |
+          set -eu
+          printf '%s' "$REVIEWED" > "$RUNNER_TEMP/reviewed-indexnow.json"
+          set -- --approved-sitemap "$RUNNER_TEMP/public-sitemap.xml" --approved-sitemap "$RUNNER_TEMP/public-sitemap-apps.xml" --changed-urls "$RUNNER_TEMP/reviewed-indexnow.json"
+          if [ "$SUBMIT" = true ]; then set -- "$@" --submit; fi
+          python3 scripts/indexnow.py "$@"
 
-      - name: Run IndexNow
-        run: python scripts/indexnow.py

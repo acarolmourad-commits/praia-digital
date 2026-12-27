@@ -215,6 +215,11 @@ console.log('Permanent SP-055 link scoped to the Itanhaém and Mongaguá visitor
 
 const u = data.cities.find(c => c.slug === 'ubatuba');
 const pageU = read('cidades/ubatuba.html');
+assert(u.reviewed >= '2026-12-27');
+assert(pageU.includes('Revisão editorial: <time datetime="' + u.reviewed + '">' + u.reviewed.split('-').reverse().join('/') + '</time>'));
+const schemaU = JSON.parse(pageU.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+assert.equal(schemaU['@graph'].find(item => item['@type'] === 'WebPage').dateModified, u.reviewed);
+assert(pageU.includes('Consulta em <time datetime="2026-11-02">02/11/2026</time>'));
 const visitU = pageU.match(/<h3>Na visita<\/h3>(.*?)<\/div>/s)?.[1];
 assert.equal(u.visitChecksAfterCheck, true);
 assert(visitU?.startsWith('<p>' + u.check + '</p>'));
