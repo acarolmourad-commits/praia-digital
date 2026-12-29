@@ -35,17 +35,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 16
+          fetch-depth: 32
           persist-credentials: false
 
-      - name: Keep the last published monitoring snapshots for the analytics release
+      - name: Rebuild the published baseline for the limited editorial release
+        id: scope
         run: |
           set -eu
-          if [ "$(git rev-parse HEAD~1)" = "638954837c284320c58256a3c5b4abaa3b2ff864" ]; then
-            test "$(git rev-parse HEAD~14)" = "63e62535dea3eae70818ad14c1e9b9aad24804f4"
-            git diff --quiet HEAD~9 HEAD~6 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
-            git restore --source=HEAD~14 --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
-          fi
+          test "$(git rev-parse HEAD^1)" = "e4eb9780a84c7c295ed074049d0d11a221bc8676" || exit 0
+          published=7f838547014cbc96d43910ed998a0ef94e9c6d91
+          snapshots=63e62535dea3eae70818ad14c1e9b9aad24804f4
+          test "$(git rev-parse "$published~14")" = "$snapshots"
+          git diff --quiet "$published" HEAD^1 -- . ':(exclude)automation/marketplaces/sentinela-estado.json' ':(exclude)blog/novidades-airbnb-booking.html'
+          # Reproduce the #1355 build on this runner, including its monitoring snapshots.
+          git restore --source="$published" --worktree -- .
+          git restore --source="$snapshots" --worktree -- automation/marketplaces/sentinela-estado.json blog/novidades-airbnb-booking.html
+          echo 'candidate=yes' >> "$GITHUB_OUTPUT"
 
       - name: Verify consent with simulated page loads
         run: node --test tests/pd-analytics.test.cjs
@@ -187,19 +192,115 @@ jobs:
           PY
           python3 scripts/validate_sitemap_targets.py
 
-      - name: Authorize only the consent-based analytics release
+      - name: Verify and apply only the five approved editorial changes
+        if: steps.scope.outputs.candidate == 'yes'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          from difflib import SequenceMatcher
+          import os, subprocess
+          root = Path(os.environ['RUNNER_TEMP']) / 'praia-digital-pages-site'
+          manifest = {
+              "blog/agentes-autonomos-comparacao-internacional-2026.html": {
+                  "base": "9cca47476f56a442598b83b7bf5b0f2946ee48fbbb8e3ef53b019e03a2fc1734",
+                  "atualizado": "fd3d28e9aaafc12bc8ea179b3175480c8da36a381d775c9bc813241727069aec"
+              },
+              "blog/agentes-autonomos-mitos-desmentidos-2026.html": {
+                  "base": "9aaab765ba61da00d58b47b71a96b998e90943db433b39bb8c527b5d62cf8411",
+                  "atualizado": "0a0a71a5c8026d0fd29ac6e10e1b991f27d72a85262a7330c800503b31f044e7"
+              },
+              "blog/agentes-autonomos-tutorial-tecnico-2026.html": {
+                  "base": "16f42dfa985acbca556dfd3b29c89a8b7cf52a2be2bc127da0a5f93c0cf64ce9",
+                  "atualizado": "129d0824c68c4db8a241fcbf9cdf054be49477de9de004e46c594ac6831235e6"
+              },
+              "eventos-litoral-paulista-2026-2027/reveillon-mongagua.html": {
+                  "base": "c2a0f48cc2235dc0e750732fe6c6107d8f81c32440cd4786e88c22a087fe2c10",
+                  "atualizado": "8295b297957a7765d38602e1be727b0b86ab9cc05e1f28cbfe0287e6491feee6"
+              },
+              "sitemap.xml": {
+                  "base": "68d36974f7687193e7944055d28bd34e63efe26e8cb6e6c98eab8e94d9b40e3c",
+                  "atualizado": "e22ba8d50553fc107f226933014015fa846fb3abecf686d170e630408438152a"
+              }
+          }
+          def digest(data):
+              return sha256(data).hexdigest()
+
+          def inventory():
+              hashes = {}
+              for p in root.rglob('*'):
+                  if p.is_symlink():
+                      raise ValueError('Unexpected symlink')
+                  if p.is_file():
+                      hashes[p.relative_to(root).as_posix()] = digest(p.read_bytes())
+              return hashes
+
+          paths = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only', 'HEAD^1', 'HEAD'], text=True).splitlines()
+          assert set(paths) == set(manifest) | {'.github/workflows/deploy.yml'}
+          baseline = inventory()
+          for rel, expected in manifest.items():
+              old = Path(rel).read_bytes()
+              new = subprocess.check_output(['git', 'show', 'HEAD:' + rel])
+              assert digest(old) == expected['base'] and digest(new) == expected['atualizado'], rel
+              # Preserve generated navigation, consent scripts and any other build transformations.
+              a, b = old.splitlines(True), new.splitlines(True)
+              page = root / rel
+              content = page.read_bytes()
+              for op, i, j, k, m in SequenceMatcher(None, a, b).get_opcodes():
+                  if op == 'equal':
+                      continue
+                  source, replacement = b''.join(a[i:j]), b''.join(b[k:m])
+                  assert op == 'replace' and content.count(source) == 1, (rel, i)
+                  content = content.replace(source, replacement, 1)
+              page.write_bytes(content)
+          current = inventory()
+          assert baseline.keys() == current.keys()
+          assert {rel for rel in current if baseline[rel] != current[rel]} == set(manifest)
+          print('Five verified editorial changes, all other files identical to reconstructed baseline')
+          PY
+          cd "$RUNNER_TEMP/praia-digital-pages-site"
+          python3 scripts/validate_sitemap_targets.py
+
+      - name: Check the guide at three viewport widths with and without JavaScript
+        if: steps.scope.outputs.candidate == 'yes'
+        working-directory: ${{ runner.temp }}/praia-digital-pages-site
+        run: |
+          npm install --prefix "$RUNNER_TEMP/guide-qa" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/guide-qa/node_modules" node <<'JS'
+          const { chromium } = require('playwright-core');
+          const assert = require('node:assert/strict');
+          const path = require('node:path');
+          const guide = '/eventos-litoral-paulista-2026-2027/reveillon-mongagua.html';
+          const allowed = new Set([guide, '/css/style.css', '/assets/css/pd-navigation.css', '/js/pd-navigation.js', '/js/pd-analytics.js']);
+          (async () => {
+            const browser = await chromium.launch({channel: 'chrome'});
+            try {
+              for (const width of [320, 390, 1280]) for (const javaScriptEnabled of [false, true]) {
+                const page = await browser.newPage({viewport: {width, height: 900}, javaScriptEnabled});
+                await page.route('**/*', route => {
+                  const u = new URL(route.request().url());
+                  if (u.origin !== 'https://preview.invalid' || !allowed.has(u.pathname)) return route.abort();
+                  return route.fulfill({path: path.join(process.cwd(), u.pathname)});
+                });
+                await page.goto('https://preview.invalid' + guide);
+                assert.equal(await page.locator('h1').count(), 1);
+                const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+                console.log({width, javaScriptEnabled, overflow});
+                assert.ok(overflow <= 1);
+                await page.locator('.article-toc a').first().press('Enter');
+                assert.ok(page.url().endsWith('#fonte-local'));
+                assert.ok(await page.locator('#fonte-local').isVisible());
+                await page.close();
+              }
+            } finally { await browser.close(); }
+          })().catch(e => { console.error(e); process.exitCode = 1; });
+          JS
+
+      - name: Allow this editorial release on the first push only
         id: release
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+        if: ${{ steps.scope.outputs.candidate == 'yes' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'e4eb9780a84c7c295ed074049d0d11a221bc8676' && github.run_attempt == 1 }}
         run: |
           set -eu
-          # One approved squash merge; subsequent pushes and retries remain paused.
-          test "$(git rev-parse HEAD~1)" = "638954837c284320c58256a3c5b4abaa3b2ff864" || exit 0
-          git diff --quiet HEAD~1 HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)js/pd-analytics.js' ':(exclude)scripts/build-navigation.py' ':(exclude)politica-de-privacidade.html' ':(exclude)sitemap.xml' ':(exclude)tests/pd-analytics.test.cjs'
-          test "$(git rev-parse HEAD:js/pd-analytics.js)" = "760d09b8495fd345db34cc5fc878fd5425cb634b"
-          test "$(git rev-parse HEAD:scripts/build-navigation.py)" = "41f52855a16a41d2a5b362564121258062a5c80e"
-          test "$(git rev-parse HEAD:politica-de-privacidade.html)" = "07b4401d0a972834606aadd78c5127743490de61"
-          test "$(git rev-parse HEAD:sitemap.xml)" = "3fb7062258f9d7d649ff7ea178b8537551351e60"
-          test "$(git rev-parse HEAD:tests/pd-analytics.test.cjs)" = "25f393101e20088782083d837777c4a05962682f"
           python3 - <<'PY'
           from pathlib import Path
           import os
