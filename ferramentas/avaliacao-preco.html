@@ -25,7 +25,7 @@
       content="https://praia.digital/ferramentas/avaliacao-preco.html"
     />
     <meta property="og:type" content="website" />
-    <link rel="stylesheet" href="/css/investir-tools.css?v=20261112" />
+    <link rel="stylesheet" href="/css/investir-tools.css?v=20261222-fipezap" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -37,8 +37,8 @@
         "inLanguage": "pt-BR"
       }
     </script>
-    <script defer src="/js/investir-tools-core.js?v=20261112"></script>
-    <script defer src="/js/avaliacao-preco-ui.js?v=20261112"></script>
+    <script defer src="/js/investir-tools-core.js?v=20261222-fipezap"></script>
+    <script defer src="/js/avaliacao-preco-ui.js?v=20261222-fipezap"></script>
   </head>
   <body>
     <a class="iv-skip" href="#main">Pular para o conteúdo</a
@@ -105,7 +105,7 @@
               id="referencia"
               name="referencia"
               type="number"
-              value="8678"
+              value="8745"
               min=".01"
               max="1000000"
               step="any"
@@ -163,7 +163,7 @@
             >
           </div>
         </div>
-        <p id="source-note"></p>
+        <p id="source-note">Referência inicial: FipeZAP, novembro/2026, preço médio anunciado de apartamentos prontos; não é preço de venda concluída. Você pode substituir.</p>
         <p id="status" role="status" aria-live="polite"></p>
         <button type="submit">Calcular cenário de preço</button>
       </form>
@@ -221,12 +221,17 @@
         <h2>Referências verificáveis, com contexto</h2>
         <p>
           <a
-            href="https://downloads.fipe.org.br/indices/fipezap/fipezap-202610-residencial-venda.pdf"
-            >FipeZAP, venda residencial, outubro/2026, página 6</a
-          >: Santos R$ 8.678/m²; Guarujá R$ 6.944/m²; Praia Grande R$ 6.800/m².
-          São preços médios de anúncios da amostra do índice, não preços de
-          transações concluídas. Documento conferido em 12/11/2026; não há
-          atualização automática.
+            href="https://downloads.fipe.org.br/indices/fipezap/fipezap-202611-residencial-venda.pdf#page=6"
+            >FipeZAP, venda residencial, novembro/2026, páginas 6–7</a
+          >: Santos R$ 8.745/m²; Guarujá R$ 6.880/m²; Praia Grande R$ 6.794/m²;
+          São Vicente R$ 5.201/m². São preços médios anunciados de apartamentos
+          prontos na amostra do índice, não preços de transações concluídas
+          nem referência para casas ou terrenos. Não há atualização automática.
+        </p>
+        <p>
+          <a href="/blog/indice-preco-m2-litoral-paulista-tabela-tendencias-2026.html#tabela"
+            >Conferir a tabela FipeZAP e a cobertura por cidade</a
+          >.
         </p>
         <p>
           Outras cidades começam sem referência: informe um valor com fonte. As

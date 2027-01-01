@@ -84,10 +84,16 @@
   return {
     finance,
     valuation,
+    referenceSource: Object.freeze({
+      label: "FipeZAP, novembro/2026",
+      scope: "preço médio anunciado de apartamentos prontos; não é preço de venda concluída",
+      url: "https://downloads.fipe.org.br/indices/fipezap/fipezap-202611-residencial-venda.pdf#page=6",
+    }),
     references: Object.freeze({
-      Santos: 8678,
-      Guarujá: 6944,
-      "Praia Grande": 6800,
+      Santos: 8745,
+      Guarujá: 6880,
+      "Praia Grande": 6794,
+      "São Vicente": 5201,
     }),
   };
 });

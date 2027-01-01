@@ -125,13 +125,18 @@ const root = path.resolve(__dirname, "..");
       await page
         .getByRole("button", { name: "Calcular cenário de preço" })
         .click();
-      assert.match(await page.locator("#central").innerText(), /650\.850,00/);
+      assert.match(await page.locator("#central").innerText(), /655\.875,00/);
       const download = page.waitForEvent("download");
       await page.locator("#download").click();
       assert.equal(
         (await download).suggestedFilename(),
         "cenario-preco-imovel.txt",
       );
+      await page.locator("#cidade").selectOption("São Vicente");
+      assert.equal(await page.locator("#referencia").inputValue(), "5201");
+      await page.getByRole("button", { name: "Calcular cenário de preço" }).click();
+      assert.match(await page.locator("#central").innerText(), /390\.075,00/);
+      assert.match(await page.locator("#basis").innerText(), /FipeZAP, novembro\/2026/);
       await page.locator("#cidade").selectOption("Bertioga");
       assert.equal(await page.locator("#referencia").inputValue(), "");
       await page
@@ -142,7 +147,8 @@ const root = path.resolve(__dirname, "..");
       await page
         .getByRole("button", { name: "Calcular cenário de preço" })
         .click();
-      assert.match(await page.locator("#basis").innerText(), /personalizada/);
+      assert.match(await page.locator("#basis").innerText(), /informada pelo usuário/);
+      assert.doesNotMatch(await page.locator("#basis").innerText(), /FipeZAP/);
       await page.locator("#lead-email").fill("teste@example.com");
       for (const m of ["fail", "false", "network"]) {
         mode = m;

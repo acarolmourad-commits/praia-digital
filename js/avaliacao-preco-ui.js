@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id),
     form = $("calculator"),
     ids = ["area", "referencia", "ajuste", "variacao"],
+    referenceSource = window.PDInvestir.referenceSource,
     money = (v) =>
       v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   let snapshot = null,
@@ -26,7 +27,7 @@
     $("source-note").textContent = custom
       ? "Referência personalizada: confira e registre a fonte."
       : ref
-        ? "Referência inicial: FipeZAP, outubro/2026, preço médio anunciado na cidade. Você pode substituir."
+        ? `Referência inicial: ${referenceSource.label}, ${referenceSource.scope}. Você pode substituir.`
         : "Sem referência municipal verificada nesta ferramenta. Informe seu valor por m² e a fonte.";
   }
   $("cidade").addEventListener("change", () => {
@@ -58,14 +59,20 @@
       $(Object.keys(r.errors)[0]).focus();
       return;
     }
+    const city = $("cidade").value;
+    const isIndexReference =
+      !custom && window.PDInvestir.references[city] === values.referencia;
+    const note = $("origem").value.trim();
     snapshot = {
-      cidade: $("cidade").value,
+      cidade: city,
       ...values,
-      fonte: custom
-        ? $("origem").value.trim() ||
-          "Referência personalizada sem fonte informada"
-        : "FipeZAP, outubro/2026",
-      observacao: $("origem").value.trim(),
+      fonte: isIndexReference
+        ? `${referenceSource.label} (${referenceSource.scope})`
+        : note
+          ? `Referência informada pelo usuário: ${note}`
+          : "Referência informada pelo usuário, sem fonte registrada",
+      ...(isIndexReference ? { fonte_url: referenceSource.url } : {}),
+      observacao: note,
       central: r.central,
       inferior: r.low,
       superior: r.high,
