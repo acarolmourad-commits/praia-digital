@@ -5,7 +5,7 @@
       "name": "Airbnb Product Releases (oficial)",
       "url": "https://news.airbnb.com/product-releases/",
       "status": 200,
-      "checked_at": "2026-12-31T21:23:52+00:00",
+      "checked_at": "2027-01-01T11:03:06+00:00",
       "seen": {
         "https://news.airbnb.com/product-releases/airbnb-2026-summer-release": "Airbnb 2026 Summer Release",
         "https://news.airbnb.com/product-releases/airbnb-2025-winter-release": "Airbnb 2025 Winter Release",
@@ -19,13 +19,13 @@
         "https://news.airbnb.com/product-releases/airbnb-2021-winter-release": "Airbnb 2021 Winter Release",
         "https://news.airbnb.com/product-releases/airbnb-2021-summer-release": "Airbnb 2021 Summer Release"
       },
-      "hash": "c5ca415ca4c780fab23ed3d04954e264f7729c6d43b903272ec61b82737a009d"
+      "hash": "e31705f55ebc22b08e2c0828d532a3f4f7e78c55c1353a5772038ecbf91b7d08"
     },
     "airbnb-news": {
       "name": "Airbnb Newsroom (oficial)",
       "url": "https://news.airbnb.com/",
       "status": 200,
-      "checked_at": "2026-12-31T21:23:52+00:00",
+      "checked_at": "2027-01-01T11:03:06+00:00",
       "seen": {
         "https://news.airbnb.com/gen-z-is-driving-a-45-jump-in-halloween-weekend-searches": "Gen Z is driving a 45% jump in Halloween weekend searches",
         "https://news.airbnb.com/airbnb-org-hurricane-isaias": "Airbnb.org offers emergency housing to people displaced by Hurricane Isaias",
@@ -61,13 +61,13 @@
         "https://news.airbnb.com/the-most-wishlisted-homes-for-a-winter-escape": "The Most Wishlisted Homes For A Winter Escape",
         "https://news.airbnb.com/new-years-eve-anti-party-defenses-live-in-countries-across-the-globe": "New Year’s Eve anti-party defenses live in countries across the globe"
       },
-      "hash": "a26b6dca9cdb906b81162985836b71f94018da72197187a3fd09ca98991ccb20"
+      "hash": "0964c59be090c8258242f15a4d632e0ea11fec0fd394819137809ee24d34e94b"
     },
     "airbnb-resources": {
       "name": "Airbnb Resource Center - Anfitrioes (oficial)",
       "url": "https://www.airbnb.com/resources/hosting-homes",
       "status": 200,
-      "checked_at": "2026-12-31T21:23:52+00:00",
+      "checked_at": "2027-01-01T11:03:06+00:00",
       "seen": {
         "https://www.airbnb.com/resources/hosting-homes/a/important-changes-to-house-rules-21": "Important changes to house rules",
         "https://www.airbnb.com/resources/hosting-homes/a/introducing-the-all-new-community-center-773": "The all-new Community Center",
@@ -97,29 +97,30 @@
         "https://www.airbnb.com/resources/hosting-homes/a/new-tools-to-host-smarter-not-harder-776": "New tools to host smarter",
         "https://www.airbnb.com/resources/hosting-homes/a/every-stay-supports-free-emergency-housing-778": "Every Stay Supports Free Emergency Housing 778"
       },
-      "hash": "cda1c6d7b10c8922764f28d173f3e532a45eb34229b0ccf8e5546b8838a6fe76"
+      "hash": "93dd271caa13da0d30fa164b4c0ada72e8419716b59b2b7c9bed03f3b71e3f8a"
     },
     "booking-partner": {
       "name": "Booking Partner Hub (oficial)",
       "url": "https://partner.booking.com/en-us",
-      "status": 200,
-      "checked_at": "2026-12-31T21:23:52+00:00",
+      "status": 202,
+      "checked_at": "2027-01-01T11:03:06+00:00",
+      "seen": {},
       "hash": "094f925d456f27298a2ff11e419998f49ba421da365a2c1053b2c68c1137b39e",
-      "seen": {}
+      "unavailable": true
     },
     "booking-join": {
       "name": "Booking - pagina oficial para parceiros",
       "url": "https://join.booking.com/",
       "status": 200,
-      "checked_at": "2026-12-31T21:23:52+00:00",
-      "hash": "52bd94faa890774604dd3a8a00b4c8cb2adf293e71a2e89a05571b6c28765bfd",
+      "checked_at": "2027-01-01T11:03:06+00:00",
+      "hash": "1d9c0d52f5632e4dd3c74040fb01a5055e7763c7fee18050153985cbf1f7e81e",
       "seen": {}
     },
     "booking-news": {
       "name": "Booking Newsroom (oficial)",
       "url": "https://news.booking.com/",
       "status": 200,
-      "checked_at": "2026-12-31T21:23:52+00:00",
+      "checked_at": "2027-01-01T11:03:06+00:00",
       "seen": {
         "https://news.booking.com/bookingcoms-how-india-travels-2026-explores-the-rise-of-alternative-accommodations": "Booking.com’s ‘How India Travels 2026’ Explores the Rise of Alternative Accommodations October 26 , 2026 | 12:12 PM Europe/Amsterdam The report provides an in-depth look at changing traveller preferences, the rise of new destinations, and the role of professional hosts in the …",
         "https://news.booking.com/how-will-group-budgets-personalized-wellness--recovery-maxxing-shape-2027-guest-experiences": "How will Group Budgets, Personalized Wellness & ‘Recovery-Maxxing’ shape 2027 Guest Experiences? October 21 , 2026 | 10:19 AM Europe/Amsterdam Booking.com’s 11th annual Travel Predictions point to a more intentional traveler in 2027 – one seeking local expertise, personalized wellbeing, …",
